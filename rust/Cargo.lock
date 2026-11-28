@@ -1772,6 +1772,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-utiles"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+ "vortex-limpieza",
+]
+
+[[package]]
 name = "vortex-video"
 version = "1.0.0"
 dependencies = [

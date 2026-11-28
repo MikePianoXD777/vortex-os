@@ -108,10 +108,20 @@ fn descargas_solo_sobras_viejas() {
     archivo(&d.join("foto.jpg"), 4000, 200);
     archivo(&d.join("tarea.pdf"), 4000, 200);
     archivo(&d.join("carpeta/dentro.zip"), 4000, 200);
+    // 4.6: lo que «Descargas ordenadas» movió a Instaladores y Comprimidos también cuenta.
+    archivo(&d.join("Instaladores/viejo.msi"), 200, 40);
+    archivo(&d.join("Comprimidos/nuevo.rar"), 200, 2);
     let guardadas = vec![d.join("guardame.zip")];
     let (lista, total) = descargas_viejas(&d, hace(DIAS), &guardadas);
-    assert_eq!(lista, vec![d.join("Discord-0.0.80.tar.gz"), d.join("setup.EXE")]);
-    assert_eq!(total, 1500);
+    assert_eq!(
+        lista,
+        vec![
+            d.join("Discord-0.0.80.tar.gz"),
+            d.join("Instaladores/viejo.msi"),
+            d.join("setup.EXE")
+        ]
+    );
+    assert_eq!(total, 1700);
 
     let g = t.path().join("estado/descargas-que-se-quedan");
     guardar_guardadas(&g, &[d.join("guardame.zip"), d.join("ya-no-existe.zip")]);

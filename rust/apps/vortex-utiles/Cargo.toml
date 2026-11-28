@@ -1,0 +1,26 @@
+[package]
+name = "vortex-utiles"
+description = "Lo útil de cada día (4.6): Descargas ordenadas, Convertir en Thunar, snapshot antes de actualizar, aviso de apps que se cierran de golpe, firmware, QR del Wi-Fi, pegar limpio y DNS sin anuncios"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "vortex-utiles"
+path = "src/main.rs"
+
+[dependencies]
+vortex-core.workspace = true
+vortex-limpieza = { path = "../vortex-limpieza" }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

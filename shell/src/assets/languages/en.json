@@ -1673,6 +1673,7 @@
     },
     "actions": {
       "unpair": "Unpair",
+      "share_qr": "Share (QR)",
       "scan": "Scan",
       "sign_in": "Sign in"
     }

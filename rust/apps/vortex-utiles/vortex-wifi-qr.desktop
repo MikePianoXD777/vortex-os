@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Compartir Wi-Fi
+GenericName=QR de tu red Wi-Fi
+Comment=Escanéalo con la cámara del cel para conectarlo sin escribir la contraseña
+Exec=vortex-utiles wifi-qr
+Icon=network-wireless
+Terminal=false
+Categories=Network;Utility;
+Keywords=wifi;qr;contraseña;red;compartir;password;

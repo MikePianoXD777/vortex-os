@@ -187,3 +187,7 @@ ckbcomp
 qrencode
 wtype
 ydotool
+# 4.6: vortex-utiles (firmware al día, «Convertir» en Thunar).
+fwupd
+poppler
+imagemagick

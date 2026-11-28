@@ -71,7 +71,13 @@ Uso: vortex <comando>
   bateria [estado|on|off]              modo laptop: ahorra al desenchufar y vuelve al enchufar (lo llama el shell)
   arreglar [ID]                        «algo no funciona»: revisa sonido, internet, Bluetooth, disco… y lo arregla
   arreglar puerto N | arranque         quién tiene ocupado un puerto / por qué tarda en encender
-  reporte                              crea un archivo con lo que hace falta para saber qué le pasa al equipo (sin tus datos)
+  reporte | diagnostico                crea un archivo con lo que hace falta para saber qué le pasa al equipo (sin tus datos)
+  descargas-ordenadas on|off|estado    lo que bajas se acomoda solo en carpetas dentro de Descargas
+  snapshot                             si hay un snapshot de antes de actualizar (se hace solo en cada «vortex actualizar»)
+  volver-atras                         arrancando desde «antes de actualizar» (menú al prender): te quedas así
+  dns sin-anuncios|normal|estado       el DNS que bloquea anuncios y rastreadores en todo el sistema
+  firmware                             revisa si hay firmware nuevo (también se revisa solo cada mes)
+  wifi-qr                              el QR de tu Wi-Fi para conectar el cel (también: «Compartir Wi-Fi»)
   novedades                            lo nuevo de la última versión (después de actualizar sale solo)
   restore [crear|lista|ver|volver…]    Vortexine Restore: puntos de restauración de Hyprland, tema, barra,
                                        widgets y terminal («vortex restore» sin nada: la lista)
@@ -505,6 +511,7 @@ cmd_primer_inicio() {
   restore_al_iniciar
   disco_salud_al_iniciar
   limpieza_semanal_al_iniciar
+  utiles_al_iniciar
   bt_agente_al_iniciar
   asociar_app_installer
   command -v vortex-sesiones >/dev/null && { vortex-sesiones accion || true; }   # 4.0: las entradas del lanzador
@@ -1713,6 +1720,7 @@ PAQUETES_NUEVOS=(
   smartmontools # 4.0: vortex-disco salud (avisa si un disco empieza a fallar)
   ydotool grim # 4.0: Miku hace clic por ti (con tu permiso) y enseña el punto en un recorte
   plymouth # 4.0: la animación de arranque (logo de Vortexine's sobre negro)
+  fwupd poppler # 4.6: vortex-utiles (firmware al día; «Unir los PDF en uno» con pdfunite)
 )
 # ¿Hay gráficos Intel? (vendor 0x8086 en algún nodo de render; VORTEX_DRM para las pruebas)
 hay_intel() {
@@ -2065,6 +2073,11 @@ cmd_actualizar() {
   # Vortexine Restore: un punto con tu configuración de antes de actualizar (si cambió algo).
   [[ -x "$VORTEX_DIR/bin/vortex-restore" ]] && "$VORTEX_DIR/bin/vortex-restore" auto actualizar || true
   espejos_cercanos
+  # 4.6: antes de tocar paquetes, un snapshot de btrfs del sistema con su entrada en el menú de arranque
+  # («como estaba el …, antes de actualizar»). Sin btrfs o sin systemd-boot no hace nada.
+  if command -v vortex-utiles >/dev/null && [[ ! -e /etc/vortex/live ]]; then
+    sudo vortex-utiles instantanea crear || true
+  fi
   # 4.0.1: con «set -e», un paquete del sistema o de AUR que no se instalaba cortaba todo aquí: Vortexine's
   # se quedaba en la versión de antes sin decir por qué. Se avisa y se sigue con lo nuestro.
   paru -Syu || aviso "no se pudieron actualizar algunos paquetes del sistema (arriba dice cuál); sigo con lo de Vortexine's"
@@ -2175,6 +2188,9 @@ cmd_actualizar() {
   bt_agente_al_iniciar
   # 4.0: la salud de los discos (SMART), una vez al día con un temporizador.
   disco_salud_al_iniciar
+  # 4.6: vortex-utiles (recién construido en vortex-rust): sus vigilancias, el firmware y el DNS sin anuncios.
+  utiles_al_iniciar
+  utiles_del_sistema
   # 2.7: «Pasar al cel» en el clic derecho de Thunar (bin/vortex-qr).
   command -v vortex-qr >/dev/null && { vortex-qr accion || true; }
   # 4.0: sesiones de trabajo: «Guardar sesión de trabajo» y las «Sesión: …» en el lanzador.
@@ -2400,6 +2416,122 @@ RandomizedDelaySec=2h
 WantedBy=timers.target
 UNIDAD
   (systemctl --user daemon-reload && systemctl --user enable --now vortex-limpieza.timer) >/dev/null 2>&1 || true
+}
+
+# 4.6: lo útil de cada día (vortex-utiles, de vortex-rust), sin nada corriendo de fondo: systemd vigila la carpeta
+# de Descargas (las ordena) y la de coredumps (avisa si una app se cerró de golpe), y una vez al mes revisa el
+# firmware. Se escriben y encienden si faltan; «Convertir» en Thunar se pone si falta. Si arrancaste desde el
+# snapshot de antes de actualizar, se dice qué hacer.
+utiles_al_iniciar() {
+  [[ -e /etc/vortex/live ]] && return 0
+  command -v vortex-utiles >/dev/null || return 0
+  vortex-utiles acciones >/dev/null 2>&1 || true
+  (vortex-utiles instantanea aviso </dev/null >/dev/null 2>&1 &)
+  local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" descargas cambio=0
+  mkdir -p "$d"
+  descargas="$(xdg-user-dir DOWNLOAD 2>/dev/null)"
+  [[ -z "$descargas" || "$descargas" == "$HOME" ]] && descargas="$HOME/Descargas"
+  # La vigilancia se escribe otra vez si cambió la carpeta de Descargas.
+  if [[ -d "$descargas" ]] && ! grep -qxF "PathChanged=$descargas" "$d/vortex-descargas.path" 2>/dev/null; then
+    cat >"$d/vortex-descargas.service" <<'UNIDAD'
+[Unit]
+Description=Vortexine: ordenar lo que bajas en Descargas
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-utiles descargas
+Nice=19
+IOSchedulingClass=idle
+UNIDAD
+    printf '[Unit]\nDescription=Vortexine: vigilar Descargas para ordenarlas\n\n[Path]\nPathChanged=%s\n\n[Install]\nWantedBy=default.target\n' \
+      "$descargas" >"$d/vortex-descargas.path"
+    cambio=1
+  fi
+  if [[ ! -f "$d/vortex-cierres.path" && -d /var/lib/systemd/coredump ]]; then
+    cat >"$d/vortex-cierres.service" <<'UNIDAD'
+[Unit]
+Description=Vortexine: avisar si una app se cerró de golpe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-utiles cierres
+TimeoutStartSec=infinity
+UNIDAD
+    cat >"$d/vortex-cierres.path" <<'UNIDAD'
+[Unit]
+Description=Vortexine: vigilar las apps que se cierran de golpe
+
+[Path]
+PathChanged=/var/lib/systemd/coredump
+
+[Install]
+WantedBy=default.target
+UNIDAD
+    cambio=1
+  fi
+  if [[ ! -f "$d/vortex-firmware.timer" ]]; then
+    cat >"$d/vortex-firmware.service" <<'UNIDAD'
+[Unit]
+Description=Vortexine: revisar si hay firmware nuevo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-utiles firmware
+TimeoutStartSec=infinity
+UNIDAD
+    cat >"$d/vortex-firmware.timer" <<'UNIDAD'
+[Unit]
+Description=Vortexine: revisar el firmware una vez al mes
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=6h
+
+[Install]
+WantedBy=timers.target
+UNIDAD
+    cambio=1
+  fi
+  ((cambio)) || return 0
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+  [[ -e "$CONF/descargas-sin-ordenar" ]] || systemctl --user enable --now vortex-descargas.path >/dev/null 2>&1 || true
+  systemctl --user enable --now vortex-cierres.path vortex-firmware.timer >/dev/null 2>&1 || true
+}
+
+# 4.6: «Descargas ordenadas» se apaga con una marca (la lee vortex-utiles) y apagando su vigilancia.
+cmd_descargas_ordenadas() {
+  case "${1:-estado}" in
+    on)
+      rm -f "$CONF/descargas-sin-ordenar"
+      utiles_al_iniciar
+      systemctl --user enable --now vortex-descargas.path >/dev/null 2>&1 || true
+      echo "Descargas ordenadas: encendido" ;;
+    off)
+      mkdir -p "$CONF" && : >"$CONF/descargas-sin-ordenar"
+      systemctl --user disable --now vortex-descargas.path >/dev/null 2>&1 || true
+      echo "Descargas ordenadas: apagado (lo ya ordenado se queda donde está)" ;;
+    estado)
+      if [[ -e "$CONF/descargas-sin-ordenar" ]]; then echo apagado; else echo encendido; fi ;;
+    *) aviso "usa: vortex descargas-ordenadas on|off|estado"; exit 1 ;;
+  esac
+}
+
+# 4.6: lo que pide root de vortex-utiles, una vez (en «vortex actualizar»): la lista de firmware al día y, la
+# primera vez, el DNS que bloquea anuncios (si luego lo apagas, no vuelve).
+utiles_del_sistema() {
+  command -v vortex-utiles >/dev/null || return 0
+  if pacman -Q fwupd >/dev/null 2>&1 && ! systemctl is-enabled -q fwupd-refresh.timer 2>/dev/null; then
+    sudo systemctl enable --now fwupd-refresh.timer >/dev/null 2>&1 || aviso "no pude encender la revisión del firmware"
+  fi
+  local marca="$AVISOS_ESTADO/dns-sin-anuncios-puesto"
+  if [[ ! -e "$marca" ]]; then
+    if sudo vortex-utiles dns on; then
+      mkdir -p "$AVISOS_ESTADO" && : >"$marca"
+      notificar -i security-high "DNS sin anuncios" \
+        "Ahora los anuncios y rastreadores se bloquean en todo el sistema. Si alguna página o el Wi-Fi de un hotel no carga: «vortex dns normal»."
+    fi
+  fi
 }
 
 # El agente de Bluetooth (bin/vortex-bt-agente): sin él, BlueZ no empareja de verdad. Se escribe y enciende si falta;
@@ -2702,7 +2834,19 @@ case "${1:-ayuda}" in
   arreglar) shift
     case "${1:-}" in puerto | arranque) exec "$VORTEX_DIR/bin/vortex-arreglar" "$@" ;; esac
     if (($#)); then exec "$VORTEX_DIR/bin/vortex-arreglar" arreglar "$@"; else exec "$VORTEX_DIR/bin/vortex-arreglar"; fi ;;
-  reporte) exec "$VORTEX_DIR/bin/vortex-reporte" ;;
+  reporte | diagnostico) exec "$VORTEX_DIR/bin/vortex-reporte" ;;
+  descargas-ordenadas) shift; cmd_descargas_ordenadas "$@" ;;
+  snapshot) exec vortex-utiles instantanea estado ;;
+  volver-atras) exec sudo vortex-utiles instantanea quedarme ;;
+  dns) shift
+    case "${1:-estado}" in
+      sin-anuncios | on) exec sudo vortex-utiles dns on ;;
+      normal | off) exec sudo vortex-utiles dns off ;;
+      estado) exec vortex-utiles dns estado ;;
+      *) aviso "usa: vortex dns sin-anuncios|normal|estado"; exit 1 ;;
+    esac ;;
+  firmware) exec vortex-utiles firmware ver ;;
+  wifi-qr) exec vortex-utiles wifi-qr ;;
   novedades) shift; cmd_novedades "$@" ;;
   actualizar) shift; cmd_actualizar "$@" ;;
   cambios) cmd_cambios ;;

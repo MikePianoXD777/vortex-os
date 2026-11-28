@@ -321,6 +321,8 @@ atajo("CTRL + ALT + C", ejecutar("serpantinum ipc call main clearNotifications")
 atajo("SUPER + K", panel("calendar"))
 -- Historial del portapapeles (Caelestia: fuzzel). En el panel, Supr borra la entrada elegida.
 atajo({ "SUPER + V", "SUPER + ALT + V" }, panel("clipboard"))
+-- Vortex 4.6: pegar limpio (sin formato, sin espacios raros ni rastreadores en los enlaces; vortex-utiles).
+atajo("SUPER + SHIFT + V", ejecutar("vortex-utiles pegar-limpio"))
 -- Ajustes de audio (Caelestia: pwvucontrol): el panel de volumen y dispositivos.
 atajo("CTRL + ALT + V", panel("volume"))
 

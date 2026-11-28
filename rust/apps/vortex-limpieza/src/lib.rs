@@ -287,15 +287,19 @@ pub fn carpeta_descargas(home: &Path, config: &Path) -> Option<PathBuf> {
         .find(|d| d.is_dir())
 }
 
-/// Las sobras de Descargas (solo el primer nivel, sin seguir enlaces) sin tocar desde `antes`, menos las que
-/// ya dijiste que se quedan, y cuánto pesan.
+/// Las carpetas donde «Descargas ordenadas» (4.6, `vortex-utiles descargas`) deja instaladores y comprimidos.
+pub const SUBCARPETAS_SOBRAS: [&str; 2] = ["Instaladores", "Comprimidos"];
+
+/// Las sobras de Descargas (el primer nivel y las carpetas de [`SUBCARPETAS_SOBRAS`], sin seguir enlaces) sin
+/// tocar desde `antes`, menos las que ya dijiste que se quedan, y cuánto pesan.
 pub fn descargas_viejas(dir: &Path, antes: SystemTime, guardadas: &[PathBuf]) -> (Vec<PathBuf>, u64) {
     let mut lista = Vec::new();
     let mut total = 0;
-    let Ok(es) = fs::read_dir(dir) else {
-        return (lista, 0);
-    };
-    for e in es.flatten() {
+    let carpetas = std::iter::once(dir.to_path_buf()).chain(SUBCARPETAS_SOBRAS.iter().map(|s| dir.join(s)));
+    for e in carpetas
+        .filter_map(|c| fs::read_dir(c).ok())
+        .flat_map(|es| es.flatten())
+    {
         let p = e.path();
         let Ok(m) = fs::symlink_metadata(&p) else { continue };
         if !m.is_file() || !es_sobra(&p) || guardadas.contains(&p) {
