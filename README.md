@@ -11,6 +11,17 @@ Arch Linux ligero para **jugar y programar**: kernel y paquetes de CachyOS, Hypr
 (basado en [Serpantinum](https://github.com/ilyamiro/serpantinum): barra arriba, paneles animados, colores
 que salen de tu fondo), y **Claude integrado** para que pueda ver lo que haces (con tu permiso) y ayudarte.
 
+> ## ⚠️ Antes de instalar: lee la guía completa
+>
+> Instalar un sistema operativo **cambia los discos de tu computadora**. Si eliges el disco o la opción que no es,
+> puedes borrar Windows o tus archivos, o dejar la PC sin arrancar. **Si nunca has instalado un sistema operativo,
+> lee la guía completa antes de empezar** y síguela paso a paso, sin saltarte ninguno. Respalda antes lo que no
+> quieras perder.
+>
+> Vortexine's OS es gratis y se ofrece **tal cual, sin garantía** (licencia MIT): lo instalas bajo tu propia
+> responsabilidad. Si algo no sale como dice la guía, **detente y pide ayuda** en
+> [Issues](https://github.com/MikePianoXD777/vortex-os/issues) antes de seguir; casi todo tiene arreglo.
+
 > ## 👉 [Cómo instalarlo, paso a paso](docs/guia-instalar.md)
 >
 > **¿Vienes del video?** Esta es la guía fácil: para quien casi no le sabe a Windows, desde bajarlo hasta

@@ -1,5 +1,10 @@
 # Instalar Vortexine's OS junto a Windows SIN memoria USB
 
+> **⚠️ Lee esta guía completa antes de empezar.** Instalar un sistema operativo cambia los discos de tu
+> computadora: si te saltas un paso o eliges lo que no es, puedes borrar tus archivos o dejar la PC sin arrancar.
+> Respalda lo importante. Vortexine's OS se ofrece **tal cual, sin garantía**: lo instalas bajo tu propia
+> responsabilidad.
+
 Para quien no tiene USB, tarjeta SD ni disco externo. El instalador se copia a dos particiones
 pequeñas del mismo disco y la PC arranca desde ahí.
 
