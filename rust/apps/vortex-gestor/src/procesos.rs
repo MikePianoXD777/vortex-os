@@ -129,6 +129,17 @@ pub fn memoria_baja(proc: &Path) -> bool {
     libre >= 0 && libre < limite
 }
 
+/// El «full avg10» de /proc/pressure/memory: el % de los últimos 10 s en que TODO se quedó esperando
+/// memoria. Con 20 % o más la PC ya se siente congelada.
+pub fn full_avg10(psi: &str) -> Option<f64> {
+    psi.lines()
+        .find_map(|l| l.strip_prefix("full "))?
+        .split_whitespace()
+        .find_map(|c| c.strip_prefix("avg10="))?
+        .parse()
+        .ok()
+}
+
 /// El shell de Quickshell que de verdad corre (`quickshell -p RUTA/Shell.qml`): su IPC solo encuentra la
 /// instancia por su ruta, y no siempre es la del paquete. Sin ninguno corriendo, la del paquete.
 pub fn shell_qml_activo(proc: &Path, uid: u32, entorno: Option<&str>, de_serie: &str) -> String {
@@ -400,6 +411,16 @@ mod pruebas {
         assert!(!f("24"));
         assert!(!f("0"));
         assert!(f("unlimited"));
+    }
+
+    #[test]
+    fn presion_full() {
+        let psi = "some avg10=34.48 avg60=21.76 avg300=6.63 total=1\nfull avg10=28.64 avg60=18.47 avg300=5.70 total=2\n";
+        assert_eq!(full_avg10(psi), Some(28.64));
+        assert_eq!(
+            full_avg10("some avg10=3.10 avg60=1.00 avg300=0.20 total=1\n"),
+            None
+        );
     }
 
     #[test]

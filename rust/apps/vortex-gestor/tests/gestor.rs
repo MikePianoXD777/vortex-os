@@ -262,6 +262,36 @@ fn foco_scopes_nice_juego_presion_y_salida() {
     });
     std::fs::remove_file(m.proc.join("meminfo")).unwrap();
 
+    // 4.6.1: la PC trabada (presión «full» alta y poca memoria): se cierra la app que más usa.
+    std::fs::write(
+        m.p().join("psi"),
+        "some avg10=34.48 avg60=21.76 avg300=6.63 total=1\nfull avg10=28.64 avg60=18.47 avg300=5.70 total=2\n",
+    )
+    .unwrap();
+    std::fs::write(
+        m.proc.join("meminfo"),
+        "MemTotal: 8000000 kB\nMemAvailable: 600000 kB\n",
+    )
+    .unwrap();
+    m.psi_memoria();
+    esperar("rescate", || {
+        m.p().join("rescate").exists() && m.est("rescates=1")
+    });
+    assert!(
+        m.en_log(
+            "gestor.log",
+            "se está trabando por falta de memoria (full avg10=28.64)"
+        ),
+        "rescate: queda en el registro: {}",
+        m.log()
+    );
+    std::fs::remove_file(m.proc.join("meminfo")).unwrap();
+    std::fs::write(
+        m.p().join("psi"),
+        "some avg10=3.10 avg60=1.00 avg300=0.20 total=1\n",
+    )
+    .unwrap();
+
     // Shell y Hyprland nunca se mueven.
     m.hypr.activa(7001, "dead", "quickshell", "none");
     m.hypr.evento(&["activewindowv2>>dead"]);

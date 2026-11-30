@@ -132,6 +132,8 @@ pub struct Gestor {
     reclamos: u64,
     aviso_memoria: i64,
     avisos_memoria: u64,
+    rescate_ultimo: i64,
+    rescates: u64,
     shell_soltar: String,
     shell_instancia: Option<PathBuf>,
     ia_activa: bool,
@@ -192,6 +194,8 @@ impl Gestor {
             reclamos: 0,
             aviso_memoria: 0,
             avisos_memoria: 0,
+            rescate_ultimo: 0,
+            rescates: 0,
             shell_soltar: "sin probar".into(),
             shell_instancia: None,
             ia_activa: false,
@@ -244,7 +248,7 @@ impl Gestor {
         let t = format!(
             "inicio={}\npid={}\nfoco_pid={}\nfoco_clase={}\nfoco_cgroup={}\nfoco_nice={}\n\
              apps={}\njuegos={}\nmodo_juego={}\nfondo_pausado={}\n\
-             psi={}\npsi_eventos={}\npsi_ultimo={}\npsi_valor={}\nreclamos={}\nshell_soltar={}\navisos_memoria={}\n\
+             psi={}\npsi_eventos={}\npsi_ultimo={}\npsi_valor={}\nreclamos={}\nshell_soltar={}\navisos_memoria={}\nrescates={}\n\
              modo_ia={}\nia_programa={}\nia_pid={}\nia_cgroup={}\ncompartiendo={}\n",
             self.inicio,
             std::process::id(),
@@ -263,6 +267,7 @@ impl Gestor {
             self.reclamos,
             self.shell_soltar,
             self.avisos_memoria,
+            self.rescates,
             ia,
             self.ia_nombre,
             self.ia_pid,
@@ -872,6 +877,33 @@ impl Gestor {
         self.guardar_estado();
     }
 
+    /// 4.6.1: la PC ya está trabada (la presión «full» pasa de RESCATE_FULL % y queda poca memoria de
+    /// verdad): el aviso no alcanza, porque con todo congelado nadie le puede dar clic. Se cierra la app que
+    /// más usa, menos la enfocada y los juegos (lo decide vortex-memoria --rescate), y se avisa.
+    fn rescatar(&mut self) {
+        if self.a.rescate_full <= 0 {
+            return;
+        }
+        let ahora = ahora_s();
+        if ahora - self.rescate_ultimo < self.a.rescate_enfriar_s {
+            return;
+        }
+        let psi = std::fs::read_to_string(&self.r.psi).unwrap_or_default();
+        let Some(full) = procesos::full_avg10(&psi) else {
+            return;
+        };
+        if full < self.a.rescate_full as f64 || !procesos::memoria_baja(&self.r.proc) {
+            return;
+        }
+        self.rescate_ultimo = ahora;
+        self.rescates += 1;
+        log(&format!(
+            "la PC se está trabando por falta de memoria (full avg10={full:.2}): se cierra la app que más usa"
+        ));
+        let memoria = self.r.memoria.clone();
+        self.l.segundo_plano(&memoria, &["--rescate".into()]);
+    }
+
     fn revisar_disco(&mut self) {
         if !self.juegos.is_empty() || self.modo_juego_activo() {
             return;
@@ -1162,6 +1194,8 @@ impl Gestor {
             self.reclamar_fondo();
             self.avisar_memoria();
         }
+        // El rescate lleva su propio enfriamiento: con la PC congelada no se esperan los 20 s de arriba.
+        self.rescatar();
         self.guardar_estado();
     }
 

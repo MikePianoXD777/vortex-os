@@ -1,5 +1,10 @@
 # Cómo instalar Vortexine's OS (guía fácil)
 
+> **⚠️ Lee esta guía completa antes de empezar.** Instalar un sistema operativo cambia los discos de tu
+> computadora: si te saltas un paso o eliges lo que no es, puedes borrar tus archivos o dejar la PC sin arrancar.
+> Respalda lo importante. Vortexine's OS se ofrece **tal cual, sin garantía**: lo instalas bajo tu propia
+> responsabilidad.
+
 Para quien casi no le sabe a Windows. Vas paso por paso, sin saltarte ninguno. Tarda **una hora más o menos**,
 y la mitad es esperar a que algo se baje.
 
@@ -213,6 +218,11 @@ Desde ahí, cada vez que salga **«Hay actualizaciones»**, das clic en **Actual
   Boot sigue prendido. Apágalo (inicio del paso 4).
 - **Windows pide una «clave de recuperación de BitLocker»** (si elegiste B): es la llave de tu disco. Está en
   <https://account.microsoft.com/devices/recoverykey>, con la cuenta Microsoft de esa PC.
+- **Después de instalar, la PC se va directo a la BIOS (o dice que no hay sistema):** no está rota, solo perdió la
+  entrada de arranque (pasa en algunas Dell, HP y Lenovo). En la BIOS, en el arranque (**Boot Sequence** o
+  **Boot Priority**): que esté en **UEFI** (no Legacy) y con **Secure Boot** apagado. Si no aparece
+  **vortex-os** ni **Linux Boot Manager**, usa **Add Boot Option** y elige el archivo
+  `EFI\systemd\systemd-bootx64.efi` (o `EFI\BOOT\BOOTX64.EFI`), ponla primero y guarda.
 - **No te acuerdas de qué opción elegir en el instalador:** no le des a **Instalar**. Mientras no le des, no se
   ha borrado nada.
 

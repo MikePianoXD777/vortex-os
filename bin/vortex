@@ -512,6 +512,7 @@ cmd_primer_inicio() {
   disco_salud_al_iniciar
   limpieza_semanal_al_iniciar
   utiles_al_iniciar
+  perfil_segun_ram
   bt_agente_al_iniciar
   asociar_app_installer
   command -v vortex-sesiones >/dev/null && { vortex-sesiones accion || true; }   # 4.0: las entradas del lanzador
@@ -1415,8 +1416,24 @@ cmd_daltonismo() {
 
 perfil_rendimiento() {
   local p
-  p="$(cat "$RENDIMIENTO" 2>/dev/null)"
+  p="$(cat "$RENDIMIENTO" 2>/dev/null || true)"
   case "$p" in alto | medio | bajo) echo "$p" ;; *) echo ultra ;; esac
+}
+
+# 4.6.1: el perfil según la RAM. Con menos de 6000 MB (las PCs de 4 y 6 GB) se pone «bajo» una sola vez, si
+# la persona nunca eligió uno: ultra de fábrica en esas PCs las trababa (una Dell con 4 GB y disco de platos).
+# Si después elige otro en Ajustes, se respeta: la marca evita volver a ponerlo. VORTEX_RAM_MB cambia la RAM
+# (para las pruebas).
+perfil_segun_ram() {
+  local marca="$AVISOS_ESTADO/perfil-segun-ram" ram
+  [[ -e "$marca" ]] && return 0
+  mkdir -p "$AVISOS_ESTADO" && : >"$marca"
+  [[ -e "$RENDIMIENTO" ]] && return 0
+  ram="${VORTEX_RAM_MB:-$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)}"
+  ((ram > 0 && ram < 6000)) || return 0
+  cmd_rendimiento bajo >/dev/null
+  notificar -i speedometer "Puse el perfil ligero" \
+    "Tu PC tiene $(((ram + 512) / 1024)) GB de RAM: con menos efectos va más fluida. Lo cambias en Ajustes → Pantalla → Rendimiento."
 }
 
 cmd_rendimiento() {
@@ -1424,6 +1441,7 @@ cmd_rendimiento() {
   antes="$(perfil_rendimiento)"
   case "$nuevo" in
     estado) echo "$antes"; return 0 ;;
+    auto) perfil_segun_ram; perfil_rendimiento; return 0 ;;
     ultra | alto | medio | bajo) ;;
     *) aviso "usa: vortex rendimiento [estado|ultra|alto|medio|bajo]"; exit 1 ;;
   esac
@@ -2191,6 +2209,8 @@ cmd_actualizar() {
   # 4.6: vortex-utiles (recién construido en vortex-rust): sus vigilancias, el firmware y el DNS sin anuncios.
   utiles_al_iniciar
   utiles_del_sistema
+  # 4.6.1: en PCs con poca RAM, el perfil «bajo» de una vez (si la persona no eligió otro).
+  perfil_segun_ram
   # 2.7: «Pasar al cel» en el clic derecho de Thunar (bin/vortex-qr).
   command -v vortex-qr >/dev/null && { vortex-qr accion || true; }
   # 4.0: sesiones de trabajo: «Guardar sesión de trabajo» y las «Sesión: …» en el lanzador.

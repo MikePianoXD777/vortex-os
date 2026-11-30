@@ -1,5 +1,10 @@
 # Instalar Vortexine's OS junto a Windows (en el mismo disco)
 
+> **⚠️ Lee esta guía completa antes de empezar.** Instalar un sistema operativo cambia los discos de tu
+> computadora: si te saltas un paso o eliges lo que no es, puedes borrar tus archivos o dejar la PC sin arrancar.
+> Respalda lo importante. Vortexine's OS se ofrece **tal cual, sin garantía**: lo instalas bajo tu propia
+> responsabilidad.
+
 Para quien nunca ha instalado Linux. Al final, al prender la PC entras a Vortexine's OS, y cuando
 quieras Windows lo eliges desde Vortexine's con **«Reiniciar en Windows»** o desde el menú de
 arranque de la PC. Windows y tus archivos de Windows no se tocan.

@@ -198,6 +198,14 @@ fn libre(dir: &Path) -> u64 {
         .unwrap_or(0)
 }
 
+/// ¿Cabe la copia del kernel y, después, el kernel nuevo de la actualización? La copia ocupa `peso` y
+/// pacman y mkinitcpio necesitan otro tanto mientras cambian el kernel: si /boot se llena a la mitad, la
+/// PC se queda sin kernel y sin entradas de arranque (systemd-boot esconde las que no tienen su kernel).
+/// Por eso se pide el doble del peso más 64 MB de margen.
+pub fn cabe_copia(libre: u64, peso: u64) -> bool {
+    libre >= peso.saturating_mul(2).saturating_add(64 * 1024 * 1024)
+}
+
 fn fecha() -> String {
     salida("date", &["+%d/%m a las %H:%M"])
         .map(|s| s.trim().to_string())
@@ -237,8 +245,11 @@ fn crear() -> Result<String, String> {
         .filter_map(|a| a.metadata().ok())
         .map(|m| m.len())
         .sum();
-    if libre(&boot) < peso + 16 * 1024 * 1024 {
-        return Err("no cabe otra copia del kernel en la partición de arranque".into());
+    if !cabe_copia(libre(&boot), peso) {
+        return Err(
+            "la partición de arranque está muy llena: no hago la copia del kernel para que quepa el nuevo"
+                .into(),
+        );
     }
 
     if !montar_arriba(&dev) {

@@ -106,5 +106,17 @@ else
   bien "(sin lua: se salta esta parte)"
 fi
 
+
+echo "== perfil según la RAM (4.6.1)"
+rm -f "$M" "$E/perfil-segun-ram"; echo '{}' >"$A"
+[[ "$(VORTEX_RAM_MB=3800 vortex rendimiento auto)" == bajo ]] && bien "4 GB: se pone bajo" || mal "4 GB: $(cat "$M" 2>/dev/null)"
+grep -q 'Puse el perfil ligero' "$T/registro" && bien "4 GB: avisa" || mal "4 GB: no avisó"
+vortex rendimiento ultra >/dev/null
+[[ "$(VORTEX_RAM_MB=3800 vortex rendimiento auto)" == ultra ]] && bien "si la persona eligió otro después, no se vuelve a poner" || mal "volvió a ponerlo: [$(VORTEX_RAM_MB=3800 vortex rendimiento auto)]"
+rm -f "$M" "$E/perfil-segun-ram"
+[[ "$(VORTEX_RAM_MB=7149 vortex rendimiento auto)" == ultra ]] && bien "8 GB: se queda en ultra" || mal "8 GB: [$(VORTEX_RAM_MB=7149 vortex rendimiento auto)]"
+rm -f "$E/perfil-segun-ram"; vortex rendimiento medio >/dev/null
+[[ "$(VORTEX_RAM_MB=3800 vortex rendimiento auto)" == medio ]] && bien "si ya había elegido uno, se respeta" || mal "pisó el perfil elegido"
+
 ((FALLOS == 0)) && { echo; echo "Todas las pruebas pasaron."; exit 0; }
 echo; echo "Fallaron $FALLOS."; exit 1
