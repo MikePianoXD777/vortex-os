@@ -42,7 +42,7 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       # En el CI la máquina es desechable: basta el tiempo límite. En tu PC usa rust/pruebas.sh (2 GB).
       - name: Pruebas
-        run: timeout 1800 cargo test --locked --workspace
+        run: timeout 1800 cargo test --locked --workspace --no-fail-fast
       # Cuando vortex-core-qt entre al workspace: la demo sin pantalla debe guardar su captura.
       # - name: Demo de Tema sin pantalla
       #   run: |
