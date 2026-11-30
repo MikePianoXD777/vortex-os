@@ -2,7 +2,7 @@ use std::os::unix::process::CommandExt;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, SystemTime};
 
-use vortex_escritorio::estilos::{self, ESTILOS, Estilo, Rutas};
+use vortex_escritorio::estilos::{self, Base, ESTILOS, Estilo, Rutas};
 use vortex_escritorio::{
     CATALOGO, Escritorio, Sesion, apps, buscar, consumo, instalado, linea_para_login, orden_de_arranque,
     sesiones, variables,
@@ -17,8 +17,9 @@ const AYUDA: &str = "vortex escritorio — el escritorio que usas: Vortex Shell,
   vortex escritorio vortex|mac|windows|kde
                                         cambia de escritorio: guarda y cierra tus apps, entra al otro
                                         (sin volver a poner tu contraseña) y las vuelve a abrir
-  vortex escritorio instalar kde        instala KDE Plasma (lo usan Mac, Windows 11 y KDE; pide tu contraseña)
-  vortex escritorio instalar gnome|cosmic|xfce   otros escritorios (se eligen en el inicio de sesión)
+  vortex escritorio instalar kde        instala KDE Plasma (lo usan Mac y KDE; pide tu contraseña)
+  vortex escritorio instalar gnome      instala GNOME (lo usa Windows 11, con el escritorio de Zorin OS)
+  vortex escritorio instalar cosmic|xfce   otros escritorios (se eligen en el inicio de sesión)
   vortex escritorio quitar NOMBRE       lo desinstala (Vortex Shell no se puede quitar)
   vortex escritorio consumo             cuánta RAM usas ahora (todos tus procesos)
 
@@ -58,13 +59,14 @@ fn main() -> ExitCode {
         Some("arranque-bloqueado") => {
             let raiz =
                 std::path::PathBuf::from(std::env::var("VORTEX_INICIO_RAIZ").unwrap_or_default() + "/");
-            let hay_plasma = vortex_escritorio::sesiones_en(
+            let elegido = estilos::leer_eleccion(&Rutas::del_entorno());
+            let hay = vortex_escritorio::sesiones_en(
                 &raiz.join(vortex_escritorio::WAYLAND.trim_start_matches('/')),
                 &raiz.join(vortex_escritorio::X11.trim_start_matches('/')),
             )
             .iter()
-            .any(|s| s.id == "plasma");
-            if estilos::puede_arrancar_bloqueado(estilos::leer_eleccion(&Rutas::del_entorno()), hay_plasma) {
+            .any(|s| elegido.sesiones().contains(&s.id.as_str()));
+            if estilos::puede_arrancar_bloqueado(elegido, hay) {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::FAILURE
@@ -109,8 +111,24 @@ fn plasma() -> Option<Sesion> {
     sesiones().into_iter().find(|s| s.id == "plasma")
 }
 
+/// La sesión de su escritorio (Plasma o GNOME) si está instalada; Vortex Shell no la necesita.
+fn sesion_de(e: &Estilo) -> Option<Sesion> {
+    let lista = sesiones();
+    e.sesiones()
+        .iter()
+        .find_map(|id| lista.iter().find(|s| s.id == *id).cloned())
+}
+
 fn disponible(e: &Estilo) -> bool {
-    e.lnf.is_none() || plasma().is_some()
+    e.es_vortex() || sesion_de(e).is_some()
+}
+
+/// «Falta KDE Plasma: vortex escritorio instalar kde» (o GNOME).
+fn texto_falta(e: &Estilo) -> String {
+    match e.falta() {
+        Some((clave, nombre)) => format!("falta {nombre}: vortex escritorio instalar {clave}"),
+        None => String::new(),
+    }
 }
 
 /// En qué escritorio estás ahora mismo (por las variables de la sesión).
@@ -118,16 +136,26 @@ fn actual() -> Option<&'static Estilo> {
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
         return Some(estilos::vortex());
     }
-    let d = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    if d.split(':').any(|x| x == "KDE") {
-        // Una terminal que no viene de la sesión (SSH, una TTY) no trae VORTEX_ESCRITORIO: entonces se
-        // toma del entorno de systemd, que la sesión supervisora deja puesto mientras Plasma corre.
-        return std::env::var("VORTEX_ESCRITORIO")
+    let d = std::env::var("XDG_CURRENT_DESKTOP")
+        .ok()
+        .or_else(|| de_systemd("XDG_CURRENT_DESKTOP"))
+        .unwrap_or_default();
+    // Una terminal que no viene de la sesión (SSH, una TTY) no trae VORTEX_ESCRITORIO: entonces se toma
+    // del entorno de systemd, que la sesión supervisora deja puesto mientras el escritorio corre.
+    let pedido = || {
+        std::env::var("VORTEX_ESCRITORIO")
             .ok()
             .or_else(|| de_systemd("VORTEX_ESCRITORIO"))
             .and_then(|c| estilos::estilo(&c))
-            .filter(|e| e.lnf.is_some())
+    };
+    if d.split(':').any(|x| x == "KDE") {
+        return pedido()
+            .filter(|e| e.lnf().is_some())
             .or_else(|| estilos::estilo("kde"));
+    }
+    if d.split(':').any(|x| x == "GNOME") {
+        // GNOME a secas (elegido en el login) no es ningún estilo.
+        return pedido().filter(|e| e.base == Base::Gnome);
     }
     None
 }
@@ -161,9 +189,9 @@ fn texto_lista() -> String {
     for e in ESTILOS {
         let marca = if e == elegido { "●" } else { "○" };
         let falta = if disponible(e) {
-            ""
+            String::new()
         } else {
-            "  (falta KDE Plasma: vortex escritorio instalar kde)"
+            format!("  ({})", texto_falta(e))
         };
         t.push_str(&format!(
             "  {marca} {:<12} {:<10} {}{falta}\n      {}\n",
@@ -205,6 +233,8 @@ fn estilos_json() -> String {
                 "credito": e.credito,
                 "mb": e.mb,
                 "disponible": disponible(e),
+                "falta": e.falta().map(|(c, _)| c),
+                "falta_nombre": e.falta().map(|(_, n)| n),
                 "elegido": e == elegido,
                 "actual": ahora == Some(e),
             })
@@ -213,19 +243,22 @@ fn estilos_json() -> String {
     serde_json::json!({
         "estilos": lista,
         "plasma": plasma().is_some(),
+        "gnome": sesion_de(estilos::estilo("windows").unwrap_or(estilos::vortex())).is_some(),
         "ahora_mb": consumo::ahora_mb(),
     })
     .to_string()
 }
 
-/// Para el login: los estilos de Plasma (si está instalado) y los otros escritorios; Plasma «a secas» no
-/// sale, porque es el estilo KDE Plasma. Vortex Shell lo pone el login.
+/// Para el login: los estilos cuyo escritorio está instalado y los otros escritorios; Plasma «a secas» no
+/// sale, porque es el estilo KDE Plasma (GNOME a secas sí: Windows 11 es GNOME con lo de Zorin OS).
+/// Vortex Shell lo pone el login.
 fn lineas_login() -> Vec<String> {
     let lista = sesiones();
     let mut v = Vec::new();
-    if lista.iter().any(|s| s.id == "plasma") {
-        for e in ESTILOS.iter().filter(|e| e.lnf.is_some()) {
-            v.push(format!("{}\twayland\tKDE\t{}", e.clave, e.nombre));
+    for e in ESTILOS.iter().filter(|e| !e.es_vortex()) {
+        if e.sesiones().iter().any(|id| lista.iter().any(|s| s.id == *id)) {
+            let d = if e.base == Base::Gnome { "GNOME" } else { "KDE" };
+            v.push(format!("{}\twayland\t{d}\t{}", e.clave, e.nombre));
         }
     }
     v.extend(lista.iter().filter(|s| s.id != "plasma").map(linea_para_login));
@@ -255,13 +288,16 @@ fn avisar(titulo: &str, texto: &str) {
 fn cambiar(e: &'static Estilo) -> ExitCode {
     let r = Rutas::del_entorno();
     if !disponible(e) {
+        let (clave, nombre) = e.falta().unwrap_or(("kde", "KDE Plasma"));
         eprintln!(
-            "{} va sobre KDE Plasma, y no está instalado. Instálalo con: vortex escritorio instalar kde",
+            "{} va sobre {nombre}, y no está instalado. Instálalo con: vortex escritorio instalar {clave}",
             e.nombre
         );
         avisar(
-            &format!("Falta KDE Plasma para {}", e.nombre),
-            "Instálalo con «vortex escritorio instalar kde» (o desde Ajustes → Pantalla → Escritorio).",
+            &format!("Falta {nombre} para {}", e.nombre),
+            &format!(
+                "Instálalo con «vortex escritorio instalar {clave}» (o desde Ajustes → Pantalla → Escritorio)."
+            ),
         );
         return ExitCode::FAILURE;
     }
@@ -285,7 +321,7 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         &format!("Cambiando a {}…", e.nombre),
         &format!("{}\nTus apps se guardan y se vuelven a abrir solas.", e.credito),
     );
-    let guardadas = if ahora.lnf.is_none() {
+    let guardadas = if ahora.es_vortex() {
         let g = apps::apps_hyprland(&r);
         if let Err(quedan) = apps::cerrar_hyprland(Duration::from_secs(20)) {
             let t = format!(
@@ -307,7 +343,7 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         e.nombre,
         guardadas.len()
     );
-    if ahora.lnf.is_none() {
+    if ahora.es_vortex() {
         let _ = Command::new("systemctl")
             .args(["--user", "stop", "graphical-session.target"])
             .status();
@@ -315,18 +351,34 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
             .args(["dispatch", "hl.dsp.exit()"])
             .status();
     } else {
-        // Plasma cierra lo suyo (pregunta si algo tiene cambios sin guardar) y termina.
-        let ok = Command::new("busctl")
-            .args([
-                "--user",
-                "call",
-                "org.kde.Shutdown",
-                "/Shutdown",
-                "org.kde.Shutdown",
-                "logout",
-            ])
-            .status()
-            .is_ok_and(|s| s.success());
+        // Plasma o GNOME cierran lo suyo (preguntan si algo tiene cambios sin guardar) y terminan.
+        let ok = if ahora.base == Base::Gnome {
+            Command::new("busctl")
+                .args([
+                    "--user",
+                    "call",
+                    "org.gnome.SessionManager",
+                    "/org/gnome/SessionManager",
+                    "org.gnome.SessionManager",
+                    "Logout",
+                    "u",
+                    "1",
+                ])
+                .status()
+                .is_ok_and(|s| s.success())
+        } else {
+            Command::new("busctl")
+                .args([
+                    "--user",
+                    "call",
+                    "org.kde.Shutdown",
+                    "/Shutdown",
+                    "org.kde.Shutdown",
+                    "logout",
+                ])
+                .status()
+                .is_ok_and(|s| s.success())
+        };
         if !ok && let Ok(id) = std::env::var("XDG_SESSION_ID") {
             let _ = Command::new("loginctl").args(["terminate-session", &id]).status();
         }
@@ -371,6 +423,7 @@ fn limpiar_anterior() {
         "xdg-desktop-portal-kde.service",
         "xdg-desktop-portal-hyprland.service",
         "xdg-desktop-portal-gtk.service",
+        "xdg-desktop-portal-gnome.service",
     ]);
     systemctl(&[
         "unset-environment",
@@ -384,6 +437,8 @@ fn limpiar_anterior() {
         "KDE_APPLICATIONS_AS_SCOPE",
         "QT_QPA_PLATFORMTHEME",
         "HYPRLAND_INSTANCE_SIGNATURE",
+        "XDG_MENU_PREFIX",
+        "GNOME_SETUP_DISPLAY",
     ]);
 }
 
@@ -404,19 +459,25 @@ fn sesion(id: Option<&str>) -> ExitCode {
     let vt = std::env::var("XDG_VTNR").ok();
     loop {
         let mut e = estilos::leer_eleccion(&r);
-        let ses_plasma = plasma();
-        if e.lnf.is_some() && ses_plasma.is_none() {
+        let ses = sesion_de(e);
+        if !e.es_vortex() && ses.is_none() {
             eprintln!(
-                "vortex-escritorio: {} necesita KDE Plasma y no está; entro a Vortex Shell.",
-                e.nombre
+                "vortex-escritorio: {} necesita {} y no está; entro a Vortex Shell.",
+                e.nombre,
+                e.falta().map(|(_, n)| n).unwrap_or("su escritorio")
             );
             e = estilos::vortex();
         }
         limpiar_anterior();
         let reabrir = apps::tomar(&r);
-        let mut c = match (e.lnf, ses_plasma) {
-            (Some(_), Some(s)) => {
-                if let Err(err) = estilos::preparar_plasma(&r, e) {
+        let mut c = match ses.filter(|_| !e.es_vortex()) {
+            Some(s) => {
+                let preparado = if e.base == Base::Gnome {
+                    estilos::preparar_gnome(&r, std::path::Path::new(estilos::DCONF_WINDOWS))
+                } else {
+                    estilos::preparar_plasma(&r, e)
+                };
+                if let Err(err) = preparado {
                     eprintln!("vortex-escritorio: no pude preparar {}: {err}", e.nombre);
                 }
                 match orden_de_arranque(&s, &path, vt.as_deref()) {
@@ -426,7 +487,7 @@ fn sesion(id: Option<&str>) -> ExitCode {
                         for (k, v) in variables(&s) {
                             c.env(k, v);
                         }
-                        c.env("DESKTOP_SESSION", "plasma");
+                        c.env("DESKTOP_SESSION", &s.id);
                         c
                     }
                     Err(err) => {
@@ -436,28 +497,46 @@ fn sesion(id: Option<&str>) -> ExitCode {
                     }
                 }
             }
-            _ => comando_vortex(&path),
+            None => comando_vortex(&path),
         };
         c.env("VORTEX_ESCRITORIO", e.clave)
             .env("VORTEX_ESCRITORIO_SESION", "1")
             .stdin(Stdio::null());
         let Ok(mut hijo) = c.spawn() else {
             eprintln!("vortex-escritorio: no pude arrancar {}", e.nombre);
-            if e.lnf.is_some() {
+            if !e.es_vortex() {
                 let _ = estilos::guardar_eleccion(&r, estilos::vortex());
                 continue;
             }
             return ExitCode::FAILURE;
         };
         if !reabrir.is_empty() {
-            let plasma = e.lnf.is_some();
-            std::thread::spawn(move || apps::reabrir(&reabrir, plasma));
+            let espera = match e.base {
+                Base::Hyprland => None,
+                Base::Plasma(_) => Some(("plasmashell", "KDE")),
+                Base::Gnome => Some(("gnome-shell", "GNOME")),
+            };
+            std::thread::spawn(move || apps::reabrir(&reabrir, espera));
         }
         let _ = hijo.wait();
         if !cambio_pendiente(&r) {
             limpiar_anterior();
             return ExitCode::SUCCESS;
         }
+        seguir_con_el_nuevo();
+    }
+}
+
+/// Si `vortex actualizar` cambió este programa mientras estabas en el escritorio, el cambio lo hace ya el
+/// nuevo (el viejo no conoce los estilos nuevos): se reemplaza a sí mismo y sigue en la misma sesión.
+fn seguir_con_el_nuevo() {
+    use std::os::unix::process::CommandExt;
+    let viejo = std::fs::read_link("/proc/self/exe")
+        .map(|p| p.to_string_lossy().ends_with(" (deleted)"))
+        .unwrap_or(false);
+    if viejo {
+        let err = Command::new("vortex-escritorio").arg("sesion").exec();
+        eprintln!("vortex-escritorio: sigo con el de antes ({err})");
     }
 }
 
@@ -559,12 +638,13 @@ fn quitar(e: &Escritorio) -> ExitCode {
         println!("{} no está instalado.", e.nombre);
         return ExitCode::SUCCESS;
     }
-    // Sin Plasma, los estilos Mac, Windows 11 y KDE ya no se pueden: se vuelve a Vortex Shell.
-    if e.clave == "kde" {
-        let r = Rutas::del_entorno();
-        if estilos::leer_eleccion(&r).lnf.is_some() {
-            let _ = estilos::guardar_eleccion(&r, estilos::vortex());
-        }
+    // Sin Plasma, Mac y KDE ya no se pueden; sin GNOME, Windows 11: se vuelve a Vortex Shell.
+    let r = Rutas::del_entorno();
+    if estilos::leer_eleccion(&r)
+        .falta()
+        .is_some_and(|(c, _)| c == e.clave)
+    {
+        let _ = estilos::guardar_eleccion(&r, estilos::vortex());
     }
     let refs: Vec<&str> = quitar.iter().map(String::as_str).collect();
     if !pacman(&["-Rs"], &refs) {

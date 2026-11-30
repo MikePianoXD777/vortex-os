@@ -1,9 +1,10 @@
 //! Los estilos de escritorio (Mike, 30/11/2026): además de Vortex Shell (el de fábrica, sobre Hyprland),
-//! tres escritorios sobre el KDE Plasma de verdad, «modificado con nuestra estética y colores»:
-//! KDE Plasma, Windows 11 y Mac. Cada uno es un paquete de aspecto de Plasma (`plasma/look-and-feel/
-//! org.vortex.*`) con su panel, sus colores y su barra de título; aquí se elige, se prepara Plasma antes
-//! de arrancarlo y se guarda el panel de cada uno aparte (lo que muevas en el de Windows no se pierde al
-//! pasar al de Mac).
+//! Mac y KDE Plasma sobre el KDE Plasma de verdad, «modificado con nuestra estética y colores», y
+//! Windows 11 sobre GNOME con el escritorio de Zorin OS («vamos a usar zorin os, su shell para el de
+//! windows»). Los de Plasma son paquetes de aspecto (`plasma/look-and-feel/org.vortex.*`) con su panel,
+//! sus colores y su barra de título; aquí se elige, se prepara Plasma antes de arrancarlo y se guarda el
+//! panel de cada uno aparte (lo que muevas en el de KDE no se pierde al pasar al de Mac). El de GNOME
+//! (`gnome/`) se prepara con `dconf` la primera vez.
 //!
 //! - La elección: `~/.config/vortex/escritorio` (una palabra: vortex, mac, windows o kde).
 //! - El panel de cada estilo: `~/.local/share/vortex/escritorios/<estilo>/`.
@@ -14,12 +15,22 @@ use std::path::{Path, PathBuf};
 
 use crate::ini;
 
+/// Sobre qué escritorio va cada estilo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Base {
+    /// Vortex Shell (Hyprland).
+    Hyprland,
+    /// KDE Plasma, con este paquete de aspecto.
+    Plasma(&'static str),
+    /// GNOME, con la barra y el menú de Zorin OS.
+    Gnome,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Estilo {
     pub clave: &'static str,
     pub nombre: &'static str,
-    /// El paquete de aspecto de Plasma; `None` es Vortex Shell (Hyprland).
-    pub lnf: Option<&'static str>,
+    pub base: Base,
     pub descripcion: &'static str,
     /// A quién se le copió (sale al elegirlo y al cambiar).
     pub credito: &'static str,
@@ -33,7 +44,7 @@ pub const ESTILOS: &[Estilo] = &[
     Estilo {
         clave: "vortex",
         nombre: "Vortex Shell",
-        lnf: None,
+        base: Base::Hyprland,
         descripcion: "El de fábrica: mosaico, islas, Miku y todo lo de Vortexine's OS",
         credito: "Vortexine's OS: Hyprland y Vortex Shell sobre Serpantinum (Quickshell)",
         mb: 390,
@@ -41,7 +52,7 @@ pub const ESTILOS: &[Estilo] = &[
     Estilo {
         clave: "mac",
         nombre: "Mac",
-        lnf: Some("org.vortex.mac"),
+        base: Base::Plasma("org.vortex.mac"),
         descripcion: "De vidrio (liquid glass): barra de menú arriba, dock abajo, botones redondos y fondo de bosque con niebla",
         credito: "Diseño de macOS (Apple), a la manera de WhiteSur de vinceliuice · sobre KDE Plasma (comunidad KDE) · fondo: foto de Michal Klajban (CC BY-SA 4.0)",
         mb: 485,
@@ -49,20 +60,52 @@ pub const ESTILOS: &[Estilo] = &[
     Estilo {
         clave: "windows",
         nombre: "Windows 11",
-        lnf: Some("org.vortex.windows"),
-        descripcion: "Íconos al centro, menú Inicio, ventanas con esquinas redondas y los colores de Vortex",
-        credito: "Diseño de Windows 11 (Microsoft), a la manera de Win11OS de yeyushengfan258 y de Wubuntu · sobre KDE Plasma (comunidad KDE)",
+        base: Base::Gnome,
+        descripcion: "Con el escritorio de Zorin OS: Inicio y apps al centro, su menú y los colores de Vortex",
+        credito: "Diseño de Windows 11 (Microsoft), con el escritorio de Zorin OS: Zorin Taskbar, Zorin Menu y el tema ZorinGrey-Dark (Zorin OS Technologies, GPL) · sobre GNOME (proyecto GNOME)",
         mb: 480,
     },
     Estilo {
         clave: "kde",
         nombre: "KDE Plasma",
-        lnf: Some("org.vortex.kde"),
+        base: Base::Plasma("org.vortex.kde"),
         descripcion: "El Plasma oficial, con su panel de fábrica y los colores de Vortex",
         credito: "KDE Plasma, de la comunidad KDE (KDE e.V.)",
         mb: 470,
     },
 ];
+
+impl Estilo {
+    /// El paquete de aspecto de Plasma (solo los estilos de Plasma).
+    pub fn lnf(&self) -> Option<&'static str> {
+        match self.base {
+            Base::Plasma(l) => Some(l),
+            _ => None,
+        }
+    }
+
+    /// Las sesiones (`/usr/share/wayland-sessions`) que sirven para este estilo; ninguna para Vortex Shell.
+    pub fn sesiones(&self) -> &'static [&'static str] {
+        match self.base {
+            Base::Hyprland => &[],
+            Base::Plasma(_) => &["plasma"],
+            Base::Gnome => &["gnome", "gnome-wayland"],
+        }
+    }
+
+    /// Lo que hay que instalar para este estilo (`vortex escritorio instalar …`) y cómo se llama.
+    pub fn falta(&self) -> Option<(&'static str, &'static str)> {
+        match self.base {
+            Base::Hyprland => None,
+            Base::Plasma(_) => Some(("kde", "KDE Plasma")),
+            Base::Gnome => Some(("gnome", "GNOME")),
+        }
+    }
+
+    pub fn es_vortex(&self) -> bool {
+        self.base == Base::Hyprland
+    }
+}
 
 pub fn vortex() -> &'static Estilo {
     &ESTILOS[0]
@@ -148,10 +191,10 @@ pub fn guardar_eleccion(r: &Rutas, e: &Estilo) -> io::Result<()> {
 }
 
 /// ¿Se puede entrar directo al prender, con el shell bloqueado? Solo Vortex Shell sabe arrancar bloqueado;
-/// con un estilo de Plasma (si Plasma está) sale el inicio de sesión. Sin Plasma, la sesión cae a Vortex
-/// Shell, así que también se entra directo.
-pub fn puede_arrancar_bloqueado(elegido: &Estilo, hay_plasma: bool) -> bool {
-    elegido.lnf.is_none() || !hay_plasma
+/// con otro estilo (si su escritorio está) sale el inicio de sesión. Si su escritorio no está, la sesión
+/// cae a Vortex Shell, así que también se entra directo.
+pub fn puede_arrancar_bloqueado(elegido: &Estilo, hay_su_escritorio: bool) -> bool {
+    elegido.es_vortex() || !hay_su_escritorio
 }
 
 /// Los archivos de Plasma que guardan los paneles y sus widgets: van aparte por estilo.
@@ -209,7 +252,7 @@ pub fn carpeta_lnf(r: &Rutas, id: &str) -> Option<PathBuf> {
 /// Prepara Plasma para el estilo `e` antes de arrancarlo: su panel y lo de su paquete de aspecto
 /// (colores, barra de título, íconos, letra, sin desenfoque) en los archivos de `~/.config`.
 pub fn preparar_plasma(r: &Rutas, e: &Estilo) -> io::Result<()> {
-    let Some(id) = e.lnf else { return Ok(()) };
+    let Some(id) = e.lnf() else { return Ok(()) };
     cambiar_panel(r, e.clave)?;
     let mut cambios = Vec::new();
     if let Some(dir) = carpeta_lnf(r, id) {
@@ -223,6 +266,77 @@ pub fn preparar_plasma(r: &Rutas, e: &Estilo) -> io::Result<()> {
         valor: id.into(),
     });
     ini::aplicar(&r.config, &cambios)
+}
+
+/// Las extensiones de GNOME del estilo Windows 11: la barra y el menú de Zorin OS, el tema del shell
+/// (ZorinGrey-Dark, con `user-theme`) y la nuestra, que al entrar deja ver el escritorio.
+pub const EXTENSIONES_WINDOWS: &[&str] = &[
+    "zorin-taskbar@zorinos.com",
+    "zorin-menu@zorinos.com",
+    "user-theme@gnome-shell-extensions.gcampax.github.com",
+    "vortex-windows@vortexine.org",
+];
+
+/// Los ajustes de fábrica del estilo Windows 11 (un archivo de `dconf load /`).
+pub const DCONF_WINDOWS: &str = "/usr/share/vortex/escritorios/windows.dconf";
+
+/// Junta la lista de extensiones encendidas de GNOME (como la escribe `dconf read`, p. ej.
+/// `['a@b', 'c@d']`, o vacía) con las nuestras, sin repetir; devuelve la lista para `dconf write`.
+pub fn unir_extensiones(actual: &str, nuestras: &[&str]) -> String {
+    let mut v: Vec<String> = actual
+        .split('\'')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_string)
+        .collect();
+    for n in nuestras {
+        if !v.iter().any(|x| x == n) {
+            v.push((*n).to_string());
+        }
+    }
+    let partes: Vec<String> = v.iter().map(|x| format!("'{x}'")).collect();
+    format!("[{}]", partes.join(", "))
+}
+
+fn dconf(args: &[&str], entrada: Option<&Path>) -> bool {
+    let mut c = std::process::Command::new("dconf");
+    c.args(args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    if let Some(f) = entrada {
+        match fs::File::open(f) {
+            Ok(f) => {
+                c.stdin(f);
+            }
+            Err(_) => return false,
+        }
+    }
+    c.status().is_ok_and(|s| s.success())
+}
+
+/// Prepara GNOME para el estilo Windows 11: la primera vez carga sus ajustes de fábrica (después lo que
+/// cambies se queda) y cada vez se asegura de que la barra y el menú de Zorin estén encendidos.
+pub fn preparar_gnome(r: &Rutas, ajustes: &Path) -> io::Result<()> {
+    let listo = r.escritorios().join("windows/gnome-listo");
+    if !listo.exists() && dconf(&["load", "/"], Some(ajustes)) {
+        if let Some(d) = listo.parent() {
+            fs::create_dir_all(d)?;
+        }
+        fs::write(&listo, "")?;
+    }
+    let actual = std::process::Command::new("dconf")
+        .args(["read", "/org/gnome/shell/enabled-extensions"])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    let lista = unir_extensiones(&actual, EXTENSIONES_WINDOWS);
+    dconf(&["write", "/org/gnome/shell/enabled-extensions", &lista], None);
+    dconf(
+        &["write", "/org/gnome/shell/disable-user-extensions", "false"],
+        None,
+    );
+    Ok(())
 }
 
 #[cfg(test)]
@@ -247,15 +361,41 @@ mod pruebas {
         assert_eq!(estilo("macOS").unwrap().clave, "mac");
         assert_eq!(estilo("").unwrap().clave, "vortex");
         assert!(estilo("gnome").is_none());
-        // Al prender: directo y bloqueado solo con Vortex Shell (o si Plasma ya no está).
+        // Al prender: directo y bloqueado solo con Vortex Shell (o si su escritorio ya no está).
         assert!(puede_arrancar_bloqueado(vortex(), true));
         assert!(!puede_arrancar_bloqueado(estilo("mac").unwrap(), true));
         assert!(puede_arrancar_bloqueado(estilo("mac").unwrap(), false));
-        // Todos los de Plasma traen su paquete y su crédito.
+        assert!(!puede_arrancar_bloqueado(estilo("windows").unwrap(), true));
+        // Mac y KDE van sobre Plasma con su paquete; Windows sobre GNOME (Zorin); todos con crédito.
         for e in ESTILOS {
             assert!(!e.credito.is_empty());
-            assert_eq!(e.lnf.is_some(), e.clave != "vortex");
+            assert_eq!(e.es_vortex(), e.clave == "vortex");
+            assert_eq!(e.lnf().is_some(), e.clave == "mac" || e.clave == "kde");
         }
+        let w = estilo("windows").unwrap();
+        assert_eq!(w.base, Base::Gnome);
+        assert_eq!(w.falta(), Some(("gnome", "GNOME")));
+        assert!(w.sesiones().contains(&"gnome"));
+        assert!(w.credito.contains("Zorin"));
+        assert_eq!(estilo("mac").unwrap().falta(), Some(("kde", "KDE Plasma")));
+        assert!(vortex().sesiones().is_empty());
+    }
+
+    #[test]
+    fn extensiones_de_gnome_sin_repetir() {
+        let n = &["zorin-taskbar@zorinos.com", "zorin-menu@zorinos.com"];
+        assert_eq!(
+            unir_extensiones("", n),
+            "['zorin-taskbar@zorinos.com', 'zorin-menu@zorinos.com']"
+        );
+        assert_eq!(
+            unir_extensiones("@as []", n),
+            "['zorin-taskbar@zorinos.com', 'zorin-menu@zorinos.com']"
+        );
+        assert_eq!(
+            unir_extensiones("['otra@x.org', 'zorin-menu@zorinos.com']\n", n),
+            "['otra@x.org', 'zorin-menu@zorinos.com', 'zorin-taskbar@zorinos.com']"
+        );
     }
 
     #[test]

@@ -6,8 +6,9 @@ import "../../"
 import "../../reusables"
 import "../../reusables/guide"
 
-// Vortex 4.8: el escritorio (Mike, 30/11/2026). Vortex Shell (el de fábrica) o uno de los tres estilos sobre
-// el KDE Plasma de verdad, con la estética de Vortex: Mac (vidrio, liquid glass), Windows 11 y KDE Plasma.
+// Vortex 4.8: el escritorio (Mike, 30/11/2026). Vortex Shell (el de fábrica) o uno de los tres estilos con la
+// estética de Vortex: Mac (vidrio, liquid glass) y KDE Plasma sobre el Plasma de verdad, y Windows 11 sobre
+// GNOME con el escritorio de Zorin OS.
 // Cada tarjeta dice cuánta RAM usa (medida recién entrado, sin apps) y de quién es el diseño. Al cambiar,
 // «vortex-escritorio cambiar X» guarda y cierra tus apps, entra al otro escritorio sin pedir la contraseña y
 // las vuelve a abrir. Los datos salen de «vortex-escritorio estilos» (JSON).
@@ -37,9 +38,10 @@ SettingsBlob {
         cambiarProc.running = true;
     }
 
-    function instalarPlasma() {
-        Quickshell.execDetached(["kitty", "--title", "Instalar KDE Plasma", "-e", "bash", "-c",
-            "vortex escritorio instalar kde; echo; read -rp 'Pica Enter para cerrar…'"]);
+    // Instala el escritorio que le falta al estilo («kde» o «gnome», de «vortex-escritorio estilos»).
+    function instalar(clave, nombre) {
+        Quickshell.execDetached(["kitty", "--title", "Instalar " + nombre, "-e", "bash", "-c",
+            "vortex escritorio instalar \"$1\"; echo; read -rp 'Pica Enter para cerrar…'", "vortex", clave]);
     }
 
     function textoMb(mb) {
@@ -210,7 +212,7 @@ SettingsBlob {
                         wrapMode: Text.WordWrap
                     }
 
-                    // Confirmar (o instalar Plasma si falta).
+                    // Confirmar (o instalar su escritorio si falta: KDE Plasma o GNOME).
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.topMargin: section.s(2)
@@ -222,7 +224,8 @@ SettingsBlob {
                             anchors.centerIn: parent
                             text: tarjeta.puede
                                   ? I18n.t("guide.display.desktop.switch", "Cambiar a") + " " + tarjeta.modelData.nombre
-                                  : I18n.t("guide.display.desktop.install", "Instalar KDE Plasma (≈ 1 GB)")
+                                  : I18n.t("guide.display.desktop.install", "Instalar") + " " + (tarjeta.modelData.falta_nombre || "")
+                                    + (tarjeta.modelData.falta === "kde" ? " (≈ 1 GB)" : "")
                             color: ThemeBackend.base
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: section.s(11)
@@ -235,7 +238,10 @@ SettingsBlob {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (tarjeta.puede) section.cambiar(tarjeta.modelData.clave);
-                                else { section.marcado = ""; section.instalarPlasma(); }
+                                else if (tarjeta.modelData.falta) {
+                                    section.marcado = "";
+                                    section.instalar(tarjeta.modelData.falta, tarjeta.modelData.falta_nombre);
+                                }
                             }
                         }
                     }

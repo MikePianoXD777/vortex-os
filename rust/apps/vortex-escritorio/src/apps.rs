@@ -166,8 +166,17 @@ pub fn escapar(s: &str) -> String {
         .collect()
 }
 
-/// Las claves de app que puede tener una unidad `app-[lanzador-]<id>(-<algo>.scope|@<algo>.service)`.
+/// Las claves de app que puede tener una unidad `app-[lanzador-]<id>(-<algo>.scope|@<algo>.service)`, o
+/// `dbus-:<bus>-<id>@<n>.service` (las apps que se abren por D-Bus, como Nautilus).
 pub fn ids_de_unidad(unidad: &str) -> Vec<String> {
+    if let Some(r) = unidad.strip_prefix("dbus-:") {
+        return r
+            .strip_suffix(".service")
+            .and_then(|s| s.split_once('-'))
+            .and_then(|(_, s)| s.split_once('@'))
+            .map(|(id, _)| vec![desescapar(id)])
+            .unwrap_or_default();
+    }
     let Some(r) = unidad.strip_prefix("app-") else {
         return vec![];
     };
@@ -314,6 +323,7 @@ pub fn apps_plasma(r: &Rutas) -> Vec<App> {
             "--no-legend",
             "--state=running",
             "app-*",
+            "dbus-:*",
         ])
         .output()
     else {
@@ -337,6 +347,14 @@ pub fn apps_plasma(r: &Rutas) -> Vec<App> {
                 .map(|d| d.join(format!("{id}.desktop")))
                 .find(|p| p.is_file())
             {
+                // Los ocultos (NoDisplay) son demonios que arrancan solos, como el de KDE Connect.
+                let oculto = fs::read_to_string(&d)
+                    .ok()
+                    .and_then(|t| valor(&t, "NoDisplay"))
+                    .is_some_and(|v| v == "true");
+                if oculto {
+                    break;
+                }
                 agregar(
                     &mut lista,
                     App {
@@ -422,17 +440,18 @@ fn entorno_systemd() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Vuelve a abrir las apps cuando el escritorio ya está arriba. `plasma`: si es Plasma o Vortex Shell.
-pub fn reabrir(apps: &[App], plasma: bool) {
+/// Vuelve a abrir las apps cuando el escritorio ya está arriba. `espera`: el programa del escritorio y su
+/// nombre en `XDG_CURRENT_DESKTOP` (Plasma o GNOME); `None` es Vortex Shell.
+pub fn reabrir(apps: &[App], espera: Option<(&str, &str)>) {
     if apps.is_empty() {
         return;
     }
-    if plasma {
+    if let Some((programa, escritorio)) = espera {
         let listo = esperar(Duration::from_secs(120), || {
-            corre("plasmashell")
+            corre(programa)
                 && entorno_systemd()
                     .iter()
-                    .any(|(k, v)| k == "XDG_CURRENT_DESKTOP" && v.contains("KDE"))
+                    .any(|(k, v)| k == "XDG_CURRENT_DESKTOP" && v.contains(escritorio))
         });
         if !listo {
             return;
@@ -513,6 +532,15 @@ mod pruebas {
             "vortex-player"
         );
         assert!(ids_de_unidad("plasma-kwin_wayland.service").is_empty());
+        assert_eq!(
+            ids_de_unidad("dbus-:1.2-org.gnome.Nautilus@0.service"),
+            vec!["org.gnome.Nautilus"]
+        );
+        // GNOME abre las apps en `app-gnome-<id>-<pid>.scope`.
+        assert_eq!(
+            ids_de_unidad("app-gnome-org.gnome.Nautilus-4321.scope")[1],
+            "org.gnome.Nautilus"
+        );
         assert!(es_de_plasma("org.kde.plasmashell"));
         assert!(!es_de_plasma("org.kde.dolphin"));
     }

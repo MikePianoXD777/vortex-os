@@ -461,7 +461,7 @@
         "now": "ahora",
         "unmeasured": "RAM sin medir",
         "switch": "Cambiar a",
-        "install": "Instalar KDE Plasma (≈ 1 GB)",
+        "install": "Instalar",
         "confirm_note": "Se cierran tus apps (si algo no está guardado, no se cambia) y vuelven a abrirse en el otro escritorio."
       }
     },

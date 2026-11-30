@@ -57,17 +57,18 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=34
+pkgrel=35
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir y limpieza)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard')
-optdepends=('plasma-desktop: los escritorios Mac, Windows 11 y KDE Plasma (vortex escritorio instalar kde)'
+optdepends=('plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
+            'gnome-shell: el escritorio Windows 11 con el de Zorin OS (vortex escritorio instalar gnome)'
             'vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
             'vortex-player: los QML de Vortex Player (y mpv, ffmpeg, yt-dlp)'
             'vortex-miku: la persona, la página del avatar y la voz de Miku (python, supertonic)')
-makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine')
+makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine' 'gettext')
 options=('!lto')
 install=vortex-rust.install
 
@@ -146,7 +147,7 @@ package() {
     local esc="$r/apps/vortex-escritorio/plasma"
     (cd "$esc/look-and-feel" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/plasma/look-and-feel/{}" \;)
     (cd "$esc/aurorae" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/aurorae/themes/{}" \;)
-    # Paneles propios de cada estilo: vidrio (Mac) y Windows 11.
+    # El panel de vidrio del estilo Mac.
     (cd "$esc/desktoptheme" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/plasma/desktoptheme/{}" \;)
     install -Dm644 -t "$pkgdir/usr/share/color-schemes" "$esc"/color-schemes/*.colors
     install -Dm644 -t "$pkgdir/usr/share/vortex/escritorios" "$esc"/recursos/*
@@ -165,6 +166,23 @@ package() {
     ln -s ../../wallpapers/VortexNiebla/contents/images/3840x2160.jpg "$pkgdir/usr/share/vortex/escritorios/fondo-mac.jpg"
     ln -s ../../wallpapers/VortexNegro/contents/images/2560x1440.jpg "$pkgdir/usr/share/vortex/escritorios/fondo-negro.jpg"
     install -Dm644 -t "$pkgdir/usr/share/applications" "$esc"/aplicaciones/*.desktop
+    # Windows 11 va sobre GNOME con el escritorio de Zorin OS: Zorin Taskbar y Zorin Menu (GPL, adaptados a
+    # GNOME 49+), el tema ZorinGrey-Dark, sus traducciones y los ajustes de fábrica (windows.dconf).
+    local gn="$r/apps/vortex-escritorio/gnome" ext u
+    for ext in "$gn"/extensiones/*/; do
+        u="$(basename "$ext")"
+        (cd "$ext" && find . -type f ! -path './schemas/*' ! -path './po/*' \
+            -exec install -Dm644 {} "$pkgdir/usr/share/gnome-shell/extensions/$u/{}" \;)
+        [[ -d "$ext/schemas" ]] && install -Dm644 -t "$pkgdir/usr/share/glib-2.0/schemas" "$ext"/schemas/*.gschema.xml
+        if [[ -f "$ext/po/es.po" ]]; then
+            install -d "$pkgdir/usr/share/locale/es/LC_MESSAGES"
+            msgfmt -o "$pkgdir/usr/share/locale/es/LC_MESSAGES/$(sed -n 's/.*"gettext-domain": *"\([^"]*\)".*/\1/p' "$ext/metadata.json").mo" "$ext/po/es.po"
+        fi
+    done
+    (cd "$gn/temas" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/themes/{}" \;)
+    install -Dm644 "$gn/windows.dconf" "$pkgdir/usr/share/vortex/escritorios/windows.dconf"
+    install -Dm644 "$gn/fondos.xml" "$pkgdir/usr/share/gnome-background-properties/vortex.xml"
+    install -Dm644 "$gn/CREDITOS.md" "$pkgdir/usr/share/vortex/escritorios/CREDITOS-windows.md"
     for a in task-manager runner video shop app-installer connect shared camera local-ai player; do
         install -Dm755 "$b/vortex-$a-rs" "$pkgdir/usr/lib/vortex/vortex-$a-rs"
     done

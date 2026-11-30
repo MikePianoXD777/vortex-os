@@ -78,6 +78,13 @@ pub const CATALOGO: &[Escritorio] = &[
             "nautilus",
             "gnome-console",
             "xdg-desktop-portal-gnome",
+            // Para el estilo Windows 11 (el escritorio de Zorin OS): la lista de apps del menú, el tema
+            // del shell (user-theme) y dconf para sus ajustes. evolution-data-server: el calendario del
+            // reloj (gnome-shell-calendar-server no arranca sin libecal).
+            "gnome-menus",
+            "gnome-shell-extensions",
+            "dconf",
+            "evolution-data-server",
         ],
         sesiones: &["gnome", "gnome-wayland"],
         nota: "Sencillo y ordenado, con sus actividades",

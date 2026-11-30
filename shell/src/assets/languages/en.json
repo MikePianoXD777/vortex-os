@@ -461,7 +461,7 @@
         "now": "now",
         "unmeasured": "RAM not measured",
         "switch": "Switch to",
-        "install": "Install KDE Plasma (≈ 1 GB)",
+        "install": "Install",
         "confirm_note": "Your apps close (if something isn't saved, nothing changes) and reopen on the other desktop."
       }
     },

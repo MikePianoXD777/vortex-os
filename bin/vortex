@@ -1900,6 +1900,17 @@ pantalla_inicio() {
   if [[ "$nuevo" != "$(cat "$destino" 2>/dev/null)" ]]; then
     printf '%s\n' "$nuevo" | sudo install -Dm644 /dev/stdin "$destino" || aviso "no pude poner al día $destino"
   fi
+  # 3. (4.8) La sesión se registra como Wayland (gráfica), como con GDM o SDDM: GNOME (el escritorio
+  # Windows 11) no arranca en una sesión «de texto». Vale desde el próximo inicio.
+  local wl="$VORTEX_DIR/config/sistema/greetd-wayland.conf"
+  destino="$r/etc/systemd/system/greetd.service.d/90-vortex-wayland.conf"
+  if [[ -f "$wl" ]] && ! cmp -s "$wl" "$destino"; then
+    if sudo install -Dm644 "$wl" "$destino"; then
+      [[ -n "$r" ]] || sudo systemctl daemon-reload || true
+    else
+      aviso "no pude poner $destino"
+    fi
+  fi
   plymouth_vortex
 }
 
