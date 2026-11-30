@@ -120,13 +120,30 @@ fn actual() -> Option<&'static Estilo> {
     }
     let d = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     if d.split(':').any(|x| x == "KDE") {
+        // Una terminal que no viene de la sesión (SSH, una TTY) no trae VORTEX_ESCRITORIO: entonces se
+        // toma del entorno de systemd, que la sesión supervisora deja puesto mientras Plasma corre.
         return std::env::var("VORTEX_ESCRITORIO")
             .ok()
+            .or_else(|| de_systemd("VORTEX_ESCRITORIO"))
             .and_then(|c| estilos::estilo(&c))
             .filter(|e| e.lnf.is_some())
             .or_else(|| estilos::estilo("kde"));
     }
     None
+}
+
+/// Una variable del entorno de systemd del usuario (`systemctl --user show-environment`).
+fn de_systemd(clave: &str) -> Option<String> {
+    let s = Command::new("systemctl")
+        .args(["--user", "show-environment"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let prefijo = format!("{clave}=");
+    String::from_utf8_lossy(&s.stdout)
+        .lines()
+        .find_map(|l| l.strip_prefix(&prefijo).map(str::to_string))
+        .filter(|v| !v.is_empty())
 }
 
 fn mb(e: &Estilo) -> String {

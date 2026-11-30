@@ -15,3 +15,14 @@ function opaco(panel) {
 }
 loadTemplate("org.kde.plasma.desktop.defaultPanel");
 fondoVortex();
+// El panel de fábrica, pero opaco y con lanzadores que sí están instalados (el de fábrica ancla Discover,
+// que Vortexine's OS no trae: salía con un «?»).
+var ps = panels();
+for (var i = 0; i < ps.length; i++) {
+    opaco(ps[i]);
+    var ws = ps[i].widgets("org.kde.plasma.icontasks");
+    for (var j = 0; j < ws.length; j++) {
+        ws[j].currentConfigGroup = ["General"];
+        ws[j].writeConfig("launchers", "applications:systemsettings.desktop,preferred://filemanager,preferred://browser,applications:kitty.desktop,applications:vortex-player.desktop");
+    }
+}
