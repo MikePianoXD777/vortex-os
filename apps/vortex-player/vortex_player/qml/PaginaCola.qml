@@ -48,8 +48,20 @@ Rectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { Layout.fillWidth: true; text: fila.cancion.titulo || ""; color: fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight }
-                Text { Layout.fillWidth: true; text: fila.cancion.artista || "Artista desconocido"; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Icono { visible: !!fila.cancion.recomendada; Layout.preferredWidth: 14; Layout.preferredHeight: 14; nombre: "chispa"; color: Tema.azul }
+                    Text { Layout.fillWidth: true; text: fila.cancion.titulo || ""; color: fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight }
+                }
+                Text { Layout.fillWidth: true; text: (fila.cancion.artista || "Artista desconocido") + (fila.cancion.recomendada ? " · sugerida para ti" : ""); color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+            }
+            BotonIcono {   // ✨ la sugerida: «+» la baja y la agrega a la playlist (o a la biblioteca)
+                objectName: "agregarSugerida"
+                visible: !!fila.cancion.recomendada
+                tam: 30; icono: vp.bajandoRadio.indexOf(fila.cancion.ruta || "") >= 0 ? "visto" : "mas"
+                ayuda: "Bajarla y agregarla a " + (rep.origen ? "«" + rep.origen + "»" : "tu biblioteca")
+                onClicked: vp.bajarRecomendada(fila.cancion.ruta)
             }
             Text { text: raiz.tiempo(fila.cancion.duracion); color: Tema.tenue; font.pixelSize: 13; font.features: { "tnum": 1 } }
             BotonIcono {
