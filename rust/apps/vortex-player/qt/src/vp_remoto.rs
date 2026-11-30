@@ -108,9 +108,26 @@ impl Puente {
             if !leer(|r| r.pausado()) {
                 o.as_mut().enviar_estado_remoto();
             }
+            o.as_mut().quitar_de_prueba();
             o.poner_remoto();
         });
         self.poner_remoto();
+    }
+
+    /// Solo para probar de punta a punta sin tocar la pantalla: con `VORTEX_PLAYER_REMOTO_PRUEBA`, si existe el
+    /// archivo `remoto-quitar` en la carpeta de configuración, quita de ahí los aparatos (un id por línea), como el
+    /// botón «Quitar» de la hoja Conectar.
+    fn quitar_de_prueba(self: Pin<&mut Self>) {
+        if !env_activa("VORTEX_PLAYER_REMOTO_PRUEBA") {
+            return;
+        }
+        let archivo = rutas::config().join("remoto-quitar");
+        let Ok(texto) = std::fs::read_to_string(&archivo) else { return };
+        let _ = std::fs::remove_file(&archivo);
+        for id in texto.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            eprintln!("REMOTO-QUITADO {id}");
+            let _ = self.es().remoto.quitar_aparato(id);
+        }
     }
 
     fn prender_remoto(mut self: Pin<&mut Self>) {
@@ -178,6 +195,10 @@ impl Puente {
                 ..
             } => {
                 let hasta = fecha::ahora() + vence_en as f64;
+                // Para probar de punta a punta sin ver la pantalla: con esta variable el código sale por stderr.
+                if env_activa("VORTEX_PLAYER_REMOTO_PRUEBA") {
+                    eprintln!("REMOTO-CODIGO {codigo} ({nombre})");
+                }
                 self.as_mut().em().remoto_pide =
                     Some(json!({"nombre": nombre, "codigo": codigo, "hasta": hasta}));
                 self.as_mut()
