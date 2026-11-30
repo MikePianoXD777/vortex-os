@@ -189,10 +189,29 @@ static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *
     d["para_agregar"] = vp->property("paraAgregar").toList().size();
     llamar(vp, "verPlaylist", Q_ARG(int, -1));
 
-    // todas las páginas cargan sin errores
+    // todas las páginas cargan sin errores; con VORTEX_PLAYER_CAPTURAS=<carpeta>, de cada una se guarda un PNG
+    // (inicio primero, con la canción ya sonando para ver el fondo con la portada)
+    const QString carpetaCapturas = qEnvironmentVariable("VORTEX_PLAYER_CAPTURAS");
+    if (!carpetaCapturas.isEmpty()) {
+        v->resize(1240, 800);
+        v->setProperty("pagina", QStringLiteral("inicio"));
+        dormir(1800);
+        v->grabWindow().save(carpetaCapturas + QStringLiteral("/inicio.png"));
+    }
     for (const char *p : {"agregar", "ecualizador", "ajustes", "letra", "cola", "canciones"}) {
         v->setProperty("pagina", QString::fromLatin1(p));
         dormir(250);
+        if (!carpetaCapturas.isEmpty()) {
+            dormir(900);
+            v->grabWindow().save(carpetaCapturas + QLatin1Char('/') + QString::fromLatin1(p) + QStringLiteral(".png"));
+        }
+    }
+    if (!carpetaCapturas.isEmpty()) {   // y con el fondo con la portada apagado
+        llamar(vp, "ponerFondoPortada", Q_ARG(bool, false));
+        v->setProperty("pagina", QStringLiteral("inicio"));
+        dormir(1200);
+        v->grabWindow().save(carpetaCapturas + QStringLiteral("/inicio-solido.png"));
+        llamar(vp, "ponerFondoPortada", Q_ARG(bool, true));
     }
     QString color;
     QMetaObject::invokeMethod(vp, "colorDe", Qt::DirectConnection, Q_RETURN_ARG(QString, color), Q_ARG(QString, ruta));

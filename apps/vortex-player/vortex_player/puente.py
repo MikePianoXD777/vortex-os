@@ -1145,6 +1145,12 @@ class Puente(QObject):
         Biblioteca.guardar_ajuste("discord", bool(activar))
         self.cambioAjustes.emit()
 
+    @Slot(bool)
+    def ponerFondoPortada(self, activar: bool) -> None:
+        """«Fondo con la portada» (la interfaz del boceto B): prendido de fábrica."""
+        Biblioteca.guardar_ajuste("fondo_portada", bool(activar))
+        self.cambioAjustes.emit()
+
     def _pedir_radio(self) -> None:
         """Suena la última de la cola: se piden 10 parecidas a ella y a las dos de antes."""
         cola, i = self.r.cola, self.r.indice
