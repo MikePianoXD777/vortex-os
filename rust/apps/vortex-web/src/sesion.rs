@@ -68,6 +68,12 @@ pub struct Ajustes {
     /// en las PC de 8 GB o menos.
     #[serde(default)]
     pub ligero: Option<bool>,
+    /// Los sitios que agregaste a la pestaña nueva (van primero).
+    #[serde(default)]
+    pub sitios: Vec<String>,
+    /// Los dominios que quitaste de la pestaña nueva (no vuelven aunque los visites).
+    #[serde(default)]
+    pub sitios_ocultos: Vec<String>,
 }
 
 fn si() -> bool {
@@ -99,6 +105,8 @@ impl Default for Ajustes {
             sin_bloqueo: Vec::new(),
             bloquear: true,
             ligero: None,
+            sitios: Vec::new(),
+            sitios_ocultos: Vec::new(),
         }
     }
 }
@@ -113,6 +121,42 @@ impl Ajustes {
 
     pub fn guardar(&self, ruta: &Path) -> std::io::Result<()> {
         guardar_json(ruta, self)
+    }
+
+    /// Pone un sitio al principio de la pestaña nueva.
+    pub fn agregar_sitio(&mut self, url: &str) {
+        let d = crate::omnibox::dominio(url);
+        self.sitios.retain(|u| crate::omnibox::dominio(u) != d);
+        self.sitios.insert(0, url.to_string());
+        self.sitios_ocultos.retain(|x| *x != d);
+    }
+
+    /// Quita un sitio de la pestaña nueva (también los que salen del historial).
+    pub fn quitar_sitio(&mut self, url: &str) {
+        let d = crate::omnibox::dominio(url);
+        self.sitios.retain(|u| crate::omnibox::dominio(u) != d);
+        if !d.is_empty() && !self.sitios_ocultos.contains(&d) {
+            self.sitios_ocultos.push(d);
+        }
+    }
+
+    /// Los sitios de la pestaña nueva: los que agregaste y luego `candidatos` (los más visitados y los
+    /// de fábrica), uno por dominio, sin los que quitaste, hasta `n`.
+    pub fn tus_sitios(&self, candidatos: &[String], n: usize) -> Vec<String> {
+        let mut vistos: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        for u in self.sitios.iter().chain(candidatos) {
+            let d = crate::omnibox::dominio(u);
+            if d.is_empty() || vistos.contains(&d) || self.sitios_ocultos.contains(&d) {
+                continue;
+            }
+            vistos.push(d);
+            out.push(u.clone());
+            if out.len() >= n {
+                break;
+            }
+        }
+        out
     }
 
     /// ¿Va el modo ligero? Lo que eligió la persona o, si no eligió, sí con 8 GB de RAM o menos.
@@ -195,5 +239,31 @@ mod pruebas {
             (b.buscador().nombre.as_str(), b.apps.len(), b.bloquear),
             ("DuckDuckGo", 2, true)
         );
+    }
+
+    #[test]
+    fn tus_sitios() {
+        let mut a = Ajustes::default();
+        let cand: Vec<String> = [
+            "https://www.youtube.com/",
+            "https://youtube.com/watch?v=1",
+            "https://github.com/",
+        ]
+        .iter()
+        .map(|x| x.to_string())
+        .collect();
+        assert_eq!(a.tus_sitios(&cand, 6), vec![cand[0].clone(), cand[2].clone()]);
+        a.agregar_sitio("https://classroom.google.com/");
+        a.quitar_sitio("https://github.com/");
+        assert_eq!(
+            a.tus_sitios(&cand, 6),
+            vec!["https://classroom.google.com/".to_string(), cand[0].clone()]
+        );
+        assert_eq!(a.tus_sitios(&cand, 1).len(), 1);
+        // Volver a agregar uno que quitaste lo regresa.
+        a.agregar_sitio("https://github.com/");
+        assert_eq!(a.tus_sitios(&cand, 6)[0], "https://github.com/");
+        a.quitar_sitio("https://classroom.google.com/");
+        assert!(a.sitios.iter().all(|u| !u.contains("classroom")));
     }
 }

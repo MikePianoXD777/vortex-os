@@ -146,6 +146,14 @@ impl App {
     fn iniciar(self: &Rc<Self>) {
         self.cargar_filtro();
         self.cargar_filtro_ligero();
+        let w = Rc::downgrade(self);
+        crate::ligero::revisar_hardware(move |si| {
+            if si && let Some(app) = w.upgrade() {
+                for v in app.ventanas_vivas() {
+                    v.poner_scripts_ligero();
+                }
+            }
+        });
         // Cada 20 s: dormir lo olvidado, refrescar relojes; cada 60 s, guardar las sesiones.
         let w = Rc::downgrade(self);
         let vueltas = Cell::new(0u32);
@@ -530,7 +538,7 @@ impl App {
         });
         self.gtk.add_action(&ligero);
 
-        let acels: [(&str, &[&str]); 23] = [
+        let acels: [(&str, &[&str]); 24] = [
             ("win.nueva-pestana", &["<Ctrl>t"]),
             ("win.cerrar-pestana", &["<Ctrl>w", "<Ctrl>F4"]),
             ("win.reabrir", &["<Ctrl><Shift>t"]),
@@ -554,6 +562,7 @@ impl App {
             ("win.zoom-normal", &["<Ctrl>0", "<Ctrl>KP_0"]),
             ("win.inspector", &["F12", "<Ctrl><Shift>i"]),
             ("win.codigo", &["<Ctrl>u"]),
+            ("win.escaner", &["<Ctrl><Shift>u"]),
         ];
         for (accion, teclas) in acels {
             self.gtk.set_accels_for_action(accion, teclas);

@@ -8,7 +8,7 @@
 #   cd packaging/vortex-web && makepkg -si
 pkgname=vortex-web
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Vortex Web: navegador ligero de Vortexine's OS (pestañas que se duermen, bloqueo de anuncios, varias cuentas)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'

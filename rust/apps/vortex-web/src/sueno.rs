@@ -166,32 +166,45 @@ pub fn elegir_grupo(dominio: &str, ocupados: &[(usize, String)], grupos: usize) 
     (0..grupos).min_by_key(|&g| (cuenta[g], g)).unwrap_or(0)
 }
 
-/// La memoria (PSS, en KB) de los procesos web de WebKit que cuelgan de `padre`.
+/// La memoria (PSS, en KB) de todos los procesos que cuelgan de `padre`, a cualquier profundidad: los
+/// procesos web de WebKit van dentro de bwrap, así que no son hijos directos.
 pub fn memoria_procesos_web(padre: u32) -> u64 {
     let Ok(dir) = std::fs::read_dir("/proc") else {
         return 0;
     };
-    let mut total = 0;
+    let mut pares = Vec::new();
     for e in dir.flatten() {
         let Some(pid) = e.file_name().to_str().and_then(|s| s.parse::<u32>().ok()) else {
             continue;
         };
-        let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
-            continue;
-        };
-        let Some((cabeza, resto)) = stat.rsplit_once(')') else {
-            continue;
-        };
-        let ppid = resto
-            .split_whitespace()
-            .nth(1)
-            .and_then(|v| v.parse::<u32>().ok());
-        if ppid != Some(padre) || !cabeza.contains("WebKit") {
-            continue;
+        if let Some(ppid) = std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .ok()
+            .and_then(|t| leer_ppid(&t))
+        {
+            pares.push((pid, ppid));
         }
-        total += pss_kb(pid);
     }
-    total
+    descendientes(padre, &pares).into_iter().map(pss_kb).sum()
+}
+
+/// El padre en el texto de `/proc/PID/stat` (el nombre puede tener espacios y paréntesis).
+fn leer_ppid(stat: &str) -> Option<u32> {
+    stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// Los descendientes de `raiz` (sin ella) en una lista de (pid, padre).
+pub fn descendientes(raiz: u32, pares: &[(u32, u32)]) -> Vec<u32> {
+    let mut out = Vec::new();
+    let mut pendientes = vec![raiz];
+    while let Some(p) = pendientes.pop() {
+        for &(pid, ppid) in pares {
+            if ppid == p && pid != raiz && !out.contains(&pid) {
+                out.push(pid);
+                pendientes.push(pid);
+            }
+        }
+    }
+    out
 }
 
 pub fn pss_kb(pid: u32) -> u64 {
@@ -279,5 +292,15 @@ mod pruebas {
         assert_eq!(elegir_grupo("wikipedia.org", &ocupados, 2), 1);
         assert_eq!(elegir_grupo("x.com", &[], 2), 0);
         assert_eq!(elegir_grupo("x.com", &ocupados, 1), 0);
+    }
+
+    #[test]
+    fn descendientes_a_cualquier_profundidad() {
+        // 10 → bwrap 20 → WebKitWebProcess 30; 10 → 40 (red); 50 es de otro.
+        let pares = [(20, 10), (30, 20), (40, 10), (50, 1), (60, 30)];
+        let mut d = descendientes(10, &pares);
+        d.sort();
+        assert_eq!(d, vec![20, 30, 40, 60]);
+        assert_eq!(leer_ppid("123 (Web Content (x)) S 77 1 1"), Some(77));
     }
 }

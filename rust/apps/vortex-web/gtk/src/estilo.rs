@@ -34,9 +34,9 @@ pub fn css(p: &Paleta) -> String {
         r#"
 window.vortex-web, window.vortex-web .fondo {{ background: {fondo}; color: {texto}; }}
 window.vortex-web {{ font-feature-settings: "tnum"; }}
-.tira {{ background: {fondo}; padding: 7px 8px 0 8px; min-height: 40px; }}
+.tira {{ background: {fondo}; padding: 10px 10px; min-height: 36px; }}
 .apps {{ padding-right: 8px; margin-right: 4px; border-right: 1px solid {borde}; }}
-.pestana {{ background: transparent; border-radius: 10px; padding: 0 4px 0 10px; min-height: 32px;
+.pestana {{ background: transparent; border-radius: 11px; padding: 0 4px 0 10px; min-height: 36px;
            color: {tenue}; transition: background 140ms ease-out, color 140ms ease-out; }}
 .pestana:hover {{ background: {tarjeta}; color: {suave}; }}
 .pestana.activa {{ background: {tarjeta_hover}; color: {texto}; }}
@@ -64,9 +64,19 @@ button.icono.apagado {{ color: {tenue}; }}
 menubutton.icono > button {{ background: transparent; border: none; box-shadow: none; border-radius: 10px;
            min-width: 34px; min-height: 34px; padding: 0; color: {texto}; }}
 menubutton.icono > button:hover, menubutton.icono > button:checked {{ background: {tarjeta}; }}
-entry.barra {{ background: {campo}; border: 1px solid {borde}; border-radius: 12px; min-height: 36px;
-           padding: 0 12px; color: {texto}; caret-color: {texto}; box-shadow: none; outline: none; }}
-entry.barra:focus-within {{ border-color: {borde_hover}; background: {tarjeta}; }}
+.barra-activa {{ background: {campo}; border: 1px solid {borde_campo}; border-radius: 11px; min-height: 36px;
+           padding: 0 3px 0 0; transition: border-color 140ms ease-out, background 140ms ease-out; }}
+.barra-activa:focus-within {{ border-color: {borde_hover}; background: {tarjeta}; }}
+.barra-activa button.icono {{ min-width: 28px; min-height: 28px; border-radius: 8px; }}
+entry.barra {{ background: transparent; border: none; border-radius: 11px; min-height: 34px;
+           padding: 0 10px 0 12px; color: {texto}; caret-color: {texto}; box-shadow: none; outline: none; }}
+.tecla {{ color: {tenue}; font-size: 11px; border: 1px solid {borde_campo}; border-radius: 6px; padding: 1px 6px; }}
+separator.raya {{ background: {borde}; min-width: 1px; margin: 8px 4px; }}
+menubutton.cuenta > button {{ background: transparent; border: none; box-shadow: none; padding: 3px; border-radius: 999px;
+           min-width: 0; min-height: 0; }}
+menubutton.cuenta > button:hover {{ background: {tarjeta}; }}
+menubutton.cuenta .monograma {{ min-width: 28px; min-height: 28px; font-size: 12px; }}
+.marco {{ margin: 0 8px 8px 8px; border: 1px solid {borde}; border-radius: 16px; background: {fondo}; }}
 entry.barra image {{ color: {tenue}; }}
 entry.barra selection {{ background: {realce}; color: {texto}; }}
 progressbar.progreso trough {{ min-height: 2px; background: transparent; border: none; box-shadow: none; }}
@@ -94,13 +104,29 @@ list.lista row:selected {{ background: {realce}; }}
 .titulo-panel {{ font-weight: 700; font-size: 15px; }}
 .secundario, .url {{ color: {tenue}; font-size: 12px; }}
 .nueva {{ background: {fondo}; }}
-.reloj {{ font-size: 72px; font-weight: 300; letter-spacing: -2px; color: {texto}; }}
-.fecha {{ color: {tenue}; font-size: 14px; }}
+.reloj {{ font-size: 88px; font-weight: 200; letter-spacing: -4px; color: {texto}; }}
+.fecha {{ color: {tenue}; font-size: 15px; }}
+.saludo {{ font-size: 52px; font-weight: 600; letter-spacing: -1.5px; color: {texto}; }}
+.caja {{ background: {tarjeta}; border: 1px solid {borde}; border-radius: 20px; padding: 20px 22px; }}
+.etq {{ color: {tenue}; font-size: 11px; font-weight: 700; letter-spacing: 1px; }}
+.grande {{ font-size: 42px; font-weight: 600; letter-spacing: -1px; color: {texto}; }}
+.medio {{ font-size: 19px; font-weight: 600; color: {texto}; }}
+.dato {{ color: {suave}; font-size: 14px; }}
+.dato-valor {{ color: {texto}; font-size: 14px; font-weight: 600; }}
+.miniatura {{ background: {campo}; border: 1px solid {borde}; border-radius: 14px; }}
+.miniatura image {{ color: {tenue}; }}
+progressbar.memoria trough {{ min-height: 8px; background: {borde}; border-radius: 4px; border: none; }}
+progressbar.memoria progress {{ min-height: 8px; background: {texto}; border-radius: 4px; border: none; }}
+button.contorno {{ background: transparent; color: {texto}; border: 1px solid {borde_campo}; border-radius: 999px;
+           box-shadow: none; padding: 6px 16px; font-weight: 600; }}
+button.contorno:hover {{ background: {tarjeta_hover}; }}
+button.redondo {{ border-radius: 999px; padding: 6px 16px; }}
+button.agregar {{ border-style: dashed; background: transparent; }}
 entry.buscar-grande {{ min-height: 46px; border-radius: 15px; font-size: 15px; padding: 0 16px; background: {campo};
            border: 1px solid {borde_campo}; color: {texto}; box-shadow: none; }}
 entry.buscar-grande:focus-within {{ border-color: {borde_hover}; }}
-button.acceso {{ background: {tarjeta}; border: 1px solid {borde}; border-radius: 16px; min-width: 58px;
-           min-height: 58px; padding: 0; box-shadow: none; color: {texto}; transition: background 140ms ease-out, border-color 140ms ease-out; }}
+button.acceso {{ background: {campo}; border: 1px solid {borde}; border-radius: 16px; min-width: 56px;
+           min-height: 56px; padding: 0; box-shadow: none; color: {texto}; transition: background 140ms ease-out, border-color 140ms ease-out; }}
 button.acceso:hover {{ background: {tarjeta_hover}; border-color: {borde_hover}; }}
 .acceso-letra {{ font-size: 21px; font-weight: 700; }}
 .acceso-nombre {{ color: {suave}; font-size: 12px; }}

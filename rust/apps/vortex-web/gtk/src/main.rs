@@ -8,6 +8,7 @@ mod claves;
 mod codigo;
 mod descargas;
 mod error;
+mod escaner;
 mod estilo;
 mod ligero;
 mod nueva;

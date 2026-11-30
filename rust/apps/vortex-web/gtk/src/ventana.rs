@@ -1,10 +1,11 @@
-//! Una ventana de Vortex Web: la tira (apps fijadas, pestañas, cuenta), la barra de herramientas y la
-//! pila con las páginas. Cada ventana es de una cuenta (o privada).
+//! Una ventana de Vortex Web: una sola fila (apps fijadas, atrás/adelante, pestañas, cuenta y menú) y la
+//! pila con las páginas. La pestaña activa es la barra de direcciones. Cada ventana es de una cuenta (o
+//! privada).
 
 use crate::app::{App, Motor};
 use crate::descargas::{self, Descarga, Estado};
 use crate::pestana::{self, Pestana};
-use crate::{claves, codigo, nueva, paneles, pip};
+use crate::{claves, codigo, escaner, nueva, paneles, pip};
 use gtk::{gdk, gio, glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -28,6 +29,9 @@ pub struct Ventana {
     apps: gtk::Box,
     tira: gtk::Box,
     tira_scroll: gtk::ScrolledWindow,
+    /// La barra de direcciones: va en la tira, en el lugar de la pestaña activa.
+    barra: gtk::Box,
+    tecla_l: gtk::Label,
     mas: gtk::Button,
     pila: gtk::Stack,
     pub entrada: gtk::Entry,
@@ -95,15 +99,55 @@ impl Ventana {
         win.add_css_class("vortex-web");
         win.set_icon_name(Some("vortex-web"));
 
-        // ---- La tira: apps fijadas, pestañas, «+», cuenta y botones de la ventana ----
-        let tira_fila = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        tira_fila.add_css_class("tira");
+        // ---- Una sola fila: apps fijadas, atrás/adelante, pestañas (la activa es la barra), «+»,
+        // escudo, descargas, cuenta, menú y los botones de la ventana ----
+        let fila = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        fila.add_css_class("tira");
         let apps = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         apps.add_css_class("apps");
         apps.set_valign(gtk::Align::Center);
-        tira_fila.append(&apps);
+        fila.append(&apps);
+        let atras = icono_btn("go-previous-symbolic", "Atrás (Alt+←)");
+        atras.set_action_name(Some("win.atras"));
+        let adelante = icono_btn("go-next-symbolic", "Adelante (Alt+→)");
+        adelante.set_action_name(Some("win.adelante"));
+        let recargar = icono_btn("view-refresh-symbolic", "Volver a cargar (Ctrl+R)");
+        fila.append(&atras);
+        fila.append(&adelante);
+        fila.append(&recargar);
+
         let tira = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        let mas = icono_btn("tab-new-symbolic", "Pestaña nueva (Ctrl+T)");
+        tira.set_margin_start(4);
+        let barra = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        barra.add_css_class("barra-activa");
+        barra.set_hexpand(true);
+        barra.set_valign(gtk::Align::Center);
+        let entrada = gtk::Entry::new();
+        entrada.add_css_class("barra");
+        entrada.set_hexpand(true);
+        entrada.set_width_chars(26);
+        entrada.set_primary_icon_name(Some("system-search-symbolic"));
+        entrada.set_placeholder_text(Some(&format!(
+            "Pestaña nueva — busca en {} o escribe una dirección",
+            app.ajustes.borrow().buscador().nombre
+        )));
+        entrada.set_input_purpose(gtk::InputPurpose::Url);
+        barra.append(&entrada);
+        let tecla_l = gtk::Label::new(Some("Ctrl L"));
+        tecla_l.add_css_class("tecla");
+        tecla_l.set_valign(gtk::Align::Center);
+        tecla_l.set_margin_end(6);
+        tecla_l.set_can_target(false);
+        barra.append(&tecla_l);
+        let pip_btn = icono_btn("vortex-pip-symbolic", "Ver el video en imagen en imagen (Alt+P)");
+        pip_btn.set_action_name(Some("win.imagen-en-imagen"));
+        pip_btn.set_visible(false);
+        barra.append(&pip_btn);
+        let estrella = icono_btn("non-starred-symbolic", "Guardar en marcadores (Ctrl+D)");
+        estrella.set_action_name(Some("win.marcar"));
+        barra.append(&estrella);
+        tira.append(&barra);
+        let mas = icono_btn("list-add-symbolic", "Pestaña nueva (Ctrl+T)");
         mas.set_action_name(Some("win.nueva-pestana"));
         tira.append(&mas);
         let tira_scroll = gtk::ScrolledWindow::builder()
@@ -112,13 +156,33 @@ impl Ventana {
             .hexpand(true)
             .child(&tira)
             .build();
-        tira_fila.append(&tira_scroll);
+        fila.append(&tira_scroll);
+
+        let raya = gtk::Separator::new(gtk::Orientation::Vertical);
+        raya.add_css_class("raya");
+        fila.append(&raya);
+        let escudo = icono_btn("security-high-symbolic", "Bloqueo de anuncios");
+        fila.append(&escudo);
+        let descargas_btn = gtk::MenuButton::new();
+        descargas_btn.add_css_class("icono");
+        descargas_btn.set_tooltip_text(Some("Descargas (Ctrl+J)"));
+        descargas_btn.set_valign(gtk::Align::Center);
+        let desc_caja = gtk::Overlay::new();
+        desc_caja.set_child(Some(&gtk::Image::from_icon_name("folder-download-symbolic")));
+        let descargas_mini = gtk::ProgressBar::new();
+        descargas_mini.add_css_class("mini");
+        descargas_mini.set_valign(gtk::Align::End);
+        descargas_mini.set_margin_bottom(1);
+        descargas_mini.set_visible(false);
+        desc_caja.add_overlay(&descargas_mini);
+        descargas_btn.set_child(Some(&desc_caja));
+        fila.append(&descargas_btn);
+
         let cuenta_btn = gtk::MenuButton::new();
-        cuenta_btn.add_css_class("chip");
+        cuenta_btn.add_css_class("cuenta");
         cuenta_btn.set_valign(gtk::Align::Center);
-        let chip = gtk::Box::new(gtk::Orientation::Horizontal, 7);
         let nombre_cuenta = if privada {
-            "Privada".to_string()
+            "Ventana privada".to_string()
         } else {
             app.perfiles
                 .borrow()
@@ -139,79 +203,33 @@ impl Ventana {
         if privada {
             mono.add_css_class("privada");
         }
-        chip.append(&mono);
-        chip.append(&gtk::Label::new(Some(&nombre_cuenta)));
-        chip.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
-        cuenta_btn.set_child(Some(&chip));
-        cuenta_btn.set_tooltip_text(Some("Cuentas: cada una con sus sesiones, historial y marcadores"));
-        tira_fila.append(&cuenta_btn);
-        let controles = gtk::WindowControls::new(gtk::PackType::End);
-        tira_fila.append(&controles);
-
-        // ---- La barra de herramientas ----
-        let herr = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        herr.add_css_class("herramientas");
-        let atras = icono_btn("go-previous-symbolic", "Atrás (Alt+←)");
-        atras.set_action_name(Some("win.atras"));
-        let adelante = icono_btn("go-next-symbolic", "Adelante (Alt+→)");
-        adelante.set_action_name(Some("win.adelante"));
-        let recargar = icono_btn("view-refresh-symbolic", "Volver a cargar (Ctrl+R)");
-        herr.append(&atras);
-        herr.append(&adelante);
-        herr.append(&recargar);
-        let entrada = gtk::Entry::new();
-        entrada.add_css_class("barra");
-        entrada.set_hexpand(true);
-        entrada.set_margin_start(6);
-        entrada.set_margin_end(6);
-        entrada.set_primary_icon_name(Some("system-search-symbolic"));
-        entrada.set_placeholder_text(Some(&format!(
-            "Busca en {} o escribe una dirección",
-            app.ajustes.borrow().buscador().nombre
+        cuenta_btn.set_child(Some(&mono));
+        cuenta_btn.set_tooltip_text(Some(&format!(
+            "Cuenta: {nombre_cuenta}\nCada cuenta tiene sus sesiones, historial y marcadores"
         )));
-        entrada.set_input_purpose(gtk::InputPurpose::Url);
-        herr.append(&entrada);
-        let pip_btn = icono_btn("vortex-pip-symbolic", "Ver el video en imagen en imagen (Alt+P)");
-        pip_btn.set_action_name(Some("win.imagen-en-imagen"));
-        pip_btn.set_visible(false);
-        herr.append(&pip_btn);
-        let escudo = icono_btn("security-high-symbolic", "Bloqueo de anuncios");
-        herr.append(&escudo);
-        let descargas_btn = gtk::MenuButton::new();
-        descargas_btn.add_css_class("icono");
-        descargas_btn.set_tooltip_text(Some("Descargas (Ctrl+J)"));
-        descargas_btn.set_valign(gtk::Align::Center);
-        let desc_caja = gtk::Overlay::new();
-        desc_caja.set_child(Some(&gtk::Image::from_icon_name("folder-download-symbolic")));
-        let descargas_mini = gtk::ProgressBar::new();
-        descargas_mini.add_css_class("mini");
-        descargas_mini.set_valign(gtk::Align::End);
-        descargas_mini.set_margin_bottom(1);
-        descargas_mini.set_visible(false);
-        desc_caja.add_overlay(&descargas_mini);
-        descargas_btn.set_child(Some(&desc_caja));
-        herr.append(&descargas_btn);
-        let estrella = icono_btn("non-starred-symbolic", "Guardar en marcadores (Ctrl+D)");
-        estrella.set_action_name(Some("win.marcar"));
-        herr.append(&estrella);
+        fila.append(&cuenta_btn);
         let menu_btn = gtk::MenuButton::new();
         menu_btn.add_css_class("icono");
         menu_btn.set_icon_name("open-menu-symbolic");
         menu_btn.set_tooltip_text(Some("Menú"));
         menu_btn.set_valign(gtk::Align::Center);
         menu_btn.set_menu_model(Some(&menu()));
-        herr.append(&menu_btn);
-        // Aquí se cuelgan los paneles de marcadores, historial e importar (abajo a la derecha de la barra).
+        fila.append(&menu_btn);
+        // Aquí se cuelgan los paneles de marcadores, historial e importar (abajo a la derecha).
         let ancla_paneles = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         ancla_paneles.set_valign(gtk::Align::End);
-        herr.append(&ancla_paneles);
+        // Con 0×0 el compositor no sabe dónde colgar el panel y lo manda a la orilla izquierda.
+        ancla_paneles.set_size_request(1, 1);
+        fila.append(&ancla_paneles);
+        let controles = gtk::WindowControls::new(gtk::PackType::End);
+        controles.set_margin_start(4);
+        fila.append(&controles);
 
         let progreso = gtk::ProgressBar::new();
         progreso.add_css_class("progreso");
         progreso.set_opacity(0.0);
         let cabeza_caja = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        cabeza_caja.append(&tira_fila);
-        cabeza_caja.append(&herr);
+        cabeza_caja.append(&fila);
         cabeza_caja.append(&progreso);
         let cabeza = gtk::WindowHandle::new();
         cabeza.set_child(Some(&cabeza_caja));
@@ -238,7 +256,10 @@ impl Ventana {
         cuerpo.append(&aviso);
         let claves_barra = claves::barra();
         cuerpo.append(&claves_barra.revelar);
+        // La página va en un marco redondeado, separado de la fila.
         let encima = gtk::Overlay::new();
+        encima.add_css_class("marco");
+        encima.set_overflow(gtk::Overflow::Hidden);
         let pila = gtk::Stack::new();
         pila.set_vexpand(true);
         pila.set_hexpand(true);
@@ -305,6 +326,8 @@ impl Ventana {
             apps,
             tira,
             tira_scroll,
+            barra,
+            tecla_l,
             mas,
             pila,
             entrada,
@@ -676,6 +699,7 @@ impl Ventana {
             ("zoom-menos".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(Some(-0.1)))),
             ("zoom-normal".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(None))),
             ("codigo".into(), Rc::new(|v: &Rc<Ventana>| codigo::ver(v))),
+            ("escaner".into(), Rc::new(|v: &Rc<Ventana>| escaner::abrir(v))),
             (
                 "inspector".into(),
                 Rc::new(|v: &Rc<Ventana>| {
@@ -827,7 +851,10 @@ impl Ventana {
                 // Después de la activa y de las que ya se abrieron desde ella.
                 let mut ancla = ancla;
                 while let Some(sig) = ancla.next_sibling() {
-                    if sig == *self.mas.upcast_ref::<gtk::Widget>() || !sig.has_css_class("hija") {
+                    let es_barra = sig == *self.barra.upcast_ref::<gtk::Widget>();
+                    if sig == *self.mas.upcast_ref::<gtk::Widget>()
+                        || !(es_barra || sig.has_css_class("hija"))
+                    {
                         break;
                     }
                     ancla = sig;
@@ -900,7 +927,12 @@ impl Ventana {
     }
 
     fn desplazar_a(&self, p: &Rc<Pestana>) {
-        let boton = p.boton.clone();
+        // La activa se ve como la barra: es a ella a donde hay que llegar.
+        let boton: gtk::Widget = if self.es_activa(p) && p.app.is_none() {
+            self.barra.clone().upcast()
+        } else {
+            p.boton.clone()
+        };
         let scroll = self.tira_scroll.clone();
         let tira = self.tira.clone();
         glib::idle_add_local_once(move || {
@@ -1200,7 +1232,7 @@ impl Ventana {
         vista.connect_web_process_terminated(move |_, razon| c(&|v, p| v.pagina_cerrada(p, razon)));
     }
 
-    pub(crate) fn es_activa(&self, p: &Pestana) -> bool {
+    pub fn es_activa(&self, p: &Pestana) -> bool {
         self.activa.borrow().as_ref().is_some_and(|a| a.id == p.id)
     }
 
@@ -1268,8 +1300,15 @@ impl Ventana {
         self.pila.set_visible_child(&p.cuerpo);
         if let Some(a) = &anterior {
             a.pintar(false);
+            a.boton.set_visible(true);
         }
         p.pintar(true);
+        self.colocar_barra(p);
+        if p.es_nueva()
+            && let Some(pag) = self.nuevas.borrow().get(&p.id)
+        {
+            pag.seguir_viendo(self);
+        }
         self.actualizar_barra();
         self.pintar_progreso(p);
         self.poner_titulo_ventana();
@@ -1283,6 +1322,16 @@ impl Ventana {
             self.enfocar_pagina();
         }
         self.desplazar_a(p);
+    }
+
+    /// La barra de direcciones toma el lugar de la pestaña activa (con una app fijada va al principio).
+    fn colocar_barra(&self, p: &Rc<Pestana>) {
+        if p.app.is_none() {
+            p.boton.set_visible(false);
+            self.tira.reorder_child_after(&self.barra, Some(&p.boton));
+        } else {
+            self.tira.reorder_child_after(&self.barra, None::<&gtk::Widget>);
+        }
     }
 
     fn enfocar_pagina(&self) {
@@ -1640,6 +1689,7 @@ impl Ventana {
         }));
         let url = p.as_ref().map(|p| p.url.borrow().clone()).unwrap_or_default();
         let url = if url == "about:blank" { String::new() } else { url };
+        self.tecla_l.set_visible(url.is_empty() && !self.editando.get());
         if !self.editando.get() {
             let (dom, resto) = omnibox::partir_para_barra(&url);
             self.entrada.set_text(&format!("{dom}{resto}"));
@@ -1813,16 +1863,21 @@ impl Ventana {
 
     /// Prende o apaga el modo ligero en todas las pestañas y recarga la que estás viendo.
     pub fn aplicar_ligero_a_todas(&self) {
+        self.poner_scripts_ligero();
+        self.aplicar_bloqueo_a_todas();
+        if let Some(v) = self.vista_activa() {
+            v.reload();
+        }
+    }
+
+    /// El script de H.264 en todas las pestañas (vale desde su siguiente carga).
+    pub fn poner_scripts_ligero(&self) {
         let Some(app) = self.app() else { return };
         let si = app.ligero();
         for p in self.pestanas.borrow().iter() {
             if let Some(ucm) = p.vista.borrow().as_ref().and_then(|v| v.user_content_manager()) {
                 crate::ligero::aplicar(&ucm, si);
             }
-        }
-        self.aplicar_bloqueo_a_todas();
-        if let Some(v) = self.vista_activa() {
-            v.reload();
         }
     }
 
@@ -2086,6 +2141,12 @@ impl Ventana {
         }
     }
 
+    pub fn rehacer_sitios(self: &Rc<Self>) {
+        for pag in self.nuevas.borrow().values() {
+            pag.llenar_sitios(self);
+        }
+    }
+
     pub fn contar_dormidas(&self) -> usize {
         self.pestanas.borrow().iter().filter(|p| p.dormida()).count()
     }
@@ -2131,6 +2192,10 @@ fn menu() -> gio::Menu {
     s4.append(Some("Bloquear anuncios y rastreadores"), Some("app.bloquear"));
     s4.append(Some("Modo ligero"), Some("app.ligero"));
     s4.append(Some("Ver código de la página"), Some("win.codigo"));
+    s4.append(
+        Some("Vortex Scanner: copiar y replicar la página"),
+        Some("win.escaner"),
+    );
     s4.append(Some("Herramientas para programar"), Some("win.inspector"));
     m.append_section(None, &s4);
     m

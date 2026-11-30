@@ -17,6 +17,7 @@ pub mod codigo;
 pub mod contrasenas;
 mod des;
 pub mod descargas;
+pub mod escaner;
 pub mod galletas;
 pub mod importar;
 pub mod omnibox;

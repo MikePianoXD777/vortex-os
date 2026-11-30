@@ -80,6 +80,17 @@ impl Pestana {
         }));
         if let Some(e) = &self.etiqueta {
             e.set_text(&nombre);
+            // Dormida: solo el ícono, atenuado (se despierta al tocarla).
+            e.set_visible(!dormida);
+            if let Some(x) = b.last_child() {
+                x.set_visible(!dormida);
+            }
+            b.set_size_request(if dormida { ANCHO_DORMIDA } else { ANCHO }, -1);
+            b.set_halign(if dormida {
+                gtk::Align::Center
+            } else {
+                gtk::Align::Fill
+            });
         }
         if self.suena.get() {
             self.icono.set_icon_name(Some("audio-volume-high-symbolic"));
@@ -125,11 +136,15 @@ pub fn hay_mensajes(titulo: &str) -> bool {
         || t.starts_with('●')
 }
 
+/// El ancho de una pestaña (la dormida solo enseña su ícono).
+const ANCHO: i32 = 150;
+const ANCHO_DORMIDA: i32 = 46;
+
 /// El botón de una pestaña normal: ícono, nombre y la X.
 pub fn boton_pestana() -> (gtk::Box, gtk::Image, gtk::Label, gtk::Button) {
     let caja = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     caja.add_css_class("pestana");
-    caja.set_size_request(196, -1);
+    caja.set_size_request(ANCHO, -1);
     // Ancho fijo: que la etiqueta se estire dentro, no la pestaña en toda la tira.
     caja.set_hexpand(false);
     let icono = gtk::Image::from_icon_name("web-browser-symbolic");

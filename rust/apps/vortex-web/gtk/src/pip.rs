@@ -94,6 +94,11 @@ pub fn mensaje(v: &Rc<Ventana>, p: &Rc<Pestana>, m: &str) {
     }
 }
 
+/// Pasa a la ventanita el video de una página que no es la activa («Seguir viendo»).
+pub fn elegir_en(vista: &webkit6::WebView) {
+    correr(vista, "window.vortexPip && vortexPip.elegir(false)");
+}
+
 /// ¿La ventanita es de `p`?
 pub fn es_de(v: &Ventana, p: &Pestana) -> bool {
     v.pip.borrow().as_ref().is_some_and(|x| x.pestana.id == p.id)

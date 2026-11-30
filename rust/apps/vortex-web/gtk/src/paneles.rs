@@ -7,14 +7,14 @@ use vortex_web::galletas::{Galleta, MismoSitio};
 use vortex_web::importar::{self, Fuente};
 use vortex_web::omnibox;
 
-fn titulo(texto: &str) -> gtk::Label {
+pub(crate) fn titulo(texto: &str) -> gtk::Label {
     let l = gtk::Label::new(Some(texto));
     l.add_css_class("titulo-panel");
     l.set_xalign(0.0);
     l
 }
 
-fn nota(texto: &str) -> gtk::Label {
+pub(crate) fn nota(texto: &str) -> gtk::Label {
     let l = gtk::Label::new(Some(texto));
     l.add_css_class("secundario");
     l.set_xalign(0.0);
@@ -24,7 +24,7 @@ fn nota(texto: &str) -> gtk::Label {
 }
 
 /// Un panel colgado de la barra (abajo a la derecha).
-fn popover_en_barra(v: &Rc<Ventana>, hijo: &impl IsA<gtk::Widget>) -> gtk::Popover {
+pub(crate) fn popover_en_barra(v: &Rc<Ventana>, hijo: &impl IsA<gtk::Widget>) -> gtk::Popover {
     let p = gtk::Popover::new();
     p.set_child(Some(hijo));
     p.set_parent(&v.ancla_paneles);
