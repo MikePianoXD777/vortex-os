@@ -1,6 +1,6 @@
 [package]
 name = "vortex-escritorio"
-description = "Otros escritorios en Vortexine's OS (4.0): instalar KDE, GNOME, COSMIC o XFCE y entrar a ellos desde el login"
+description = "Escritorios de Vortexine's OS: Vortex Shell y los estilos KDE Plasma, Windows 11 y Mac (sobre Plasma); cambiar sin volver a entrar"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,10 @@ path = "src/lib.rs"
 [[bin]]
 name = "vortex-escritorio"
 path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

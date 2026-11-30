@@ -1,4 +1,4 @@
-//! Otros escritorios en Vortexine's OS (4.0). Vortex Shell sigue siendo el de fábrica; quien quiera
+//! Otros escritorios en Vortexine's OS (4.0; estilos KDE Plasma, Windows 11 y Mac en la 4.8, ver `estilos`). Vortex Shell sigue siendo el de fábrica; quien quiera
 //! puede instalar KDE Plasma, GNOME, COSMIC o XFCE y elegirlo en el inicio de sesión (abajo a la
 //! izquierda). El login recuerda el último de cada persona.
 //!
@@ -9,6 +9,11 @@
 //!   las variables que pone un gestor de inicio de sesión (`XDG_SESSION_TYPE`, `XDG_CURRENT_DESKTOP`…).
 //!
 //! Las sesiones de Hyprland que trae su paquete no se listan: «Vortexine's OS» ya es esa.
+
+pub mod apps;
+pub mod consumo;
+pub mod estilos;
+pub mod ini;
 
 use std::fs;
 use std::path::{Path, PathBuf};

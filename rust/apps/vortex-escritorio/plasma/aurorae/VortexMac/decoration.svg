@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+  <path id="decoration-topleft" d="M0 10 A10 10 0 0 1 10 0 L10 10 Z" fill="#ffffff" stroke="#d0d0d0" stroke-width="0" />
+  <rect id="decoration-top" x="10" y="0" width="10" height="10" fill="#ffffff"/>
+  <path id="decoration-topright" d="M20 0 A10 10 0 0 1 30 10 L20 10 Z" fill="#ffffff"/>
+  <rect id="decoration-left" x="0" y="10" width="1" height="10" fill="#d0d0d0"/>
+  <rect id="decoration-center" x="10" y="10" width="10" height="10" fill="#ffffff"/>
+  <rect id="decoration-right" x="29" y="10" width="1" height="10" fill="#d0d0d0"/>
+  <rect id="decoration-bottomleft" x="0" y="29" width="1" height="1" fill="#d0d0d0"/>
+  <rect id="decoration-bottom" x="10" y="29" width="10" height="1" fill="#d0d0d0"/>
+  <rect id="decoration-bottomright" x="29" y="29" width="1" height="1" fill="#d0d0d0"/>
+  <path id="decoration-inactive-topleft" d="M0 10 A10 10 0 0 1 10 0 L10 10 Z" fill="#ffffff" stroke="#e4e4e4" stroke-width="0" />
+  <rect id="decoration-inactive-top" x="10" y="0" width="10" height="10" fill="#ffffff"/>
+  <path id="decoration-inactive-topright" d="M20 0 A10 10 0 0 1 30 10 L20 10 Z" fill="#ffffff"/>
+  <rect id="decoration-inactive-left" x="0" y="10" width="1" height="10" fill="#e4e4e4"/>
+  <rect id="decoration-inactive-center" x="10" y="10" width="10" height="10" fill="#ffffff"/>
+  <rect id="decoration-inactive-right" x="29" y="10" width="1" height="10" fill="#e4e4e4"/>
+  <rect id="decoration-inactive-bottomleft" x="0" y="29" width="1" height="1" fill="#e4e4e4"/>
+  <rect id="decoration-inactive-bottom" x="10" y="29" width="10" height="1" fill="#e4e4e4"/>
+  <rect id="decoration-inactive-bottomright" x="29" y="29" width="1" height="1" fill="#e4e4e4"/>
+  <path id="decoration-maximized-topleft" d="M0 10 A10 10 0 0 1 10 0 L10 10 Z" fill="#ffffff" stroke="#d0d0d0" stroke-width="0" />
+  <rect id="decoration-maximized-top" x="10" y="0" width="10" height="10" fill="#ffffff"/>
+  <path id="decoration-maximized-topright" d="M20 0 A10 10 0 0 1 30 10 L20 10 Z" fill="#ffffff"/>
+  <rect id="decoration-maximized-left" x="0" y="10" width="1" height="10" fill="#d0d0d0"/>
+  <rect id="decoration-maximized-center" x="10" y="10" width="10" height="10" fill="#ffffff"/>
+  <rect id="decoration-maximized-right" x="29" y="10" width="1" height="10" fill="#d0d0d0"/>
+  <rect id="decoration-maximized-bottomleft" x="0" y="29" width="1" height="1" fill="#d0d0d0"/>
+  <rect id="decoration-maximized-bottom" x="10" y="29" width="10" height="1" fill="#d0d0d0"/>
+  <rect id="decoration-maximized-bottomright" x="29" y="29" width="1" height="1" fill="#d0d0d0"/>
+  <path id="decoration-maximized-inactive-topleft" d="M0 10 A10 10 0 0 1 10 0 L10 10 Z" fill="#ffffff" stroke="#e4e4e4" stroke-width="0" />
+  <rect id="decoration-maximized-inactive-top" x="10" y="0" width="10" height="10" fill="#ffffff"/>
+  <path id="decoration-maximized-inactive-topright" d="M20 0 A10 10 0 0 1 30 10 L20 10 Z" fill="#ffffff"/>
+  <rect id="decoration-maximized-inactive-left" x="0" y="10" width="1" height="10" fill="#e4e4e4"/>
+  <rect id="decoration-maximized-inactive-center" x="10" y="10" width="10" height="10" fill="#ffffff"/>
+  <rect id="decoration-maximized-inactive-right" x="29" y="10" width="1" height="10" fill="#e4e4e4"/>
+  <rect id="decoration-maximized-inactive-bottomleft" x="0" y="29" width="1" height="1" fill="#e4e4e4"/>
+  <rect id="decoration-maximized-inactive-bottom" x="10" y="29" width="10" height="1" fill="#e4e4e4"/>
+  <rect id="decoration-maximized-inactive-bottomright" x="29" y="29" width="1" height="1" fill="#e4e4e4"/>
+</svg>

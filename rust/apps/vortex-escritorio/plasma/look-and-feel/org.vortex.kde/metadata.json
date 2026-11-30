@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Vortexine's OS" } ],
+        "Description": "KDE Plasma tal cual, con los colores de Vortexine's OS: negro, blanco y grises.",
+        "Id": "org.vortex.kde",
+        "License": "GPL-3.0-or-later",
+        "Name": "Vortex · KDE Plasma",
+        "Version": "1.0",
+        "Website": "https://github.com/MikePianoXD777/vortex-os"
+    },
+    "X-Plasma-APIVersion": "2"
+}
