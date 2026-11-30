@@ -258,3 +258,14 @@ fn pegar_limpio() {
     );
     assert_eq!(pegar::limpiar("sin enlaces"), "sin enlaces");
 }
+
+#[test]
+fn snapshot_deja_lugar_al_kernel_nuevo() {
+    let mb = 1024 * 1024;
+    // Kernel + initramfs de 60 MB: hacen falta 60 de la copia, 60 del nuevo y 64 de margen.
+    assert!(instantanea::cabe_copia(184 * mb, 60 * mb));
+    assert!(!instantanea::cabe_copia(183 * mb, 60 * mb));
+    // Antes bastaba con 76 MB libres: así se podía quedar /boot lleno a media actualización.
+    assert!(!instantanea::cabe_copia(76 * mb, 60 * mb));
+    assert!(!instantanea::cabe_copia(0, u64::MAX));
+}

@@ -18,6 +18,11 @@ pub struct Ajustes {
     pub mem_revisar_s: i64,
     pub disco_revisar_s: i64,
     pub reclamar_mb: i64,
+    /// 4.6.1: desde qué «full avg10» (%) de la presión de memoria la PC ya está trabada y se cierra la app
+    /// que más usa (vortex-memoria --rescate). 0 = nunca.
+    pub rescate_full: i64,
+    /// Entre dos rescates, en segundos.
+    pub rescate_enfriar_s: i64,
     pub ia_revisar_s: i64,
     pub ia_vram_mb: i64,
     pub ia_faltas: i64,
@@ -39,6 +44,8 @@ impl Default for Ajustes {
             mem_revisar_s: 30,
             disco_revisar_s: 600,
             reclamar_mb: 64,
+            rescate_full: 20,
+            rescate_enfriar_s: 60,
             ia_revisar_s: 20,
             ia_vram_mb: 1024,
             ia_faltas: 2,
@@ -131,6 +138,8 @@ impl Ajustes {
             "MEM_REVISAR_S" => self.mem_revisar_s = n(v).unwrap_or(self.mem_revisar_s),
             "DISCO_REVISAR_S" => self.disco_revisar_s = n(v).unwrap_or(self.disco_revisar_s),
             "RECLAMAR_MB" => self.reclamar_mb = n(v).unwrap_or(self.reclamar_mb),
+            "RESCATE_FULL" => self.rescate_full = n(v).unwrap_or(self.rescate_full),
+            "RESCATE_ENFRIAR_S" => self.rescate_enfriar_s = n(v).unwrap_or(self.rescate_enfriar_s),
             "IA_REVISAR_S" => self.ia_revisar_s = n(v).unwrap_or(self.ia_revisar_s),
             "IA_VRAM_MB" => self.ia_vram_mb = n(v).unwrap_or(self.ia_vram_mb),
             "IA_FALTAS" => self.ia_faltas = n(v).unwrap_or(self.ia_faltas),
@@ -261,8 +270,28 @@ impl Rutas {
 }
 
 /// Lee `gestor.conf` si se puede.
+/// 4.6.1: cuánto comprimir de cada app de fondo cuando hay presión, según la RAM. Con menos de 12 GB (las
+/// PCs de 8 GB ven ~7,1) se comprime el triple: lo de fondo se va a zram, que es rápido, y queda memoria
+/// para lo que estás usando antes de que la PC se trabe. Con más, lo de siempre.
+pub fn reclamar_por_ram(total_kb: u64) -> i64 {
+    if total_kb > 0 && total_kb < 12 * 1024 * 1024 {
+        192
+    } else {
+        64
+    }
+}
+
 pub fn cargar(rutas: &Rutas) -> Ajustes {
     let mut a = Ajustes::default();
+    let total_kb = std::fs::read_to_string(rutas.proc.join("meminfo"))
+        .ok()
+        .and_then(|t| {
+            t.lines()
+                .find_map(|l| l.strip_prefix("MemTotal:"))
+                .and_then(|v| v.split_whitespace().next()?.parse().ok())
+        })
+        .unwrap_or(0);
+    a.reclamar_mb = reclamar_por_ram(total_kb);
     if let Ok(t) = std::fs::read_to_string(&rutas.conf) {
         a.aplicar_conf(&t);
     }
@@ -272,6 +301,14 @@ pub fn cargar(rutas: &Rutas) -> Ajustes {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn reclamar_segun_la_ram() {
+        assert_eq!(reclamar_por_ram(7_320_000), 192, "8 GB (ve ~7,1)");
+        assert_eq!(reclamar_por_ram(3_800_000), 192, "4 GB");
+        assert_eq!(reclamar_por_ram(16_000_000), 64, "16 GB");
+        assert_eq!(reclamar_por_ram(0), 64, "sin meminfo");
+    }
 
     #[test]
     fn palabras_como_bash() {

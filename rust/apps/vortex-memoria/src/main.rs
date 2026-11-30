@@ -9,6 +9,8 @@
 //!   vortex-memoria-rs --juego CLASE [PID] [--ver]
 //!                                              al abrir un juego: si le queda poca memoria, ofrece cerrar
 //!                                              lo que más gasta (menos el juego y su lanzador)
+//!   vortex-memoria-rs --rescate [--ver]         la PC ya se trabó (lo llama vortex-gestor, 4.6.1): cierra
+//!                                              la app que más usa, menos la enfocada y los juegos
 //!
 //! Cada función de abajo es una del Python, con el mismo nombre. Abre `bin/vortex-memoria` al lado y ve
 //! pasándolas una por una, EN ORDEN (los pasos 1 a 5 tienen pruebas chiquitas). Lee primero la GUIA.md.
@@ -590,12 +592,135 @@ fn avisar(ver: bool) -> i32 {
     0
 }
 
+// ---------------------------------------------------------------------------------------------------
+// 4.6.1 (Claude): el rescate. El aviso de arriba sale cuando queda poca memoria, pero si nadie le hace caso
+// la PC se congela: con zram el kernel casi nunca mata nada y la persona termina reiniciando a mano (le pasó
+// a Luis con 8 GB: Brave, Discord y Claude Code). Cuando la PC ya se está trabando, vortex-gestor llama a
+// `vortex-memoria-rs --rescate` y se cierra de golpe la app que más usa, menos la que estás usando, los
+// juegos y sus lanzadores. Luego un aviso dice qué se cerró.
+
+/// La que se cierra en un rescate: la que más usa, sin la enfocada, ni juegos ni lanzadores, ni las que
+/// usan menos de MINIMO_KB (cerrarlas no arregla nada).
+fn elegir_rescate(apps: Vec<App>, grupo_foco: &str, lanzadores: &regex::Regex) -> Option<App> {
+    apps.into_iter()
+        .filter(|a| {
+            !a.clase.is_empty()
+                && a.grupo != grupo_foco
+                && !lanzadores.is_match(&a.clase)
+                && a.kb >= MINIMO_KB
+        })
+        .max_by_key(|a| a.kb)
+}
+
+/// El pid de la ventana enfocada (0 si no hay).
+fn pid_enfocado() -> u32 {
+    Command::new("hyprctl")
+        .args(["activewindow", "-j"])
+        .output()
+        .ok()
+        .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok())
+        .and_then(|v| v.get("pid").and_then(Value::as_u64))
+        .unwrap_or(0) as u32
+}
+
+/// El pid de alguna ventana de la app (para encontrar su cgroup o matarla).
+fn pid_de(app: &App) -> u32 {
+    ventanas()
+        .iter()
+        .find(|v| {
+            v["address"]
+                .as_str()
+                .is_some_and(|d| app.direcciones.iter().any(|x| x == d))
+        })
+        .and_then(|v| v["pid"].as_u64())
+        .unwrap_or(0) as u32
+}
+
+/// Cierra la app de golpe: con la PC trabada, cerrar como la X tardaría minutos. Si tiene su propio scope
+/// (app-*.scope) se mata el scope completo (cgroup.kill: todos sus procesos); si no, solo su proceso.
+fn matar(app: &App, pid: u32) -> bool {
+    if app.grupo.starts_with("app-") {
+        let linea =
+            std::fs::read_to_string(proc_dir().join(pid.to_string()).join("cgroup")).unwrap_or_default();
+        if let Some(ruta) = linea.lines().find_map(|l| l.strip_prefix("0::")) {
+            let raiz = std::env::var_os("VORTEX_MEMORIA_CGROUP").unwrap_or_else(|| "/sys/fs/cgroup".into());
+            let kill = PathBuf::from(raiz)
+                .join(ruta.trim_start_matches('/'))
+                .join("cgroup.kill");
+            if std::fs::write(&kill, "1").is_ok() {
+                return true;
+            }
+        }
+    }
+    pid > 1
+        && Command::new("kill")
+            .args(["-KILL", &pid.to_string()])
+            .status()
+            .is_ok_and(|s| s.success())
+}
+
+fn rescate(ver: bool) -> i32 {
+    let Ok(re) = regex::Regex::new(LANZADORES) else {
+        return 1;
+    };
+    let foco = pid_enfocado();
+    let grupo_foco = if foco > 1 { grupo_de(foco) } else { String::new() };
+    let Some(mut app) = elegir_rescate(apps_con_ventana(), &grupo_foco, &re) else {
+        if ver {
+            println!("nada que cerrar");
+        }
+        return 1;
+    };
+    app.nombre = nombre_de(&app.clase);
+    if ver {
+        println!("cerraría {} ({})", app.nombre, gb(app.kb));
+        return 0;
+    }
+    let pid = pid_de(&app);
+    if !matar(&app, pid) {
+        return 1;
+    }
+    println!("cerré {} ({})", app.nombre, gb(app.kb));
+    if tiene_comando("notify-send") {
+        let accion = Command::new("timeout")
+            .args([
+                "1800",
+                "notify-send",
+                "-a",
+                "Vortexine's OS",
+                "-i",
+                "dialog-warning",
+                "-u",
+                "critical",
+                "-A",
+                "ver=Ver qué usa la memoria",
+                &format!("Cerré {} para que tu PC no se trabara", app.nombre),
+                &format!(
+                    "Usaba {} y ya no quedaba memoria. Puedes volver a abrirla cuando quieras.",
+                    gb(app.kb)
+                ),
+            ])
+            .output()
+            .ok()
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .unwrap_or_default();
+        if accion.trim() == "ver" {
+            despachar(&[
+                "hl.dsp.exec_cmd(\"vortex-task-manager\")".to_string(),
+                "exec vortex-task-manager".to_string(),
+            ]);
+        }
+    }
+    0
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let codigo = if args.first().map(String::as_str) == Some("--juego") {
-        al_jugar(&args[1..])
-    } else {
-        avisar(args.iter().any(|a| a == "--ver"))
+    let ver = args.iter().any(|a| a == "--ver");
+    let codigo = match args.first().map(String::as_str) {
+        Some("--juego") => al_jugar(&args[1..]),
+        Some("--rescate") => rescate(ver),
+        _ => avisar(ver),
     };
     std::process::exit(codigo);
 }
@@ -672,5 +797,35 @@ mod pruebas {
             "Cierra Discord y Chrome y Elden Ring tendrá unos 1.5 GB más (ahora le quedan 1.0 GB). \
              Así va con menos tirones."
         );
+    }
+
+    #[test]
+    fn rescate_cierra_la_que_mas_usa_sin_tocar_foco_ni_juegos() {
+        let re = regex::Regex::new(super::LANZADORES).unwrap();
+        let con = |grupo: &str, clase: &str, mb: u64| super::App {
+            grupo: grupo.into(),
+            clase: clase.into(),
+            kb: mb * 1024,
+            ..Default::default()
+        };
+        let apps = vec![
+            con("app-brave.scope", "brave-browser", 2600),
+            con("app-discord.scope", "com.discordapp.Discord", 1000),
+            con("app-mc.scope", "Minecraft* 1.21", 3000),
+            con("app-kitty.scope", "kitty", 300),
+            con("app-chica.scope", "foot", 100),
+        ];
+        // Brave está enfocado: se va Discord (Minecraft es juego y nunca se cierra).
+        let r = super::elegir_rescate(apps.clone(), "app-brave.scope", &re).unwrap();
+        assert_eq!(r.clase, "com.discordapp.Discord");
+        // Con otra cosa enfocada, la más pesada que no es juego: Brave.
+        let r = super::elegir_rescate(apps.clone(), "app-kitty.scope", &re).unwrap();
+        assert_eq!(r.clase, "brave-browser");
+        // Solo quedan chicas o la enfocada: nada.
+        let solas = vec![
+            con("app-a.scope", "foot", 100),
+            con("app-b.scope", "brave-browser", 900),
+        ];
+        assert!(super::elegir_rescate(solas, "app-b.scope", &re).is_none());
     }
 }

@@ -1,3 +1,8 @@
 #!/bin/sh
-# vortex-memoria falso: el aviso al abrir un juego (--juego, 3.0) se anota aparte del de quedarse sin memoria.
-if [ "$1" = --juego ]; then echo "$*" >>"$FALSO_T/aviso-juego"; else : >"$FALSO_T/aviso-memoria"; fi
+# vortex-memoria falso: el aviso al abrir un juego (--juego, 3.0) se anota aparte del de quedarse sin memoria;
+# el rescate (--rescate, 4.6.1) también.
+case "$1" in
+  --juego) echo "$*" >>"$FALSO_T/aviso-juego" ;;
+  --rescate) : >"$FALSO_T/rescate" ;;
+  *) : >"$FALSO_T/aviso-memoria" ;;
+esac
