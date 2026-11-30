@@ -199,7 +199,7 @@ impl Puente {
         self.poner_avance();
     }
 
-    fn escuchar(self: Pin<&mut Self>, c: &Value) {
+    pub fn escuchar(self: Pin<&mut Self>, c: &Value) {
         let a = &self.es().avance;
         if a.id_actual() == texto(c, "id") {
             a.parar();
@@ -692,6 +692,8 @@ impl Puente {
         } else {
             titulo.clone()
         };
+        self.as_mut()
+            .anotar_ctx("radio", &ruta, &format!("Radio de {nombre}"), &ruta);
         con_rep(|r| {
             r.tocar(std::slice::from_ref(&c), 0);
             r.poner_origen(&format!("Radio de {nombre}"));
@@ -946,6 +948,7 @@ impl Puente {
     pub fn tocar_mezcla(mut self: Pin<&mut Self>) {
         let lista = self.as_mut().canciones_mezcla();
         if !lista.is_empty() {
+            self.as_mut().anotar_ctx("mezcla", "", "Tu mezcla del día", "");
             con_rep(|r| {
                 r.poner_origen("Tu mezcla del día");
                 r.tocar(&lista, 0);
@@ -1145,6 +1148,8 @@ impl Puente {
         } else {
             t
         };
+        self.as_mut()
+            .anotar_ctx("album", album, &origen, &texto(&x, "portada"));
         con_rep(|r| {
             r.poner_origen(&origen);
             r.tocar(&cola, 0);
@@ -1171,6 +1176,15 @@ impl Puente {
         let titulo = if t.is_empty() { tallo(&ruta) } else { t };
         let artista = texto(c, "artista");
         let dur = numero(c, "duracion") as i64;
+        self.as_mut().em().letra_meta = (titulo.clone(), artista.clone(), dur);
+        self.as_mut().olvidar_traduccion();
+        if let Some((lineas, _)) = crate::vp_extra::letra_falsa() {
+            let e = self.as_mut().em();
+            e.letra_lineas = lineas;
+            e.letra_sincronizada = true;
+            self.poner_letra(false, "");
+            return;
+        }
         lanzar(
             self.qt_thread(),
             move || {
