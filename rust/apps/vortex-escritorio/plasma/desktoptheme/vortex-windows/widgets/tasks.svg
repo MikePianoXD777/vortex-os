@@ -131,7 +131,7 @@
 <g id="focus-topleft">
 <rect x="0" y="360" width="14" height="4" fill="#000" fill-opacity="0"/>
 <path d="M0,364 A4,4 0 0 1 4,360 L14,360 L14,364 L0,364 Z" fill="rgb(255,255,255)" fill-opacity="0.09"/>
-<path d="M0.5,364 L0.5,364 A3.5,3.5 0 0 1 4,360.5 L14,360.5" fill="none" stroke="rgb(255,255,255)" stroke-opacity="0.05" stroke-width="1.0"/>
+<path d="M0,364 L0,364 A4,4 0 0 1 4,360 L14,360 L14,361.0 L4,361.0 A3.0,3.0 0 0 0 1.0,364 L1.0,364 Z" fill="rgb(255,255,255)" fill-opacity="0.05"/>
 </g>
 <g id="focus-top">
 <rect x="18" y="360" width="8" height="4" fill="#000" fill-opacity="0"/>
@@ -141,7 +141,7 @@
 <g id="focus-topright">
 <rect x="30" y="360" width="14" height="4" fill="#000" fill-opacity="0"/>
 <path d="M44,364 A4,4 0 0 0 40,360 L30,360 L30,364 L44,364 Z" fill="rgb(255,255,255)" fill-opacity="0.09"/>
-<path d="M43.5,364 L43.5,364 A3.5,3.5 0 0 0 40,360.5 L30,360.5" fill="none" stroke="rgb(255,255,255)" stroke-opacity="0.05" stroke-width="1.0"/>
+<path d="M44,364 L44,364 A4,4 0 0 0 40,360 L30,360 L30,361.0 L40,361.0 A3.0,3.0 0 0 1 43.0,364 L43.0,364 Z" fill="rgb(255,255,255)" fill-opacity="0.05"/>
 </g>
 <g id="focus-left">
 <rect x="0" y="368" width="14" height="8" fill="#000" fill-opacity="0"/>
@@ -160,7 +160,7 @@
 <g id="focus-bottomleft">
 <rect x="0" y="380" width="14" height="4" fill="#000" fill-opacity="0"/>
 <path d="M0,380 A4,4 0 0 0 4,384 L14,384 L14,380 L0,380 Z" fill="rgb(255,255,255)" fill-opacity="0.09"/>
-<path d="M0.5,380 L0.5,380 A3.5,3.5 0 0 0 4,383.5 L14,383.5" fill="none" stroke="rgb(255,255,255)" stroke-opacity="0.05" stroke-width="1.0"/>
+<path d="M0,380 L0,380 A4,4 0 0 0 4,384 L14,384 L14,383.0 L4,383.0 A3.0,3.0 0 0 1 1.0,380 L1.0,380 Z" fill="rgb(255,255,255)" fill-opacity="0.05"/>
 </g>
 <g id="focus-bottom">
 <rect x="18" y="380" width="8" height="4" fill="#000" fill-opacity="0"/>
@@ -171,7 +171,7 @@
 <g id="focus-bottomright">
 <rect x="30" y="380" width="14" height="4" fill="#000" fill-opacity="0"/>
 <path d="M44,380 A4,4 0 0 1 40,384 L30,384 L30,380 L44,380 Z" fill="rgb(255,255,255)" fill-opacity="0.09"/>
-<path d="M43.5,380 L43.5,380 A3.5,3.5 0 0 1 40,383.5 L30,383.5" fill="none" stroke="rgb(255,255,255)" stroke-opacity="0.05" stroke-width="1.0"/>
+<path d="M44,380 L44,380 A4,4 0 0 1 40,384 L30,384 L30,383.0 L40,383.0 A3.0,3.0 0 0 0 43.0,380 L43.0,380 Z" fill="rgb(255,255,255)" fill-opacity="0.05"/>
 </g>
 <rect id="focus-hint-stretch-borders" x="116" y="360" width="2" height="2" fill="#000" fill-opacity="0"/>
 <rect id="hint-stretch-borders" x="126" y="360" width="2" height="2" fill="#000" fill-opacity="0"/>

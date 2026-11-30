@@ -89,7 +89,7 @@
 <g id="topleft">
 <rect x="1200" y="1200" width="10" height="10" fill="#000" fill-opacity="0"/>
 <path d="M1200,1210 A10,10 0 0 1 1210,1200 L1210,1200 L1210,1210 L1200,1210 Z" fill="rgb(246,246,248)" fill-opacity="0.98"/>
-<path d="M1200.5,1210 L1200.5,1210 A9.5,9.5 0 0 1 1210,1200.5 L1210,1200.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.1" stroke-width="1.0"/>
+<path d="M1200,1210 L1200,1210 A10,10 0 0 1 1210,1200 L1210,1200 L1210,1201.0 L1210,1201.0 A9.0,9.0 0 0 0 1201.0,1210 L1201.0,1210 Z" fill="rgb(0,0,0)" fill-opacity="0.1"/>
 </g>
 <g id="mask-topleft">
 <rect x="1200" y="1500" width="10" height="10" fill="#000" fill-opacity="0"/>
@@ -107,7 +107,7 @@
 <g id="topright">
 <rect x="1226" y="1200" width="10" height="10" fill="#000" fill-opacity="0"/>
 <path d="M1236,1210 A10,10 0 0 0 1226,1200 L1226,1200 L1226,1210 L1236,1210 Z" fill="rgb(246,246,248)" fill-opacity="0.98"/>
-<path d="M1235.5,1210 L1235.5,1210 A9.5,9.5 0 0 0 1226,1200.5 L1226,1200.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.1" stroke-width="1.0"/>
+<path d="M1236,1210 L1236,1210 A10,10 0 0 0 1226,1200 L1226,1200 L1226,1201.0 L1226,1201.0 A9.0,9.0 0 0 1 1235.0,1210 L1235.0,1210 Z" fill="rgb(0,0,0)" fill-opacity="0.1"/>
 </g>
 <g id="mask-topright">
 <rect x="1226" y="1500" width="10" height="10" fill="#000" fill-opacity="0"/>
@@ -142,7 +142,7 @@
 <g id="bottomleft">
 <rect x="1200" y="1226" width="10" height="10" fill="#000" fill-opacity="0"/>
 <path d="M1200,1226 A10,10 0 0 0 1210,1236 L1210,1236 L1210,1226 L1200,1226 Z" fill="rgb(246,246,248)" fill-opacity="0.98"/>
-<path d="M1200.5,1226 L1200.5,1226 A9.5,9.5 0 0 0 1210,1235.5 L1210,1235.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.1" stroke-width="1.0"/>
+<path d="M1200,1226 L1200,1226 A10,10 0 0 0 1210,1236 L1210,1236 L1210,1235.0 L1210,1235.0 A9.0,9.0 0 0 1 1201.0,1226 L1201.0,1226 Z" fill="rgb(0,0,0)" fill-opacity="0.1"/>
 </g>
 <g id="mask-bottomleft">
 <rect x="1200" y="1526" width="10" height="10" fill="#000" fill-opacity="0"/>
@@ -160,7 +160,7 @@
 <g id="bottomright">
 <rect x="1226" y="1226" width="10" height="10" fill="#000" fill-opacity="0"/>
 <path d="M1236,1226 A10,10 0 0 1 1226,1236 L1226,1236 L1226,1226 L1236,1226 Z" fill="rgb(246,246,248)" fill-opacity="0.98"/>
-<path d="M1235.5,1226 L1235.5,1226 A9.5,9.5 0 0 1 1226,1235.5 L1226,1235.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.1" stroke-width="1.0"/>
+<path d="M1236,1226 L1236,1226 A10,10 0 0 1 1226,1236 L1226,1236 L1226,1235.0 L1226,1235.0 A9.0,9.0 0 0 0 1235.0,1226 L1235.0,1226 Z" fill="rgb(0,0,0)" fill-opacity="0.1"/>
 </g>
 <g id="mask-bottomright">
 <rect x="1226" y="1526" width="10" height="10" fill="#000" fill-opacity="0"/>

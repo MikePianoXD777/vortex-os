@@ -87,94 +87,94 @@
   <text xml:space="preserve" style="font-stretch:condensed;font-size:1.25217px;font-family:Impact;-inkscape-font-specification:'Impact Condensed';text-align:start;text-anchor:start;fill:#ff0000;stroke:#000000;stroke-width:5.72866;stroke-linecap:round" x="118" y="1.9579086" id="text1204"><tspan sodipodi:role="line" id="tspan1202" x="118" y="1.9579086" style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:1.25217px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';text-align:start;text-anchor:start;fill:#000000;stroke:none;stroke-width:5.72866">The corners of the mask are 1px  smaller because they</tspan><tspan sodipodi:role="line" x="118" y="3.6373279" style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:1.25217px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';text-align:start;text-anchor:start;fill:#000000;stroke:none;stroke-width:5.72866" id="tspan1358">are not antialiased, whereas the svg corners are; if the</tspan><tspan sodipodi:role="line" x="118" y="5.3167472" style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:1.25217px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';text-align:start;text-anchor:start;fill:#000000;stroke:none;stroke-width:5.72866" id="tspan1360">mask is the same size of the svg, then, some of the corner</tspan><tspan sodipodi:role="line" x="118" y="6.9961662" style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:1.25217px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';text-align:start;text-anchor:start;fill:#000000;stroke:none;stroke-width:5.72866" id="tspan1362">pixels of the mask will be visible even though they should</tspan><tspan sodipodi:role="line" x="118" y="8.6755848" style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:1.25217px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';text-align:start;text-anchor:start;fill:#000000;stroke:none;stroke-width:5.72866" id="tspan1364">be covered by the svg.</tspan></text>
 <g id="vortex-marco">
 <g id="topleft">
-<rect x="1200" y="1200" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1200,1222 A22,22 0 0 1 1222,1200 L1222,1200 L1222,1222 L1200,1222 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1200.5,1222 L1200.5,1222 A21.5,21.5 0 0 1 1222,1200.5 L1222,1200.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<rect x="1200" y="1200" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1200,1204 A4,4 0 0 1 1204,1200 L1204,1200 L1204,1204 L1200,1204 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1200,1204 L1200,1204 A4,4 0 0 1 1204,1200 L1204,1200 L1204,1201.0 L1204,1201.0 A3.0,3.0 0 0 0 1201.0,1204 L1201.0,1204 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-topleft">
-<rect x="1200" y="1500" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1200,1522 A22,22 0 0 1 1222,1500 L1222,1500 L1222,1522 L1200,1522 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1200" y="1500" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1200,1504 A4,4 0 0 1 1204,1500 L1204,1500 L1204,1504 L1200,1504 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="top">
-<rect x="1226" y="1200" width="8" height="22" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1200" width="8" height="22" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<rect x="1226" y="1200" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+<rect x="1208" y="1200" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1200" width="8" height="4" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1208" y="1200" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-top">
-<rect x="1226" y="1500" width="8" height="22" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1500" width="8" height="22" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1208" y="1500" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1500" width="8" height="4" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="topright">
-<rect x="1238" y="1200" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1260,1222 A22,22 0 0 0 1238,1200 L1238,1200 L1238,1222 L1260,1222 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1259.5,1222 L1259.5,1222 A21.5,21.5 0 0 0 1238,1200.5 L1238,1200.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<rect x="1220" y="1200" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1224,1204 A4,4 0 0 0 1220,1200 L1220,1200 L1220,1204 L1224,1204 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1224,1204 L1224,1204 A4,4 0 0 0 1220,1200 L1220,1200 L1220,1201.0 L1220,1201.0 A3.0,3.0 0 0 1 1223.0,1204 L1223.0,1204 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-topright">
-<rect x="1238" y="1500" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1260,1522 A22,22 0 0 0 1238,1500 L1238,1500 L1238,1522 L1260,1522 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1220" y="1500" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1224,1504 A4,4 0 0 0 1220,1500 L1220,1500 L1220,1504 L1224,1504 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="left">
-<rect x="1200" y="1226" width="22" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1200" y="1226" width="22" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<rect x="1200" y="1226" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+<rect x="1200" y="1208" width="4" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1200" y="1208" width="4" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1200" y="1208" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-left">
-<rect x="1200" y="1526" width="22" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1200" y="1526" width="22" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1200" y="1508" width="4" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1200" y="1508" width="4" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="center">
-<rect x="1226" y="1226" width="8" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1226" width="8" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1208" y="1208" width="8" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1208" width="8" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
 </g>
 <g id="mask-center">
-<rect x="1226" y="1526" width="8" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1526" width="8" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1208" y="1508" width="8" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1508" width="8" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="right">
-<rect x="1238" y="1226" width="22" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1238" y="1226" width="22" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<rect x="1259.0" y="1226" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+<rect x="1220" y="1208" width="4" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1220" y="1208" width="4" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1223.0" y="1208" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-right">
-<rect x="1238" y="1526" width="22" height="8" fill="#000" fill-opacity="0"/>
-<rect x="1238" y="1526" width="22" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1220" y="1508" width="4" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1220" y="1508" width="4" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="bottomleft">
-<rect x="1200" y="1238" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1200,1238 A22,22 0 0 0 1222,1260 L1222,1260 L1222,1238 L1200,1238 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1200.5,1238 L1200.5,1238 A21.5,21.5 0 0 0 1222,1259.5 L1222,1259.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<rect x="1200" y="1220" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1200,1220 A4,4 0 0 0 1204,1224 L1204,1224 L1204,1220 L1200,1220 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1200,1220 L1200,1220 A4,4 0 0 0 1204,1224 L1204,1224 L1204,1223.0 L1204,1223.0 A3.0,3.0 0 0 1 1201.0,1220 L1201.0,1220 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-bottomleft">
-<rect x="1200" y="1538" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1200,1538 A22,22 0 0 0 1222,1560 L1222,1560 L1222,1538 L1200,1538 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1200" y="1520" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1200,1520 A4,4 0 0 0 1204,1524 L1204,1524 L1204,1520 L1200,1520 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="bottom">
-<rect x="1226" y="1238" width="8" height="22" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1238" width="8" height="22" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<rect x="1226" y="1259.0" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+<rect x="1208" y="1220" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1220" width="8" height="4" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1208" y="1223.0" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-bottom">
-<rect x="1226" y="1538" width="8" height="22" fill="#000" fill-opacity="0"/>
-<rect x="1226" y="1538" width="8" height="22" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1208" y="1520" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect x="1208" y="1520" width="8" height="4" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
 <g id="bottomright">
-<rect x="1238" y="1238" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1260,1238 A22,22 0 0 1 1238,1260 L1238,1260 L1238,1238 L1260,1238 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1259.5,1238 L1259.5,1238 A21.5,21.5 0 0 1 1238,1259.5 L1238,1259.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<rect x="1220" y="1220" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1224,1220 A4,4 0 0 1 1220,1224 L1220,1224 L1220,1220 L1224,1220 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1224,1220 L1224,1220 A4,4 0 0 1 1220,1224 L1220,1224 L1220,1223.0 L1220,1223.0 A3.0,3.0 0 0 0 1223.0,1220 L1223.0,1220 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-bottomright">
-<rect x="1238" y="1538" width="22" height="22" fill="#000" fill-opacity="0"/>
-<path d="M1260,1538 A22,22 0 0 1 1238,1560 L1238,1560 L1238,1538 L1260,1538 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+<rect x="1220" y="1520" width="4" height="4" fill="#000" fill-opacity="0"/>
+<path d="M1224,1520 A4,4 0 0 1 1220,1524 L1220,1524 L1220,1520 L1224,1520 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
 </g>
-<rect id="hint-stretch-borders" x="1332" y="1200" width="2" height="2" fill="#000" fill-opacity="0"/>
-<rect id="hint-top-margin" x="1292" y="1200" width="4" height="4" fill="#000" fill-opacity="0"/>
-<rect id="hint-bottom-margin" x="1300" y="1200" width="4" height="4" fill="#000" fill-opacity="0"/>
-<rect id="hint-left-margin" x="1308" y="1200" width="8" height="4" fill="#000" fill-opacity="0"/>
-<rect id="hint-right-margin" x="1308" y="1208" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect id="hint-stretch-borders" x="1296" y="1200" width="2" height="2" fill="#000" fill-opacity="0"/>
+<rect id="hint-top-margin" x="1256" y="1200" width="4" height="2" fill="#000" fill-opacity="0"/>
+<rect id="hint-bottom-margin" x="1264" y="1200" width="4" height="2" fill="#000" fill-opacity="0"/>
+<rect id="hint-left-margin" x="1272" y="1200" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect id="hint-right-margin" x="1272" y="1208" width="8" height="4" fill="#000" fill-opacity="0"/>
 <g id="north-topleft">
 <rect x="1200" y="1700" width="4" height="4" fill="#000" fill-opacity="0"/>
 <path d="M1200,1704 A4,4 0 0 1 1204,1700 L1204,1700 L1204,1704 L1200,1704 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1200.5,1704 L1200.5,1704 A3.5,3.5 0 0 1 1204,1700.5 L1204,1700.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<path d="M1200,1704 L1200,1704 A4,4 0 0 1 1204,1700 L1204,1700 L1204,1701.0 L1204,1701.0 A3.0,3.0 0 0 0 1201.0,1704 L1201.0,1704 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-north-topleft">
 <rect x="1200" y="2000" width="4" height="4" fill="#000" fill-opacity="0"/>
@@ -192,7 +192,7 @@
 <g id="north-topright">
 <rect x="1220" y="1700" width="4" height="4" fill="#000" fill-opacity="0"/>
 <path d="M1224,1704 A4,4 0 0 0 1220,1700 L1220,1700 L1220,1704 L1224,1704 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1223.5,1704 L1223.5,1704 A3.5,3.5 0 0 0 1220,1700.5 L1220,1700.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<path d="M1224,1704 L1224,1704 A4,4 0 0 0 1220,1700 L1220,1700 L1220,1701.0 L1220,1701.0 A3.0,3.0 0 0 1 1223.0,1704 L1223.0,1704 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-north-topright">
 <rect x="1220" y="2000" width="4" height="4" fill="#000" fill-opacity="0"/>
@@ -227,7 +227,7 @@
 <g id="north-bottomleft">
 <rect x="1200" y="1720" width="4" height="4" fill="#000" fill-opacity="0"/>
 <path d="M1200,1720 A4,4 0 0 0 1204,1724 L1204,1724 L1204,1720 L1200,1720 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1200.5,1720 L1200.5,1720 A3.5,3.5 0 0 0 1204,1723.5 L1204,1723.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<path d="M1200,1720 L1200,1720 A4,4 0 0 0 1204,1724 L1204,1724 L1204,1723.0 L1204,1723.0 A3.0,3.0 0 0 1 1201.0,1720 L1201.0,1720 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-north-bottomleft">
 <rect x="1200" y="2020" width="4" height="4" fill="#000" fill-opacity="0"/>
@@ -245,7 +245,7 @@
 <g id="north-bottomright">
 <rect x="1220" y="1720" width="4" height="4" fill="#000" fill-opacity="0"/>
 <path d="M1224,1720 A4,4 0 0 1 1220,1724 L1220,1724 L1220,1720 L1224,1720 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
-<path d="M1223.5,1720 L1223.5,1720 A3.5,3.5 0 0 1 1220,1723.5 L1220,1723.5" fill="none" stroke="rgb(0,0,0)" stroke-opacity="0.08" stroke-width="1.0"/>
+<path d="M1224,1720 L1224,1720 A4,4 0 0 1 1220,1724 L1220,1724 L1220,1723.0 L1220,1723.0 A3.0,3.0 0 0 0 1223.0,1720 L1223.0,1720 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
 </g>
 <g id="mask-north-bottomright">
 <rect x="1220" y="2020" width="4" height="4" fill="#000" fill-opacity="0"/>
@@ -257,5 +257,91 @@
 <rect id="north-hint-bottom-margin" x="1264" y="1700" width="4" height="2" fill="#000" fill-opacity="0"/>
 <rect id="north-hint-left-margin" x="1272" y="1700" width="8" height="4" fill="#000" fill-opacity="0"/>
 <rect id="north-hint-right-margin" x="1272" y="1708" width="8" height="4" fill="#000" fill-opacity="0"/>
+<g id="south-topleft">
+<rect x="1500" y="1700" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1500,1722 A22,22 0 0 1 1522,1700 L1522,1700 L1522,1722 L1500,1722 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1500,1722 L1500,1722 A22,22 0 0 1 1522,1700 L1522,1700 L1522,1701.0 L1522,1701.0 A21.0,21.0 0 0 0 1501.0,1722 L1501.0,1722 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-topleft">
+<rect x="1500" y="2000" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1500,2022 A22,22 0 0 1 1522,2000 L1522,2000 L1522,2022 L1500,2022 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-top">
+<rect x="1526" y="1700" width="8" height="22" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="1700" width="8" height="22" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1526" y="1700" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-top">
+<rect x="1526" y="2000" width="8" height="22" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="2000" width="8" height="22" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-topright">
+<rect x="1538" y="1700" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1560,1722 A22,22 0 0 0 1538,1700 L1538,1700 L1538,1722 L1560,1722 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1560,1722 L1560,1722 A22,22 0 0 0 1538,1700 L1538,1700 L1538,1701.0 L1538,1701.0 A21.0,21.0 0 0 1 1559.0,1722 L1559.0,1722 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-topright">
+<rect x="1538" y="2000" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1560,2022 A22,22 0 0 0 1538,2000 L1538,2000 L1538,2022 L1560,2022 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-left">
+<rect x="1500" y="1726" width="22" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1500" y="1726" width="22" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1500" y="1726" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-left">
+<rect x="1500" y="2026" width="22" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1500" y="2026" width="22" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-center">
+<rect x="1526" y="1726" width="8" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="1726" width="8" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+</g>
+<g id="mask-south-center">
+<rect x="1526" y="2026" width="8" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="2026" width="8" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-right">
+<rect x="1538" y="1726" width="22" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1538" y="1726" width="22" height="8" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1559.0" y="1726" width="1.0" height="8" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-right">
+<rect x="1538" y="2026" width="22" height="8" fill="#000" fill-opacity="0"/>
+<rect x="1538" y="2026" width="22" height="8" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-bottomleft">
+<rect x="1500" y="1738" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1500,1738 A22,22 0 0 0 1522,1760 L1522,1760 L1522,1738 L1500,1738 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1500,1738 L1500,1738 A22,22 0 0 0 1522,1760 L1522,1760 L1522,1759.0 L1522,1759.0 A21.0,21.0 0 0 1 1501.0,1738 L1501.0,1738 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-bottomleft">
+<rect x="1500" y="2038" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1500,2038 A22,22 0 0 0 1522,2060 L1522,2060 L1522,2038 L1500,2038 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-bottom">
+<rect x="1526" y="1738" width="8" height="22" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="1738" width="8" height="22" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<rect x="1526" y="1759.0" width="8" height="1.0" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-bottom">
+<rect x="1526" y="2038" width="8" height="22" fill="#000" fill-opacity="0"/>
+<rect x="1526" y="2038" width="8" height="22" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<g id="south-bottomright">
+<rect x="1538" y="1738" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1560,1738 A22,22 0 0 1 1538,1760 L1538,1760 L1538,1738 L1560,1738 Z" fill="rgb(246,246,248)" fill-opacity="0.97"/>
+<path d="M1560,1738 L1560,1738 A22,22 0 0 1 1538,1760 L1538,1760 L1538,1759.0 L1538,1759.0 A21.0,21.0 0 0 0 1559.0,1738 L1559.0,1738 Z" fill="rgb(0,0,0)" fill-opacity="0.08"/>
+</g>
+<g id="mask-south-bottomright">
+<rect x="1538" y="2038" width="22" height="22" fill="#000" fill-opacity="0"/>
+<path d="M1560,2038 A22,22 0 0 1 1538,2060 L1538,2060 L1538,2038 L1560,2038 Z" fill="rgb(0,0,0)" fill-opacity="1"/>
+</g>
+<rect id="south-hint-stretch-borders" x="1632" y="1700" width="2" height="2" fill="#000" fill-opacity="0"/>
+<rect id="hint-stretch-borders" x="1642" y="1700" width="2" height="2" fill="#000" fill-opacity="0"/>
+<rect id="south-hint-top-margin" x="1592" y="1700" width="4" height="4" fill="#000" fill-opacity="0"/>
+<rect id="south-hint-bottom-margin" x="1600" y="1700" width="4" height="4" fill="#000" fill-opacity="0"/>
+<rect id="south-hint-left-margin" x="1608" y="1700" width="8" height="4" fill="#000" fill-opacity="0"/>
+<rect id="south-hint-right-margin" x="1608" y="1708" width="8" height="4" fill="#000" fill-opacity="0"/>
 </g>
 </svg>

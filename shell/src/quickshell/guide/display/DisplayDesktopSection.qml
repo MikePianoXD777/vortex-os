@@ -277,18 +277,18 @@ SettingsBlob {
             Rectangle { x: 82 * mini.u; y: 17 * mini.u; width: 72 * mini.u; height: 31 * mini.u; radius: 3 * mini.u; color: "#121212"; border.color: "#2a2a2a"; border.width: 1 }
             Rectangle { x: 82 * mini.u; y: 52 * mini.u; width: 72 * mini.u; height: 32 * mini.u; radius: 3 * mini.u; color: "#121212"; border.color: "#2a2a2a"; border.width: 1 }
         }
-        // Mac: su fondo de colinas, barra de menú y dock de vidrio, ventana blanca con botones redondos.
+        // Mac: su fondo de bosque con niebla, barra de menú y dock de vidrio, ventana blanca con botones redondos.
         Item {
             anchors.fill: parent
             visible: mini.clave === "mac"
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#7a5ce6" }
-                    GradientStop { position: 0.45; color: "#ff7aa0" }
-                    GradientStop { position: 0.62; color: "#e8435a" }
-                    GradientStop { position: 0.75; color: "#1f7a3a" }
-                    GradientStop { position: 1.0; color: "#8fd14f" }
+                    GradientStop { position: 0.0; color: "#c9cfd3" }
+                    GradientStop { position: 0.45; color: "#e6e8ea" }
+                    GradientStop { position: 0.62; color: "#2f4a36" }
+                    GradientStop { position: 0.8; color: "#d5d9dc" }
+                    GradientStop { position: 1.0; color: "#1e3326" }
                 }
             }
             Image {

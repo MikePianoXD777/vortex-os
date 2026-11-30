@@ -42,8 +42,8 @@ pub const ESTILOS: &[Estilo] = &[
         clave: "mac",
         nombre: "Mac",
         lnf: Some("org.vortex.mac"),
-        descripcion: "De vidrio (liquid glass): barra de menú arriba, dock abajo, botones redondos y fondo de colinas",
-        credito: "Diseño de macOS (Apple), a la manera de WhiteSur de vinceliuice · sobre KDE Plasma (comunidad KDE)",
+        descripcion: "De vidrio (liquid glass): barra de menú arriba, dock abajo, botones redondos y fondo de bosque con niebla",
+        credito: "Diseño de macOS (Apple), a la manera de WhiteSur de vinceliuice · sobre KDE Plasma (comunidad KDE) · fondo: foto de Michal Klajban (CC BY-SA 4.0)",
         mb: 485,
     },
     Estilo {
