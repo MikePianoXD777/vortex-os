@@ -30,6 +30,10 @@ pub struct App {
     pub politica: Politica,
     motores: RefCell<HashMap<String, Rc<Motor>>>,
     pub filtro: RefCell<Option<webkit6::UserContentFilter>>,
+    /// El filtro del modo ligero (avisos de cookies, chats, videos pegados).
+    pub filtro_ligero: RefCell<Option<webkit6::UserContentFilter>>,
+    /// La RAM de la PC (MB): decide la política de sueño y si el modo ligero va solo.
+    pub ram_mb: u64,
     almacen_filtros: webkit6::UserContentFilterStore,
     pub reglas: Cell<usize>,
     pub ventanas: RefCell<Vec<Rc<Ventana>>>,
@@ -55,6 +59,7 @@ thread_local! {
 }
 
 const FILTRO_ID: &str = "vortex-anuncios";
+const FILTRO_LIGERO_ID: &str = "vortex-ligero";
 
 impl App {
     /// La app de este proceso (se crea la primera vez).
@@ -95,6 +100,7 @@ impl App {
         } else {
             webkit6::CacheModel::WebBrowser
         });
+        crate::codigo::registrar(&contexto);
         contexto.set_spell_checking_enabled(true);
         contexto.set_spell_checking_languages(&["es_MX", "es_ES", "en_US"]);
         let idiomas = vortex_web::idiomas(&vortex_web::idioma_sistema());
@@ -125,6 +131,8 @@ impl App {
             politica,
             motores: RefCell::new(HashMap::new()),
             filtro: RefCell::new(None),
+            filtro_ligero: RefCell::new(None),
+            ram_mb: ram,
             almacen_filtros: webkit6::UserContentFilterStore::new(&filtros.to_string_lossy()),
             reglas: Cell::new(0),
             ventanas: RefCell::new(Vec::new()),
@@ -137,6 +145,7 @@ impl App {
 
     fn iniciar(self: &Rc<Self>) {
         self.cargar_filtro();
+        self.cargar_filtro_ligero();
         // Cada 20 s: dormir lo olvidado, refrescar relojes; cada 60 s, guardar las sesiones.
         let w = Rc::downgrade(self);
         let vueltas = Cell::new(0u32);
@@ -350,6 +359,57 @@ impl App {
             });
     }
 
+    /// ¿Va el modo ligero? (lo que eligió la persona; si no eligió, con 8 GB o menos)
+    pub fn ligero(&self) -> bool {
+        self.ajustes.borrow().ligero_activo(self.ram_mb)
+    }
+
+    /// El filtro del modo ligero: el ya compilado o, si no hay, se arman sus reglas (las propias siempre
+    /// están) y se compila.
+    fn cargar_filtro_ligero(self: &Rc<Self>) {
+        let w = Rc::downgrade(self);
+        self.almacen_filtros
+            .load(FILTRO_LIGERO_ID, None::<&gio::Cancellable>, move |r| {
+                let Some(app) = w.upgrade() else { return };
+                match r {
+                    Ok(f) => app.poner_filtro_ligero(f),
+                    Err(_) => {
+                        let w = Rc::downgrade(&app);
+                        glib::MainContext::default().spawn_local(async move {
+                            let carpeta = bloqueo::carpeta();
+                            let _ = gio::spawn_blocking(move || bloqueo::reconstruir_ligero(&carpeta)).await;
+                            if let Some(app) = w.upgrade() {
+                                app.compilar_filtro_ligero();
+                            }
+                        });
+                    }
+                }
+            });
+    }
+
+    fn compilar_filtro_ligero(self: &Rc<Self>) {
+        let Ok(json) = std::fs::read(bloqueo::reglas_ligero(&bloqueo::carpeta())) else {
+            return;
+        };
+        let bytes = glib::Bytes::from_owned(json);
+        let w = Rc::downgrade(self);
+        self.almacen_filtros
+            .save(FILTRO_LIGERO_ID, &bytes, None::<&gio::Cancellable>, move |r| {
+                let Some(app) = w.upgrade() else { return };
+                match r {
+                    Ok(f) => app.poner_filtro_ligero(f),
+                    Err(e) => eprintln!("vortex-web: WebKit no aceptó las reglas del modo ligero: {e}"),
+                }
+            });
+    }
+
+    fn poner_filtro_ligero(self: &Rc<Self>, f: webkit6::UserContentFilter) {
+        *self.filtro_ligero.borrow_mut() = Some(f);
+        for v in self.ventanas_vivas() {
+            v.aplicar_bloqueo_a_todas();
+        }
+    }
+
     fn compilar_filtro(self: &Rc<Self>) {
         let reglas = bloqueo::reglas(&bloqueo::carpeta());
         let Ok(json) = std::fs::read(&reglas) else { return };
@@ -381,6 +441,7 @@ impl App {
                 Ok(Ok(n)) => {
                     app.reglas.set(n);
                     app.compilar_filtro();
+                    app.compilar_filtro_ligero();
                 }
                 Ok(Err(e)) => eprintln!("vortex-web: no se pudieron actualizar las listas de anuncios: {e}"),
                 Err(_) => {}
@@ -455,7 +516,21 @@ impl App {
         });
         self.gtk.add_action(&bloquear);
 
-        let acels: [(&str, &[&str]); 22] = [
+        let ligero = gio::SimpleAction::new_stateful("ligero", None, &self.ligero().to_variant());
+        let w = Rc::downgrade(self);
+        ligero.connect_activate(move |a, _| {
+            let Some(app) = w.upgrade() else { return };
+            let nuevo = !app.ligero();
+            app.ajustes.borrow_mut().ligero = Some(nuevo);
+            app.guardar_ajustes();
+            a.set_state(&nuevo.to_variant());
+            for v in app.ventanas_vivas() {
+                v.aplicar_ligero_a_todas();
+            }
+        });
+        self.gtk.add_action(&ligero);
+
+        let acels: [(&str, &[&str]); 23] = [
             ("win.nueva-pestana", &["<Ctrl>t"]),
             ("win.cerrar-pestana", &["<Ctrl>w", "<Ctrl>F4"]),
             ("win.reabrir", &["<Ctrl><Shift>t"]),
@@ -478,6 +553,7 @@ impl App {
             ("win.zoom-menos", &["<Ctrl>minus", "<Ctrl>KP_Subtract"]),
             ("win.zoom-normal", &["<Ctrl>0", "<Ctrl>KP_0"]),
             ("win.inspector", &["F12", "<Ctrl><Shift>i"]),
+            ("win.codigo", &["<Ctrl>u"]),
         ];
         for (accion, teclas) in acels {
             self.gtk.set_accels_for_action(accion, teclas);

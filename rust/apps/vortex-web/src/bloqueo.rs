@@ -15,6 +15,38 @@ pub const LISTAS: [(&str, &str); 3] = [
     ),
 ];
 
+/// Las del modo ligero (avisos de cookies, botones y cajas de redes, avisos de «activa las
+/// notificaciones» y molestias): van en un filtro aparte que solo se pone con el modo ligero.
+pub const LISTAS_LIGERO: [(&str, &str); 1] = [(
+    "fanboy-annoyance.txt",
+    "https://secure.fanboy.co.nz/fanboy-annoyance.txt",
+)];
+
+/// Reglas propias del modo ligero: burbujas de chat de soporte y reproductores de video que se pegan
+/// en la esquina (traen su propio video y anuncios). Van siempre, aunque no se haya bajado nada.
+pub const PROPIAS_LIGERO: &str = "[Adblock Plus 2.0]
+! Burbujas de chat
+||widget.intercom.io^$third-party
+||js.intercomcdn.com^$third-party
+||js.driftt.com^$third-party
+||embed.tawk.to^$third-party
+||client.crisp.chat^$third-party
+||code.tidio.co^$third-party
+||cdn.livechatinc.com^$third-party
+||static.zdassets.com/ekr/snippet.js$third-party
+||wchat.freshchat.com^$third-party
+||js.usemessages.com^$third-party
+! Videos que se pegan en la esquina
+||connatix.com^$third-party
+||primis.tech^$third-party
+||ex.co^$third-party
+||aniview.com^$third-party
+||vidazoo.com^$third-party
+||anyclip.com^$third-party
+||springserve.com^$third-party
+||vidverto.io^$third-party
+";
+
 /// Cada cuánto se vuelven a bajar las listas.
 pub const VIGENCIA_SEG: u64 = 7 * 24 * 3600;
 
@@ -28,8 +60,20 @@ pub fn reglas(carpeta: &Path) -> PathBuf {
     carpeta.join("reglas-webkit.json")
 }
 
-/// ¿Hace falta bajar las listas otra vez? (no existen o tienen más de una semana)
+/// El archivo de reglas del modo ligero.
+pub fn reglas_ligero(carpeta: &Path) -> PathBuf {
+    carpeta.join("reglas-ligero.json")
+}
+
+/// ¿Hace falta bajar las listas otra vez? (no existen, falta la del modo ligero o tienen más de una
+/// semana)
 pub fn hay_que_actualizar(carpeta: &Path) -> bool {
+    if LISTAS_LIGERO
+        .iter()
+        .any(|(nombre, _)| !carpeta.join(nombre).exists())
+    {
+        return true;
+    }
     let r = reglas(carpeta);
     match std::fs::metadata(&r).and_then(|m| m.modified()) {
         Ok(t) => t.elapsed().map(|e| e.as_secs() > VIGENCIA_SEG).unwrap_or(true),
@@ -89,28 +133,47 @@ pub fn aceptable_para_webkit(filtro: &str) -> bool {
     true
 }
 
-/// Lee las listas bajadas de `carpeta`, las convierte y escribe las reglas. Devuelve cuántas reglas quedaron.
-pub fn reconstruir(carpeta: &Path) -> Result<usize, String> {
-    let textos: Vec<String> = LISTAS
+fn escribir(destino: &Path, json: &str) -> Result<(), String> {
+    let tmp = destino.with_extension("tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, destino).map_err(|e| e.to_string())
+}
+
+fn leer_listas(carpeta: &Path, listas: &[(&str, &str)]) -> Vec<String> {
+    listas
         .iter()
         .filter_map(|(archivo, _)| std::fs::read_to_string(carpeta.join(archivo)).ok())
         .filter(|t| t.len() > 1000)
-        .collect();
+        .collect()
+}
+
+/// Escribe las reglas del modo ligero (las propias y, si ya se bajó, la de Fanboy). Devuelve cuántas.
+pub fn reconstruir_ligero(carpeta: &Path) -> Result<usize, String> {
+    let mut textos = leer_listas(carpeta, &LISTAS_LIGERO);
+    textos.push(PROPIAS_LIGERO.to_string());
+    let (json, n) = convertir(&textos)?;
+    std::fs::create_dir_all(carpeta).map_err(|e| e.to_string())?;
+    escribir(&reglas_ligero(carpeta), &json)?;
+    Ok(n)
+}
+
+/// Lee las listas bajadas de `carpeta`, las convierte y escribe las reglas (las de siempre y las del
+/// modo ligero). Devuelve cuántas reglas quedaron en las de siempre.
+pub fn reconstruir(carpeta: &Path) -> Result<usize, String> {
+    let _ = reconstruir_ligero(carpeta);
+    let textos = leer_listas(carpeta, &LISTAS);
     if textos.is_empty() {
         return Err("no hay listas bajadas".into());
     }
     let (json, n) = convertir(&textos)?;
-    let destino = reglas(carpeta);
-    let tmp = destino.with_extension("tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &destino).map_err(|e| e.to_string())?;
+    escribir(&reglas(carpeta), &json)?;
     Ok(n)
 }
 
 /// Baja las listas con curl (si una falla se queda la de antes) y reconstruye las reglas.
 pub fn actualizar(carpeta: &Path) -> Result<usize, String> {
     std::fs::create_dir_all(carpeta).map_err(|e| e.to_string())?;
-    for (archivo, url) in LISTAS {
+    for (archivo, url) in LISTAS.iter().chain(LISTAS_LIGERO.iter()) {
         let tmp = carpeta.join(format!("{archivo}.bajando"));
         let ok = std::process::Command::new("curl")
             .args(["-fsSL", "--max-time", "90", "--retry", "2", "-o"])
@@ -177,6 +240,20 @@ mod pruebas {
         std::fs::write(d.path().join("easylist.txt"), texto).unwrap();
         // Las 200 de la lista (adblock-rust puede sumar alguna suya, p. ej. para excepciones).
         assert!(reconstruir(d.path()).unwrap() >= 200);
+        // Sin la lista del modo ligero (una instalación de antes) también toca bajar.
+        assert!(hay_que_actualizar(d.path()));
+        std::fs::write(d.path().join(LISTAS_LIGERO[0].0), "[Adblock Plus 2.0]\n").unwrap();
         assert!(!hay_que_actualizar(d.path()));
+    }
+
+    #[test]
+    fn reglas_del_modo_ligero() {
+        let d = tempfile::tempdir().unwrap();
+        // Sin nada bajado salen las propias.
+        let n = reconstruir_ligero(d.path()).unwrap();
+        assert!(n >= 18, "{n}");
+        let json = std::fs::read_to_string(reglas_ligero(d.path())).unwrap();
+        assert!(json.contains("intercom"));
+        assert!(json.contains("connatix"));
     }
 }

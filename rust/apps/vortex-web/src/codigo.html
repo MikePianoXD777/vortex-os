@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>@@TITULO@@</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #0b0b0b; color: #e6e6e6; }
+  body { font: 14px/1.5 "Inter", system-ui, sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 2; background: #0b0b0b; border-bottom: 1px solid #1c1c1c;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 20px;
+  }
+  .titulo { min-width: 0; flex: 1 1 320px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .url { margin-top: 2px; font-size: 12px; color: #8a8a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grupo { display: flex; background: #151515; border: 1px solid #242424; border-radius: 999px; padding: 3px; }
+  .grupo button { border-radius: 999px; }
+  .grupo button[aria-pressed="true"] { background: #f2f2f2; color: #0b0b0b; }
+  button {
+    font: 600 13px "Inter", system-ui, sans-serif; color: #e6e6e6; background: transparent;
+    border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
+  }
+  button:hover { background: #1f1f1f; }
+  .grupo button[aria-pressed="true"]:hover { background: #ffffff; }
+  .acciones { display: flex; gap: 4px; align-items: center; }
+  .acciones .lleno { background: #f2f2f2; color: #0b0b0b; }
+  .acciones .lleno:hover { background: #fff; }
+  .info { font-size: 12px; color: #7a7a7a; padding: 10px 20px 0; }
+  .aviso { margin: 12px 20px 0; padding: 10px 14px; border-radius: 10px; background: #151515; border: 1px solid #242424; color: #b3b3b3; font-size: 13px; }
+  pre {
+    margin: 0; padding: 12px 0 40px; counter-reset: linea;
+    font: 13px/1.6 "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace; tab-size: 2;
+  }
+  .l { display: block; padding: 0 20px 0 76px; position: relative; min-height: 1.6em; white-space: pre; }
+  .l::before {
+    counter-increment: linea; content: counter(linea); position: absolute; left: 0; width: 56px;
+    text-align: right; color: #4d4d4d; user-select: none;
+  }
+  .l:hover { background: #131313; }
+  body.ajustar .l { white-space: pre-wrap; word-break: break-all; }
+  .tag { color: #ffffff; font-weight: 600; }
+  .atr { color: #9ec7ff; }
+  .val { color: #e7c58a; }
+  .com { color: #6f6f6f; font-style: italic; }
+  .doc { color: #8a8a8a; }
+  .pun { color: #6f6f6f; }
+  .js, .css { color: #c4c4c4; }
+  .oculto { display: none; }
+  #listo {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3;
+    background: #f2f2f2; color: #0b0b0b; font-weight: 600; font-size: 13px;
+    padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  }
+  #listo:empty { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="titulo">
+    <h1>Código de @@SITIO@@</h1>
+    <div class="url">@@URL@@</div>
+  </div>
+  <div class="grupo" role="group" aria-label="Qué código ver">
+    <button data-vista="original" aria-pressed="@@PULSADO_O@@">Original</button>
+    <button data-vista="actual" aria-pressed="@@PULSADO_A@@">Después de JavaScript</button>
+  </div>
+  <div class="acciones">
+    <button id="ajustar" aria-pressed="false">Ajustar líneas</button>
+    <button id="copiar">Copiar</button>
+    <button id="guardar" class="lleno">Guardar</button>
+  </div>
+</header>
+@@AVISO@@
+<div class="info" id="info"></div>
+<div id="listo" aria-live="polite"></div>
+<pre id="original" class="@@CLASE_O@@" data-lineas="@@LINEAS_O@@" data-peso="@@PESO_O@@">@@ORIGINAL@@</pre>
+<pre id="actual" class="@@CLASE_A@@" data-lineas="@@LINEAS_A@@" data-peso="@@PESO_A@@">@@ACTUAL@@</pre>
+<script>
+(() => {
+  let vista = document.getElementById('original').classList.contains('oculto') ? 'actual' : 'original';
+  const pre = () => document.getElementById(vista);
+  const info = () => {
+    const p = pre();
+    document.getElementById('info').textContent = p.dataset.lineas + ' líneas · ' + p.dataset.peso +
+      (vista === 'original' ? ' · como lo mandó el sitio' : ' · como quedó la página después de correr su JavaScript');
+  };
+  const avisar = (t) => {
+    const e = document.getElementById('listo');
+    e.textContent = t;
+    setTimeout(() => { if (e.textContent === t) e.textContent = ''; }, 2500);
+  };
+  for (const b of document.querySelectorAll('[data-vista]')) {
+    b.addEventListener('click', () => {
+      vista = b.dataset.vista;
+      for (const x of document.querySelectorAll('[data-vista]')) x.setAttribute('aria-pressed', String(x === b));
+      for (const id of ['original', 'actual']) document.getElementById(id).classList.toggle('oculto', id !== vista);
+      info();
+    });
+  }
+  document.getElementById('ajustar').addEventListener('click', (e) => {
+    const si = document.body.classList.toggle('ajustar');
+    e.currentTarget.setAttribute('aria-pressed', String(si));
+  });
+  const pedir = (que) => {
+    try { window.webkit.messageHandlers.vortexCodigo.postMessage(que + '-' + vista); } catch (_) { avisar('No se pudo'); }
+  };
+  document.getElementById('copiar').addEventListener('click', () => pedir('copiar'));
+  document.getElementById('guardar').addEventListener('click', () => pedir('guardar'));
+  window.vortexAviso = avisar;
+  info();
+})();
+</script>
+</body>
+</html>

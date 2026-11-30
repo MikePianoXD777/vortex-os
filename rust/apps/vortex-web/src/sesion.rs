@@ -64,6 +64,10 @@ pub struct Ajustes {
     pub sin_bloqueo: Vec<String>,
     #[serde(default = "si")]
     pub bloquear: bool,
+    /// Modo ligero: YouTube en H.264 y sin avisos de cookies, chats ni videos pegados. `None` = solo
+    /// en las PC de 8 GB o menos.
+    #[serde(default)]
+    pub ligero: Option<bool>,
 }
 
 fn si() -> bool {
@@ -94,6 +98,7 @@ impl Default for Ajustes {
             apps: apps_de_fabrica(),
             sin_bloqueo: Vec::new(),
             bloquear: true,
+            ligero: None,
         }
     }
 }
@@ -108,6 +113,11 @@ impl Ajustes {
 
     pub fn guardar(&self, ruta: &Path) -> std::io::Result<()> {
         guardar_json(ruta, self)
+    }
+
+    /// ¿Va el modo ligero? Lo que eligió la persona o, si no eligió, sí con 8 GB de RAM o menos.
+    pub fn ligero_activo(&self, ram_mb: u64) -> bool {
+        self.ligero.unwrap_or(ram_mb <= 8_600)
     }
 
     pub fn buscador(&self) -> crate::omnibox::Buscador {

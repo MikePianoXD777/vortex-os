@@ -35,14 +35,14 @@ pub fn politica_para(ram_mb: u64) -> Politica {
             dormir_seg: 5 * 60,
             max_despiertas: 2,
             procesos: 1,
-            limite_proceso_mb: 600,
+            limite_proceso_mb: 450,
         },
         // Las de 8 GB ven entre 7 y 8 GB (la gráfica integrada se queda con una parte).
         4_501..=8_600 => Politica {
             dormir_seg: 10 * 60,
             max_despiertas: 4,
             procesos: 2,
-            limite_proceso_mb: 900,
+            limite_proceso_mb: 700,
         },
         8_601..=17_000 => Politica {
             dormir_seg: 20 * 60,

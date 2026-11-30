@@ -5,9 +5,11 @@
 
 mod app;
 mod claves;
+mod codigo;
 mod descargas;
 mod error;
 mod estilo;
+mod ligero;
 mod nueva;
 mod paneles;
 mod pestana;

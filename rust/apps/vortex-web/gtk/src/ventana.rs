@@ -4,7 +4,7 @@
 use crate::app::{App, Motor};
 use crate::descargas::{self, Descarga, Estado};
 use crate::pestana::{self, Pestana};
-use crate::{claves, nueva, paneles, pip};
+use crate::{claves, codigo, nueva, paneles, pip};
 use gtk::{gdk, gio, glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -675,6 +675,7 @@ impl Ventana {
             ("zoom-mas".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(Some(0.1)))),
             ("zoom-menos".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(Some(-0.1)))),
             ("zoom-normal".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(None))),
+            ("codigo".into(), Rc::new(|v: &Rc<Ventana>| codigo::ver(v))),
             (
                 "inspector".into(),
                 Rc::new(|v: &Rc<Ventana>| {
@@ -942,6 +943,14 @@ impl Ventana {
         let ucm = webkit6::UserContentManager::new();
         pip::preparar(&ucm);
         claves::preparar(&ucm);
+        codigo::preparar(&ucm);
+        crate::ligero::aplicar(&ucm, app.ligero());
+        let pw = Rc::downgrade(p);
+        ucm.connect_script_message_received(Some(codigo::MENSAJES), move |_, valor| {
+            if let Some(vw) = pw.upgrade().and_then(|p| p.vista.borrow().clone()) {
+                codigo::mensaje(&vw, valor.to_str().as_str());
+            }
+        });
         let w = Rc::downgrade(self);
         let pw = Rc::downgrade(p);
         ucm.connect_script_message_received(Some(claves::MENSAJES), move |_, valor| {
@@ -1071,7 +1080,7 @@ impl Ventana {
             })
         });
         let c = con.clone();
-        crate::error::conectar(&vista, move |uri| {
+        crate::error::conectar(vista, move |uri| {
             let uri = uri.to_string();
             c(&|_, p| *p.pagina_error.borrow_mut() = Some(uri.clone()));
         });
@@ -1790,10 +1799,30 @@ impl Ventana {
             return;
         };
         ucm.remove_all_filters();
-        if app.ajustes.borrow().bloquea_en(dom)
-            && let Some(f) = app.filtro.borrow().as_ref()
+        let bloquea = app.ajustes.borrow().bloquea_en(dom);
+        if bloquea && let Some(f) = app.filtro.borrow().as_ref() {
+            ucm.add_filter(f);
+        }
+        if bloquea
+            && app.ligero()
+            && let Some(f) = app.filtro_ligero.borrow().as_ref()
         {
             ucm.add_filter(f);
+        }
+    }
+
+    /// Prende o apaga el modo ligero en todas las pestañas y recarga la que estás viendo.
+    pub fn aplicar_ligero_a_todas(&self) {
+        let Some(app) = self.app() else { return };
+        let si = app.ligero();
+        for p in self.pestanas.borrow().iter() {
+            if let Some(ucm) = p.vista.borrow().as_ref().and_then(|v| v.user_content_manager()) {
+                crate::ligero::aplicar(&ucm, si);
+            }
+        }
+        self.aplicar_bloqueo_a_todas();
+        if let Some(v) = self.vista_activa() {
+            v.reload();
         }
     }
 
@@ -2100,6 +2129,8 @@ fn menu() -> gio::Menu {
     }
     s4.append_submenu(Some("Buscador"), &buscadores);
     s4.append(Some("Bloquear anuncios y rastreadores"), Some("app.bloquear"));
+    s4.append(Some("Modo ligero"), Some("app.ligero"));
+    s4.append(Some("Ver código de la página"), Some("win.codigo"));
     s4.append(Some("Herramientas para programar"), Some("win.inspector"));
     m.append_section(None, &s4);
     m
