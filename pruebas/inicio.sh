@@ -114,16 +114,24 @@ probar "con otro escritorio elegido no entra directo ni bloquea" "[[ ! -e '$T/en
 rm "$T/r/usr/share/wayland-sessions/plasma.desktop"
 USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "si ese escritorio ya no está, entra a Vortex Shell" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
-# 4.8: lo que se eligió en Ajustes (~/.config/vortex/escritorio) manda sobre lo que recuerda el login.
-mkdir -p "$T/casa/.config/vortex"
-: >"$T/r/usr/share/wayland-sessions/plasma.desktop"
+# 4.8: lo que se eligió en Ajustes (~/.config/vortex/escritorio) manda sobre lo que recuerda el login; lo
+# decide vortex-escritorio (el compilado en rust/target, si está; si no, se saltan).
+mkdir -p "$T/casa/.config/vortex" "$T/bin"
+printf '[Desktop Entry]\nName=Plasma\nExec=/usr/bin/startplasma-wayland\nDesktopNames=KDE\n' >"$T/r/usr/share/wayland-sessions/plasma.desktop"
+for b in "$AQUI/rust/target/release/vortex-escritorio" "$AQUI/rust/target/debug/vortex-escritorio"; do
+  [[ -x "$b" ]] && { ln -sf "$b" "$T/bin/vortex-escritorio"; break; }
+done
+if [[ -e "$T/bin/vortex-escritorio" ]]; then
 echo windows >"$T/casa/.config/vortex/escritorio"
 rm -f "$T/entro" "$T/vortex-bloquear-al-entrar"
-USER=bea HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/bin:$PATH" USER=bea HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "con Windows 11 elegido en Ajustes sale el login (Plasma no arranca bloqueado)" "[[ ! -e '$T/entro' ]]"
 echo vortex >"$T/casa/.config/vortex/escritorio"
-USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/bin:$PATH" USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "con Vortex Shell elegido en Ajustes entra directo aunque el login recuerde Plasma" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
+else
+  echo "  --  sin vortex-escritorio compilado (cargo build -p vortex-escritorio): se saltan 2"
+fi
 ENT="$AQUI/config/greeter/entrar"
 probar "entrar deja la sesión a vortex-escritorio (con lo elegido en el login)" "grep -q 'exec vortex-escritorio sesion \"\$1\"' '$ENT'"
 probar "entrar detiene lo que quedó de una sesión gráfica cortada" "grep -q 'systemctl --user stop graphical-session.target' '$ENT'"

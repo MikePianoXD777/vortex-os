@@ -147,6 +147,13 @@ pub fn guardar_eleccion(r: &Rutas, e: &Estilo) -> io::Result<()> {
     fs::write(f, format!("{}\n", e.clave))
 }
 
+/// ¿Se puede entrar directo al prender, con el shell bloqueado? Solo Vortex Shell sabe arrancar bloqueado;
+/// con un estilo de Plasma (si Plasma está) sale el inicio de sesión. Sin Plasma, la sesión cae a Vortex
+/// Shell, así que también se entra directo.
+pub fn puede_arrancar_bloqueado(elegido: &Estilo, hay_plasma: bool) -> bool {
+    elegido.lnf.is_none() || !hay_plasma
+}
+
 /// Los archivos de Plasma que guardan los paneles y sus widgets: van aparte por estilo.
 pub const ARCHIVOS_PANEL: &[&str] = &["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc"];
 
@@ -240,6 +247,10 @@ mod pruebas {
         assert_eq!(estilo("macOS").unwrap().clave, "mac");
         assert_eq!(estilo("").unwrap().clave, "vortex");
         assert!(estilo("gnome").is_none());
+        // Al prender: directo y bloqueado solo con Vortex Shell (o si Plasma ya no está).
+        assert!(puede_arrancar_bloqueado(vortex(), true));
+        assert!(!puede_arrancar_bloqueado(estilo("mac").unwrap(), true));
+        assert!(puede_arrancar_bloqueado(estilo("mac").unwrap(), false));
         // Todos los de Plasma traen su paquete y su crédito.
         for e in ESTILOS {
             assert!(!e.credito.is_empty());

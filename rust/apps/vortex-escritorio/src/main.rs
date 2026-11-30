@@ -52,6 +52,24 @@ fn main() -> ExitCode {
         }
         // `entrar` es el de la 4.0 (lo que se eligió en el login).
         Some("sesion" | "entrar") => sesion(a1),
+        // Para `config/greeter/entrar-bloqueado` (al prender): sale bien si se puede entrar directo con el
+        // shell bloqueado (Vortex Shell); mal si el elegido va sobre Plasma, que no sabe arrancar bloqueado
+        // (entonces sale el inicio de sesión). VORTEX_INICIO_RAIZ es para las pruebas.
+        Some("arranque-bloqueado") => {
+            let raiz =
+                std::path::PathBuf::from(std::env::var("VORTEX_INICIO_RAIZ").unwrap_or_default() + "/");
+            let hay_plasma = vortex_escritorio::sesiones_en(
+                &raiz.join(vortex_escritorio::WAYLAND.trim_start_matches('/')),
+                &raiz.join(vortex_escritorio::X11.trim_start_matches('/')),
+            )
+            .iter()
+            .any(|s| s.id == "plasma");
+            if estilos::puede_arrancar_bloqueado(estilos::leer_eleccion(&Rutas::del_entorno()), hay_plasma) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
         Some("cambiar" | "usar") => match a1.and_then(estilos::estilo) {
             Some(e) => cambiar(e),
             None => {

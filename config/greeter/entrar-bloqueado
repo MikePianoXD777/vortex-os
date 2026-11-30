@@ -6,13 +6,12 @@
 # muestra el inicio de sesión, con ese escritorio ya elegido (los otros no saben arrancar bloqueados).
 r="${VORTEX_INICIO_RAIZ:-}"   # para las pruebas
 ultima="$(cat "$r/var/cache/vortex-greeter/sesion-${USER:-$(id -un)}" 2>/dev/null)"
-# 4.8: el que elegiste en Ajustes manda (Mac, Windows 11 y KDE Plasma van sobre Plasma, que no sabe arrancar
-# bloqueado: se muestra el inicio de sesión).
-elegido="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/vortex/escritorio" 2>/dev/null)"
-case "$elegido" in
-  mac | windows | kde) [ -e "$r/usr/share/wayland-sessions/plasma.desktop" ] && exit 0 ;;
-  vortex) ultima=vortex ;;
-esac
+# 4.8: el que elegiste en Ajustes manda; lo decide vortex-escritorio (Mac, Windows 11 y KDE Plasma van sobre
+# Plasma, que no sabe arrancar bloqueado: se sale y greetd muestra el inicio de sesión).
+if command -v vortex-escritorio >/dev/null 2>&1; then
+  vortex-escritorio arranque-bloqueado || exit 0
+  ultima=vortex
+fi
 if [ -n "$ultima" ] && [ "$ultima" != vortex ] &&
    { [ -e "$r/usr/share/wayland-sessions/$ultima.desktop" ] || [ -e "$r/usr/share/xsessions/$ultima.desktop" ]; }; then
   exit 0
