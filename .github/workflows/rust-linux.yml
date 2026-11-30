@@ -29,7 +29,7 @@ jobs:
       # lld: qt-build-utils lo elige si está; sin él usa gold, que no enlaza las pruebas de los binarios de cxx-qt.
       - name: Paquetes de Arch (Qt 6 con WebEngine, mpv, ffmpeg, bsdtar, lld y rustup)
         working-directory: /
-        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-webengine qt6-webchannel qt6-svg qt6-imageformats mpv ffmpeg libarchive file wayland sqlite ttf-dejavu lld rustup
+        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-webengine qt6-webchannel qt6-svg qt6-imageformats qt6-multimedia qt6-multimedia-ffmpeg python mpv ffmpeg libarchive file wayland sqlite ttf-dejavu lld rustup
       - uses: actions/checkout@v4
       - name: Rust (la versión de rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
