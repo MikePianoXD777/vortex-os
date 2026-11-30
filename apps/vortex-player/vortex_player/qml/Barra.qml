@@ -5,9 +5,10 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Effects
 
-Rectangle {
+Cristal {
     id: raiz
-    color: Tema.barra
+    solido: Tema.barra
+    radio: 16
     implicitHeight: 92
     property bool letraAbierta: false
     property bool colaAbierta: false
@@ -37,7 +38,7 @@ Rectangle {
         return partes.join(" · ")
     }
 
-    Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Tema.borde; opacity: 0.6 }
+    Rectangle { visible: !Tema.vidrio; anchors.top: parent.top; width: parent.width; height: 1; color: Tema.borde; opacity: 0.6 }
 
     RowLayout {
         anchors.fill: parent

@@ -31,13 +31,13 @@ Rectangle {
         color: Tema.tenue
     }
     Portada {
-        visible: raiz.rutas.length > 0 && raiz.rutas.length < 4
+        visible: !raiz.meGusta && raiz.rutas.length > 0 && raiz.rutas.length < 4
         anchors.fill: parent
         ruta: raiz.rutas.length ? raiz.rutas[0] : ""
         radio: raiz.radio
     }
     Grid {
-        visible: raiz.rutas.length >= 4
+        visible: !raiz.meGusta && raiz.rutas.length >= 4
         anchors.fill: parent
         columns: 2
         Repeater {

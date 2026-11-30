@@ -288,6 +288,11 @@ impl Puente {
         motor::poner_discord(activar);
     }
 
+    pub fn poner_fondo_portada(self: Pin<&mut Self>, activar: bool) {
+        guardar_ajuste("fondo_portada", json!(activar));
+        self.poner_ajustes();
+    }
+
     pub fn poner_fundido(self: Pin<&mut Self>, segundos: i32) {
         guardar_ajuste("fundido", json!(segundos));
         con_rep(|r| r.poner_fundido(f64::from(segundos)));

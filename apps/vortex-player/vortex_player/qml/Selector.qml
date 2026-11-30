@@ -60,6 +60,6 @@ ComboBox {
             model: raiz.popup.visible ? raiz.delegateModel : null
             currentIndex: raiz.highlightedIndex
         }
-        background: Rectangle { radius: 14; color: Tema.tarjeta; border.width: 1; border.color: Tema.borde }
+        background: Rectangle { radius: 14; color: Tema.paleta.tarjeta; border.width: 1; border.color: Tema.borde }
     }
 }

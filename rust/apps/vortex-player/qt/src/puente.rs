@@ -255,6 +255,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "ponerDiscord"]
         fn poner_discord(self: Pin<&mut Puente>, activar: bool);
+        /// «Fondo con la portada»: la interfaz de cristal sobre la portada de lo que suena.
+        #[qinvokable]
+        #[cxx_name = "ponerFondoPortada"]
+        fn poner_fondo_portada(self: Pin<&mut Puente>, activar: bool);
         #[qinvokable]
         #[cxx_name = "ponerFundido"]
         fn poner_fundido(self: Pin<&mut Puente>, segundos: i32);

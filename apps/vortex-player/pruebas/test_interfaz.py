@@ -193,7 +193,9 @@ class Interfaz(unittest.TestCase):
                 datos["playlist"] = [c["titulo"] for c in puente.canciones]
                 datos["vacia_boton_despues"] = bool(hijo("vaciaAgregarCanciones").property("visible"))
             datos = {}
-            paso(2500, empezar)
+            # la ventana abre en Inicio: antes de crear la playlist se va a la biblioteca (que ya esté visible)
+            paso(1500, lambda: ventana.setProperty("pagina", "canciones"))
+            paso(1200, empezar)
             paso(400, abierto)
             paso(300, lambda: fin(**datos))
         """, "agregar_a_playlist")

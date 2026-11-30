@@ -254,6 +254,16 @@ Flickable {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
+                Explicacion { text: "Fondo con la portada: toda la ventana toma los colores de lo que suena, con paneles de cristal. Apagado, todo queda sólido, como antes. (Solo con temas oscuros.)" }
+                Switch {
+                    objectName: "interruptorFondo"
+                    checked: vp.ajustes.fondo_portada !== false
+                    onToggled: vp.ponerFondoPortada(checked)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
                 Explicacion { text: "Mostrar en Discord: tu perfil dice qué estás escuchando, con la portada y el tiempo. Necesita la app de escritorio de Discord abierta." }
                 Switch {
                     checked: vp.ajustes.discord !== false

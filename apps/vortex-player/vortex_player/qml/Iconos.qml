@@ -48,7 +48,9 @@ QtObject {
         "despertador": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M3 6l3-3M21 6l-3-3",
         "practicar": "M7 21h10L14 3h-4zM12 16l6-9M9 17h6",
         "luna": "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
-        "mini": "M3 5h18v14H3zM12 12h6v4h-6z"
+        "mini": "M3 5h18v14H3zM12 12h6v4h-6z",
+        "inicio": "M3 11l9-7.5L21 11M5.5 9.5V20h4.5v-6h4v6h4.5V9.5",
+        "biblioteca": "M4 4v16M9 4v16M14.5 5.5l5 14"
     })
 
     function _hex(c) {
