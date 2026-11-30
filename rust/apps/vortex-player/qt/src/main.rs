@@ -9,8 +9,12 @@ mod instancia;
 mod motor;
 mod puente;
 mod rep;
+mod usuario;
+mod vp_catalogo;
 mod vp_cuenta;
+mod vp_extra;
 mod vp_red;
+mod vp_remoto;
 mod vp_sonido;
 
 use std::path::PathBuf;

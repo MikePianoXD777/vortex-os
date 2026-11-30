@@ -55,6 +55,13 @@ pub mod qobject {
         #[qproperty(QVariant, mezcla)]
         #[qproperty(QVariant, seguir)]
         #[qproperty(QVariant, novedades)]
+        #[qproperty(QVariant, inicio)]
+        #[qproperty(QVariant, biblioteca_vista, cxx_name = "bibliotecaVista")]
+        #[qproperty(QVariant, artista)]
+        #[qproperty(QVariant, album)]
+        #[qproperty(QVariant, letra_trad, cxx_name = "letraTrad")]
+        #[qproperty(QVariant, wrapped_datos, cxx_name = "wrappedDatos")]
+        #[qproperty(QVariant, remoto)]
         type Puente = super::PuenteRust;
 
         #[qsignal]
@@ -255,6 +262,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "ponerDiscord"]
         fn poner_discord(self: Pin<&mut Puente>, activar: bool);
+        /// «Fondo con la portada»: la interfaz de cristal sobre la portada de lo que suena.
+        #[qinvokable]
+        #[cxx_name = "ponerFondoPortada"]
+        fn poner_fondo_portada(self: Pin<&mut Puente>, activar: bool);
         #[qinvokable]
         #[cxx_name = "ponerFundido"]
         fn poner_fundido(self: Pin<&mut Puente>, segundos: i32);
@@ -263,6 +274,108 @@ pub mod qobject {
         fn poner_despertador(self: Pin<&mut Puente>, d: &QVariant);
         #[qinvokable]
         fn despertar(self: Pin<&mut Puente>, playlist: i32);
+
+        // --- Inicio, recientes y «Tu biblioteca» tipo Spotify ---
+        /// Vuelve a armar `inicio` (recientes, tus artistas, tus más escuchadas, Tu 2026).
+        #[qinvokable]
+        #[cxx_name = "refrescarInicio"]
+        fn refrescar_inicio(self: Pin<&mut Puente>);
+        /// Toca (o abre, si es el caso) uno de los «recientes» de Inicio.
+        #[qinvokable]
+        #[cxx_name = "tocarReciente"]
+        fn tocar_reciente(self: Pin<&mut Puente>, tipo: &QString, id: &QString);
+        #[qinvokable]
+        #[cxx_name = "anotarReciente"]
+        fn anotar_reciente(
+            self: Pin<&mut Puente>,
+            tipo: &QString,
+            id: &QString,
+            nombre: &QString,
+            portada: &QString,
+        );
+        /// El filtro (playlists | artistas | albumes | bajadas | ""), el orden y la búsqueda de «Tu biblioteca».
+        #[qinvokable]
+        #[cxx_name = "verBiblioteca"]
+        fn ver_biblioteca(self: Pin<&mut Puente>, chip: &QString, orden: &QString, buscar: &QString);
+        /// «lista» o «cuadricula» (se recuerda).
+        #[qinvokable]
+        #[cxx_name = "ponerVistaBiblioteca"]
+        fn poner_vista_biblioteca(self: Pin<&mut Puente>, vista: &QString);
+
+        // --- páginas de artista y de álbum ---
+        #[qinvokable]
+        #[cxx_name = "abrirArtista"]
+        fn abrir_artista(self: Pin<&mut Puente>, nombre: &QString, canal: &QString);
+        #[qinvokable]
+        #[cxx_name = "tocarArtista"]
+        fn tocar_artista(self: Pin<&mut Puente>, aleatorio: bool);
+        #[qinvokable]
+        #[cxx_name = "tocarDeArtista"]
+        fn tocar_de_artista(self: Pin<&mut Puente>, de: &QString, i: i32);
+        #[qinvokable]
+        #[cxx_name = "radioArtista"]
+        fn radio_artista(self: Pin<&mut Puente>);
+        #[qinvokable]
+        #[cxx_name = "escucharPopular"]
+        fn escuchar_popular(self: Pin<&mut Puente>, i: i32);
+        #[qinvokable]
+        #[cxx_name = "bajarPopular"]
+        fn bajar_popular(self: Pin<&mut Puente>, i: i32, playlist: i32);
+        #[qinvokable]
+        #[cxx_name = "abrirAlbum"]
+        fn abrir_album(self: Pin<&mut Puente>, id: &QString, titulo: &QString, artista: &QString);
+        #[qinvokable]
+        #[cxx_name = "tocarAlbum"]
+        fn tocar_album(self: Pin<&mut Puente>, aleatorio: bool, desde: i32);
+        #[qinvokable]
+        #[cxx_name = "escucharDeAlbum"]
+        fn escuchar_de_album(self: Pin<&mut Puente>, i: i32);
+        #[qinvokable]
+        #[cxx_name = "bajarDeAlbum"]
+        fn bajar_de_album(self: Pin<&mut Puente>, i: i32, playlist: i32);
+        /// «todo» (cada canción suelta) o «playlist» (con el nombre del álbum).
+        #[qinvokable]
+        #[cxx_name = "bajarAlbum"]
+        fn bajar_album(self: Pin<&mut Puente>, como: &QString);
+
+        // --- aleatorio inteligente ---
+        /// La recomendada que suena (o una de la cola): se baja y se agrega a la playlist de donde viene (o a la biblioteca).
+        #[qinvokable]
+        #[cxx_name = "bajarRecomendada"]
+        fn bajar_recomendada(self: Pin<&mut Puente>, ruta: &QString);
+
+        // --- letras traducidas y romaji ---
+        #[qinvokable]
+        #[cxx_name = "traducirLetra"]
+        fn traducir_letra(self: Pin<&mut Puente>);
+        /// «original», «traduccion» o «pronunciacion» (se recuerda).
+        #[qinvokable]
+        #[cxx_name = "ponerModoLetra"]
+        fn poner_modo_letra(self: Pin<&mut Puente>, modo: &QString);
+
+        // --- Tu 2026 ---
+        #[qinvokable]
+        #[cxx_name = "cargarWrapped"]
+        fn cargar_wrapped(self: Pin<&mut Puente>);
+        #[qinvokable]
+        #[cxx_name = "tocarTop"]
+        fn tocar_top(self: Pin<&mut Puente>);
+        /// Solo con `VORTEX_PLAYER_PRUEBA`: llena la tabla de escuchas del año con las canciones que haya.
+        #[qinvokable]
+        #[cxx_name = "probarSembrar"]
+        fn probar_sembrar(self: Pin<&mut Puente>);
+
+        // --- control remoto («Conectar») ---
+        #[qinvokable]
+        #[cxx_name = "remotoPrender"]
+        fn remoto_prender(self: Pin<&mut Puente>, activar: bool);
+        #[qinvokable]
+        #[cxx_name = "remotoQuitar"]
+        fn remoto_quitar(self: Pin<&mut Puente>, id: &QString);
+        /// Esconde el aviso del código (el código sigue valiendo hasta que venza).
+        #[qinvokable]
+        #[cxx_name = "remotoOcultarCodigo"]
+        fn remoto_ocultar_codigo(self: Pin<&mut Puente>);
 
         /// Al salir: la sesión (el segundo exacto), lo que suena a la nube, mpv. Lo llama el arranque.
         #[qinvokable]
@@ -393,6 +506,33 @@ pub struct Estado {
     pub revisado_otro: f64,
     pub novedades: Map<String, Value>,
     pub despertado: String,
+
+    // --- las mejoras «a lo bestia» ---
+    pub nombre_usuario: String,
+    /// «Tu biblioteca» del lateral: filtro, orden, búsqueda y vista (lista o cuadrícula).
+    pub bib_chip: String,
+    pub bib_orden: String,
+    pub bib_buscar: String,
+    /// La página de artista (lo que mandó YouTube Music, sin los estados) y lo tuyo de ese artista.
+    pub art_base: Value,
+    pub art_populares: Vec<Value>,
+    pub art_tuyas: Vec<Value>,
+    pub art_vuelta: u64,
+    pub alb_base: Value,
+    pub alb_canciones: Vec<Value>,
+    pub alb_tuyas: Vec<Value>,
+    pub alb_vuelta: u64,
+    /// La letra que se está viendo: título, artista y duración (para su traducción en la caché).
+    pub letra_meta: (String, String, i64),
+    pub trad: Option<vortex_player::traducir::Traduccion>,
+    pub trad_estado: String,
+    pub trad_vuelta: u64,
+    pub wrapped: Option<vortex_player::wrapped::Wrapped>,
+    pub remoto: vortex_player::remoto::Remoto,
+    pub remoto_rx: Option<std::sync::mpsc::Receiver<vortex_player::remoto::Orden>>,
+    pub remoto_pide: Option<Value>,
+    pub remoto_error: String,
+    pub remoto_controlador: (String, f64),
 }
 
 pub struct PuenteRust {
@@ -434,6 +574,13 @@ pub struct PuenteRust {
     mezcla: QVariant,
     seguir: QVariant,
     novedades: QVariant,
+    inicio: QVariant,
+    biblioteca_vista: QVariant,
+    artista: QVariant,
+    album: QVariant,
+    letra_trad: QVariant,
+    wrapped_datos: QVariant,
+    remoto: QVariant,
 }
 
 fn env_activa(nombre: &str) -> bool {
@@ -455,6 +602,7 @@ impl Default for PuenteRust {
                           "texto": "", "ultima": 0.0, "error": ""});
         let vacio = || json_a_variante("{}");
         let lista = || json_a_variante("[]");
+        let (remoto_x, remoto_rx) = crate::vp_remoto::crear_remoto();
         PuenteRust {
             e: Estado {
                 bib: Arc::new(Mutex::new(bib)),
@@ -525,6 +673,31 @@ impl Default for PuenteRust {
                 revisado_otro: f64::NEG_INFINITY,
                 novedades: leer_json("novedades.json"),
                 despertado: String::new(),
+                nombre_usuario: crate::usuario::nombre_de_pila(),
+                bib_chip: "playlists".into(),
+                bib_orden: {
+                    let o = Biblioteca::ajustes().texto("biblioteca_orden");
+                    if o.is_empty() { "recientes".into() } else { o }
+                },
+                bib_buscar: String::new(),
+                art_base: json!({}),
+                art_populares: Vec::new(),
+                art_tuyas: Vec::new(),
+                art_vuelta: 0,
+                alb_base: json!({}),
+                alb_canciones: Vec::new(),
+                alb_tuyas: Vec::new(),
+                alb_vuelta: 0,
+                letra_meta: (String::new(), String::new(), 0),
+                trad: None,
+                trad_estado: "nada".into(),
+                trad_vuelta: 0,
+                wrapped: None,
+                remoto: remoto_x,
+                remoto_rx: Some(remoto_rx),
+                remoto_pide: None,
+                remoto_error: String::new(),
+                remoto_controlador: (String::new(), 0.0),
             },
             canciones: lista(),
             totales: vacio(),
@@ -563,6 +736,13 @@ impl Default for PuenteRust {
             mezcla: vacio(),
             seguir: vacio(),
             novedades: lista(),
+            inicio: vacio(),
+            biblioteca_vista: vacio(),
+            artista: vacio(),
+            album: vacio(),
+            letra_trad: vacio(),
+            wrapped_datos: vacio(),
+            remoto: vacio(),
         }
     }
 }
@@ -908,6 +1088,7 @@ impl qobject::Puente {
         let r = variante(&json!(self.es().bajando_radio));
         self.as_mut().set_bajando_radio(r);
         self.as_mut().poner_en_linea();
+        self.as_mut().poner_catalogo();
         self.poner_para_ti();
     }
 
@@ -1002,7 +1183,10 @@ impl qobject::Puente {
             e.playlists = playlists;
         }
         self.as_mut().poner_en_linea();
-        self.poner_para_ti();
+        self.as_mut().poner_para_ti();
+        self.as_mut().poner_biblioteca();
+        self.as_mut().releer_tuyas();
+        self.esperar("inicio", 500, |o| o.refrescar_inicio());
     }
 
     fn buscar(mut self: Pin<&mut Self>, texto_: &QString) {
@@ -1031,21 +1215,32 @@ impl qobject::Puente {
             .map_or_else(|| "Tu biblioteca".to_string(), |p| texto(p, "nombre"))
     }
 
-    fn tocar(self: Pin<&mut Self>, i: i32) {
+    fn tocar(mut self: Pin<&mut Self>, i: i32) {
         let origen = self.origen();
         let lista = self.es().canciones.clone();
+        // «Recientes» de Inicio: la playlist o Tus me gusta de donde tocas, o la canción suelta
+        if let Some((t, id, n, p)) = self.contexto_de_vista() {
+            self.as_mut().anotar_ctx(&t, &id, &n, &p);
+        } else if let Some(c) = usize::try_from(i).ok().and_then(|i| lista.get(i)) {
+            let ruta = texto(c, "ruta");
+            self.as_mut()
+                .anotar_ctx("cancion", &ruta, &texto(c, "titulo"), &ruta);
+        }
         con_rep(|r| {
             r.poner_origen(&origen);
             r.tocar(&lista, i64::from(i));
         });
     }
 
-    fn tocar_aleatorio(self: Pin<&mut Self>) {
+    fn tocar_aleatorio(mut self: Pin<&mut Self>) {
         let lista = self.es().canciones.clone();
         if lista.is_empty() {
             return;
         }
         let origen = self.origen();
+        if let Some((t, id, n, p)) = self.contexto_de_vista() {
+            self.as_mut().anotar_ctx(&t, &id, &n, &p);
+        }
         let i = rand::random_range(0..lista.len());
         con_rep(|r| {
             r.poner_origen(&origen);
@@ -1368,8 +1563,17 @@ impl qobject::Puente {
                         self.es().avance.parar();
                     }
                 }
-                Aviso::Cancion => self.as_mut().cambio_cancion(),
+                Aviso::Cancion => {
+                    self.as_mut().cambio_cancion();
+                    self.as_mut().revisar_recomendadas();
+                    self.as_mut().estado_remoto_pronto();
+                }
+                Aviso::Cola => {
+                    self.as_mut().revisar_recomendadas();
+                    self.as_mut().estado_remoto_pronto();
+                }
                 Aviso::Estado => {
+                    self.as_mut().estado_remoto_pronto();
                     self.as_mut().guardar_sesion();
                     if leer(|r| r.pausado()) {
                         self.as_mut().esperar("sonando", 2500, |o| o.subir_sonando(0));

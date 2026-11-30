@@ -36,7 +36,7 @@ Flickable {
         width: Math.min(raiz.width - 56, 860)
         spacing: 18
 
-        Text { text: "Agregar música"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
+        Text { text: "Buscar"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
 
         // --- buscar (2.1) ---
         Rectangle {

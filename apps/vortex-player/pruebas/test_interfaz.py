@@ -24,6 +24,8 @@ def _guion(cuerpo: str) -> str:
     """Un programa que abre Vortex Player con música de prueba y corre `cuerpo` (con `paso(ms, f)`)."""
     return textwrap.dedent("""
         import os, sys, subprocess, threading, json
+        import faulthandler
+        faulthandler.dump_traceback_later(int(os.environ.get('VP_VOLCADO') or 100000), exit=True)
         sys.path.insert(0, %r)
         from PySide6.QtCore import QTimer
         from vortex_player.__main__ import crear_aplicacion, cargar_interfaz
@@ -57,13 +59,14 @@ class Interfaz(unittest.TestCase):
                                          ("c.opus", "Tres", ["-c:a", "libopus"])):
             (m / "disco").mkdir(parents=True, exist_ok=True)
             subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=30",
-                            *opciones, "-metadata", f"title={titulo}", str(m / "disco" / nombre)], check=True)
+                            *opciones, "-metadata", f"title={titulo}", "-metadata", "artist=Artista A", "-metadata", "album=Disco A",
+                            str(m / "disco" / nombre)], check=True)
 
     @classmethod
     def tearDownClass(cls) -> None:
         shutil.rmtree(cls.t, ignore_errors=True)
 
-    def correr(self, cuerpo: str, nombre: str) -> dict:
+    def correr(self, cuerpo: str, nombre: str, entorno_extra: dict | None = None, limite: int = 90) -> dict:
         import json
         d = self.t / nombre
         d.mkdir(exist_ok=True)
@@ -79,9 +82,9 @@ class Interfaz(unittest.TestCase):
                    "VORTEX_PLAYER_CONFIG": str(d / "config"), "VORTEX_PLAYER_CACHE": str(d / "cache"),
                    "XDG_CONFIG_HOME": str(d / "xdg"), "XDG_RUNTIME_DIR": str(d),
                    "VORTEX_PLAYER_EQ": str(d / "eq.json"), "SERPANTINUM_DIR": str(d / "sin-shell"),
-                   "VORTEX_PLAYER_SIN_RED": "1"}
+                   "VORTEX_PLAYER_SIN_RED": "1", "VORTEX_PLAYER_PRUEBA": "1", **(entorno_extra or {})}
         r = subprocess.run(["dbus-run-session", "--", sys.executable, str(d / "guion.py")], env=entorno,
-                           capture_output=True, text=True, timeout=90)
+                           capture_output=True, text=True, timeout=limite)
         linea = next((x for x in r.stdout.splitlines() if x.startswith("RESULTADO ")), None)
         self.assertIsNotNone(linea, r.stdout[-2000:] + r.stderr[-3000:])
         return json.loads(linea[len("RESULTADO "):])
@@ -193,7 +196,9 @@ class Interfaz(unittest.TestCase):
                 datos["playlist"] = [c["titulo"] for c in puente.canciones]
                 datos["vacia_boton_despues"] = bool(hijo("vaciaAgregarCanciones").property("visible"))
             datos = {}
-            paso(2500, empezar)
+            # la ventana abre en Inicio: antes de crear la playlist se va a la biblioteca (que ya esté visible)
+            paso(1500, lambda: ventana.setProperty("pagina", "canciones"))
+            paso(1200, empezar)
             paso(400, abierto)
             paso(300, lambda: fin(**datos))
         """, "agregar_a_playlist")
@@ -851,11 +856,232 @@ class Interfaz(unittest.TestCase):
             paso(800, compartir)
             paso(1500, ver)
         """, "compartir_playlist")
-        self.assertEqual(d["buscadas"], ["Dos", "Tres", "Uno"])
+        self.assertEqual(d["buscadas"], ["Artista A Dos", "Artista A Tres", "Artista A Uno"])   # «artista título»
         self.assertTrue(d["enlace"].startswith("https://www.youtube.com/watch_videos?video_ids="))
         self.assertTrue(d["enlace"].endswith("&title=Para%20Ana"))
         self.assertEqual(sorted(d["tipo"][2].split(",")), ["idDosxxxxxx", "idUnoxxxxxx"])   # «Tres» no se encontró
         self.assertEqual(d["errores_qml"], [])
+
+    def test_las_mejoras_del_player(self) -> None:
+        # Lo mismo que `rust/apps/vortex-player/qt/tests/interfaz.rs`: Inicio, artista y álbum con «atrás», el
+        # aleatorio de tres estados, Tu biblioteca, la letra traducida, Tu 2026 y el control desde el cel
+        d = self.correr("""
+            import socket, time
+            from PySide6.QtCore import QObject
+            def dormir(ms):
+                t = time.monotonic() + ms / 1000
+                while time.monotonic() < t:
+                    app.processEvents()
+                    time.sleep(0.01)
+            def esperar(cond, ms=5000):
+                t = time.monotonic() + ms / 1000
+                while time.monotonic() < t:
+                    app.processEvents()
+                    if cond():
+                        return True
+                    time.sleep(0.01)
+                return False
+            n = {}
+            def todo():
+                try:
+                    cuerpo()
+                except Exception:
+                    import traceback
+                    traceback.print_exc()
+                    fin(mejoras=n, fallo=traceback.format_exc())
+            def cuerpo():
+                n["escaneo"] = esperar(lambda: len(puente.canciones) == 3)
+                n["wrapped_forzado_abre"] = esperar(lambda: ventana.property("wrappedAbierto"), 4000)
+                ventana.setProperty("wrappedAbierto", False)
+                # Inicio (tocar una canción suelta la anota en los recientes)
+                puente.tocar(0)
+                dormir(500)
+                puente.probarSembrar()
+                puente.refrescarInicio()
+                dormir(300)
+                ini = puente.inicio
+                n["inicio"] = [ini["nombre"], len(ini["recientes"]), len(ini["artistas"]), len(ini["masEscuchadas"]),
+                               ini["wrapped"]["disponible"]]
+                ventana.setProperty("pagina", "inicio")
+                # artista y álbum, con el botón de atrás
+                ventana.irArtista("Artista A", "UCprueba")
+                esperar(lambda: puente.artista and not puente.artista.get("cargando"), 8000)
+                dormir(300)
+                a = puente.artista
+                n["artista"] = [a["nombre"], len(a["populares"]), len(a["tuyas"]), len(a["albumes"]), a["cargando"]]
+                ventana.irAlbum("MPREbprueba", "Disco A", "Artista A")
+                esperar(lambda: puente.album and not puente.album.get("cargando"), 8000)
+                dormir(300)
+                n["album"] = [len(puente.album["canciones"]), puente.album["cargando"], ventana.property("pagina")]
+                ventana.volver()
+                n["atras"] = [ventana.property("pagina"), len(ventana.property("pila").toVariant())]
+                ventana.volver()
+                n["atras2"] = ventana.property("pagina")
+                # tocar desde la página del artista anota el «reciente»
+                puente.abrirArtista("Artista A", "UCprueba")
+                esperar(lambda: not puente.artista.get("cargando"), 8000)
+                puente.tocarDeArtista("tuyas", 0)
+                dormir(500)
+                n["reciente_artista"] = [r["tipo"] for r in puente.inicio["recientes"]][:1]
+                # aleatorio de tres estados (no, si, inteligente, no) y las recomendadas con el «+»
+                modos = [r.aleatorioModo]
+                for _ in range(3):
+                    r.ciclarAleatorio()
+                    dormir(250)
+                    modos.append(r.aleatorioModo)
+                n["aleatorio"] = modos
+                r.ciclarAleatorio()
+                r.ciclarAleatorio()
+                esperar(lambda: any(c.get("recomendada") for c in r.cola), 4000)
+                n["recomendadas"] = sum(1 for c in r.cola if c.get("recomendada"))
+                n["aleatorio_final"] = r.aleatorioModo
+                rec = next((c for c in r.cola if c.get("recomendada")), None)
+                if rec:
+                    puente.bajarRecomendada(rec["ruta"])
+                n["bajando_rec"] = rec["ruta"] in puente.bajandoRadio if rec else False
+                r.ciclarAleatorio()
+                dormir(200)
+                # la biblioteca del lateral
+                puente.verBiblioteca("artistas", "escuchadas", "")
+                b = puente.bibliotecaVista
+                n["bib_artistas"] = [b["chip"], b["orden"], len(b["items"]), b["items"][0]["tipo"]]
+                puente.ponerVistaBiblioteca("cuadricula")
+                n["bib_vista"] = puente.bibliotecaVista["vista"]
+                puente.ponerVistaBiblioteca("lista")
+                puente.verBiblioteca("albumes", "az", "disco")
+                b = puente.bibliotecaVista
+                n["bib_albumes"] = [b["chip"], b["orden"], len(b["items"]), b["vista"]]
+                puente.verBiblioteca("playlists", "recientes", "")
+                # la letra traducida y la pronunciación
+                puente.ponerModoLetra("traduccion")
+                puente.tocar(0)
+                esperar(lambda: puente.letra["lineas"], 5000)
+                ventana.setProperty("pagina", "letra")
+                esperar(lambda: puente.letraTrad["estado"] == "lista", 5000)
+                dormir(300)
+                t = puente.letraTrad
+                n["letra"] = [len(puente.letra["lineas"]), t["estado"], t["hayTraduccion"], t["hayRomaji"], len(t["traduccion"])]
+                puente.ponerModoLetra("pronunciacion")
+                dormir(200)
+                n["letra_modo"] = puente.ajustes["letra_modo"]
+                puente.ponerModoLetra("original")
+                # Tu 2026
+                puente.cargarWrapped()
+                dormir(200)
+                w = puente.wrappedDatos
+                n["wrapped"] = [w["anio"], w["minutos"] > 0, len(w["topCanciones"]), len(w["topArtistas"]), w["mesTop"]]
+                ventana.setProperty("pagina", "inicio")
+                ventana.setProperty("wrappedAbierto", True)
+                dormir(300)
+                wp = ventana.findChild(QObject, "paginaWrapped") or ventana.contentItem().findChild(QObject, "paginaWrapped")
+                n["wrapped_hay_pagina"] = wp is not None
+                if wp is not None:
+                    n["wrapped_total"] = wp.property("total")
+                    dormir(6500)   # pasa sola en ~6 s
+                    n["wrapped_auto"] = wp.property("pantalla")
+                    for i in range(wp.property("total")):
+                        wp.setProperty("pantalla", i)
+                        dormir(150)
+                    wp.siguiente()
+                    n["wrapped_ultima"] = wp.property("pantalla")
+                    wp.cerrar.emit()   # lo mismo que Esc
+                    dormir(200)
+                    n["wrapped_cerrado"] = not ventana.property("wrappedAbierto")
+                puente.tocarTop()
+                dormir(500)
+                n["top_origen"] = r.origen
+                # el control desde el cel: enlazar con un código y mandar órdenes
+                r0 = puente.remoto
+                n["remoto_prendido"] = r0["prendido"]
+                n["remoto_nombre"] = r0["nombre"]
+                n["remoto_puerto_ok"] = r0["puerto"] > 0
+                cel = socket.create_connection(("127.0.0.1", r0["puerto"]), timeout=3)
+                entrada = [b""]
+                mensajes = []
+                def leer():
+                    cel.settimeout(0.01)
+                    try:
+                        entrada[0] += cel.recv(65536)
+                    except (socket.timeout, BlockingIOError):
+                        pass
+                    while b"\\n" in entrada[0]:
+                        linea, entrada[0] = entrada[0].split(b"\\n", 1)
+                        mensajes.append(json.loads(linea))
+                def hay(tipo):
+                    leer()
+                    return any(m.get("t") == tipo for m in mensajes)
+                def mandar(m):
+                    cel.sendall((json.dumps(m) + "\\n").encode())
+                n["remoto_conecta"] = True
+                mandar({"t": "enlazar", "id": "cel-prueba", "nombre": "Cel de prueba"})
+                n["remoto_pide"] = esperar(lambda: bool(puente.remoto["pide"]), 5000)
+                codigo = (puente.remoto["pide"] or {}).get("codigo", "")
+                n["remoto_codigo_4"] = len(codigo) == 4
+                mandar({"t": "codigo", "codigo": codigo})
+                n["remoto_ok"] = esperar(lambda: hay("ok"), 5000)
+                n["remoto_enlazado"] = esperar(lambda: len(puente.remoto["aparatos"]) == 1, 5000)
+                pausado0 = r.pausado
+                mandar({"t": "cmd", "c": "alternar"})
+                n["remoto_alterna"] = esperar(lambda: r.pausado != pausado0, 5000)
+                n["remoto_controlador"] = esperar(lambda: bool(puente.remoto["controlador"]), 3000)
+                n["remoto_estado"] = esperar(lambda: hay("estado"), 5000)
+                mandar({"t": "cmd", "c": "aleatorio"})
+                n["remoto_aleatorio"] = esperar(lambda: r.aleatorioModo != "no", 5000)
+                mandar({"t": "cmd", "c": "aleatorio"})
+                esperar(lambda: r.aleatorioModo == "inteligente", 3000)
+                mandar({"t": "cmd", "c": "aleatorio"})
+                esperar(lambda: r.aleatorioModo == "no", 3000)
+                cel.close()
+                fin(mejoras=n)
+            QTimer.singleShot(2500, todo)
+        """, "mejoras", limite=150, entorno_extra={
+            "VORTEX_PLAYER_CATALOGO_FALSO": str(AQUI / "datos"), "VORTEX_PLAYER_RECOMENDADAS_FALSAS": "1",
+            "VORTEX_PLAYER_WRAPPED": "2026", "VORTEX_PLAYER_REMOTO_PRUEBA": "1", "VORTEX_PLAYER_NOMBRE": "Mike",
+            "VORTEX_PLAYER_LETRA_FALSA": "1"})
+        m = d["mejoras"]
+        self.assertNotIn("fallo", d, d.get("fallo"))
+        self.assertEqual(d["errores_qml"], [])
+        self.assertEqual(m["escaneo"], True, m)
+        self.assertEqual(m["wrapped_forzado_abre"], True, m)
+        # Inicio: saludo con tu nombre, lo reciente, tus artistas y más escuchadas
+        self.assertEqual(m["inicio"][0], "Mike")
+        self.assertGreaterEqual(m["inicio"][1], 1)
+        self.assertEqual(m["inicio"][2:], [1, 3, True], m)
+        # página del artista (con el catálogo falso): nombre, populares, tus canciones, álbumes, sin cargar
+        self.assertEqual(m["artista"], ["YOASOBI", 3, 3, 2, False], m)
+        # página del álbum y el botón de atrás (álbum → artista → donde estabas)
+        self.assertEqual(m["album"][1:], [False, "album"], m)
+        self.assertGreaterEqual(m["album"][0], 1)
+        self.assertEqual(m["atras"], ["artista", 1], m)
+        self.assertEqual(m["atras2"], "inicio", m)
+        self.assertEqual(m["reciente_artista"], ["artista"], m)
+        # el aleatorio da tres vueltas: no → sí → inteligente → no; con recomendadas y el «+»
+        self.assertEqual(m["aleatorio"], ["no", "si", "inteligente", "no"], m)
+        self.assertEqual(m["aleatorio_final"], "inteligente", m)
+        self.assertGreaterEqual(m["recomendadas"], 1, m)
+        self.assertTrue(m["bajando_rec"], m)
+        # la biblioteca: el filtro, el orden y la vista se recuerdan
+        self.assertEqual(m["bib_artistas"], ["artistas", "escuchadas", 1, "artista"], m)
+        self.assertEqual(m["bib_vista"], "cuadricula", m)
+        self.assertEqual(m["bib_albumes"], ["albumes", "az", 1, "lista"], m)
+        # la letra con traducción y pronunciación
+        self.assertEqual(m["letra"], [4, "lista", True, True, 4], m)
+        self.assertEqual(m["letra_modo"], "pronunciacion", m)
+        # Tu 2026: datos, 8 pantallas, avanza sola, la última, cerrar con Esc y «Tocar tu top»
+        self.assertEqual(m["wrapped"], [2026, True, 3, 1, 11], m)
+        self.assertTrue(m["wrapped_hay_pagina"], m)
+        self.assertEqual(m["wrapped_total"], 8, m)
+        self.assertGreaterEqual(m["wrapped_auto"], 1, m)
+        self.assertEqual(m["wrapped_ultima"], 7, m)
+        self.assertTrue(m["wrapped_cerrado"], m)
+        self.assertEqual(m["top_origen"], "Tu top 2026", m)
+        # el control desde el cel: se enlaza por 127.0.0.1 con el código y manda órdenes
+        self.assertEqual(m["remoto_nombre"], "PC de Mike", m)
+        for k in ("remoto_prendido", "remoto_puerto_ok", "remoto_conecta", "remoto_pide", "remoto_codigo_4",
+                  "remoto_ok", "remoto_enlazado", "remoto_alterna", "remoto_controlador", "remoto_estado",
+                  "remoto_aleatorio"):
+            self.assertIs(m[k], True, f"{k}: {m}")
+
 
 if __name__ == "__main__":
     unittest.main()

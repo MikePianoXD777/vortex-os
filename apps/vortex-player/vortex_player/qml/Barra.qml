@@ -5,9 +5,10 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Effects
 
-Rectangle {
+Cristal {
     id: raiz
-    color: Tema.barra
+    solido: Tema.barra
+    radio: 16
     implicitHeight: 92
     property bool letraAbierta: false
     property bool colaAbierta: false
@@ -15,6 +16,8 @@ Rectangle {
     signal alternarLetra()
     signal alternarCola()
     signal alternarMini()
+    signal alternarConectar()
+    property bool conectarAbierto: false
 
     // 2.4: al cambiar de canción, la portada y el título entran deslizándose con desenfoque
     Connections {
@@ -37,7 +40,21 @@ Rectangle {
         return partes.join(" · ")
     }
 
-    Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Tema.borde; opacity: 0.6 }
+    Rectangle { visible: !Tema.vidrio; anchors.top: parent.top; width: parent.width; height: 1; color: Tema.borde; opacity: 0.6 }
+
+    // «Controlado desde <cel>»: chiquito, arriba al centro, mientras un cel manda
+    Text {
+        objectName: "controladoDesde"
+        visible: !!vp.remoto.controlador
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 3
+        text: "Controlado desde " + (vp.remoto.controlador || "")
+        color: Tema.azul
+        font.pixelSize: 10
+        font.weight: Font.DemiBold
+        font.letterSpacing: 0.4
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -78,24 +95,49 @@ Rectangle {
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
-                Text {
+                Item {
                     Layout.fillWidth: true
-                    text: rep.cancion.artista || (rep.cancion.ruta ? "Artista desconocido" : "Elige una canción")
-                    color: Tema.tenue
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
+                    implicitHeight: textoArtista.implicitHeight
+                    Text {
+                        id: textoArtista
+                        objectName: "artistaBarra"
+                        width: Math.min(implicitWidth, parent.width)
+                        text: rep.cancion.artista || (rep.cancion.ruta ? "Artista desconocido" : "Elige una canción")
+                        color: zonaArtista.containsMouse && !!rep.cancion.artista ? Tema.texto : Tema.tenue
+                        font.pixelSize: 12
+                        font.underline: zonaArtista.containsMouse && !!rep.cancion.artista
+                        elide: Text.ElideRight
+                        MouseArea {
+                            id: zonaArtista
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !!rep.cancion.artista
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Nav.artista(rep.cancion.artista, "")
+                        }
+                    }
                 }
-                Etiqueta {
-                    texto: rep.cancion.radio ? "Radio" : (rep.cancion.etiqueta || "")   // 1.4: suena de YouTube Music
-                    nivel: rep.cancion.nivel || "comprimida"
+                RowLayout {
+                    spacing: 6
+                    Etiqueta {
+                        texto: rep.cancion.recomendada ? "" : rep.cancion.radio ? "Radio" : (rep.cancion.etiqueta || "")   // 1.4: suena de YouTube Music
+                        nivel: rep.cancion.nivel || "comprimida"
+                    }
+                    Row {   // ✨ la que el aleatorio inteligente te sugirió
+                        visible: !!rep.cancion.recomendada
+                        spacing: 4
+                        Icono { width: 13; height: 13; nombre: "chispa"; color: Tema.azul; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: "Sugerida para ti"; color: Tema.azul; font.pixelSize: 11; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    }
                 }
             }
             BotonIcono {   // 1.4: la de la radio todavía no es tuya: se baja (y luego ya le puedes dar ❤️)
+                objectName: "bajarRadio"
                 visible: !!rep.cancion.radio
                 tam: 32
-                icono: vp.bajandoRadio.indexOf(rep.cancion.ruta || "") >= 0 ? "visto" : "descargar"
-                ayuda: "Bajar a tu biblioteca"
-                onClicked: vp.bajarDeLaRadio(rep.cancion.ruta)
+                icono: vp.bajandoRadio.indexOf(rep.cancion.ruta || "") >= 0 ? "visto" : (rep.cancion.recomendada ? "mas" : "descargar")
+                ayuda: rep.cancion.recomendada ? "Bajarla y agregarla a " + (rep.origen && vp.vistaPlaylist >= 0 ? "la playlist" : "tu biblioteca") : "Bajar a tu biblioteca"
+                onClicked: rep.cancion.recomendada ? vp.bajarRecomendada(rep.cancion.ruta) : vp.bajarDeLaRadio(rep.cancion.ruta)
             }
             BotonIcono {   // 2.4: ❤️ como en Spotify, junto a la canción
                 id: corazon
@@ -121,7 +163,27 @@ Rectangle {
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
-                BotonIcono { icono: "aleatorio"; activo: rep.aleatorio; tam: 34; ayuda: "Aleatorio"; onClicked: rep.alternarAleatorio() }
+                BotonIcono {   // apagado → aleatorio → inteligente (con chispa) → apagado
+                    id: botonAleatorio
+                    objectName: "botonAleatorio"
+                    readonly property bool inteligente: rep.aleatorioModo === "inteligente"
+                    icono: "aleatorio"
+                    activo: rep.aleatorioModo !== "no"
+                    tam: 34
+                    ayuda: inteligente ? "Aleatorio inteligente: mezcla tu música y te sugiere canciones nuevas (clic para apagar)"
+                         : rep.aleatorioModo === "si" ? "Aleatorio (clic para el inteligente)" : "Aleatorio"
+                    onClicked: rep.ciclarAleatorio()
+                    Icono {
+                        visible: botonAleatorio.inteligente
+                        width: 13; height: 13
+                        nombre: "chispa"
+                        color: Tema.azul
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.rightMargin: 2
+                        anchors.topMargin: 2
+                    }
+                }
                 BotonIcono { icono: "anterior"; tam: 36; enabled: rep.hayAnterior; ayuda: "Anterior"; onClicked: rep.anterior() }
                 BotonIcono {
                     icono: rep.pausado ? "play" : "pausa"
@@ -208,6 +270,13 @@ Rectangle {
             Item { Layout.fillWidth: true }
             BotonIcono { icono: "letra"; tam: 32; activo: raiz.letraAbierta; ayuda: "Letra (Ctrl+Y)"; enabled: !!rep.cancion.ruta; onClicked: raiz.alternarLetra() }
             BotonIcono { icono: "cola"; tam: 32; activo: raiz.colaAbierta; ayuda: "A continuación (Ctrl+Q)"; onClicked: raiz.alternarCola() }
+            BotonIcono {   // «Conectar»: el cel controla la música
+                objectName: "botonConectar"
+                icono: "aparatos"; tam: 32
+                activo: raiz.conectarAbierto || (vp.remoto.conectados || []).length > 0
+                ayuda: (vp.remoto.conectados || []).length > 0 ? "Conectar: " + vp.remoto.conectados[0].nombre + " está conectado" : "Conectar (controla la música desde tu cel)"
+                onClicked: raiz.alternarConectar()
+            }
             BotonIcono {   // 1.5: practicar una canción: más lenta sin cambiar el tono y repetir de A a B
                 id: botonPracticar
                 objectName: "practicar"

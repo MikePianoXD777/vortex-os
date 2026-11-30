@@ -24,6 +24,7 @@ from . import audio, cuenta_google, descargas, ecualizador, letras, plataforma, 
 from .avance import Avance
 from . import biblioteca
 from .biblioteca import Biblioteca, id_de
+from .puente_extra import PuenteExtra, letra_falsa
 from .reproductor import Reproductor
 
 NOMBRES_PORTADA = ("cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "Cover.jpg", "Folder.jpg", "AlbumArt.jpg")
@@ -37,7 +38,7 @@ def ruta_de(texto: str) -> str:
     return texto
 
 
-class Puente(QObject):
+class Puente(PuenteExtra):
     cambioCanciones = Signal()
     cambioPlaylists = Signal()
     cambioDescargas = Signal()
@@ -243,6 +244,10 @@ class Puente(QObject):
         QTimer.singleShot(8000, self.armarMezcla)
         QTimer.singleShot(15000, self.revisarNovedades)
 
+        # 4.x: Inicio, artista y álbum, aleatorio inteligente, letra traducida, Tu 2026 y el control remoto
+        self._iniciar_extra()
+        QGuiApplication.instance().aboutToQuit.connect(self._apagar_remoto)
+
         self._preparar_audio()
         self._recargar()
         QTimer.singleShot(0, self._restaurar)
@@ -289,6 +294,9 @@ class Puente(QObject):
         self.cambioCanciones.emit()
         self.cambioPlaylists.emit()
         self.cambioEnLinea.emit()
+        self._poner_biblioteca()
+        self._releer_tuyas()
+        self._esperar("inicio", 500, self.refrescarInicio)
 
     @Slot(str)
     def buscar(self, texto: str) -> None:
@@ -313,6 +321,12 @@ class Puente(QObject):
 
     @Slot(int)
     def tocar(self, i: int) -> None:
+        # «Recientes» de Inicio: la playlist o Tus me gusta de donde tocas, o la canción suelta
+        if (ctx := self._contexto_de_vista()):
+            self.anotar_ctx(*ctx)
+        elif 0 <= i < len(self._canciones):
+            c = self._canciones[i]
+            self.anotar_ctx("cancion", c["ruta"], c["titulo"], c["ruta"])
         self.r.ponerOrigen(self._origen())
         self.r.tocar(self._canciones, i)
 
@@ -320,6 +334,8 @@ class Puente(QObject):
     def tocarAleatorio(self) -> None:
         if not self._canciones:
             return
+        if (ctx := self._contexto_de_vista()):
+            self.anotar_ctx(*ctx)
         self.r.ponerOrigen(self._origen())
         if not self.r.aleatorio:
             self.r.alternarAleatorio()
@@ -1035,6 +1051,12 @@ class Puente(QObject):
         if not ruta:
             return
         titulo, artista, dur = c.get("titulo") or Path(ruta).stem, c.get("artista") or "", int(c.get("duracion") or 0)
+        self._letra_meta = (titulo, artista, dur)
+        self._olvidar_traduccion()
+        if (falsa := letra_falsa()):   # solo en las pruebas: una letra en japonés, sin internet
+            self._letra = {"ruta": ruta, "lineas": falsa[0], "sincronizada": True, "buscando": False, "error": ""}
+            self.cambioLetra.emit()
+            return
 
         def hilo() -> None:
             try:
@@ -1143,6 +1165,12 @@ class Puente(QObject):
     @Slot(bool)
     def ponerDiscord(self, activar: bool) -> None:
         Biblioteca.guardar_ajuste("discord", bool(activar))
+        self.cambioAjustes.emit()
+
+    @Slot(bool)
+    def ponerFondoPortada(self, activar: bool) -> None:
+        """«Fondo con la portada» (la interfaz del boceto B): prendido de fábrica."""
+        Biblioteca.guardar_ajuste("fondo_portada", bool(activar))
         self.cambioAjustes.emit()
 
     def _pedir_radio(self) -> None:
@@ -1336,6 +1364,7 @@ class Puente(QObject):
     def tocarMezcla(self) -> None:
         lista = self._canciones_mezcla()
         if lista:
+            self.anotar_ctx("mezcla", "", "Tu mezcla del día", "")
             self.r.ponerOrigen("Tu mezcla del día")
             self.r.tocar(lista, 0)
 
@@ -1519,7 +1548,9 @@ class Puente(QObject):
         cola = [self._de_la_radio({"url": f"https://music.youtube.com/watch?v={c['id']}", "id": c["id"], "titulo": c["titulo"],
                                    "artistas": x.get("artista", ""), "album": x.get("titulo", ""), "portada": x.get("portada", "")})
                 for c in canciones]
-        self.r.ponerOrigen(x.get("titulo") or "Lo nuevo de tus artistas")
+        origen = x.get("titulo") or "Lo nuevo de tus artistas"
+        self.anotar_ctx("album", album, origen, x.get("portada", ""))
+        self.r.ponerOrigen(origen)
         self.r.tocar(cola, 0)
 
     # --- 1.5: el despertador (con la app abierta) -----------------------------------------------------------
@@ -1572,6 +1603,7 @@ class Puente(QObject):
         """Toca esta canción y detrás, sin fin, parecidas a ella (como «Ir a la radio» de Spotify)."""
         if not c or not c.get("ruta"):
             return
+        self.anotar_ctx("radio", c["ruta"], "Radio de " + (c.get("titulo") or Path(c["ruta"]).stem), c["ruta"])
         self.r.tocar([c], 0)
         self.r.ponerOrigen("Radio de " + (c.get("titulo") or Path(c["ruta"]).stem))
         self._radio_para = ""

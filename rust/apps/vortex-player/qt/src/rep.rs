@@ -19,6 +19,7 @@ pub mod qobject {
         #[qproperty(bool, pausado)]
         #[qproperty(i32, volumen)]
         #[qproperty(bool, aleatorio)]
+        #[qproperty(QString, aleatorio_modo, cxx_name = "aleatorioModo")]
         #[qproperty(QString, repetir)]
         #[qproperty(bool, hay_anterior, cxx_name = "hayAnterior")]
         #[qproperty(bool, hay_siguiente, cxx_name = "haySiguiente")]
@@ -59,6 +60,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "alternarAleatorio"]
         fn alternar_aleatorio(self: &Rep);
+        /// El botón de 3 estados: apagado → aleatorio → inteligente → apagado.
+        #[qinvokable]
+        #[cxx_name = "ciclarAleatorio"]
+        fn ciclar_aleatorio(self: &Rep);
         #[qinvokable]
         #[cxx_name = "alternarRepetir"]
         fn alternar_repetir(self: &Rep);
@@ -103,6 +108,7 @@ pub struct RepRust {
     pausado: bool,
     volumen: i32,
     aleatorio: bool,
+    aleatorio_modo: QString,
     repetir: QString,
     hay_anterior: bool,
     hay_siguiente: bool,
@@ -130,6 +136,7 @@ impl Default for RepRust {
             pausado: true,
             volumen: 80,
             aleatorio: false,
+            aleatorio_modo: QString::from("no"),
             repetir: QString::from("no"),
             hay_anterior: false,
             hay_siguiente: false,
@@ -161,7 +168,7 @@ type FotoCola = (Vec<Value>, Vec<Value>, i64, i64, String);
 pub struct Foto {
     cancion: Option<Value>,
     posicion: Option<(f64, f64)>,
-    estado: Option<(bool, i64, bool, String, f64)>,
+    estado: Option<(bool, i64, bool, String, f64, String)>,
     navegar: (bool, bool),
     cola: Option<FotoCola>,
     dormir: Option<(String, bool)>,
@@ -182,6 +189,7 @@ impl Foto {
                     r.aleatorio(),
                     r.repetir().to_string(),
                     r.fundido(),
+                    r.modo_aleatorio().como_str().to_string(),
                 )
             }),
             navegar: (r.hay_anterior(), r.hay_siguiente()),
@@ -226,10 +234,11 @@ impl qobject::Rep {
             self.as_mut().set_posicion(p);
             self.as_mut().set_duracion(d);
         }
-        if let Some((pausado, volumen, aleatorio, repetir, fundido)) = f.estado {
+        if let Some((pausado, volumen, aleatorio, repetir, fundido, modo)) = f.estado {
             self.as_mut().set_pausado(pausado);
             self.as_mut().set_volumen(i32_de(volumen));
             self.as_mut().set_aleatorio(aleatorio);
+            self.as_mut().set_aleatorio_modo(QString::from(modo.as_str()));
             self.as_mut().set_repetir(QString::from(repetir.as_str()));
             self.as_mut().set_fundido(fundido);
         }
@@ -285,6 +294,9 @@ impl qobject::Rep {
     }
     fn alternar_aleatorio(&self) {
         con_rep(|r| r.alternar_aleatorio());
+    }
+    fn ciclar_aleatorio(&self) {
+        con_rep(|r| r.ciclar_aleatorio());
     }
     fn alternar_repetir(&self) {
         con_rep(|r| r.alternar_repetir());

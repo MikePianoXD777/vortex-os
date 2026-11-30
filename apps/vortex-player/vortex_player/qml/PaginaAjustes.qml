@@ -254,6 +254,16 @@ Flickable {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
+                Explicacion { text: "Fondo con la portada: toda la ventana toma los colores de lo que suena, con paneles de cristal. Apagado, todo queda sólido, como antes. (Solo con temas oscuros.)" }
+                Switch {
+                    objectName: "interruptorFondo"
+                    checked: vp.ajustes.fondo_portada !== false
+                    onToggled: vp.ponerFondoPortada(checked)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
                 Explicacion { text: "Mostrar en Discord: tu perfil dice qué estás escuchando, con la portada y el tiempo. Necesita la app de escritorio de Discord abierta." }
                 Switch {
                     checked: vp.ajustes.discord !== false
@@ -376,6 +386,33 @@ Flickable {
                 spacing: 10
                 Boton { text: "Agregar una carpeta"; icono: "carpeta"; tipo: "secundario"; onClicked: dialogoCarpeta.open() }
                 Boton { text: vp.escaneando ? "Buscando…" : "Buscar música nueva"; icono: "girar"; tipo: "fantasma"; enabled: !vp.escaneando; onClicked: vp.escanear() }
+            }
+        }
+
+        // Tu 2026 (Wrapped) y el control remoto
+        Tarjeta {
+            titulo: "Tu año y tu cel"
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Tu 2026: lo que más escuchaste este año, en pantallas tipo historias. Sale solo en diciembre y enero, pero aquí lo puedes ver cuando toque." }
+                Boton { objectName: "botonTu2026"; text: "Tu 2026"; icono: "chispa"; tipo: "secundario"; enabled: !!(vp.inicio.wrapped && vp.inicio.wrapped.disponible); onClicked: Nav.wrapped() }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Dejar que mi cel controle la música: con la app del cel (por tu red wifi) la pausas, cambias de canción y pasas lo que suena de un aparato al otro. Nada sale a internet." }
+                Switch {
+                    objectName: "interruptorRemoto"
+                    checked: !!vp.remoto.prendido
+                    onToggled: vp.remotoPrender(checked)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Aparatos enlazados: " + ((vp.remoto.aparatos || []).length > 0 ? vp.remoto.aparatos.map(a => a.nombre).join(", ") : "ninguno todavía") + "." }
+                Boton { text: "Conectar"; icono: "aparatos"; tipo: "secundario"; onClicked: Nav.conectar() }
             }
         }
 

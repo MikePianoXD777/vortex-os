@@ -8,17 +8,23 @@ QtObject {
     id: raiz
     readonly property var paleta: colores.paleta
     readonly property int duracion: 250
+    // Fondo con la portada (boceto B «Portada viva»): lo prende Main.qml según el ajuste. El cristal solo
+    // se usa con paletas oscuras (el velo del fondo es oscuro): con una clara todo sigue sólido.
+    property bool fondoPortada: false
+    readonly property bool oscuro: _luz(paleta.fondo) < 0.5
+    readonly property bool vidrio: fondoPortada && oscuro
+    function _luz(c) { var q = Qt.color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b }
     property color fondo: paleta.fondo
     Behavior on fondo { ColorAnimation { duration: raiz.duracion } }
     property color barra: paleta.barra
     Behavior on barra { ColorAnimation { duration: raiz.duracion } }
-    property color tarjeta: paleta.tarjeta
+    property color tarjeta: vidrio ? Qt.rgba(1, 1, 1, 0.075) : paleta.tarjeta
     Behavior on tarjeta { ColorAnimation { duration: raiz.duracion } }
-    property color tarjetaHover: paleta.tarjetaHover
+    property color tarjetaHover: vidrio ? Qt.rgba(1, 1, 1, 0.13) : paleta.tarjetaHover
     Behavior on tarjetaHover { ColorAnimation { duration: raiz.duracion } }
-    property color campo: paleta.campo
+    property color campo: vidrio ? Qt.rgba(1, 1, 1, 0.09) : paleta.campo
     Behavior on campo { ColorAnimation { duration: raiz.duracion } }
-    property color borde: paleta.borde
+    property color borde: vidrio ? Qt.rgba(1, 1, 1, 0.16) : paleta.borde
     Behavior on borde { ColorAnimation { duration: raiz.duracion } }
     property color bordeCampo: paleta.bordeCampo
     Behavior on bordeCampo { ColorAnimation { duration: raiz.duracion } }
@@ -50,9 +56,9 @@ QtObject {
     Behavior on realceFuerte { ColorAnimation { duration: raiz.duracion } }
     property color relleno: paleta.relleno
     Behavior on relleno { ColorAnimation { duration: raiz.duracion } }
-    property color barraSel: paleta.barraSel
+    property color barraSel: vidrio ? Qt.rgba(1, 1, 1, 0.14) : paleta.barraSel
     Behavior on barraSel { ColorAnimation { duration: raiz.duracion } }
-    property color barraHover: paleta.barraHover
+    property color barraHover: vidrio ? Qt.rgba(1, 1, 1, 0.07) : paleta.barraHover
     Behavior on barraHover { ColorAnimation { duration: raiz.duracion } }
     property color peligroFondo: paleta.peligroFondo
     Behavior on peligroFondo { ColorAnimation { duration: raiz.duracion } }

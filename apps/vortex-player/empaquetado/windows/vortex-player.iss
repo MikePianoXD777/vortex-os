@@ -58,4 +58,18 @@ Name: "{group}\{cm:UninstallProgram,Vortex Player}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Vortex Player"; Filename: "{app}\vortex-player.exe"; Tasks: desktopicon
 
 [Run]
+; El control remoto desde el cel (Conectar) escucha en el TCP 47820 y el UDP 47821 (así lo encuentra el cel por
+; la red local): reglas de ENTRADA solo para este programa y solo en redes PRIVADAS (nunca en las públicas).
+; `netsh` necesita permisos de administrador: si se instaló sin ellos, estas líneas no hacen nada y Windows
+; muestra su aviso normal («permitir el acceso») la primera vez que se prende. Primero se borran las de una
+; versión anterior para no repetirlas al actualizar.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Vortex Player (control remoto TCP)"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Vortex Player (control remoto UDP)"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Vortex Player (control remoto TCP)"" dir=in action=allow enable=yes profile=private protocol=TCP localport=47820 program=""{app}\vortex-player.exe"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Vortex Player (control remoto UDP)"" dir=in action=allow enable=yes profile=private protocol=UDP localport=47821 program=""{app}\vortex-player.exe"""; Flags: runhidden
 Filename: "{app}\vortex-player.exe"; Description: "{cm:LaunchProgram,Vortex Player}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+; Al desinstalar se quitan las reglas del cortafuegos
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Vortex Player (control remoto TCP)"""; Flags: runhidden; RunOnceId: "QuitarReglaTcp"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Vortex Player (control remoto UDP)"""; Flags: runhidden; RunOnceId: "QuitarReglaUdp"
