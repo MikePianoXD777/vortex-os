@@ -50,7 +50,12 @@ QtObject {
         "luna": "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
         "mini": "M3 5h18v14H3zM12 12h6v4h-6z",
         "inicio": "M3 11l9-7.5L21 11M5.5 9.5V20h4.5v-6h4v6h4.5V9.5",
-        "biblioteca": "M4 4v16M9 4v16M14.5 5.5l5 14"
+        "biblioteca": "M4 4v16M9 4v16M14.5 5.5l5 14",
+        "chispa": "M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
+        "aparatos": "M2.5 5.5h13v9h-13zM9 14.5V18M6 18h6M18 8.5h3.5v11H18zM19.5 17.5h.01",
+        "lista": "M4 6h16M4 12h16M4 18h16",
+        "cuadricula": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+        "usuario": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"
     })
 
     function _hex(c) {
@@ -60,7 +65,7 @@ QtObject {
 
     function uri(nombre, color, trazo) {
         var d = trazos[nombre] || trazos["pregunta"]
-        var relleno = (nombre === "play" || nombre === "siguiente" || nombre === "anterior" || nombre === "corazonLleno") ? _hex(color) : "none"
+        var relleno = (nombre === "play" || nombre === "chispa" || nombre === "siguiente" || nombre === "anterior" || nombre === "corazonLleno") ? _hex(color) : "none"
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + relleno + '" stroke="' + _hex(color)
                 + '" stroke-width="' + (trazo || 2) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'
         return "data:image/svg+xml;utf8," + encodeURIComponent(svg)

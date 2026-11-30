@@ -389,6 +389,33 @@ Flickable {
             }
         }
 
+        // Tu 2026 (Wrapped) y el control remoto
+        Tarjeta {
+            titulo: "Tu año y tu cel"
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Tu 2026: lo que más escuchaste este año, en pantallas tipo historias. Sale solo en diciembre y enero, pero aquí lo puedes ver cuando toque." }
+                Boton { objectName: "botonTu2026"; text: "Tu 2026"; icono: "chispa"; tipo: "secundario"; enabled: !!(vp.inicio.wrapped && vp.inicio.wrapped.disponible); onClicked: Nav.wrapped() }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Dejar que mi cel controle la música: con la app del cel (por tu red wifi) la pausas, cambias de canción y pasas lo que suena de un aparato al otro. Nada sale a internet." }
+                Switch {
+                    objectName: "interruptorRemoto"
+                    checked: !!vp.remoto.prendido
+                    onToggled: vp.remotoPrender(checked)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Explicacion { text: "Aparatos enlazados: " + ((vp.remoto.aparatos || []).length > 0 ? vp.remoto.aparatos.map(a => a.nombre).join(", ") : "ninguno todavía") + "." }
+                Boton { text: "Conectar"; icono: "aparatos"; tipo: "secundario"; onClicked: Nav.conectar() }
+            }
+        }
+
         Text {
             Layout.fillWidth: true
             text: "Vortex Player 1.2 · para uso personal. Lo que bajas de YouTube es para escucharlo tú."

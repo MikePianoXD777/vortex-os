@@ -1,5 +1,6 @@
 singleton Tema 1.0 Tema.qml
 singleton Iconos 1.0 Iconos.qml
+singleton Nav 1.0 Nav.qml
 Icono 1.0 Icono.qml
 Boton 1.0 Boton.qml
 BotonIcono 1.0 BotonIcono.qml
@@ -20,3 +21,10 @@ MiniReproductor 1.0 MiniReproductor.qml
 Cristal 1.0 Cristal.qml
 FondoVivo 1.0 FondoVivo.qml
 PaginaInicio 1.0 PaginaInicio.qml
+TarjetaMedia 1.0 TarjetaMedia.qml
+Cabecera 1.0 Cabecera.qml
+FilaCancion 1.0 FilaCancion.qml
+PaginaArtista 1.0 PaginaArtista.qml
+PaginaAlbum 1.0 PaginaAlbum.qml
+PaginaWrapped 1.0 PaginaWrapped.qml
+HojaConectar 1.0 HojaConectar.qml
