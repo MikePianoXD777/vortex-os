@@ -1271,6 +1271,61 @@ impl Biblioteca {
     }
 }
 
+/// Una escucha de la tabla `escuchas` (solo cuentan las de verdad: 30 s o la mitad).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Escucha {
+    pub cuando: f64,
+    pub ruta: String,
+    pub titulo: String,
+    pub artista: String,
+    pub segundos: f64,
+}
+
+/// Lo que se ha escuchado de una canción.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct VecesEscuchada {
+    pub veces: i64,
+    /// La última vez (segundos desde 1970).
+    pub ultima: f64,
+}
+
+impl Biblioteca {
+    /// Las escuchas entre `desde` (incluida) y `hasta` (excluida), de la más vieja a la más nueva.
+    pub fn escuchas_entre(&self, desde: f64, hasta: f64) -> Result<Vec<Escucha>, ErrorBiblioteca> {
+        let mut st = self.db.prepare(
+            "SELECT cuando, ruta, titulo, artista, segundos FROM escuchas WHERE cuando >= ?1 AND cuando < ?2 \
+             ORDER BY cuando",
+        )?;
+        let filas = st.query_map(params![desde, hasta], |r| {
+            Ok(Escucha {
+                cuando: r.get::<_, Option<f64>>(0)?.unwrap_or(0.0),
+                ruta: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                titulo: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                artista: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                segundos: r.get::<_, Option<f64>>(4)?.unwrap_or(0.0),
+            })
+        })?;
+        Ok(filas.collect::<Result<_, _>>()?)
+    }
+
+    /// Cuántas veces y cuándo fue la última de cada ruta (para ordenar «Más escuchadas» y «Recientes»).
+    pub fn escuchas_por_ruta(&self) -> Result<HashMap<String, VecesEscuchada>, ErrorBiblioteca> {
+        let mut st = self
+            .db
+            .prepare("SELECT ruta, COUNT(*), MAX(cuando) FROM escuchas GROUP BY ruta")?;
+        let filas = st.query_map([], |r| {
+            Ok((
+                r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                VecesEscuchada {
+                    veces: r.get(1)?,
+                    ultima: r.get::<_, Option<f64>>(2)?.unwrap_or(0.0),
+                },
+            ))
+        })?;
+        Ok(filas.collect::<Result<_, _>>()?)
+    }
+}
+
 /// El `round()` de Python (al par más cercano en los empates).
 pub fn redondear(x: f64) -> i64 {
     let r = x.round();

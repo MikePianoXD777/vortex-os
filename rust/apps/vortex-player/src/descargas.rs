@@ -44,9 +44,9 @@ static RE_TAMANO: LazyLock<Regex> = LazyLock::new(|| re(r"=w\d+-h\d+"));
 static RE_DURACION: LazyLock<Regex> = LazyLock::new(|| re(r"^\d{1,2}(:\d{2}){1,2}$"));
 static RE_ID: LazyLock<Regex> = LazyLock::new(|| re(r"^[\w-]{11}$"));
 static RE_ANIO4: LazyLock<Regex> = LazyLock::new(|| re(r"^\d{4}$"));
-static RE_ANIO: LazyLock<Regex> = LazyLock::new(|| re(r"\b(19|20)\d\d\b"));
-static RE_SINGLE: LazyLock<Regex> = LazyLock::new(|| re(r"Single|Sencillo|EP"));
-static RE_OLAK: LazyLock<Regex> = LazyLock::new(|| re(r#""playlistId":\s*"(OLAK[\w-]+)""#));
+pub(crate) static RE_ANIO: LazyLock<Regex> = LazyLock::new(|| re(r"\b(19|20)\d\d\b"));
+pub(crate) static RE_SINGLE: LazyLock<Regex> = LazyLock::new(|| re(r"Single|Sencillo|EP"));
+pub(crate) static RE_OLAK: LazyLock<Regex> = LazyLock::new(|| re(r#""playlistId":\s*"(OLAK[\w-]+)""#));
 static RE_CLAVE_T: LazyLock<Regex> = LazyLock::new(|| re(r"[\(\[].*?[\)\]]|\s-\s.*$"));
 static RE_NO_PALABRA: LazyLock<Regex> = LazyLock::new(|| re(r"\W+"));
 
@@ -234,7 +234,7 @@ fn desescapar_html(s: &str) -> String {
     r
 }
 
-fn texto_de(v: &Value, clave: &str) -> String {
+pub(crate) fn texto_de(v: &Value, clave: &str) -> String {
     v.get(clave)
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -375,7 +375,7 @@ pub fn todos<'a>(o: &'a Value, clave: &str) -> Vec<&'a Value> {
 }
 
 /// El texto de un `{"runs": [{"text": …}]}`.
-fn runs(x: Option<&Value>) -> String {
+pub(crate) fn runs(x: Option<&Value>) -> String {
     x.and_then(|x| x.get("runs"))
         .and_then(Value::as_array)
         .into_iter()
@@ -384,7 +384,7 @@ fn runs(x: Option<&Value>) -> String {
         .collect()
 }
 
-fn ultima_foto(fotos: Option<&Value>, tamano: &str) -> String {
+pub(crate) fn ultima_foto(fotos: Option<&Value>, tamano: &str) -> String {
     fotos
         .and_then(Value::as_array)
         .and_then(|f| f.last())

@@ -7,6 +7,7 @@ pub mod audio;
 pub mod avance;
 pub mod biblioteca;
 pub mod calidad;
+pub mod catalogo;
 pub mod cola;
 pub mod cripto;
 pub mod cuenta_google;
@@ -18,10 +19,15 @@ pub mod letras;
 pub mod mpris;
 pub mod mpv;
 pub mod nube;
+pub mod recientes;
 pub mod red;
+pub mod remoto;
 pub mod reproductor;
 pub mod rutas;
 pub mod sincronia;
+pub mod traducir;
+pub mod vista;
+pub mod wrapped;
 
 /// Nombre de la app, como en la de Python.
 pub const NOMBRE: &str = "Vortex Player";
