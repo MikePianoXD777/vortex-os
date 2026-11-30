@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "Vortexine's OS" } ],
+        "Description": "Vidrio (liquid glass) para el escritorio Mac de Vortexine's OS: barra de menú y dock translúcidos con desenfoque. A la manera de macOS (Apple); sombras de Breeze (KDE VDG).",
+        "Id": "vortex-mac",
+        "License": "LGPL",
+        "Name": "Vortex Mac (vidrio)",
+        "Version": "1.0",
+        "Website": "https://github.com/MikePianoXD777"
+    },
+    "X-Plasma-API": "5.0"
+}

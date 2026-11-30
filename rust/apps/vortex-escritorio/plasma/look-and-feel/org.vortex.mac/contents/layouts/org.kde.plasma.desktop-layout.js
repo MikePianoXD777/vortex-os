@@ -1,18 +1,18 @@
-// Vortexine's OS · Mac: barra de menú arriba (logo, menú de la app, bandeja y reloj) y dock abajo.
-// Como macOS (Apple), a la manera de WhiteSur (vinceliuice); en blanco y negro puro.
+// Vortexine's OS · Mac: barra de menú arriba (logo, menú de la app, bandeja y reloj) y dock abajo, de vidrio
+// (liquid glass, tema de Plasma vortex-mac). Como macOS (Apple), a la manera de WhiteSur (vinceliuice).
 // El fondo de Vortexine's OS en todos los escritorios.
 function fondoVortex() {
     var ds = desktopsForActivity(currentActivity());
     for (var i = 0; i < ds.length; i++) {
         ds[i].wallpaperPlugin = "org.kde.image";
         ds[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-        ds[i].writeConfig("Image", "file:///usr/share/vortex/escritorios/fondo-negro.jpg");
+        ds[i].writeConfig("Image", "file:///usr/share/vortex/escritorios/fondo-mac.jpg");
         ds[i].writeConfig("FillMode", "2");
     }
 }
-// Opaco (de color sólido) si esta versión de Plasma lo deja poner desde aquí.
-function opaco(panel) {
-    try { panel.opacity = "opaque"; } catch (e) {}
+// De vidrio siempre (translúcido con desenfoque), aunque haya una ventana maximizada.
+function vidrio(panel) {
+    try { panel.opacity = "translucent"; } catch (e) {}
 }
 fondoVortex();
 var menu = new Panel;
@@ -20,7 +20,7 @@ menu.location = "top";
 menu.height = 28;
 menu.hiding = "none";
 menu.floating = false;
-opaco(menu);
+vidrio(menu);
 
 var logo = menu.addWidget("org.kde.plasma.kickoff");
 logo.currentConfigGroup = ["General"];
@@ -41,14 +41,19 @@ reloj.writeConfig("use24hFormat", "2");
 
 var dock = new Panel;
 dock.location = "bottom";
-dock.height = 64;
+dock.height = 62;
 dock.floating = true;
-dock.hiding = "dodgewindows";
+dock.hiding = "none";
 dock.alignment = "center";
 try { dock.lengthMode = "fit"; } catch (e) {}
-opaco(dock);
+vidrio(dock);
+// Solo apps que trae Vortexine's OS de fábrica (una que no esté sale con «?»).
 var apps = dock.addWidget("org.kde.plasma.icontasks");
 apps.currentConfigGroup = ["General"];
-apps.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:kitty.desktop,applications:vortex-player.desktop,applications:vortexines-shop.desktop,applications:systemsettings.desktop");
-apps.writeConfig("iconSpacing", "2");
+apps.writeConfig("launchers", "preferred://filemanager,preferred://browser,applications:vortex-player.desktop,applications:vortex-video.desktop,applications:vortex-connect.desktop,applications:vortexines-shop.desktop,applications:vortex-local-ai.desktop,applications:vortex-task-manager.desktop,applications:kitty.desktop,applications:systemsettings.desktop");
+apps.writeConfig("iconSpacing", "1");
 apps.writeConfig("maxStripes", "1");
+apps.writeConfig("showOnlyCurrentDesktop", "false");
+// Como en macOS: una rayita y la papelera al final.
+dock.addWidget("org.kde.plasma.marginsseparator");
+dock.addWidget("org.kde.plasma.trash");

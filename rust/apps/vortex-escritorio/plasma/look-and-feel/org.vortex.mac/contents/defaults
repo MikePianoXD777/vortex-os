@@ -15,14 +15,19 @@ activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 Theme=Papirus-Light
 
 [plasmarc][Theme]
-name=default
+name=vortex-mac
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 
+# Liquid glass: la barra de menú, el dock y los menús son de vidrio (desenfoque y saturación).
 [kwinrc][Plugins]
-blurEnabled=false
-contrastEnabled=false
+blurEnabled=true
+contrastEnabled=true
+
+[kwinrc][Effect-blur]
+BlurStrength=12
+NoiseStrength=1
 
 [ksmserverrc][General]
 loginMode=emptySession

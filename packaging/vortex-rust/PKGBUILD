@@ -146,6 +146,8 @@ package() {
     local esc="$r/apps/vortex-escritorio/plasma"
     (cd "$esc/look-and-feel" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/plasma/look-and-feel/{}" \;)
     (cd "$esc/aurorae" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/aurorae/themes/{}" \;)
+    # Paneles propios de cada estilo: vidrio (Mac) y Windows 11.
+    (cd "$esc/desktoptheme" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/plasma/desktoptheme/{}" \;)
     install -Dm644 -t "$pkgdir/usr/share/color-schemes" "$esc"/color-schemes/*.colors
     install -Dm644 -t "$pkgdir/usr/share/vortex/escritorios" "$esc"/recursos/*
     install -Dm644 -t "$pkgdir/usr/share/applications" "$esc"/aplicaciones/*.desktop

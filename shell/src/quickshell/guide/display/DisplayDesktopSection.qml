@@ -7,7 +7,7 @@ import "../../reusables"
 import "../../reusables/guide"
 
 // Vortex 4.8: el escritorio (Mike, 30/11/2026). Vortex Shell (el de fábrica) o uno de los tres estilos sobre
-// el KDE Plasma de verdad, con la estética de Vortex: Mac (blanco y negro puro), Windows 11 y KDE Plasma.
+// el KDE Plasma de verdad, con la estética de Vortex: Mac (vidrio, liquid glass), Windows 11 y KDE Plasma.
 // Cada tarjeta dice cuánta RAM usa (medida recién entrado, sin apps) y de quién es el diseño. Al cambiar,
 // «vortex-escritorio cambiar X» guarda y cierra tus apps, entra al otro escritorio sin pedir la contraseña y
 // las vuelve a abrir. Los datos salen de «vortex-escritorio estilos» (JSON).
@@ -277,11 +277,28 @@ SettingsBlob {
             Rectangle { x: 82 * mini.u; y: 17 * mini.u; width: 72 * mini.u; height: 31 * mini.u; radius: 3 * mini.u; color: "#121212"; border.color: "#2a2a2a"; border.width: 1 }
             Rectangle { x: 82 * mini.u; y: 52 * mini.u; width: 72 * mini.u; height: 32 * mini.u; radius: 3 * mini.u; color: "#121212"; border.color: "#2a2a2a"; border.width: 1 }
         }
-        // Mac: barra de menú blanca arriba, ventana blanca con botones redondos y dock blanco abajo.
+        // Mac: su fondo de colinas, barra de menú y dock de vidrio, ventana blanca con botones redondos.
         Item {
             anchors.fill: parent
             visible: mini.clave === "mac"
-            Rectangle { width: parent.width; height: 6 * mini.u; color: "#ffffff" }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#7a5ce6" }
+                    GradientStop { position: 0.45; color: "#ff7aa0" }
+                    GradientStop { position: 0.62; color: "#e8435a" }
+                    GradientStop { position: 0.75; color: "#1f7a3a" }
+                    GradientStop { position: 1.0; color: "#8fd14f" }
+                }
+            }
+            Image {
+                anchors.fill: parent
+                source: "file:///usr/share/vortex/escritorios/fondo-mac.jpg"
+                sourceSize.width: 320
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            Rectangle { width: parent.width; height: 6 * mini.u; color: Qt.rgba(1, 1, 1, 0.55) }
             Rectangle { x: 4 * mini.u; y: 1.5 * mini.u; width: 18 * mini.u; height: 3 * mini.u; radius: 1; color: "#000000" }
             Rectangle { x: 134 * mini.u; y: 1.5 * mini.u; width: 22 * mini.u; height: 3 * mini.u; radius: 1; color: "#000000" }
             Rectangle {
@@ -293,10 +310,14 @@ SettingsBlob {
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 73 * mini.u; width: 70 * mini.u; height: 13 * mini.u; radius: 4 * mini.u; color: "#ffffff"
+                y: 73 * mini.u; width: 96 * mini.u; height: 13 * mini.u; radius: 5 * mini.u
+                color: Qt.rgba(1, 1, 1, 0.5); border.color: Qt.rgba(1, 1, 1, 0.7); border.width: 1
                 Row {
-                    anchors.centerIn: parent; spacing: 2.5 * mini.u
-                    Repeater { model: 7; Rectangle { width: 7 * mini.u; height: width; radius: 2 * mini.u; color: "#000000" } }
+                    anchors.centerIn: parent; spacing: 2 * mini.u
+                    Repeater {
+                        model: ["#4aa3ff", "#9b8cff", "#ff9f0a", "#30d158", "#ff375f", "#64d2ff", "#bf5af2", "#ffd60a", "#8e8e93"]
+                        Rectangle { width: 7.5 * mini.u; height: width; radius: 2 * mini.u; color: modelData }
+                    }
                 }
             }
         }
