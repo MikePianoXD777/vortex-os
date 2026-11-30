@@ -208,6 +208,7 @@ fn confirmar_quitar(v: &Rc<Ventana>) {
             {
                 x.win.close();
             }
+            app.soltar_cofre(&id);
             let perfiles = app.perfiles.borrow().clone();
             glib::timeout_add_seconds_local_once(2, move || perfiles.borrar_datos(&id));
             if app.ventanas_vivas().is_empty() {
@@ -422,7 +423,7 @@ pub fn importar(v: &Rc<Ventana>) {
     } else if fuentes.is_empty() {
         caja.append(&nota("No encontré otros navegadores en esta cuenta de la PC (busco Firefox, Brave, Chrome, Chromium, Vivaldi, Edge y Opera, también los de Flatpak)."));
     } else {
-        caja.append(&nota("Se traen los marcadores, el historial y las sesiones abiertas (sigues con la sesión iniciada en tus páginas). Lo que ya tenías no se borra."));
+        caja.append(&nota("Se traen los marcadores, el historial, las sesiones abiertas (sigues con la sesión iniciada en tus páginas) y las contraseñas guardadas. Lo que ya tenías no se borra."));
         let estado = nota("");
         // Los navegadores con varios perfiles: cada perfil como una cuenta de Vortex Web.
         let mut navegadores: Vec<String> = Vec::new();
@@ -507,17 +508,42 @@ pub fn meter_galletas(sesion: &webkit6::NetworkSession, galletas: &[Galleta]) {
     }
 }
 
-/// «12 marcadores, 340 páginas del historial y 85 sesiones».
-fn resumen(m: usize, h: usize, g: usize) -> String {
+/// Mete las contraseñas traídas en el cofre de la cuenta. Devuelve cuántas entraron.
+async fn meter_claves(
+    app: &Rc<crate::app::App>,
+    perfil: &str,
+    claves: &[vortex_web::contrasenas::Clave],
+) -> usize {
+    if claves.is_empty() {
+        return 0;
+    }
+    app.cofre_cuando_este(perfil)
+        .await
+        .and_then(|c| c.borrow_mut().importar(claves, vortex_web::ahora()).ok())
+        .unwrap_or(0)
+}
+
+/// «12 marcadores, 340 páginas del historial, 85 sesiones y 30 contraseñas».
+fn resumen(m: usize, h: usize, g: usize, c: usize) -> String {
+    let cuenta = |n: usize, uno: &str, varios: &str| {
+        if n == 1 {
+            format!("1 {uno}")
+        } else {
+            format!("{n} {varios}")
+        }
+    };
     let mut partes = Vec::new();
     if m > 0 {
-        partes.push(format!("{m} marcadores"));
+        partes.push(cuenta(m, "marcador", "marcadores"));
     }
     if h > 0 {
-        partes.push(format!("{h} páginas del historial"));
+        partes.push(cuenta(h, "página del historial", "páginas del historial"));
     }
     if g > 0 {
-        partes.push(format!("{g} cookies de sesión"));
+        partes.push(cuenta(g, "cookie de sesión", "cookies de sesión"));
+    }
+    if c > 0 {
+        partes.push(cuenta(c, "contraseña", "contraseñas"));
     }
     match partes.len() {
         0 => String::new(),
@@ -536,6 +562,7 @@ pub fn traer_como_cuentas(v: &Rc<Ventana>, fuentes: Vec<Fuente>, listo: impl Fn(
     let navegador = fuentes.first().map(|f| f.navegador.clone()).unwrap_or_default();
     glib::MainContext::default().spawn_local(async move {
         let mut nombres = Vec::new();
+        let mut avisos: Vec<String> = Vec::new();
         for (i, f) in fuentes.into_iter().enumerate() {
             listo(format!("Trayendo «{}»…", f.perfil));
             let tmp = vortex_web::carpeta_cache().join(format!("importar-{}-{i}", std::process::id()));
@@ -565,12 +592,18 @@ pub fn traer_como_cuentas(v: &Rc<Ventana>, fuentes: Vec<Fuente>, listo: impl Fn(
                 let _ = a.importar_visitas(&datos.visitas);
             }
             meter_galletas(&motor.sesion, &datos.galletas);
+            meter_claves(&app, &id, &datos.claves).await;
+            if let Some(a) = &datos.aviso_claves {
+                avisos.push(a.clone());
+            }
         }
+        avisos.dedup();
+        let extra = avisos.iter().map(|a| format!(" {a}")).collect::<String>();
         listo(if nombres.is_empty() {
             format!("No se pudo leer nada de {navegador}.")
         } else {
             format!(
-                "Listo: {} cuentas nuevas ({}). Cámbiate de cuenta con el botón de arriba a la derecha.",
+                "Listo: {} cuentas nuevas ({}). Cámbiate de cuenta con el botón de arriba a la derecha.{extra}",
                 nombres.len(),
                 nombres.join(", ")
             )
@@ -591,19 +624,203 @@ pub fn traer(v: &Rc<Ventana>, fuente: &Fuente, listo: impl Fn(String) + 'static)
             listo("No se pudo leer.".into());
             return;
         };
-        let mut a = v.motor.almacen.borrow_mut();
-        let m = a
-            .importar_marcadores(&datos.marcadores, vortex_web::ahora())
-            .unwrap_or(0);
-        let h = a.importar_visitas(&datos.visitas).unwrap_or(0);
-        drop(a);
+        let (m, h) = {
+            let mut a = v.motor.almacen.borrow_mut();
+            let m = a
+                .importar_marcadores(&datos.marcadores, vortex_web::ahora())
+                .unwrap_or(0);
+            (m, a.importar_visitas(&datos.visitas).unwrap_or(0))
+        };
         meter_galletas(&v.motor.sesion, &datos.galletas);
-        let r = resumen(m, h, datos.galletas.len());
+        let c = match v.app() {
+            Some(app) => meter_claves(&app, &v.perfil, &datos.claves).await,
+            None => 0,
+        };
+        let r = resumen(m, h, datos.galletas.len(), c);
+        let extra = datos.aviso_claves.map(|a| format!(" {a}")).unwrap_or_default();
         listo(if r.is_empty() {
-            format!("{nombre} no tenía nada nuevo que traer.")
+            format!("{nombre} no tenía nada nuevo que traer.{extra}")
         } else {
-            format!("Listo: {r} de {nombre}.")
+            format!("Listo: {r} de {nombre}.{extra}")
         });
         v.actualizar_barra();
     });
+}
+
+/// Las contraseñas guardadas de la cuenta: buscar, ver, copiar y borrar.
+pub fn contrasenas(v: &Rc<Ventana>) {
+    let Some(app) = v.app() else { return };
+    let w = Rc::downgrade(v);
+    app.con_cofre(&v.perfil, move |cofre| {
+        if let Some(v) = w.upgrade() {
+            panel_contrasenas(&v, cofre);
+        }
+    });
+}
+
+fn panel_contrasenas(v: &Rc<Ventana>, cofre: Option<Rc<std::cell::RefCell<vortex_web::contrasenas::Cofre>>>) {
+    let caja = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    caja.set_size_request(420, -1);
+    caja.append(&titulo("Contraseñas"));
+    let Some(cofre) = cofre else {
+        caja.append(&nota(
+            "No se pudieron abrir: el llavero del sistema no respondió. Si se te pide desbloquearlo, hazlo y vuelve a abrir este panel.",
+        ));
+        popover_en_barra(v, &caja).popup();
+        return;
+    };
+    caja.append(&nota(if v.privada {
+        "Las de tu cuenta. En esta ventana privada se llenan, pero no se guardan nuevas."
+    } else {
+        "Se guardan cifradas en esta cuenta y se llenan solas en su sitio. La llave para abrirlas se guarda en el llavero del sistema."
+    }));
+    let buscar = gtk::SearchEntry::new();
+    buscar.add_css_class("campo");
+    buscar.set_placeholder_text(Some("Buscar sitio o usuario"));
+    caja.append(&buscar);
+    let lb = gtk::ListBox::new();
+    lb.add_css_class("lista");
+    lb.set_selection_mode(gtk::SelectionMode::None);
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&lb)
+        .min_content_height(360)
+        .max_content_height(360)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .build();
+    caja.append(&scroll);
+    let pop = popover_en_barra(v, &caja);
+    let llenar: Rc<dyn Fn(&str)> = {
+        let lb = lb.clone();
+        let w = Rc::downgrade(v);
+        let cofre = cofre.clone();
+        Rc::new(move |filtro: &str| {
+            while let Some(h) = lb.first_child() {
+                lb.remove(&h);
+            }
+            let f = filtro.to_lowercase();
+            let todas: Vec<_> = cofre
+                .borrow()
+                .todas()
+                .into_iter()
+                .filter(|c| {
+                    f.is_empty()
+                        || c.origen.to_lowercase().contains(&f)
+                        || c.usuario.to_lowercase().contains(&f)
+                })
+                .collect();
+            if todas.is_empty() {
+                let l = nota(if f.is_empty() {
+                    "Todavía no hay contraseñas. Se te pregunta al entrar a un sitio, o tráelas de Firefox o Brave con «Traer de otro navegador»."
+                } else {
+                    "Nada coincide."
+                });
+                l.set_margin_top(10);
+                lb.append(&l);
+                return;
+            }
+            for c in todas {
+                let fila = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                let textos = gtk::Box::new(gtk::Orientation::Vertical, 2);
+                textos.set_hexpand(true);
+                let sitio = c.origen.split_once("://").map(|(_, h)| h).unwrap_or(&c.origen);
+                let t = gtk::Label::new(Some(sitio));
+                t.set_xalign(0.0);
+                t.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                t.set_max_width_chars(34);
+                textos.append(&t);
+                let usuario = if c.usuario.is_empty() {
+                    "(sin usuario)"
+                } else {
+                    &c.usuario
+                };
+                let u = gtk::Label::new(Some(usuario));
+                u.add_css_class("url");
+                u.set_xalign(0.0);
+                u.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+                u.set_max_width_chars(38);
+                textos.append(&u);
+                let clave = gtk::Label::new(Some("••••••••"));
+                clave.add_css_class("url");
+                clave.set_xalign(0.0);
+                clave.set_selectable(false);
+                clave.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                clave.set_max_width_chars(38);
+                textos.append(&clave);
+                fila.append(&textos);
+                let ver = gtk::Button::from_icon_name("view-reveal-symbolic");
+                ver.add_css_class("icono");
+                ver.set_tooltip_text(Some("Mostrar"));
+                ver.set_valign(gtk::Align::Center);
+                let secreto = c.contrasena.clone();
+                let cw = clave.downgrade();
+                ver.connect_clicked(move |b| {
+                    let Some(l) = cw.upgrade() else { return };
+                    let oculta = l.text() == "••••••••";
+                    l.set_text(if oculta {
+                        &secreto
+                    } else {
+                        "••••••••"
+                    });
+                    b.set_icon_name(if oculta {
+                        "view-conceal-symbolic"
+                    } else {
+                        "view-reveal-symbolic"
+                    });
+                    b.set_tooltip_text(Some(if oculta { "Ocultar" } else { "Mostrar" }));
+                });
+                fila.append(&ver);
+                let copiar = gtk::Button::from_icon_name("edit-copy-symbolic");
+                copiar.add_css_class("icono");
+                copiar.set_tooltip_text(Some("Copiar la contraseña"));
+                copiar.set_valign(gtk::Align::Center);
+                let secreto = c.contrasena.clone();
+                let w2 = w.clone();
+                copiar.connect_clicked(move |b| {
+                    if let Some(v) = w2.upgrade() {
+                        v.win.clipboard().set_text(&secreto);
+                        b.set_tooltip_text(Some("Copiada"));
+                    }
+                });
+                fila.append(&copiar);
+                let borrar = gtk::Button::from_icon_name("user-trash-symbolic");
+                borrar.add_css_class("icono");
+                borrar.set_tooltip_text(Some("Borrar"));
+                borrar.set_valign(gtk::Align::Center);
+                let (o, us) = (c.origen.clone(), c.usuario.clone());
+                let cofre2 = cofre.clone();
+                let r = gtk::ListBoxRow::new();
+                let rw = r.downgrade();
+                borrar.connect_clicked(move |_| {
+                    let _ = cofre2.borrow().borrar(&o, &us);
+                    if let Some(r) = rw.upgrade() {
+                        r.set_visible(false);
+                    }
+                });
+                fila.append(&borrar);
+                r.set_child(Some(&fila));
+                r.set_activatable(false);
+                lb.append(&r);
+            }
+        })
+    };
+    llenar("");
+    let l2 = llenar.clone();
+    buscar.connect_search_changed(move |e| l2(&e.text()));
+    if !v.privada {
+        let traer = gtk::Button::with_label("Traer de Firefox, Brave u otro navegador…");
+        traer.add_css_class("secundario-btn");
+        let w = Rc::downgrade(v);
+        let pw = pop.downgrade();
+        traer.connect_clicked(move |_| {
+            if let Some(p) = pw.upgrade() {
+                p.popdown();
+            }
+            if let Some(v) = w.upgrade() {
+                importar(&v);
+            }
+        });
+        caja.append(&traer);
+    }
+    pop.popup();
+    buscar.grab_focus();
 }

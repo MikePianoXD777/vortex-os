@@ -116,6 +116,13 @@ button.secundario-btn {{ background: {tarjeta_hover}; color: {texto}; border-rad
 button.secundario-btn:hover {{ background: {borde}; }}
 button.peligro-btn {{ color: {peligro}; }}
 .dormida-aviso {{ color: {tenue}; }}
+window.pip {{ background: #000; }}
+.pip-barra {{ background: linear-gradient(to bottom, alpha(#000, 0.85), alpha(#000, 0)); padding: 6px 6px 18px 6px; }}
+.pip-titulo {{ color: #f2f2f2; font-size: 12px; font-weight: 600; margin: 0 6px; }}
+button.pip-boton {{ background: alpha(#000, 0.55); color: #f2f2f2; border-radius: 999px; border: none; box-shadow: none;
+           min-width: 30px; min-height: 30px; padding: 0; }}
+button.pip-boton:hover {{ background: alpha(#fff, 0.18); }}
+.pip-aviso-icono {{ color: {tenue}; }}
 entry.campo {{ background: {campo}; border: 1px solid {borde}; border-radius: 10px; color: {texto}; box-shadow: none; min-height: 32px; }}
 scrolledwindow undershoot, scrolledwindow overshoot {{ background: none; }}
 "#

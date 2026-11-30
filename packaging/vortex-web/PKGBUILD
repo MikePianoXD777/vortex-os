@@ -8,7 +8,7 @@
 #   cd packaging/vortex-web && makepkg -si
 pkgname=vortex-web
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Vortex Web: navegador ligero de Vortexine's OS (pestañas que se duermen, bloqueo de anuncios, varias cuentas)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -52,5 +52,6 @@ package() {
     install -Dm755 "$srcdir/target/release/vortex-web" "$pkgdir/usr/bin/vortex-web"
     install -Dm644 "$r/share/vortex-web.desktop" "$pkgdir/usr/share/applications/vortex-web.desktop"
     install -Dm644 "$r/share/vortex-web.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/vortex-web.svg"
+    install -Dm644 "$r/share/vortex-pip-symbolic.svg" "$pkgdir/usr/share/icons/hicolor/scalable/actions/vortex-pip-symbolic.svg"
     install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

@@ -4,11 +4,13 @@
 //! está, así todo comparte el mismo proceso de interfaz, de red y los mismos procesos web.
 
 mod app;
+mod claves;
 mod descargas;
 mod estilo;
 mod nueva;
 mod paneles;
 mod pestana;
+mod pip;
 mod ventana;
 
 use gtk::{gio, glib, prelude::*};

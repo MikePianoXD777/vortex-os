@@ -12,6 +12,9 @@
 
 pub mod almacen;
 pub mod bloqueo;
+pub mod claves_firefox;
+pub mod contrasenas;
+mod des;
 pub mod descargas;
 pub mod galletas;
 pub mod importar;

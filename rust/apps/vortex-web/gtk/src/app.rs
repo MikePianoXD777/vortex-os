@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use vortex_web::almacen::Almacen;
+use vortex_web::contrasenas::{self, Cofre};
 use vortex_web::perfiles::Perfiles;
 use vortex_web::sesion::Ajustes;
 use vortex_web::sueno::{self, Politica};
@@ -35,6 +36,18 @@ pub struct App {
     pub descargas: RefCell<Vec<Rc<Descarga>>>,
     /// KB de memoria que se liberaron al dormir pestañas (medidos, no estimados).
     pub ahorrado_kb: Cell<u64>,
+    /// El cofre de contraseñas de cada cuenta (`None` si no se pudo abrir).
+    cofres: RefCell<HashMap<String, Option<Rc<RefCell<Cofre>>>>>,
+    /// La clave maestra de las contraseñas: se pide al llavero (en otro hilo) la primera vez que hace falta.
+    maestra: RefCell<Maestra>,
+}
+
+/// En qué va la clave maestra.
+enum Maestra {
+    SinPedir,
+    /// Se está pidiendo (el llavero puede estar preguntando para desbloquearse): lo que espera.
+    Pidiendo(Vec<Box<dyn FnOnce()>>),
+    Lista(Option<[u8; 32]>),
 }
 
 thread_local! {
@@ -117,6 +130,8 @@ impl App {
             ventanas: RefCell::new(Vec::new()),
             descargas: RefCell::new(Vec::new()),
             ahorrado_kb: Cell::new(0),
+            cofres: RefCell::new(HashMap::new()),
+            maestra: RefCell::new(Maestra::SinPedir),
         }
     }
 
@@ -153,6 +168,85 @@ impl App {
     }
 
     /// El motor de una cuenta (`privado`: sin nada en disco, se olvida al cerrar).
+    /// Llama a `f` con el cofre de contraseñas de la cuenta en cuanto esté. La primera vez la clave se le
+    /// pide al llavero en otro hilo (puede preguntar para desbloquearse): la ventana nunca se traba.
+    pub fn con_cofre(self: &Rc<Self>, perfil: &str, f: impl FnOnce(Option<Rc<RefCell<Cofre>>>) + 'static) {
+        let w = Rc::downgrade(self);
+        let p = perfil.to_string();
+        let luego: Box<dyn FnOnce()> = Box::new(move || {
+            if let Some(app) = w.upgrade() {
+                f(app.cofre(&p));
+            }
+        });
+        let mut m = self.maestra.borrow_mut();
+        match &mut *m {
+            Maestra::Lista(_) => {
+                drop(m);
+                luego();
+            }
+            Maestra::Pidiendo(cola) => cola.push(luego),
+            Maestra::SinPedir => {
+                *m = Maestra::Pidiendo(vec![luego]);
+                drop(m);
+                let w = Rc::downgrade(self);
+                glib::MainContext::default().spawn_local(async move {
+                    let dir = carpeta_datos();
+                    let k = gio::spawn_blocking(move || contrasenas::clave_maestra(&dir))
+                        .await
+                        .ok()
+                        .flatten();
+                    let Some(app) = w.upgrade() else { return };
+                    let antes = std::mem::replace(&mut *app.maestra.borrow_mut(), Maestra::Lista(k));
+                    if let Maestra::Pidiendo(cola) = antes {
+                        for f in cola {
+                            f();
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    /// Como [`App::con_cofre`], para esperarlo en una tarea.
+    pub async fn cofre_cuando_este(self: &Rc<Self>, perfil: &str) -> Option<Rc<RefCell<Cofre>>> {
+        let (tx, rx) = futures_channel::oneshot::channel();
+        self.con_cofre(perfil, move |c| {
+            let _ = tx.send(c);
+        });
+        rx.await.ok().flatten()
+    }
+
+    /// El cofre ya abierto (o `None` si la clave todavía no llega o no se pudo).
+    pub fn cofre(&self, perfil: &str) -> Option<Rc<RefCell<Cofre>>> {
+        if let Some(c) = self.cofres.borrow().get(perfil) {
+            return c.clone();
+        }
+        let k = match &*self.maestra.borrow() {
+            Maestra::Lista(k) => *k,
+            _ => return None,
+        };
+        let c = k.as_ref().and_then(|k| {
+            let ruta = self.perfiles.borrow().datos(perfil).join("contrasenas.db");
+            if let Some(d) = ruta.parent() {
+                let _ = std::fs::create_dir_all(d);
+            }
+            match Cofre::abrir(&ruta, k) {
+                Ok(c) => Some(Rc::new(RefCell::new(c))),
+                Err(e) => {
+                    eprintln!("Vortex Web: no se abren las contraseñas de «{perfil}»: {e}");
+                    None
+                }
+            }
+        });
+        self.cofres.borrow_mut().insert(perfil.to_string(), c.clone());
+        c
+    }
+
+    /// Suelta el cofre de una cuenta que se borra.
+    pub fn soltar_cofre(&self, perfil: &str) {
+        self.cofres.borrow_mut().remove(perfil);
+    }
+
     pub fn motor(self: &Rc<Self>, perfil: &str, privado: bool) -> Rc<Motor> {
         let clave = if privado {
             format!("privada:{perfil}")
@@ -361,7 +455,7 @@ impl App {
         });
         self.gtk.add_action(&bloquear);
 
-        let acels: [(&str, &[&str]); 21] = [
+        let acels: [(&str, &[&str]); 22] = [
             ("win.nueva-pestana", &["<Ctrl>t"]),
             ("win.cerrar-pestana", &["<Ctrl>w", "<Ctrl>F4"]),
             ("win.reabrir", &["<Ctrl><Shift>t"]),
@@ -379,6 +473,7 @@ impl App {
             ("win.historial", &["<Ctrl>h"]),
             ("win.descargas", &["<Ctrl>j"]),
             ("win.buscar", &["<Ctrl>f"]),
+            ("win.imagen-en-imagen", &["<Alt>p"]),
             ("win.zoom-mas", &["<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add"]),
             ("win.zoom-menos", &["<Ctrl>minus", "<Ctrl>KP_Subtract"]),
             ("win.zoom-normal", &["<Ctrl>0", "<Ctrl>KP_0"]),

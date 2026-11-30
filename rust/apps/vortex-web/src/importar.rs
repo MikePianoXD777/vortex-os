@@ -37,6 +37,10 @@ pub struct Importado {
     pub marcadores: Vec<Marcador>,
     pub visitas: Vec<Visita>,
     pub galletas: Vec<Galleta>,
+    /// Las contraseñas guardadas.
+    pub claves: Vec<crate::contrasenas::Clave>,
+    /// Si las contraseñas no se pudieron traer, por qué (p. ej. Firefox con contraseña principal).
+    pub aviso_claves: Option<String>,
 }
 
 /// Máximo de páginas del historial que se traen (las más nuevas).
@@ -107,6 +111,10 @@ fn nombres_de_perfiles(raiz: &Path) -> std::collections::HashMap<String, String>
         .unwrap_or_default()
 }
 
+fn hay_perfil_firefox(raiz: &Path) -> bool {
+    std::fs::read_dir(raiz).is_ok_and(|d| d.flatten().any(|e| e.path().join("places.sqlite").is_file()))
+}
+
 /// Los navegadores instalados en `home` de los que hay algo que importar.
 pub fn detectar(home: &Path) -> Vec<Fuente> {
     let mut out = Vec::new();
@@ -123,15 +131,22 @@ pub fn detectar(home: &Path) -> Vec<Fuente> {
         // El perfil que más usas primero (el de historial más grande).
         perfiles.sort_by_key(|p| std::cmp::Reverse(tamano(&p.join("places.sqlite"))));
         let varios = perfiles.len() > 1;
+        // El Firefox de ahora guarda sus perfiles en ~/.config/mozilla y a veces deja los de antes en ~/.mozilla.
+        let etiqueta =
+            if rel == ".mozilla/firefox" && hay_perfil_firefox(&home.join(".config/mozilla/firefox")) {
+                "Firefox (carpeta vieja)"
+            } else {
+                nombre
+            };
         for p in perfiles {
             let perfil = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             // «abcd1234.default-release» → «default-release».
             let corto = perfil.split_once('.').map(|(_, r)| r).unwrap_or(perfil);
             out.push(Fuente {
                 nombre: if varios {
-                    format!("{nombre} ({corto})")
+                    format!("{etiqueta} ({corto})")
                 } else {
-                    nombre.to_string()
+                    etiqueta.to_string()
                 },
                 navegador: nombre.to_string(),
                 perfil: corto.to_string(),
@@ -247,6 +262,35 @@ pub fn leer_con(fuente: &Fuente, tmp: &Path, claves: &[[u8; 16]]) -> Importado {
                 .unwrap_or_default()
         }
     };
+    let tmp_c = tmp.join("claves");
+    match fuente.tipo {
+        Tipo::Firefox => {
+            let json = std::fs::read_to_string(fuente.carpeta.join("logins.json")).ok();
+            let key4 = abrir_copia(&fuente.carpeta.join("key4.db"), &tmp_c).ok();
+            if let (Some(json), Some(key4)) = (json, key4) {
+                match crate::claves_firefox::leer(&key4, &json, b"") {
+                    Ok(c) => r.claves = c,
+                    Err(crate::claves_firefox::ErrorFirefox::ContrasenaPrincipal) => {
+                        r.aviso_claves = Some(format!(
+                            "{} tiene contraseña principal: quítala en sus ajustes (Contraseñas) para traer tus contraseñas.",
+                            fuente.navegador
+                        ))
+                    }
+                    Err(_) => {
+                        r.aviso_claves = Some(format!(
+                            "No se pudieron leer las contraseñas de {}.",
+                            fuente.navegador
+                        ))
+                    }
+                }
+            }
+        }
+        Tipo::Chromium => {
+            if let Ok(db) = abrir_copia(&fuente.carpeta.join("Login Data"), &tmp_c) {
+                r.claves = crate::contrasenas::leer_chromium(&db, claves);
+            }
+        }
+    }
     let _ = std::fs::remove_dir_all(tmp);
     r
 }
@@ -384,6 +428,22 @@ mod pruebas {
         )
         .unwrap();
         drop(db);
+        let db = Connection::open(brave.join("Login Data")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE logins(origin_url TEXT, username_value TEXT, password_value BLOB,
+               date_last_used INTEGER, blacklisted_by_user INTEGER);",
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO logins VALUES ('https://discord.com/login', 'mike', ?1, 0, 0)",
+            [crate::galletas::cifrar(
+                "de-brave",
+                &crate::galletas::clave_sin_llavero(),
+                false,
+            )],
+        )
+        .unwrap();
+        drop(db);
         // Firefox con un perfil.
         let ff = home.path().join(".mozilla/firefox/abcd.default-release");
         std::fs::create_dir_all(&ff).unwrap();
@@ -420,6 +480,9 @@ mod pruebas {
         assert_eq!(br.marcadores[1].carpeta, "Escuela");
         assert_eq!(br.visitas.len(), 1);
         assert_eq!(br.visitas[0].ultima, 13_400_000_000 - DE_1601_A_1970);
+        assert_eq!(br.claves.len(), 1);
+        assert_eq!(br.claves[0].origen, "https://discord.com");
+        assert_eq!(br.claves[0].contrasena, "de-brave");
         assert!(!tmp.exists());
     }
 
@@ -465,5 +528,29 @@ mod pruebas {
         let leido = leer_con(&fuentes[1], &home.path().join("tmp"), &[k]);
         assert_eq!(leido.galletas.len(), 1);
         assert_eq!(leido.galletas[0].valor, "sesion-de-la-escuela");
+    }
+
+    #[test]
+    fn firefox_en_la_carpeta_vieja_y_la_nueva() {
+        let home = tempfile::tempdir().unwrap();
+        for rel in [
+            ".mozilla/firefox/a.default-release",
+            ".config/mozilla/firefox/b.default-release",
+        ] {
+            let d = home.path().join(rel);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("places.sqlite"), b"").unwrap();
+        }
+        let nombres: Vec<_> = detectar(home.path())
+            .into_iter()
+            .map(|f| (f.nombre, f.navegador))
+            .collect();
+        assert_eq!(
+            nombres,
+            [
+                ("Firefox (carpeta vieja)".to_string(), "Firefox".to_string()),
+                ("Firefox".to_string(), "Firefox".to_string()),
+            ]
+        );
     }
 }

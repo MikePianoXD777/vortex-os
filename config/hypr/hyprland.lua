@@ -303,6 +303,20 @@ hl.window_rule({
     move = "monitor_w-window_w-20 monitor_h-window_h-20",
 })
 
+-- La imagen en imagen de Vortex Web (Alt+P o el botón sobre el video): flotante, fija encima de todo y
+-- abajo a la derecha. También por título.
+hl.window_rule({
+    name = "vortex-web-pip",
+    match = { title = "^Vortex Web · Imagen en imagen$" },
+    float = true,
+    pin = true,
+    size = "480 270",
+    -- No le quita el teclado a lo que estabas haciendo.
+    no_initial_focus = true,
+    opacity = "1.0 override",
+    move = "monitor_w-window_w-20 monitor_h-window_h-20",
+})
+
 -- Gestor de ventanas (1.7.5, Ajustes → Pantalla o «vortex ventanas mosaico|kde»). De fábrica, mosaico
 -- (como qtile). En «kde», para quien viene de KDE o Windows: cada ventana se abre flotante y encimada, se
 -- arrastra de su barra de título (minimizar, maximizar y cerrar), se pega a las orillas y a las otras

@@ -4,10 +4,10 @@
 use crate::app::{App, Motor};
 use crate::descargas::{self, Descarga, Estado};
 use crate::pestana::{self, Pestana};
-use crate::{nueva, paneles};
+use crate::{claves, nueva, paneles, pip};
 use gtk::{gdk, gio, glib, prelude::*};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 use vortex_web::omnibox::{self, dominio};
@@ -36,6 +36,7 @@ pub struct Ventana {
     recargar: gtk::Button,
     escudo: gtk::Button,
     estrella: gtk::Button,
+    pip_btn: gtk::Button,
     pub descargas_btn: gtk::MenuButton,
     descargas_mini: gtk::ProgressBar,
     pub ancla_paneles: gtk::Box,
@@ -58,6 +59,16 @@ pub struct Ventana {
     nuevas: RefCell<HashMap<u64, nueva::Pagina>>,
     panel_descargas: RefCell<Vec<descargas::Fila>>,
     firma_descargas: RefCell<Vec<(usize, Estado)>>,
+    /// La ventanita de imagen en imagen, si hay.
+    pub(crate) pip: RefCell<Option<pip::Pip>>,
+    pub(crate) pip_pausado: Cell<bool>,
+    /// Las pestañas cuya página tiene video (para el botón de la barra).
+    pub(crate) con_video: RefCell<HashSet<u64>>,
+    /// «¿Guardar la contraseña…?» y lo que espera respuesta.
+    pub(crate) claves_barra: claves::Barra,
+    pub(crate) clave_pendiente: RefCell<Option<claves::Pendiente>>,
+    /// El usuario del primer paso de un inicio en dos partes: (origen, usuario, cuándo).
+    pub(crate) ultimo_usuario: RefCell<Option<(String, String, Instant)>>,
 }
 
 fn icono_btn(nombre: &str, ayuda: &str) -> gtk::Button {
@@ -160,6 +171,10 @@ impl Ventana {
         )));
         entrada.set_input_purpose(gtk::InputPurpose::Url);
         herr.append(&entrada);
+        let pip_btn = icono_btn("vortex-pip-symbolic", "Ver el video en imagen en imagen (Alt+P)");
+        pip_btn.set_action_name(Some("win.imagen-en-imagen"));
+        pip_btn.set_visible(false);
+        herr.append(&pip_btn);
         let escudo = icono_btn("security-high-symbolic", "Bloqueo de anuncios");
         herr.append(&escudo);
         let descargas_btn = gtk::MenuButton::new();
@@ -221,6 +236,8 @@ impl Ventana {
         aviso_caja.append(&si);
         aviso.set_child(Some(&aviso_caja));
         cuerpo.append(&aviso);
+        let claves_barra = claves::barra();
+        cuerpo.append(&claves_barra.revelar);
         let encima = gtk::Overlay::new();
         let pila = gtk::Stack::new();
         pila.set_vexpand(true);
@@ -296,6 +313,7 @@ impl Ventana {
             recargar,
             escudo,
             estrella,
+            pip_btn,
             descargas_btn,
             descargas_mini,
             ancla_paneles,
@@ -318,7 +336,14 @@ impl Ventana {
             nuevas: RefCell::new(HashMap::new()),
             panel_descargas: RefCell::new(Vec::new()),
             firma_descargas: RefCell::new(Vec::new()),
+            pip: RefCell::new(None),
+            pip_pausado: Cell::new(false),
+            con_video: RefCell::new(HashSet::new()),
+            claves_barra,
+            clave_pendiente: RefCell::new(None),
+            ultimo_usuario: RefCell::new(None),
         });
+        claves::conectar(&v);
         v.conectar(&si, &no, &b_ant, &b_sig, &b_cer, &cuenta_btn);
         v.acciones();
         v.poner_apps();
@@ -327,7 +352,7 @@ impl Ventana {
         v
     }
 
-    fn app(&self) -> Option<Rc<App>> {
+    pub(crate) fn app(&self) -> Option<Rc<App>> {
         self.app.upgrade()
     }
 
@@ -531,6 +556,7 @@ impl Ventana {
         let w = Rc::downgrade(self);
         self.win.connect_close_request(move |_| {
             if let Some(v) = w.upgrade() {
+                pip::soltar(&v, true, false, true);
                 v.guardar_sesion();
                 v.sugerencias.unparent();
                 if let Some(app) = v.app() {
@@ -637,7 +663,15 @@ impl Ventana {
                 Rc::new(|v: &Rc<Ventana>| v.descargas_btn.popup()),
             ),
             ("importar".into(), Rc::new(|v: &Rc<Ventana>| paneles::importar(v))),
+            (
+                "contrasenas".into(),
+                Rc::new(|v: &Rc<Ventana>| paneles::contrasenas(v)),
+            ),
             ("buscar".into(), Rc::new(|v: &Rc<Ventana>| v.abrir_busqueda())),
+            (
+                "imagen-en-imagen".into(),
+                Rc::new(|v: &Rc<Ventana>| pip::alternar(v, false)),
+            ),
             ("zoom-mas".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(Some(0.1)))),
             ("zoom-menos".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(Some(-0.1)))),
             ("zoom-normal".into(), Rc::new(|v: &Rc<Ventana>| v.zoom(None))),
@@ -904,6 +938,24 @@ impl Ventana {
         let url = p.url.borrow().clone();
         let d = dominio(&url);
         let ucm = webkit6::UserContentManager::new();
+        pip::preparar(&ucm);
+        claves::preparar(&ucm);
+        let w = Rc::downgrade(self);
+        let pw = Rc::downgrade(p);
+        ucm.connect_script_message_received(Some(claves::MENSAJES), move |_, valor| {
+            if let (Some(v), Some(p)) = (w.upgrade(), pw.upgrade())
+                && let Some(json) = valor.to_json(0)
+            {
+                claves::mensaje(&v, &p, &json);
+            }
+        });
+        let w = Rc::downgrade(self);
+        let pw = Rc::downgrade(p);
+        ucm.connect_script_message_received(Some(pip::MENSAJES), move |_, valor| {
+            if let (Some(v), Some(p)) = (w.upgrade(), pw.upgrade()) {
+                pip::mensaje(&v, &p, valor.to_str().as_str());
+            }
+        });
         // Mismo proceso que las pestañas de su grupo (las del mismo sitio van juntas).
         let vecina = match relacionada {
             Some(r) => Some(r.clone()),
@@ -1022,6 +1074,11 @@ impl Ventana {
                 match ev {
                     webkit6::LoadEvent::Started => {
                         p.cargando.set(true);
+                        v.con_video.borrow_mut().remove(&p.id);
+                        // Otra página: el video de la ventanita ya no existe.
+                        if pip::es_de(v, p) {
+                            pip::soltar(v, false, false, true);
+                        }
                         // El filtro va según el sitio de la página (no el de cada marco que trae).
                         if let Some(u) = vw.uri() {
                             v.aplicar_bloqueo(vw, &dominio(&u));
@@ -1068,8 +1125,13 @@ impl Ventana {
             true
         });
         let w = Rc::downgrade(self);
+        let pw = Rc::downgrade(p);
         vista.connect_enter_fullscreen(move |_| {
-            if let Some(v) = w.upgrade() {
+            if let (Some(v), Some(p)) = (w.upgrade(), pw.upgrade()) {
+                // En la ventanita no hay pantalla completa (taparía todo).
+                if pip::es_de(&v, &p) {
+                    return true;
+                }
                 v.cabeza.set_visible(false);
             }
             false
@@ -1092,11 +1154,31 @@ impl Ventana {
                 None => v.enlace.set_visible(false),
             }
         });
+        // Clic derecho en un video: «Imagen en imagen».
+        let w = Rc::downgrade(self);
+        vista.connect_context_menu(move |_, menu, hit| {
+            if hit.context_is_media() && hit.media_uri().is_some() {
+                let a = gio::SimpleAction::new("vortex-pip", None);
+                let w = w.clone();
+                a.connect_activate(move |_, _| {
+                    if let Some(v) = w.upgrade() {
+                        pip::alternar(&v, true);
+                    }
+                });
+                menu.prepend(&webkit6::ContextMenuItem::new_separator());
+                menu.prepend(&webkit6::ContextMenuItem::from_gaction(
+                    &a,
+                    "Imagen en imagen",
+                    None,
+                ));
+            }
+            false
+        });
         let c = con.clone();
         vista.connect_web_process_terminated(move |_, razon| c(&|v, p| v.pagina_cerrada(p, razon)));
     }
 
-    fn es_activa(&self, p: &Pestana) -> bool {
+    pub(crate) fn es_activa(&self, p: &Pestana) -> bool {
         self.activa.borrow().as_ref().is_some_and(|a| a.id == p.id)
     }
 
@@ -1188,6 +1270,10 @@ impl Ventana {
     }
 
     pub fn cerrar(self: &Rc<Self>, p: &Rc<Pestana>) {
+        if pip::es_de(self, p) {
+            pip::soltar(self, true, false, true);
+        }
+        self.con_video.borrow_mut().remove(&p.id);
         if p.app.is_some() {
             // Una app fijada no se cierra: se duerme y se queda su botón.
             self.dormir(p);
@@ -1291,6 +1377,10 @@ impl Ventana {
 
     /// Duerme `p`: guarda su historial de atrás/adelante y suelta la página (y su memoria).
     pub fn dormir(&self, p: &Rc<Pestana>) {
+        // La que se ve en imagen en imagen no se duerme.
+        if pip::es_de(self, p) {
+            return;
+        }
         let Some(vista) = p.vista.borrow_mut().take() else {
             return;
         };
@@ -1354,6 +1444,9 @@ impl Ventana {
             }
             _ => "Esta página se cerró de golpe.",
         };
+        if pip::es_de(self, p) {
+            pip::soltar(self, false, false, true);
+        }
         if let Some(v) = p.vista.borrow_mut().take() {
             p.cuerpo.remove(&v);
         }
@@ -1596,6 +1689,16 @@ impl Ventana {
             )
         }));
         self.escudo.set_sensitive(!d.is_empty() || !hay_filtro);
+        let con_video = p
+            .as_ref()
+            .is_some_and(|p| self.con_video.borrow().contains(&p.id) || pip::es_de(self, p));
+        self.pip_btn.set_visible(con_video);
+        let en_pip = p.as_ref().is_some_and(|p| pip::es_de(self, p));
+        self.pip_btn.set_tooltip_text(Some(if en_pip {
+            "Regresar el video a la pestaña (Alt+P)"
+        } else {
+            "Ver el video en imagen en imagen (Alt+P)"
+        }));
     }
 
     fn pintar_progreso(&self, p: &Pestana) {
@@ -1964,6 +2067,7 @@ fn menu() -> gio::Menu {
     s2.append(Some("Marcadores"), Some("win.marcadores"));
     s2.append(Some("Historial"), Some("win.historial"));
     s2.append(Some("Descargas"), Some("win.descargas"));
+    s2.append(Some("Contraseñas"), Some("win.contrasenas"));
     s2.append(Some("Traer de otro navegador…"), Some("win.importar"));
     m.append_section(None, &s2);
     let s3 = gio::Menu::new();
