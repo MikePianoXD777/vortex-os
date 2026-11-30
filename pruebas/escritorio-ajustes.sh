@@ -129,15 +129,23 @@ Rectangle {
     Loader { id: cargador; x: 20; y: 20; width: 720; active: false
         sourceComponent: DisplayDesktopSection { tab: raiz.tab } }
 
-    function json(plasma, actual) {
+    function json(plasma, actual, gnome) {
         const e = [
             { clave: "vortex", nombre: "Vortex Shell", descripcion: "El de fábrica: mosaico, islas, Miku y todo lo de Vortexine's OS", credito: "Vortexine's OS: Hyprland y Vortex Shell sobre Serpantinum (Quickshell)", mb: 640 },
             { clave: "mac", nombre: "Mac", descripcion: "Barra de menú arriba, dock abajo y botones redondos, en blanco y negro puro", credito: "Diseño de macOS (Apple), a la manera de WhiteSur de vinceliuice · sobre KDE Plasma (comunidad KDE)", mb: 910 },
             { clave: "windows", nombre: "Windows 11", descripcion: "Íconos al centro, menú Inicio flotante y centro de acciones, con los colores de Vortex", credito: "Diseño de Windows 11 (Microsoft), a la manera de Win11OS de yeyushengfan258 y de Wubuntu · sobre KDE Plasma (comunidad KDE)", mb: 905 },
             { clave: "kde", nombre: "KDE Plasma", descripcion: "El Plasma oficial, con su panel de fábrica y los colores de Vortex", credito: "KDE Plasma, de la comunidad KDE (KDE e.V.)", mb: 1100 }
         ];
-        for (const x of e) { x.disponible = x.clave === "vortex" || plasma; x.actual = x.clave === actual; x.elegido = x.actual; }
-        return JSON.stringify({ estilos: e, plasma: plasma, ahora_mb: 712 });
+        // Mac y KDE van sobre Plasma; Windows 11, sobre GNOME (el escritorio de Zorin OS).
+        for (const x of e) {
+            const base = x.clave === "windows" ? "gnome" : (x.clave === "vortex" ? "" : "kde");
+            const hay = base === "" || (base === "kde" ? plasma : !!gnome);
+            x.disponible = hay;
+            x.falta = hay ? null : base;
+            x.falta_nombre = hay ? null : (base === "kde" ? "KDE Plasma" : "GNOME");
+            x.actual = x.clave === actual; x.elegido = x.actual;
+        }
+        return JSON.stringify({ estilos: e, plasma: plasma, gnome: !!gnome, ahora_mb: 712 });
     }
 
     TestCase {
@@ -190,12 +198,27 @@ Rectangle {
             Registro.respuesta = raiz.json(false, "vortex");
             cargador.item.refreshState();
             tryVerify(function() { return !cargador.item.plasma; }, 2000);
-            cargador.item.marcado = "windows";
+            cargador.item.marcado = "mac";
             wait(50);
             const b = buscar(cargador.item, "Instalar KDE Plasma");
             verify(b, "sin Plasma el botón ofrece instalarlo");
             mouseClick(b.parent);
-            verify(Quickshell.lanzados.length === 1 && Quickshell.lanzados[0].indexOf("vortex escritorio instalar kde") >= 0, Quickshell.lanzados.join("|"));
+            verify(Quickshell.lanzados.length === 1 && Quickshell.lanzados[0].indexOf("vortex escritorio instalar") >= 0
+                   && /vortex kde$/.test(Quickshell.lanzados[0]), Quickshell.lanzados.join("|"));
+        }
+
+        function test_4_windows_sin_gnome_ofrece_gnome() {
+            Quickshell.lanzados = [];
+            Registro.respuesta = raiz.json(true, "vortex", false);
+            cargador.item.refreshState();
+            tryVerify(function() { return cargador.item.plasma; }, 2000);
+            cargador.item.marcado = "windows";
+            wait(50);
+            const b = buscar(cargador.item, "Instalar GNOME");
+            verify(b, "Windows 11 sin GNOME ofrece instalar GNOME");
+            verify(!buscar(cargador.item, "Instalar GNOME (≈ 1 GB)"), "el ≈ 1 GB es solo de KDE Plasma");
+            mouseClick(b.parent);
+            verify(Quickshell.lanzados.length === 1 && /vortex gnome$/.test(Quickshell.lanzados[0]), Quickshell.lanzados.join("|"));
         }
     }
     property string captura: "${VORTEX_CAPTURA:-}"

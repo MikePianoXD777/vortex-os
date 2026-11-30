@@ -123,6 +123,43 @@ fn disponible(e: &Estilo) -> bool {
     e.es_vortex() || sesion_de(e).is_some()
 }
 
+/// GNOME solo arranca si logind registró esta sesión como gráfica (Wayland). greetd lo hace desde la 4.9
+/// (`config/sistema/greetd-wayland.conf`), pero vale hasta reiniciar la PC: antes es de texto («tty»).
+/// Cuenta el tipo con que se abrió (ORIGINAL_TYPE): Hyprland y KWin lo cambian a «wayland» mientras corren,
+/// pero al salir vuelve al original, y ese es el que ve GNOME. Si no se puede saber, se da por buena.
+fn sesion_grafica() -> bool {
+    // La sesión desde la que se pide (Ajustes, la terminal) o, si no se sabe, la gráfica del usuario.
+    let id = std::env::var("XDG_SESSION_ID")
+        .ok()
+        .filter(|i| !i.is_empty())
+        .or_else(|| {
+            Command::new("loginctl")
+                .args(["show-user", "--property=Display", "--value"])
+                .output()
+                .ok()
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        });
+    let Some(id) = id.filter(|i| !i.is_empty()) else {
+        return true;
+    };
+    let Ok(t) = std::fs::read_to_string(format!("/run/systemd/sessions/{id}")) else {
+        return true;
+    };
+    tipo_original(&t) != Some("tty")
+}
+
+/// El tipo con que se abrió la sesión, del archivo de logind (`/run/systemd/sessions/<id>`).
+fn tipo_original(t: &str) -> Option<&str> {
+    let valor = |k: &str| {
+        t.lines()
+            .find_map(|l| l.strip_prefix(k)?.strip_prefix('='))
+            .map(str::trim)
+    };
+    valor("ORIGINAL_TYPE").or_else(|| valor("TYPE"))
+}
+
+const REINICIA_PARA_GNOME: &str = "Para entrar a Windows 11 reinicia la PC una vez: el inicio de sesión se puso al día con la actualización.";
+
 /// «Falta KDE Plasma: vortex escritorio instalar kde» (o GNOME).
 fn texto_falta(e: &Estilo) -> String {
     match e.falta() {
@@ -301,6 +338,11 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         );
         return ExitCode::FAILURE;
     }
+    if e.base == Base::Gnome && !sesion_grafica() {
+        eprintln!("{REINICIA_PARA_GNOME}");
+        avisar("Falta reiniciar una vez", REINICIA_PARA_GNOME);
+        return ExitCode::FAILURE;
+    }
     if let Err(err) = estilos::guardar_eleccion(&r, e) {
         eprintln!("No pude guardar la elección: {err}");
         return ExitCode::FAILURE;
@@ -466,6 +508,9 @@ fn sesion(id: Option<&str>) -> ExitCode {
                 e.nombre,
                 e.falta().map(|(_, n)| n).unwrap_or("su escritorio")
             );
+            e = estilos::vortex();
+        } else if e.base == Base::Gnome && !sesion_grafica() {
+            eprintln!("vortex-escritorio: {REINICIA_PARA_GNOME} Por ahora, Vortex Shell.");
             e = estilos::vortex();
         }
         limpiar_anterior();
@@ -656,4 +701,20 @@ fn quitar(e: &Escritorio) -> ExitCode {
         e.nombre
     );
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::tipo_original;
+
+    #[test]
+    fn tipo_con_que_se_abrio_la_sesion() {
+        // Hyprland la puso en wayland, pero se abrió de texto: GNOME no arrancaría.
+        assert_eq!(
+            tipo_original("TTY=tty1\nTYPE=wayland\nORIGINAL_TYPE=tty\n"),
+            Some("tty")
+        );
+        assert_eq!(tipo_original("TYPE=wayland\nCLASS=user\n"), Some("wayland"));
+        assert_eq!(tipo_original("CLASS=user\n"), None);
+    }
 }
