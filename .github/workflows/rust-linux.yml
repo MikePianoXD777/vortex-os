@@ -23,8 +23,9 @@ jobs:
       QT_QUICK_BACKEND: software
     steps:
       - uses: actions/checkout@v4
-      - name: Qt 6, C++, mpv y ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-window g++ mpv ffmpeg
+      # WebEngine (Quick) lo pide vortex-miku-qt (rust/apps/miku/qt/build.rs); sin él, clippy truena en su build.rs.
+      - name: Qt 6 (con WebEngine), C++, mpv y ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-window qt6-webengine-dev qt6-webchannel-dev g++ mpv ffmpeg
       - name: Rust (la versión de rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
