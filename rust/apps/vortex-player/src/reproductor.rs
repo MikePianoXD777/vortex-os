@@ -63,6 +63,107 @@ fn redondear(x: f64, decimales: i32) -> f64 {
     (x * p).round() / p
 }
 
+/// Los tres estados del aleatorio: apagado → aleatorio → inteligente (con recomendadas) → apagado.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ModoAleatorio {
+    #[default]
+    No,
+    Si,
+    Inteligente,
+}
+
+impl ModoAleatorio {
+    /// «no», «si» o «inteligente» (como se guarda y como lo ve el cel).
+    pub fn como_str(self) -> &'static str {
+        match self {
+            Self::No => "no",
+            Self::Si => "si",
+            Self::Inteligente => "inteligente",
+        }
+    }
+
+    /// Lo contrario de `como_str`; acepta también `sí`.
+    pub fn desde_str(t: &str) -> Option<Self> {
+        match t {
+            "no" => Some(Self::No),
+            "si" | "sí" => Some(Self::Si),
+            "inteligente" => Some(Self::Inteligente),
+            _ => None,
+        }
+    }
+
+    /// El estado guardado: un booleano viejo (`true` = aleatorio) o el texto nuevo.
+    pub fn desde_valor(v: &Value) -> Self {
+        match v {
+            Value::Bool(true) => Self::Si,
+            Value::String(t) => Self::desde_str(t).unwrap_or(Self::No),
+            _ => Self::No,
+        }
+    }
+
+    /// El siguiente al tocar el botón.
+    pub fn siguiente(self) -> Self {
+        match self {
+            Self::No => Self::Si,
+            Self::Si => Self::Inteligente,
+            Self::Inteligente => Self::No,
+        }
+    }
+
+    /// Si baraja la cola (aleatorio e inteligente).
+    pub fn baraja(self) -> bool {
+        self != Self::No
+    }
+}
+
+/// Cada cuántas canciones tuyas se mete una recomendada en el aleatorio inteligente.
+pub const TUYAS_POR_RECOMENDADA: usize = 3;
+/// Se piden más recomendadas cuando quedan por sonar este número o menos.
+pub const PEDIR_CON_RESTANTES: usize = 2;
+/// Segundos de espera antes de volver a pedir tras un fallo (sin internet).
+pub const ESPERA_FALLO_RECOMENDADAS: f64 = 60.0;
+
+/// Si la canción es una recomendada del aleatorio inteligente (suena por URL, sin bajarla).
+pub fn es_recomendada(c: &Value) -> bool {
+    c.get("recomendada").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Una canción de `descargas::recomendar`/`radio` ({id, url, titulo, artistas, album, duracion, portada}) como
+/// la ve la cola: suena por su URL, marcada `recomendada`.
+pub fn recomendada_de(c: &Value) -> Value {
+    let t = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    json!({"ruta": t("url"), "id": t("id"), "titulo": t("titulo"), "artista": t("artistas"),
+           "album": t("album"), "duracion": num(c, "duracion"), "portada": t("portada"),
+           "radio": true, "recomendada": true})
+}
+
+/// Pide a YouTube Music las recomendadas para estas semillas (`semillas_recomendadas`), sin lo que ya tienes
+/// (`tienes`: `{id?, titulo, artista}` de tu biblioteca; se compara con `descargas::clave`). Devuelve las
+/// canciones ya listas para `poner_recomendadas`. Hay que llamarla en un hilo (usa internet).
+pub fn recomendadas_de_youtube(
+    semillas: &[Value],
+    tienes: &[Value],
+    n: usize,
+    pedir: crate::descargas::Pedir<'_>,
+) -> Result<Vec<Value>, String> {
+    let semillas: Vec<Value> = semillas
+        .iter()
+        .map(|c| {
+            let t = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("");
+            let id = if t("id").is_empty() {
+                crate::biblioteca::id_de(t("ruta"))
+            } else {
+                t("id").to_string()
+            };
+            json!({"id": id, "titulo": t("titulo"), "artista": t("artista")})
+        })
+        .collect();
+    Ok(crate::descargas::recomendar(&semillas, tienes, n, pedir)?
+        .iter()
+        .map(recomendada_de)
+        .collect())
+}
+
 pub struct Reproductor {
     cola: Vec<Value>,
     /// El orden en que se tocan (cambia con aleatorio).
@@ -74,7 +175,11 @@ pub struct Reproductor {
     duracion: f64,
     pausado: bool,
     volumen: i64,
-    aleatorio: bool,
+    modo: ModoAleatorio,
+    /// Hay una petición de recomendadas en vuelo.
+    pidiendo: bool,
+    /// No volver a pedir antes de este momento (`reloj`).
+    rec_espera: f64,
     /// «no», «todo» o «una».
     repetir: &'static str,
     /// De dónde suena («Tu biblioteca» o el nombre de la playlist).
@@ -134,7 +239,9 @@ impl Reproductor {
             duracion: 0.0,
             pausado: true,
             volumen: 80,
-            aleatorio: false,
+            modo: ModoAleatorio::No,
+            pidiendo: false,
+            rec_espera: 0.0,
             repetir: "no",
             origen: String::new(),
             despues: 0,
@@ -295,7 +402,8 @@ impl Reproductor {
             self.avanzar();
             self.cargar(false, 0.0, 0.0);
         } else if self.repetir == "todo" && !self.orden.is_empty() {
-            if self.aleatorio {
+            self.quitar_recomendadas();
+            if self.modo.baraja() {
                 self.orden.shuffle(&mut rand::rng());
             }
             self.i = 0;
@@ -401,7 +509,8 @@ impl Reproductor {
         let inicio = inicio.clamp(0, self.cola.len() as i64 - 1) as usize;
         self.despues = 0;
         self.orden = (0..self.cola.len()).collect();
-        if self.aleatorio {
+        self.pidiendo = false;
+        if self.modo.baraja() {
             let mut resto: Vec<usize> = self.orden.iter().copied().filter(|i| *i != inicio).collect();
             resto.shuffle(&mut rand::rng());
             self.orden = std::iter::once(inicio).chain(resto).collect();
@@ -420,7 +529,8 @@ impl Reproductor {
     pub fn sesion(&self) -> Value {
         json!({
             "rutas": self.cola.iter().map(ruta_de).collect::<Vec<_>>(), "orden": self.orden, "i": self.i,
-            "posicion": redondear(self.posicion, 2), "aleatorio": self.aleatorio, "repetir": self.repetir,
+            "posicion": redondear(self.posicion, 2), "aleatorio": self.modo.baraja(),
+            "aleatorio_modo": self.modo.como_str(), "repetir": self.repetir,
             "origen": self.origen,
         })
     }
@@ -466,7 +576,13 @@ impl Reproductor {
             .position(|j| Some(ruta_de(&cola[*j])) == actual.as_deref())
             .unwrap_or(0) as isize;
         self.orden = orden;
-        self.aleatorio = s.get("aleatorio").and_then(Value::as_bool).unwrap_or(false);
+        // `aleatorio_modo` (texto) manda; sin él, el booleano de antes
+        self.modo = ModoAleatorio::desde_valor(
+            s.get("aleatorio_modo")
+                .or_else(|| s.get("aleatorio"))
+                .unwrap_or(&Value::Null),
+        );
+        self.pidiendo = false;
         self.repetir = match s.get("repetir").and_then(Value::as_str) {
             Some("todo") => "todo",
             Some("una") => "una",
@@ -547,11 +663,35 @@ impl Reproductor {
         self.avisar(Aviso::Estado);
     }
 
+    /// El interruptor de siempre: apagado ↔ aleatorio (desde inteligente, apaga).
     pub fn alternar_aleatorio(&mut self) {
-        self.aleatorio = !self.aleatorio;
-        if self.hay_cancion() {
+        let nuevo = if self.modo == ModoAleatorio::No {
+            ModoAleatorio::Si
+        } else {
+            ModoAleatorio::No
+        };
+        self.poner_modo_aleatorio(nuevo);
+    }
+
+    /// El botón de 3 estados: apagado → aleatorio → inteligente → apagado.
+    pub fn ciclar_aleatorio(&mut self) {
+        self.poner_modo_aleatorio(self.modo.siguiente());
+    }
+
+    pub fn poner_modo_aleatorio(&mut self, nuevo: ModoAleatorio) {
+        if nuevo == self.modo {
+            return;
+        }
+        let antes = self.modo;
+        self.modo = nuevo;
+        if nuevo != ModoAleatorio::Inteligente {
+            self.quitar_recomendadas();
+            self.pidiendo = false;
+        }
+        // de aleatorio a inteligente (y al revés) la cola ya está revuelta: no se vuelve a barajar
+        if antes.baraja() != nuevo.baraja() && self.hay_cancion() {
             let actual = self.orden[self.i as usize];
-            if self.aleatorio {
+            if nuevo.baraja() {
                 let mut resto: Vec<usize> = (0..self.cola.len()).filter(|i| *i != actual).collect();
                 resto.shuffle(&mut rand::rng());
                 self.orden = std::iter::once(actual).chain(resto).collect();
@@ -562,6 +702,140 @@ impl Reproductor {
             }
         }
         self.avisar(Aviso::Estado);
+        self.avisar(Aviso::Cola);
+    }
+
+    // --- aleatorio inteligente ----------------------------------------------------------------------------
+
+    /// Cuántas recomendadas faltan por sonar (las que vienen en la cola).
+    pub fn recomendadas_pendientes(&self) -> usize {
+        let desde = ((self.i + 1).max(0) as usize).min(self.orden.len());
+        self.orden[desde..]
+            .iter()
+            .filter(|k| es_recomendada(&self.cola[**k]))
+            .count()
+    }
+
+    /// Si toca pedir recomendadas: inteligente, quedan 2 o menos por sonar, no hay una petición en vuelo ni se
+    /// acaba de fallar. Si responde `true` queda marcada la petición en vuelo: hay que cerrarla con
+    /// [`poner_recomendadas`](Self::poner_recomendadas) o [`fallo_recomendadas`](Self::fallo_recomendadas).
+    pub fn pedir_recomendadas(&mut self) -> bool {
+        if self.modo != ModoAleatorio::Inteligente
+            || self.pidiendo
+            || !self.hay_cancion()
+            || self.recomendadas_pendientes() > PEDIR_CON_RESTANTES
+            || (self.reloj)() < self.rec_espera
+        {
+            return false;
+        }
+        self.pidiendo = true;
+        true
+    }
+
+    /// Las canciones tuyas que sirven de semilla (la que suena y las que vienen; sin las recomendadas): hasta `n`.
+    pub fn semillas_recomendadas(&self, n: usize) -> Vec<Value> {
+        let desde = self.i.max(0) as usize;
+        self.orden
+            .iter()
+            .skip(desde)
+            .map(|k| &self.cola[*k])
+            .filter(|c| !es_recomendada(c) && !c.get("radio").and_then(Value::as_bool).unwrap_or(false))
+            .take(n)
+            .cloned()
+            .collect()
+    }
+
+    /// Sin internet (o sin respuesta): sigue como aleatorio normal y no insiste por un rato.
+    pub fn fallo_recomendadas(&mut self) {
+        self.pidiendo = false;
+        self.rec_espera = (self.reloj)() + ESPERA_FALLO_RECOMENDADAS;
+    }
+
+    /// Llegaron recomendadas (ya con `recomendada_de`): se meten 1 por cada 3 tuyas de lo que falta por sonar.
+    /// Fuera del modo inteligente no hacen nada.
+    pub fn poner_recomendadas(&mut self, nuevas: &[Value]) {
+        self.pidiendo = false;
+        if self.modo != ModoAleatorio::Inteligente || !self.hay_cancion() {
+            return;
+        }
+        let ya: std::collections::HashSet<String> = self
+            .cola
+            .iter()
+            .map(|c| ruta_de(c).to_string())
+            .collect();
+        let nuevas: Vec<Value> = nuevas
+            .iter()
+            .filter(|c| !ruta_de(c).is_empty() && !ya.contains(ruta_de(c)))
+            .cloned()
+            .map(|mut c| {
+                c["recomendada"] = json!(true);
+                c
+            })
+            .collect();
+        if nuevas.is_empty() {
+            self.rec_espera = (self.reloj)() + ESPERA_FALLO_RECOMENDADAS;
+            return;
+        }
+        // lo que falta por sonar, sin tocar las de «tocar después»
+        let desde = (((self.i + 1) as usize) + self.despues).min(self.orden.len());
+        let cola_resto: Vec<usize> = self.orden.split_off(desde);
+        let (mut tuyas, mut recs): (Vec<usize>, Vec<usize>) = cola_resto
+            .into_iter()
+            .partition(|k| !es_recomendada(&self.cola[*k]));
+        for c in nuevas {
+            self.cola.push(c);
+            recs.push(self.cola.len() - 1);
+        }
+        tuyas.reverse();
+        recs.reverse();
+        let mut seguido = 0;
+        while !tuyas.is_empty() || !recs.is_empty() {
+            if seguido >= TUYAS_POR_RECOMENDADA || tuyas.is_empty() {
+                if let Some(r) = recs.pop() {
+                    self.orden.push(r);
+                }
+                seguido = 0;
+            } else if let Some(t) = tuyas.pop() {
+                self.orden.push(t);
+                seguido += 1;
+            }
+        }
+        self.avisar(Aviso::Cola);
+    }
+
+    /// Saca de la cola las recomendadas que todavía no suenan (y las ya tocadas, salvo la actual).
+    fn quitar_recomendadas(&mut self) {
+        if !self.cola.iter().any(es_recomendada) {
+            return;
+        }
+        let actual = self.hay_cancion().then(|| self.orden[self.i as usize]);
+        let conservar = |k: usize, c: &Value| !es_recomendada(c) || Some(k) == actual;
+        let mut nuevo_id = vec![usize::MAX; self.cola.len()];
+        let mut nueva = Vec::new();
+        for (k, c) in self.cola.iter().enumerate() {
+            if conservar(k, c) {
+                nuevo_id[k] = nueva.len();
+                nueva.push(c.clone());
+            }
+        }
+        let antes_i = self.i;
+        let mut nuevo_i = -1isize;
+        let mut orden = Vec::new();
+        for (pos, k) in self.orden.iter().enumerate() {
+            if nuevo_id[*k] != usize::MAX {
+                if pos as isize == antes_i {
+                    nuevo_i = orden.len() as isize;
+                }
+                orden.push(nuevo_id[*k]);
+            }
+        }
+        self.cola = nueva;
+        self.orden = orden;
+        if actual.is_some() {
+            self.i = nuevo_i;
+        }
+        self.despues = self.despues.min(self.orden.len());
+        self.avisar(Aviso::Cola);
     }
 
     pub fn alternar_repetir(&mut self) {
@@ -840,7 +1114,7 @@ impl Reproductor {
             "--".into(),
             ruta_de(&c).to_string(),
         ]);
-        if k == 0 && self.aleatorio {
+        if k == 0 && self.modo.baraja() {
             self.orden.shuffle(&mut rand::rng());
         }
         self.i = k;
@@ -869,8 +1143,12 @@ impl Reproductor {
     pub fn volumen(&self) -> i64 {
         self.volumen
     }
+    /// Si baraja (aleatorio o inteligente): lo mismo que devolvía cuando era un booleano.
     pub fn aleatorio(&self) -> bool {
-        self.aleatorio
+        self.modo.baraja()
+    }
+    pub fn modo_aleatorio(&self) -> ModoAleatorio {
+        self.modo
     }
     pub fn repetir(&self) -> &str {
         self.repetir
