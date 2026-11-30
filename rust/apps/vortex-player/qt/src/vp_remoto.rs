@@ -122,7 +122,9 @@ impl Puente {
             return;
         }
         let archivo = rutas::config().join("remoto-quitar");
-        let Ok(texto) = std::fs::read_to_string(&archivo) else { return };
+        let Ok(texto) = std::fs::read_to_string(&archivo) else {
+            return;
+        };
         let _ = std::fs::remove_file(&archivo);
         for id in texto.lines().map(str::trim).filter(|l| !l.is_empty()) {
             eprintln!("REMOTO-QUITADO {id}");
