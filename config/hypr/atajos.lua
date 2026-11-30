@@ -453,7 +453,8 @@ atajo("SUPER + R", alternar_especial("todo"))
 ---------------------------------------------------------------------------------------------
 
 atajo("SUPER + T", ejecutar(_G.terminal or "kitty"))
-atajo("SUPER + W", ejecutar("firefox"))
+-- 4.8: el navegador es Vortex Web; si no está (no compiló o lo quitaste), Firefox.
+atajo("SUPER + W", ejecutar("command -v vortex-web >/dev/null && exec vortex-web; exec firefox"))
 -- Caelestia abría VS Codium; en Vortex el editor es Zed (el binario de Arch es «zeditor»).
 atajo("SUPER + C", ejecutar("command -v zeditor >/dev/null && exec zeditor; exec zed"))
 

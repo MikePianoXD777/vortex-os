@@ -15,6 +15,9 @@ permissions:
 jobs:
   rust:
     runs-on: ubuntu-24.04
+    # En un contenedor de Arch, como Vortexine's: Ubuntu 24.04 trae Qt 6.4 y las apps usan Qt 6.5+
+    # (QtQuick.Effects), y sus binarios de cxx-qt no enlazaban las pruebas unitarias.
+    container: archlinux:latest
     defaults:
       run:
         working-directory: rust
@@ -22,9 +25,12 @@ jobs:
       QT_QPA_PLATFORM: offscreen        # las pruebas nunca abren ventanas
       QT_QUICK_BACKEND: software
     steps:
+      # WebEngine (Quick) lo pide vortex-miku-qt (rust/apps/miku/qt/build.rs); bsdtar, el App Installer.
+      # lld: qt-build-utils lo elige si está; sin él usa gold, que no enlaza las pruebas de los binarios de cxx-qt.
+      - name: Paquetes de Arch (Qt 6 con WebEngine, mpv, ffmpeg, bsdtar, lld y rustup)
+        working-directory: /
+        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-webengine qt6-webchannel qt6-svg qt6-imageformats qt6-multimedia qt6-multimedia-ffmpeg python mpv ffmpeg libarchive file wayland sqlite ttf-dejavu lld rustup
       - uses: actions/checkout@v4
-      - name: Qt 6, C++, mpv y ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qt6-base-dev qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-window g++ mpv ffmpeg
       - name: Rust (la versión de rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -33,10 +39,11 @@ jobs:
       - name: Formato
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+        # La ventana de Vortex Web usa WebKitGTK 6 (≥ 2.52), que puede no estar en el contenedor: se prueba su núcleo, no la ventana.
+        run: cargo clippy --locked --workspace --exclude vortex-web-gtk --all-targets -- -D warnings
       # En el CI la máquina es desechable: basta el tiempo límite. En tu PC usa rust/pruebas.sh (2 GB).
       - name: Pruebas
-        run: timeout 1200 cargo test --locked
+        run: timeout 1800 cargo test --locked --workspace --exclude vortex-web-gtk --no-fail-fast
       # Cuando vortex-core-qt entre al workspace: la demo sin pantalla debe guardar su captura.
       # - name: Demo de Tema sin pantalla
       #   run: |

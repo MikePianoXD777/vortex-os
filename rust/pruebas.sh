@@ -12,5 +12,9 @@ export HOME="$tmp" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" XDG
        XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset WAYLAND_DISPLAY DISPLAY
 cargo fmt --all -- --check
+# La ventana de Vortex Web necesita WebKitGTK 6: sin él, se prueba solo su núcleo.
+fuera=""
+pkg-config --exists 'webkitgtk-6.0 >= 2.52' 2>/dev/null || fuera="--workspace --exclude vortex-web-gtk"
+export fuera
 systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- timeout 3000 \
-  sh -c 'cargo clippy --all-targets -- -D warnings && cargo test'
+  sh -c 'cargo clippy $fuera --all-targets -- -D warnings && cargo test $fuera'

@@ -475,7 +475,8 @@ fn el_permiso_de_una_accion_autorizar_cancelar_y_todo() {
     assert_eq!(respuesta(&mut r3), json!({"ok": false}));
     b.asistente.accion("cancelar");
     assert_eq!(respuesta(&mut r2), json!({"ok": false}));
-    assert!(hay_aviso(&b.vistas(), "Cancelado: no hice nada."));
+    // el aviso llega un instante después de la respuesta (en la CI, más lenta, no siempre a la vez)
+    assert!(b.esperar(|v| hay_aviso(v, "Cancelado: no hice nada."), 5));
     let _ = s2.flush();
     drop(s2);
     // Autorizar todo: la siguiente pasa sin preguntar, pero se avisa.

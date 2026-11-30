@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{sitio}</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0b0b0b;
+    color: #f2f2f2;
+    font: 15px/1.5 "Inter", system-ui, sans-serif;
+    display: grid;
+    place-items: center;
+  }
+  main { max-width: 460px; padding: 32px; text-align: center; animation: entrar .35s ease-out; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+  .icono {
+    width: 64px; height: 64px; margin: 0 auto 24px; border-radius: 20px;
+    background: #181818; border: 1px solid #262626; display: grid; place-items: center;
+  }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 8px; }
+  .sitio { color: #9a9a9a; font-weight: 600; margin: 0 0 16px; word-break: break-all; }
+  p { color: #b3b3b3; margin: 0 0 28px; }
+  button {
+    font: 600 14px "Inter", system-ui, sans-serif; color: #0b0b0b; background: #f2f2f2;
+    border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+  }
+  button:hover { background: #ffffff; transform: translateY(-1px); }
+  button:active { transform: none; }
+  details { margin-top: 28px; color: #6f6f6f; font-size: 12px; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  code { display: block; margin-top: 8px; color: #8a8a8a; word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+  <div class="icono">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 9.5-2.3"/><path d="M8.5 16.2a5 5 0 0 1 4-1"/><path d="M12 20h.01"/><path d="M17 13l5 5"/><path d="M22 13l-5 5"/>
+    </svg>
+  </div>
+  <h1>{titulo}</h1>
+  <div class="sitio">{sitio}</div>
+  <p>{texto}</p>
+  <button onclick="location.reload()" autofocus>Volver a intentar</button>
+  <details><summary>Detalles</summary><code>{detalle}</code></details>
+</main>
+</body>
+</html>

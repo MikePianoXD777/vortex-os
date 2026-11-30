@@ -1,0 +1,57 @@
+# Vortex Web: el navegador de Vortexine's OS, en Rust (gtk4-rs) sobre WebKitGTK 6, para que una PC de 8 GB
+# aguante sus pestañas de siempre. Pestañas que se duermen solas (según la RAM y la presión de memoria),
+# procesos compartidos, bloqueo de anuncios (adblock-rust, el de Brave, con EasyList, EasyPrivacy y la lista
+# en español), varias cuentas con sus sesiones aparte, ventana privada, descargas, marcadores, historial y
+# traer de Brave (cada perfil como una cuenta, con sus sesiones), Chrome, Firefox y demás.
+# Se COMPILA aquí mismo desde rust/ de este repo; no se baja ningún binario ya hecho.
+#
+#   cd packaging/vortex-web && makepkg -si
+pkgname=vortex-web
+pkgver=0.1.0
+pkgrel=3
+pkgdesc="Vortex Web: navegador ligero de Vortexine's OS (pestañas que se duermen, bloqueo de anuncios, varias cuentas)"
+arch=('x86_64')
+url='https://github.com/MikePianoXD777/vortex-os'
+license=('MIT')
+# curl baja y renueva las listas de anuncios; libsecret (secret-tool) abre las sesiones guardadas de Brave y
+# Chrome; los gst-plugins reproducen el video y el audio de las páginas (YouTube, WhatsApp, Discord).
+depends=('gcc-libs' 'glibc' 'gtk4' 'webkitgtk-6.0' 'adwaita-icon-theme' 'curl' 'libsecret'
+         'gst-plugins-base' 'gst-plugins-good' 'gst-plugins-bad' 'gst-libav')
+optdepends=('hunspell-es_any: corrector de ortografía en español')
+makedepends=('cargo' 'pkgconf')
+options=('!lto')
+
+_raiz() { echo "$startdir/../../rust"; }
+# Con rustup en ~/.cargo/bin, «stable» puede ser más vieja que la que pide el workspace: primero el de /usr/bin.
+_cargo_del_sistema() { [[ -x /usr/bin/cargo ]] && export PATH="/usr/bin:$PATH"; return 0; }
+
+prepare() {
+    cd "$(_raiz)"
+    _cargo_del_sistema
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$(_raiz)"
+    _cargo_del_sistema
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo build --release --frozen -p vortex-web-gtk
+}
+
+check() {
+    cd "$(_raiz)"
+    _cargo_del_sistema
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    cargo test --release --frozen -p vortex-web
+}
+
+package() {
+    local r
+    r="$(_raiz)/apps/vortex-web"
+    install -Dm755 "$srcdir/target/release/vortex-web" "$pkgdir/usr/bin/vortex-web"
+    install -Dm644 "$r/share/vortex-web.desktop" "$pkgdir/usr/share/applications/vortex-web.desktop"
+    install -Dm644 "$r/share/vortex-web.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/vortex-web.svg"
+    install -Dm644 "$r/share/vortex-pip-symbolic.svg" "$pkgdir/usr/share/icons/hicolor/scalable/actions/vortex-pip-symbolic.svg"
+    install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

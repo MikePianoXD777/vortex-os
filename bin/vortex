@@ -517,6 +517,7 @@ cmd_primer_inicio() {
   perfil_segun_ram
   bt_agente_al_iniciar
   asociar_app_installer
+  navegador_predeterminado
   command -v vortex-sesiones >/dev/null && { vortex-sesiones accion || true; }   # 4.0: las entradas del lanzador
   local cache="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum/wallpaper"
   compgen -G "$cache/current_*" >/dev/null && return 0
@@ -1164,7 +1165,8 @@ traer_vortex() {
 git_leer() { GIT_TERMINAL_PROMPT=0 git -c safe.directory="$VORTEX_DIR" -C "$VORTEX_DIR" "$@"; }
 APARTADOS="${XDG_DATA_HOME:-$HOME/.local/share}/vortex/cambios-apartados"
 PAQUETES_PROPIOS=(serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player
-  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust)
+  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust
+  vortex-web)
 
 # Una línea «tipo<TAB>ruta» por cambio del código: modificado, borrado o nuevo (suelto, no es del repo).
 # Lo suelto en packaging/ es lo que baja makepkg (fuentes, tarballs): solo cuenta si choca con un archivo
@@ -2166,8 +2168,8 @@ cmd_actualizar() {
   for pkg in "${PAQUETES_PROPIOS[@]}"; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
-    # Vortex Studio (1.10) y Vortexine's Local AI (3.1) llegan una sola vez: si los quitas, no vuelven.
-    if [[ ( "$pkg" == vortex-studio || "$pkg" == vortex-local-ai ) && -z "$instalado" ]]; then
+    # Vortex Studio (1.10), Vortexine's Local AI (3.1) y Vortex Web llegan una sola vez: si los quitas, no vuelven.
+    if [[ ( "$pkg" == vortex-studio || "$pkg" == vortex-local-ai || "$pkg" == vortex-web ) && -z "$instalado" ]]; then
       local marca_ofrecido="$AVISOS_ESTADO/${pkg#vortex-}-ofrecido"
       [[ -e "$marca_ofrecido" ]] && continue
       mkdir -p "$AVISOS_ESTADO" && : >"$marca_ofrecido"
@@ -2196,6 +2198,7 @@ cmd_actualizar() {
   # Igual Vortexine's Runner (3.2): solo si la instalaste.
   "$VORTEX_DIR/bin/vortex-exe" actualizar || aviso "no se pudo poner al día Vortexine's Runner"
   asociar_app_installer
+  navegador_predeterminado
   # La config de Hyprland de Vortex se copia a ~/.config/hypr al instalar (lo tuyo va en
   # ~/.config/vortex/hypr-mio.lua): se pone al día aquí, con respaldo de la que había.
   local f respaldo cambio=0
@@ -2336,6 +2339,20 @@ asociar_app_installer() {
     [[ -n "$actual" ]] && existe_desktop "$actual" && continue
     xdg-mime default vortex-app-installer.desktop "$m" 2>/dev/null || true
   done
+  mkdir -p "$AVISOS_ESTADO" && : >"$marca"
+}
+
+# 4.8: Vortex Web pasa a ser el navegador predeterminado (enlaces, páginas .html), una sola vez y solo si
+# está instalado: si luego eliges otro, se respeta.
+navegador_predeterminado() {
+  local marca="$AVISOS_ESTADO/navegador-vortex-web" m
+  [[ -e "$marca" ]] && return 0
+  command -v vortex-web >/dev/null && command -v xdg-mime >/dev/null || return 0
+  existe_desktop vortex-web.desktop || return 0
+  for m in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+    xdg-mime default vortex-web.desktop "$m" 2>/dev/null || true
+  done
+  command -v xdg-settings >/dev/null && { xdg-settings set default-web-browser vortex-web.desktop 2>/dev/null || true; }
   mkdir -p "$AVISOS_ESTADO" && : >"$marca"
 }
 
@@ -2658,7 +2675,7 @@ avisos_pendientes() {
     [[ "$remoto" == "$local_" ]] || echo "vortex $remoto"
   fi
   # El código ya está al día pero falta reconstruir algún paquete propio (shell, tienda, Miku, Studio).
-  for pkg in serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust; do
+  for pkg in serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust vortex-web; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
     [[ -z "$instalado" || "$instalado" == "$(version_pkgbuild "$pkg")" ]] || echo "vortex $pkg $(version_pkgbuild "$pkg")"
