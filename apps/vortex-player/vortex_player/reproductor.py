@@ -800,6 +800,7 @@ class Reproductor(QObject):
     volumen = Property(int, lambda s: s._volumen, notify=cambioEstado)
     aleatorio = Property(bool, lambda s: s._modo != "no", notify=cambioEstado)   # baraja (aleatorio e inteligente)
     modoAleatorio = Property(str, lambda s: s._modo, notify=cambioEstado)         # «no», «si» o «inteligente»
+    aleatorioModo = Property(str, lambda s: s._modo, notify=cambioEstado)         # el nombre que usa la interfaz (QML)
     repetir = Property(str, lambda s: s._repetir, notify=cambioEstado)
     hayAnterior = Property(bool, lambda s: bool(s._orden), notify=cambioCola)
     haySiguiente = Property(bool, lambda s: s._i + 1 < len(s._orden) or (s._repetir != "no" and bool(s._orden)),
