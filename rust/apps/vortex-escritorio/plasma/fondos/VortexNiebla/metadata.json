@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "VortexNiebla",
+        "Name": "Niebla en Nueva Zelanda",
+        "Description": "Foto de Michal Klajban (Wikimedia Commons), CC BY-SA 4.0",
+        "Authors": [
+            {
+                "Name": "Michal Klajban"
+            }
+        ],
+        "License": "CC-BY-SA-4.0"
+    }
+}

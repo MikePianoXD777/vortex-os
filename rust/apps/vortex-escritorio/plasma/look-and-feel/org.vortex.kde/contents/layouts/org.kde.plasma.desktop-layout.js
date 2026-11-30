@@ -5,7 +5,7 @@ function fondoVortex() {
     for (var i = 0; i < ds.length; i++) {
         ds[i].wallpaperPlugin = "org.kde.image";
         ds[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-        ds[i].writeConfig("Image", "file:///usr/share/vortex/escritorios/fondo-negro.jpg");
+        ds[i].writeConfig("Image", "file:///usr/share/wallpapers/VortexNegro/");
         ds[i].writeConfig("FillMode", "2");
     }
 }

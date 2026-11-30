@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "VortexAzul",
+        "Name": "Vortex · Azul",
+        "Authors": [
+            {
+                "Name": "Vortexine's OS"
+            }
+        ],
+        "License": "MIT"
+    }
+}

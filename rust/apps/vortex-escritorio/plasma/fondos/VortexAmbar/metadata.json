@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "VortexAmbar",
+        "Name": "Vortex · Ámbar",
+        "Authors": [
+            {
+                "Name": "Vortexine's OS"
+            }
+        ],
+        "License": "MIT"
+    }
+}
