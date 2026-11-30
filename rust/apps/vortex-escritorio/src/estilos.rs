@@ -23,7 +23,7 @@ pub struct Estilo {
     pub descripcion: &'static str,
     /// A quién se le copió (sale al elegirlo y al cambiar).
     pub credito: &'static str,
-    /// La RAM que usa recién entrado, sin apps abiertas (medida en la VM de pruebas con
+    /// La RAM que usa recién entrado, sin apps abiertas (medida el 30/11/2026 en la VM de pruebas, 5 GB, con
     /// `vortex escritorio consumo`; 0 = sin medir).
     pub mb: u32,
 }
@@ -36,7 +36,7 @@ pub const ESTILOS: &[Estilo] = &[
         lnf: None,
         descripcion: "El de fábrica: mosaico, islas, Miku y todo lo de Vortexine's OS",
         credito: "Vortexine's OS: Hyprland y Vortex Shell sobre Serpantinum (Quickshell)",
-        mb: 0,
+        mb: 390,
     },
     Estilo {
         clave: "mac",
@@ -44,7 +44,7 @@ pub const ESTILOS: &[Estilo] = &[
         lnf: Some("org.vortex.mac"),
         descripcion: "Barra de menú arriba, dock abajo y botones redondos, en blanco y negro puro",
         credito: "Diseño de macOS (Apple), a la manera de WhiteSur de vinceliuice · sobre KDE Plasma (comunidad KDE)",
-        mb: 0,
+        mb: 485,
     },
     Estilo {
         clave: "windows",
@@ -52,7 +52,7 @@ pub const ESTILOS: &[Estilo] = &[
         lnf: Some("org.vortex.windows"),
         descripcion: "Íconos al centro, menú Inicio flotante y centro de acciones, con los colores de Vortex",
         credito: "Diseño de Windows 11 (Microsoft), a la manera de Win11OS de yeyushengfan258 y de Wubuntu · sobre KDE Plasma (comunidad KDE)",
-        mb: 0,
+        mb: 480,
     },
     Estilo {
         clave: "kde",
@@ -60,7 +60,7 @@ pub const ESTILOS: &[Estilo] = &[
         lnf: Some("org.vortex.kde"),
         descripcion: "El Plasma oficial, con su panel de fábrica y los colores de Vortex",
         credito: "KDE Plasma, de la comunidad KDE (KDE e.V.)",
-        mb: 0,
+        mb: 470,
     },
 ];
 
