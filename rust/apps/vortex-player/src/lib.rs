@@ -21,6 +21,7 @@ pub mod mpv;
 pub mod nube;
 pub mod recientes;
 pub mod red;
+pub mod remoto;
 pub mod reproductor;
 pub mod rutas;
 pub mod sincronia;

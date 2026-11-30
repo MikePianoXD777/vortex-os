@@ -758,11 +758,8 @@ impl Reproductor {
         if self.modo != ModoAleatorio::Inteligente || !self.hay_cancion() {
             return;
         }
-        let ya: std::collections::HashSet<String> = self
-            .cola
-            .iter()
-            .map(|c| ruta_de(c).to_string())
-            .collect();
+        let ya: std::collections::HashSet<String> =
+            self.cola.iter().map(|c| ruta_de(c).to_string()).collect();
         let nuevas: Vec<Value> = nuevas
             .iter()
             .filter(|c| !ruta_de(c).is_empty() && !ya.contains(ruta_de(c)))
@@ -1139,6 +1136,10 @@ impl Reproductor {
     }
     pub fn pausado(&self) -> bool {
         self.pausado
+    }
+    /// Si suena ahora: hay canción y no está en pausa.
+    pub fn hay_cancion_sonando(&self) -> bool {
+        self.hay_cancion() && !self.pausado
     }
     pub fn volumen(&self) -> i64 {
         self.volumen

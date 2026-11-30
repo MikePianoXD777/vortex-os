@@ -1,9 +1,7 @@
 //! El aleatorio de 3 estados (no / sí / inteligente) y las recomendadas que se meten 1 por cada 3 tuyas.
 
 use serde_json::{Value, json};
-use vortex_player::reproductor::{
-    ModoAleatorio, Reproductor, es_recomendada, recomendada_de,
-};
+use vortex_player::reproductor::{ModoAleatorio, Reproductor, es_recomendada, recomendada_de};
 
 fn cancion(n: usize) -> Value {
     json!({"ruta": format!("/musica/{n}.mp3"), "titulo": format!("t{n}"), "duracion": 200.0})
@@ -14,8 +12,10 @@ fn tuyas(n: usize) -> Vec<Value> {
 }
 
 fn rec(n: usize) -> Value {
-    recomendada_de(&json!({"id": format!("vid{n:08}"), "url": format!("https://music.youtube.com/watch?v=vid{n:08}"),
-        "titulo": format!("r{n}"), "artistas": "Alguien", "album": "", "duracion": 180, "portada": "http://p"}))
+    recomendada_de(
+        &json!({"id": format!("vid{n:08}"), "url": format!("https://music.youtube.com/watch?v=vid{n:08}"),
+        "titulo": format!("r{n}"), "artistas": "Alguien", "album": "", "duracion": 180, "portada": "http://p"}),
+    )
 }
 
 fn nuevo() -> Reproductor {
@@ -57,7 +57,10 @@ fn el_boton_pasa_por_tres_estados() {
 fn el_estado_guardado_viejo_era_booleano() {
     assert_eq!(ModoAleatorio::desde_valor(&json!(true)), ModoAleatorio::Si);
     assert_eq!(ModoAleatorio::desde_valor(&json!(false)), ModoAleatorio::No);
-    assert_eq!(ModoAleatorio::desde_valor(&json!("inteligente")), ModoAleatorio::Inteligente);
+    assert_eq!(
+        ModoAleatorio::desde_valor(&json!("inteligente")),
+        ModoAleatorio::Inteligente
+    );
     assert_eq!(ModoAleatorio::desde_valor(&json!("sí")), ModoAleatorio::Si);
     assert_eq!(ModoAleatorio::desde_valor(&json!(null)), ModoAleatorio::No);
 
@@ -85,14 +88,27 @@ fn mete_una_recomendada_por_cada_tres_tuyas() {
     r.tocar(&tuyas(11), 0); // la actual + 10 que vienen
     assert_eq!(patron(&r), "tttttttttt");
     assert!(r.pedir_recomendadas());
-    assert!(!r.pedir_recomendadas(), "con una petición en vuelo no se pide otra");
+    assert!(
+        !r.pedir_recomendadas(),
+        "con una petición en vuelo no se pide otra"
+    );
     r.poner_recomendadas(&[rec(1), rec(2), rec(3), rec(4), rec(5)]);
     // 10 tuyas → 3 recomendadas completas (después de cada 3) y las otras 2 siguen al final
     assert_eq!(patron(&r), "tttrtttrtttrtrr");
     assert_eq!(r.recomendadas_pendientes(), 5);
-    assert!(r.cola_siguientes().iter().filter(|c| es_recomendada(c)).all(|c| c["ruta"].as_str().unwrap().starts_with("https://")));
+    assert!(
+        r.cola_siguientes()
+            .iter()
+            .filter(|c| es_recomendada(c))
+            .all(|c| c["ruta"].as_str().unwrap().starts_with("https://"))
+    );
     // las recomendadas suenan por URL (como la radio) y no están en tu biblioteca
-    assert!(r.cola_siguientes().iter().filter(|c| es_recomendada(c)).all(|c| c["radio"] == json!(true)));
+    assert!(
+        r.cola_siguientes()
+            .iter()
+            .filter(|c| es_recomendada(c))
+            .all(|c| c["radio"] == json!(true))
+    );
 }
 
 #[test]
@@ -116,7 +132,11 @@ fn pide_mas_cuando_quedan_dos_por_sonar() {
     // llegan más: se mezclan con lo que falta, sin repetir las que ya había
     r.poner_recomendadas(&[rec(3), rec(4), rec(5), rec(6)]);
     assert_eq!(r.recomendadas_pendientes(), 4, "rec(3) y rec(4) ya estaban");
-    let rutas: Vec<String> = r.cola().iter().map(|c| c["ruta"].as_str().unwrap().to_string()).collect();
+    let rutas: Vec<String> = r
+        .cola()
+        .iter()
+        .map(|c| c["ruta"].as_str().unwrap().to_string())
+        .collect();
     let mut unicas = rutas.clone();
     unicas.sort();
     unicas.dedup();

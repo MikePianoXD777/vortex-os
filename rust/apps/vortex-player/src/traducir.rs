@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 use crate::descargas::AGENTE;
 use crate::red::{self, Peticion};
 
-pub const URL: &str = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={destino}&dt=t&dt=rm";
+pub const URL: &str =
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={destino}&dt=t&dt=rm";
 /// Caracteres máximos por petición.
 pub const MAX_TANDA: usize = 4000;
 /// El idioma al que se traduce de fábrica.
@@ -49,7 +50,11 @@ impl Traduccion {
     }
 
     fn destino_o_defecto(&self) -> &str {
-        if self.destino.is_empty() { DESTINO } else { &self.destino }
+        if self.destino.is_empty() {
+            DESTINO
+        } else {
+            &self.destino
+        }
     }
 }
 
@@ -58,9 +63,44 @@ pub fn tiene_romaji(idioma: &str) -> bool {
     let base = idioma.split(['-', '_']).next().unwrap_or("");
     matches!(
         base,
-        "ja" | "ko" | "zh" | "ru" | "uk" | "bg" | "be" | "sr" | "mk" | "el" | "ar" | "fa" | "he" | "iw" | "hi" | "bn"
-            | "th" | "ka" | "hy" | "ta" | "te" | "ur" | "ml" | "kn" | "mr" | "gu" | "pa" | "ne" | "si" | "my" | "km"
-            | "lo" | "mn" | "kk" | "ky" | "tg" | "uz" | "yi" | "am"
+        "ja" | "ko"
+            | "zh"
+            | "ru"
+            | "uk"
+            | "bg"
+            | "be"
+            | "sr"
+            | "mk"
+            | "el"
+            | "ar"
+            | "fa"
+            | "he"
+            | "iw"
+            | "hi"
+            | "bn"
+            | "th"
+            | "ka"
+            | "hy"
+            | "ta"
+            | "te"
+            | "ur"
+            | "ml"
+            | "kn"
+            | "mr"
+            | "gu"
+            | "pa"
+            | "ne"
+            | "si"
+            | "my"
+            | "km"
+            | "lo"
+            | "mn"
+            | "kk"
+            | "ky"
+            | "tg"
+            | "uz"
+            | "yi"
+            | "am"
     )
 }
 
@@ -197,7 +237,11 @@ pub fn traducir_lineas(pedir: Pedir<'_>, lineas: &[String], destino: &str) -> Re
         for (k, i) in indices.iter().enumerate() {
             if let Some(x) = tr.get(k) {
                 // si Google la dejó igual (ya estaba en español), no es una traducción
-                t.traduccion[*i] = if x.trim() == lineas[*i].trim() { String::new() } else { x.clone() };
+                t.traduccion[*i] = if x.trim() == lineas[*i].trim() {
+                    String::new()
+                } else {
+                    x.clone()
+                };
             }
             if let Some(x) = rm.get(k) {
                 t.romaji[*i] = x.clone();
@@ -230,8 +274,16 @@ pub fn archivo(carpeta: &Path, titulo: &str, artista: &str, segundos: i64) -> Pa
 }
 
 /// Lo que haya guardado de esa letra (solo si no cambió: misma huella). Sin internet es lo único que sale.
-pub fn guardada(carpeta: &Path, titulo: &str, artista: &str, segundos: i64, lineas: &[String]) -> Option<Traduccion> {
-    let t: Traduccion = serde_json::from_str(&std::fs::read_to_string(archivo(carpeta, titulo, artista, segundos)).ok()?).ok()?;
+pub fn guardada(
+    carpeta: &Path,
+    titulo: &str,
+    artista: &str,
+    segundos: i64,
+    lineas: &[String],
+) -> Option<Traduccion> {
+    let t: Traduccion =
+        serde_json::from_str(&std::fs::read_to_string(archivo(carpeta, titulo, artista, segundos)).ok()?)
+            .ok()?;
     (t.huella == huella(lineas) && t.traduccion.len() == lineas.len()).then_some(t)
 }
 
@@ -256,7 +308,13 @@ pub fn de_con(
 }
 
 /// `de_con` con internet de verdad, al español.
-pub fn de(carpeta: &Path, titulo: &str, artista: &str, segundos: i64, lineas: &[String]) -> Result<Traduccion, String> {
+pub fn de(
+    carpeta: &Path,
+    titulo: &str,
+    artista: &str,
+    segundos: i64,
+    lineas: &[String],
+) -> Result<Traduccion, String> {
     let gtx = pedir_gtx(DESTINO);
     de_con(&gtx, carpeta, titulo, artista, segundos, lineas, DESTINO)
 }

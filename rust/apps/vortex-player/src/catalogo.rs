@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::descargas::{self, Fallo, Pedir, RE_ANIO, RE_OLAK, RE_SINGLE, cliente, runs, texto_de, todos, ultima_foto};
+use crate::descargas::{
+    self, Fallo, Pedir, RE_ANIO, RE_OLAK, RE_SINGLE, cliente, runs, texto_de, todos, ultima_foto,
+};
 
 /// Cuánto vale lo guardado: un día.
 pub const VIGENCIA: f64 = 86_400.0;
@@ -145,7 +147,8 @@ fn leer_populares(r: &Value) -> Vec<Value> {
 fn leer_lanzamientos(r: &Value, artista: &str) -> (Vec<Value>, Vec<Value>) {
     let (mut albumes, mut sencillos) = (Vec::new(), Vec::new());
     for estante in todos(r, "musicCarouselShelfRenderer") {
-        let titulo = runs(estante.pointer("/header/musicCarouselShelfBasicHeaderRenderer/title")).to_lowercase();
+        let titulo =
+            runs(estante.pointer("/header/musicCarouselShelfBasicHeaderRenderer/title")).to_lowercase();
         let es_sencillos = titulo.contains("single") || titulo.contains("sencillo") || titulo.contains(" ep");
         let es_albumes = titulo.contains("álbum") || titulo.contains("album");
         if !es_sencillos && !es_albumes {
@@ -176,7 +179,12 @@ fn leer_lanzamientos(r: &Value, artista: &str) -> (Vec<Value>, Vec<Value>) {
                 "portada": foto_de(it.pointer("/thumbnailRenderer/musicThumbnailRenderer/thumbnail/thumbnails"),
                     "=w320-h320"),
             });
-            if es_sencillos { &mut sencillos } else { &mut albumes }.push(item);
+            if es_sencillos {
+                &mut sencillos
+            } else {
+                &mut albumes
+            }
+            .push(item);
         }
     }
     // estable: los más nuevos primero
@@ -220,9 +228,7 @@ pub fn leer_album(id: &str, r: &Value) -> PaginaAlbum {
     let titulo = runs(cab.and_then(|c| c.get("title")));
     let sub = runs(cab.and_then(|c| c.get("subtitle")));
     let artista_run = cab.and_then(|c| c.pointer("/straplineTextOne/runs/0"));
-    let mut artista = artista_run
-        .map(|a| texto_de(a, "text"))
-        .unwrap_or_default();
+    let mut artista = artista_run.map(|a| texto_de(a, "text")).unwrap_or_default();
     let mut artista_id = id_navegacion(artista_run);
     if artista.is_empty() {
         // el diseño viejo: «Álbum • Artista • 2020» en el subtítulo, con el artista como enlace
@@ -249,7 +255,10 @@ pub fn leer_album(id: &str, r: &Value) -> PaginaAlbum {
             continue;
         }
         let de_quien = runs(it.pointer("/flexColumns/1/musicResponsiveListItemFlexColumnRenderer/text"));
-        let pista = runs(it.pointer("/index")).trim().parse::<i64>().unwrap_or(canciones.len() as i64 + 1);
+        let pista = runs(it.pointer("/index"))
+            .trim()
+            .parse::<i64>()
+            .unwrap_or(canciones.len() as i64 + 1);
         canciones.push(json!({
             "id": vid, "url": format!("https://music.youtube.com/watch?v={vid}"), "titulo": titulo_c,
             "artistas": if de_quien.is_empty() { artista.clone() } else { de_quien }, "album": titulo,
@@ -304,20 +313,27 @@ fn con_cache<T: Clone + Serialize + for<'a> Deserialize<'a>>(
     match pedir_y_leer() {
         Ok(Some(t)) => {
             let _ = std::fs::create_dir_all(f.parent().unwrap_or(carpeta));
-            let _ = vortex_core::config::escribir_atomico(&f, &json!({"cuando": ahora, "datos": t}).to_string());
+            let _ =
+                vortex_core::config::escribir_atomico(&f, &json!({"cuando": ahora, "datos": t}).to_string());
             Ok(t)
         }
         Ok(None) | Err(Fallo::Rara) => guardada.map(|(_, t)| t).ok_or(ErrorCatalogo::NoExiste),
-        Err(Fallo::Red(m)) => guardada
-            .map(|(_, t)| t)
-            .ok_or(ErrorCatalogo::SinConexion(m)),
+        Err(Fallo::Red(m)) => guardada.map(|(_, t)| t).ok_or(ErrorCatalogo::SinConexion(m)),
     }
 }
 
 /// La página de un artista (canal «UC…»), con la caché de un día en `carpeta` (la caché del Player).
-pub fn artista(canal: &str, carpeta: &Path, ahora: f64, pedir: Pedir<'_>) -> Result<PaginaArtista, ErrorCatalogo> {
+pub fn artista(
+    canal: &str,
+    carpeta: &Path,
+    ahora: f64,
+    pedir: Pedir<'_>,
+) -> Result<PaginaArtista, ErrorCatalogo> {
     con_cache(carpeta, &format!("artista|{canal}"), ahora, || {
-        let r = pedir(URL_BROWSE, &json!({"context": {"client": cliente()}, "browseId": canal}))?;
+        let r = pedir(
+            URL_BROWSE,
+            &json!({"context": {"client": cliente()}, "browseId": canal}),
+        )?;
         let p = leer_artista(canal, &r);
         Ok((!p.nombre.is_empty()).then_some(p))
     })
@@ -326,14 +342,22 @@ pub fn artista(canal: &str, carpeta: &Path, ahora: f64, pedir: Pedir<'_>) -> Res
 /// La página de un álbum, single o EP («MPREb_…»), con la caché de un día.
 pub fn album(id: &str, carpeta: &Path, ahora: f64, pedir: Pedir<'_>) -> Result<PaginaAlbum, ErrorCatalogo> {
     con_cache(carpeta, &format!("album|{id}"), ahora, || {
-        let r = pedir(URL_BROWSE, &json!({"context": {"client": cliente()}, "browseId": id}))?;
+        let r = pedir(
+            URL_BROWSE,
+            &json!({"context": {"client": cliente()}, "browseId": id}),
+        )?;
         let p = leer_album(id, &r);
         Ok((!p.titulo.is_empty() || !p.canciones.is_empty()).then_some(p))
     })
 }
 
 /// El canal «UC…» de un artista por su nombre (también guardado un día). `Ok("")`: no lo encontró.
-pub fn id_de_artista(nombre: &str, carpeta: &Path, ahora: f64, pedir: Pedir<'_>) -> Result<String, ErrorCatalogo> {
+pub fn id_de_artista(
+    nombre: &str,
+    carpeta: &Path,
+    ahora: f64,
+    pedir: Pedir<'_>,
+) -> Result<String, ErrorCatalogo> {
     let clave = format!("id|{}", nombre.trim().to_lowercase());
     let r = con_cache(carpeta, &clave, ahora, || {
         match descargas::artista_id(nombre.trim(), pedir) {

@@ -15,7 +15,9 @@ pub const CLAVE: &str = "recientes";
 /// Cuántos se guardan.
 pub const MAXIMO: usize = 20;
 /// Los tipos que existen.
-pub const TIPOS: [&str; 7] = ["playlist", "artista", "album", "mezcla", "radio", "cancion", "megusta"];
+pub const TIPOS: [&str; 7] = [
+    "playlist", "artista", "album", "mezcla", "radio", "cancion", "megusta",
+];
 
 /// Un contexto tocado.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -77,7 +79,11 @@ pub fn anotar_en(
             id: id.to_string(),
             nombre: nombre.to_string(),
             portada: portada.to_string(),
-            cuando: if cuando > 0.0 { cuando } else { crate::fecha::ahora() },
+            cuando: if cuando > 0.0 {
+                cuando
+            } else {
+                crate::fecha::ahora()
+            },
         },
     );
     Biblioteca::guardar_ajuste_en(dir, CLAVE, serde_json::to_value(&lista)?)?;

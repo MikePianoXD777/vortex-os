@@ -17,7 +17,11 @@ fn datos(n: &str) -> Value {
 fn lee_la_pagina_del_artista() {
     let p = catalogo::leer_artista("UCI6B8NkZKqlFWoiC_xE-hzA", &datos("ytm_artista.json"));
     assert_eq!(p.nombre, "YOASOBI");
-    assert!(p.foto.starts_with("https://") && p.foto.contains("=w720-h720"), "{}", p.foto);
+    assert!(
+        p.foto.starts_with("https://") && p.foto.contains("=w720-h720"),
+        "{}",
+        p.foto
+    );
     assert!(!p.descripcion.is_empty() && p.descripcion.len() <= 200);
     assert!(!p.oyentes.is_empty() || p.oyentes.is_empty()); // el campo puede faltar en otros artistas
     assert_eq!(p.populares.len(), 3);
@@ -27,19 +31,33 @@ fn lee_la_pagina_del_artista() {
     assert_eq!(primera["artistas"], "YOASOBI");
     assert_eq!(primera["album_id"], "MPREb_6h43ySO9duW");
     assert_eq!(primera["url"], "https://music.youtube.com/watch?v=m9SMT5ipbxk");
-    assert!(primera["reproducciones"].as_str().unwrap().contains("reproducciones"));
+    assert!(
+        primera["reproducciones"]
+            .as_str()
+            .unwrap()
+            .contains("reproducciones")
+    );
     assert_eq!(p.radio_de, "m9SMT5ipbxk");
     // álbumes y sencillos separados por la estantería, los más nuevos primero
     assert_eq!(p.albumes.len(), 2);
     assert_eq!(p.sencillos.len(), 2);
-    assert!(p.albumes.iter().all(|a| a["id"].as_str().unwrap().starts_with("MPREb") && a["tipo"] == "Álbum"));
+    assert!(
+        p.albumes
+            .iter()
+            .all(|a| a["id"].as_str().unwrap().starts_with("MPREb") && a["tipo"] == "Álbum")
+    );
     assert_eq!(p.albumes[0]["anio"], 2026);
     assert_eq!(p.sencillos[0]["titulo"], "KILLA");
     assert_eq!(p.sencillos[0]["tipo"], "Single");
     assert_eq!(p.sencillos[0]["artista"], "YOASOBI");
     assert!(p.sencillos[0]["portada"].as_str().unwrap().contains("=w320-h320"));
     // lo que no es álbum (videos, artistas parecidos) no se cuela
-    assert!(p.albumes.iter().chain(&p.sencillos).all(|a| a["titulo"] != "Kocchi no Kento"));
+    assert!(
+        p.albumes
+            .iter()
+            .chain(&p.sencillos)
+            .all(|a| a["titulo"] != "Kocchi no Kento")
+    );
 }
 
 #[test]
@@ -53,9 +71,15 @@ fn lee_la_pagina_del_album() {
     assert!(a.portada.contains("=w544-h544"));
     assert_eq!(a.canciones.len(), 1);
     let c = &a.canciones[0];
-    assert_eq!((c["id"].as_str(), c["titulo"].as_str()), (Some("K52lKbQymHg"), Some("KILLA")));
+    assert_eq!(
+        (c["id"].as_str(), c["titulo"].as_str()),
+        (Some("K52lKbQymHg"), Some("KILLA"))
+    );
     assert_eq!(c["artistas"], "YOASOBI"); // la columna vacía cae al artista del álbum
-    assert_eq!((c["pista"].as_i64(), c["duracion"].as_i64()), (Some(1), Some(185)));
+    assert_eq!(
+        (c["pista"].as_i64(), c["duracion"].as_i64()),
+        (Some(1), Some(185))
+    );
     assert_eq!(c["album"], "KILLA");
 }
 
@@ -99,7 +123,10 @@ fn la_cache_dura_un_dia_y_sirve_sin_internet() {
         Err(ErrorCatalogo::SinConexion("sin red".into()))
     );
     let rara = |_: &str, _: &Value| -> Result<Value, Fallo> { Err(Fallo::Rara) };
-    assert_eq!(catalogo::album("MPREb_x", otra.path(), t0, &rara), Err(ErrorCatalogo::NoExiste));
+    assert_eq!(
+        catalogo::album("MPREb_x", otra.path(), t0, &rara),
+        Err(ErrorCatalogo::NoExiste)
+    );
 }
 
 #[test]
@@ -122,14 +149,19 @@ fn artista_por_nombre_busca_el_canal_primero() {
     let falso = |url: &str, cuerpo: &Value| -> Result<Value, Fallo> {
         if url.contains("/search") {
             assert_eq!(cuerpo["query"], "YOASOBI");
-            Ok(json!({"x": {"musicResponsiveListItemRenderer": {"navigationEndpoint": {"browseEndpoint":
-                {"browseId": "UCI6B8NkZKqlFWoiC_xE-hzA"}}}}}))
+            Ok(
+                json!({"x": {"musicResponsiveListItemRenderer": {"navigationEndpoint": {"browseEndpoint":
+                {"browseId": "UCI6B8NkZKqlFWoiC_xE-hzA"}}}}}),
+            )
         } else {
             Ok(datos("ytm_artista.json"))
         }
     };
     let p = catalogo::artista_por_nombre(" YOASOBI ", d.path(), 1.0, &falso).unwrap();
-    assert_eq!((p.nombre.as_str(), p.id.as_str()), ("YOASOBI", "UCI6B8NkZKqlFWoiC_xE-hzA"));
+    assert_eq!(
+        (p.nombre.as_str(), p.id.as_str()),
+        ("YOASOBI", "UCI6B8NkZKqlFWoiC_xE-hzA")
+    );
     let nada = |_: &str, _: &Value| -> Result<Value, Fallo> { Ok(json!({})) };
     assert_eq!(
         catalogo::artista_por_nombre("Nadie", d.path(), 1.0, &nada),

@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::biblioteca::{Biblioteca, Escucha, ErrorBiblioteca, redondear};
+use crate::biblioteca::{Biblioteca, ErrorBiblioteca, Escucha, redondear};
 use crate::fecha;
 use crate::vista::artista_principal;
 
@@ -110,7 +110,11 @@ pub fn calcular(escuchas: &[Escucha], anio: i32) -> Wrapped {
             orden_c.push(k);
             Cuenta {
                 titulo: e.titulo.clone(),
-                artista: if principal.is_empty() { e.artista.clone() } else { principal.clone() },
+                artista: if principal.is_empty() {
+                    e.artista.clone()
+                } else {
+                    principal.clone()
+                },
                 ruta: e.ruta.clone(),
                 ..Cuenta::default()
             }
@@ -185,7 +189,11 @@ pub fn calcular(escuchas: &[Escucha], anio: i32) -> Wrapped {
             })
             .collect(),
         mes_top: mes_top as i64,
-        mes_top_minutos: if mes_top > 0 { minutos_por_mes[mes_top - 1] } else { 0 },
+        mes_top_minutos: if mes_top > 0 {
+            minutos_por_mes[mes_top - 1]
+        } else {
+            0
+        },
         minutos_por_mes,
         hora_top,
         nocturno: total > 0.0 && de_noche * 2.0 > total,

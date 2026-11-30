@@ -81,8 +81,23 @@ pub fn artista_principal(artista: &str) -> String {
     // los separadores se buscan en minúsculas; to_lowercase puede cambiar el largo en casos raros: se descarta
     if bajo.len() == artista.len() {
         for sep in [
-            ",", ";", " & ", " y ", " and ", " x ", " feat.", " feat ", " ft.", " ft ", " featuring ", " con ", " with ",
-            " (feat", " [feat", " (ft", " [ft",
+            ",",
+            ";",
+            " & ",
+            " y ",
+            " and ",
+            " x ",
+            " feat.",
+            " feat ",
+            " ft.",
+            " ft ",
+            " featuring ",
+            " con ",
+            " with ",
+            " (feat",
+            " [feat",
+            " (ft",
+            " [ft",
         ] {
             if let Some(p) = bajo.find(sep) {
                 fin = fin.min(p);
@@ -91,7 +106,11 @@ pub fn artista_principal(artista: &str) -> String {
     }
     let primero = artista[..fin].trim();
     let limpio = letras::limpiar_artista(primero);
-    if limpio.is_empty() { primero.to_string() } else { limpio }
+    if limpio.is_empty() {
+        primero.to_string()
+    } else {
+        limpio
+    }
 }
 
 /// La clave para agrupar: sin mayúsculas ni espacios de más.
@@ -116,13 +135,19 @@ pub fn ordenar_canciones(
     solo_bajadas: bool,
     esc: &HashMap<String, VecesEscuchada>,
 ) -> Vec<Cancion> {
-    let mut v: Vec<Cancion> = canciones.into_iter().filter(|c| !solo_bajadas || es_bajada(c)).collect();
+    let mut v: Vec<Cancion> = canciones
+        .into_iter()
+        .filter(|c| !solo_bajadas || es_bajada(c))
+        .collect();
     match orden {
         OrdenVista::Recientes => v.sort_by(|a, b| actividad(b, esc).total_cmp(&actividad(a, esc))),
         OrdenVista::Agregadas => v.sort_by(|a, b| b.agregada.total_cmp(&a.agregada)),
         OrdenVista::AZ => v.sort_by_key(|c| (clave(&c.titulo), clave(&c.artista))),
         OrdenVista::MasEscuchadas => v.sort_by(|a, b| {
-            let (x, y) = (esc.get(&a.ruta).map_or(0, |e| e.veces), esc.get(&b.ruta).map_or(0, |e| e.veces));
+            let (x, y) = (
+                esc.get(&a.ruta).map_or(0, |e| e.veces),
+                esc.get(&b.ruta).map_or(0, |e| e.veces),
+            );
             y.cmp(&x).then_with(|| clave(&a.titulo).cmp(&clave(&b.titulo)))
         }),
     }
@@ -192,12 +217,16 @@ pub fn agrupar_artistas(
         })
         .collect();
     match orden {
-        OrdenVista::Recientes => v.sort_by(|a, b| b.ultima.max(b.agregada).total_cmp(&a.ultima.max(a.agregada))),
+        OrdenVista::Recientes => {
+            v.sort_by(|a, b| b.ultima.max(b.agregada).total_cmp(&a.ultima.max(a.agregada)))
+        }
         OrdenVista::Agregadas => v.sort_by(|a, b| b.agregada.total_cmp(&a.agregada)),
         OrdenVista::AZ => v.sort_by_key(|a| clave(&a.nombre)),
-        OrdenVista::MasEscuchadas => {
-            v.sort_by(|a, b| b.escuchas.cmp(&a.escuchas).then_with(|| clave(&a.nombre).cmp(&clave(&b.nombre))))
-        }
+        OrdenVista::MasEscuchadas => v.sort_by(|a, b| {
+            b.escuchas
+                .cmp(&a.escuchas)
+                .then_with(|| clave(&a.nombre).cmp(&clave(&b.nombre)))
+        }),
     }
     v
 }
@@ -265,12 +294,16 @@ pub fn agrupar_albumes(
         })
         .collect();
     match orden {
-        OrdenVista::Recientes => v.sort_by(|a, b| b.ultima.max(b.agregada).total_cmp(&a.ultima.max(a.agregada))),
+        OrdenVista::Recientes => {
+            v.sort_by(|a, b| b.ultima.max(b.agregada).total_cmp(&a.ultima.max(a.agregada)))
+        }
         OrdenVista::Agregadas => v.sort_by(|a, b| b.agregada.total_cmp(&a.agregada)),
         OrdenVista::AZ => v.sort_by_key(|a| (clave(&a.album), clave(&a.artista))),
-        OrdenVista::MasEscuchadas => {
-            v.sort_by(|a, b| b.escuchas.cmp(&a.escuchas).then_with(|| clave(&a.album).cmp(&clave(&b.album))))
-        }
+        OrdenVista::MasEscuchadas => v.sort_by(|a, b| {
+            b.escuchas
+                .cmp(&a.escuchas)
+                .then_with(|| clave(&a.album).cmp(&clave(&b.album)))
+        }),
     }
     v
 }
@@ -293,7 +326,9 @@ pub fn canciones_del_album(canciones: &[Cancion], album: &str, artista: &str) ->
     let kr = clave(&artista_principal(artista));
     let mut v: Vec<Cancion> = canciones
         .iter()
-        .filter(|c| clave(&c.album) == ka && (artista.is_empty() || clave(&artista_principal(&c.artista)) == kr))
+        .filter(|c| {
+            clave(&c.album) == ka && (artista.is_empty() || clave(&artista_principal(&c.artista)) == kr)
+        })
         .cloned()
         .collect();
     v.sort_by_key(|c| (c.pista, clave(&c.titulo)));

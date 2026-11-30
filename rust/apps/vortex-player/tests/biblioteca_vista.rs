@@ -53,7 +53,14 @@ const FILAS: &[Fila] = &[
     ("/m/b.mp3", "Racing", "YOASOBI feat. Ado", "The Book", 2, 110.0),
     ("/m/c [abcdefghijk].opus", "Usseewa", "Ado", "Kyougen", 1, 300.0),
     ("/m/d.mp3", "Dueto", "Ado & YOASOBI", "", 0, 50.0),
-    ("/m/e [bbbbbbbbbbb].opus", "Mil", "Kenshi Yonezu - Topic", "Bootleg", 3, 200.0),
+    (
+        "/m/e [bbbbbbbbbbb].opus",
+        "Mil",
+        "Kenshi Yonezu - Topic",
+        "Bootleg",
+        3,
+        200.0,
+    ),
     ("/m/f.mp3", "Otra", "Otro", "The Book", 1, 10.0),
 ];
 
@@ -89,11 +96,19 @@ fn agrupa_por_artista_y_por_album() {
     assert_eq!(ado.canciones, 2); // «Usseewa» y «Ado & YOASOBI»
 
     let albumes = b.albumes(OrdenVista::AZ, false, "").unwrap();
-    let a: Vec<_> = albumes.iter().map(|a| (a.album.as_str(), a.artista.as_str(), a.canciones)).collect();
+    let a: Vec<_> = albumes
+        .iter()
+        .map(|a| (a.album.as_str(), a.artista.as_str(), a.canciones))
+        .collect();
     // «The Book» de dos artistas distintos son dos álbumes; sin álbum no entra
     assert_eq!(
         a,
-        [("Bootleg", "Kenshi Yonezu", 1), ("Kyougen", "Ado", 1), ("The Book", "Otro", 1), ("The Book", "YOASOBI", 2)]
+        [
+            ("Bootleg", "Kenshi Yonezu", 1),
+            ("Kyougen", "Ado", 1),
+            ("The Book", "Otro", 1),
+            ("The Book", "YOASOBI", 2)
+        ]
     );
     assert_eq!(albumes[3].duracion, 400.0);
 
@@ -112,12 +127,19 @@ fn filtro_bajadas_y_busqueda() {
     let t: Vec<_> = bajadas.iter().map(|c| c.titulo.as_str()).collect();
     assert_eq!(t, ["Mil", "Usseewa"]);
     let artistas = b.artistas(OrdenVista::AZ, true, "").unwrap();
-    assert_eq!(artistas.iter().map(|a| a.nombre.as_str()).collect::<Vec<_>>(), ["Ado", "Kenshi Yonezu"]);
+    assert_eq!(
+        artistas.iter().map(|a| a.nombre.as_str()).collect::<Vec<_>>(),
+        ["Ado", "Kenshi Yonezu"]
+    );
     assert_eq!(b.albumes(OrdenVista::AZ, true, "").unwrap().len(), 2);
     // buscar dentro de la biblioteca
     assert_eq!(b.artistas(OrdenVista::AZ, false, "  yoa").unwrap().len(), 1);
     assert_eq!(b.albumes(OrdenVista::AZ, false, "kyou").unwrap().len(), 1);
-    assert_eq!(b.albumes(OrdenVista::AZ, false, "ado").unwrap().len(), 1, "también por artista");
+    assert_eq!(
+        b.albumes(OrdenVista::AZ, false, "ado").unwrap().len(),
+        1,
+        "también por artista"
+    );
     assert_eq!(b.canciones_vista(OrdenVista::AZ, false, "idol").unwrap().len(), 1);
 }
 
@@ -131,12 +153,22 @@ fn los_cuatro_ordenes() {
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", 600.0, 120.0);
 
     let titulos = |o| -> Vec<String> {
-        b.canciones_vista(o, false, "").unwrap().into_iter().map(|c| c.titulo).collect()
+        b.canciones_vista(o, false, "")
+            .unwrap()
+            .into_iter()
+            .map(|c| c.titulo)
+            .collect()
     };
     // A-Z
-    assert_eq!(titulos(OrdenVista::AZ), ["Dueto", "Idol", "Mil", "Otra", "Racing", "Usseewa"]);
+    assert_eq!(
+        titulos(OrdenVista::AZ),
+        ["Dueto", "Idol", "Mil", "Otra", "Racing", "Usseewa"]
+    );
     // Agregadas recientemente: por `agregada`
-    assert_eq!(titulos(OrdenVista::Agregadas), ["Usseewa", "Mil", "Racing", "Idol", "Dueto", "Otra"].map(String::from));
+    assert_eq!(
+        titulos(OrdenVista::Agregadas),
+        ["Usseewa", "Mil", "Racing", "Idol", "Dueto", "Otra"].map(String::from)
+    );
     // Más escuchadas: Usseewa (3), luego las de 1 por título, luego sin escuchas
     assert_eq!(
         titulos(OrdenVista::MasEscuchadas),
@@ -148,7 +180,13 @@ fn los_cuatro_ordenes() {
         ["Otra", "Idol", "Usseewa", "Mil", "Racing", "Dueto"].map(String::from)
     );
     // y lo mismo en artistas
-    let art = |o| -> Vec<String> { b.artistas(o, false, "").unwrap().into_iter().map(|a| a.nombre).collect() };
+    let art = |o| -> Vec<String> {
+        b.artistas(o, false, "")
+            .unwrap()
+            .into_iter()
+            .map(|a| a.nombre)
+            .collect()
+    };
     assert_eq!(art(OrdenVista::MasEscuchadas)[0], "Ado");
     assert_eq!(art(OrdenVista::Recientes)[0], "Otro");
     assert_eq!(art(OrdenVista::Agregadas)[0], "Ado"); // «Usseewa» (300) y «Dueto»
@@ -174,11 +212,36 @@ fn wrapped_cuenta_el_anio() {
         escucha(&b, "/m/a.mp3", "Idol", "YOASOBI feat. Ado", t(3, d, 23), 180.0);
     }
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", t(7, 4, 21), 180.0);
-    escucha(&b, "/m/c [abcdefghijk].opus", "Usseewa", "Ado", t(7, 4, 22), 200.0);
-    escucha(&b, "/m/c [abcdefghijk].opus", "usseewa", "Ado ", t(7, 5, 2), 200.0);
-    escucha(&b, "/m/e [bbbbbbbbbbb].opus", "Mil", "Kenshi Yonezu - Topic", t(12, 1, 9), 600.0);
-    b.anotar_escucha(&b.cancion("/m/a.mp3").unwrap().unwrap(), 3600.0, Some(marca_local(2025, 6, 1, 10, 0)))
-        .unwrap();
+    escucha(
+        &b,
+        "/m/c [abcdefghijk].opus",
+        "Usseewa",
+        "Ado",
+        t(7, 4, 22),
+        200.0,
+    );
+    escucha(
+        &b,
+        "/m/c [abcdefghijk].opus",
+        "usseewa",
+        "Ado ",
+        t(7, 5, 2),
+        200.0,
+    );
+    escucha(
+        &b,
+        "/m/e [bbbbbbbbbbb].opus",
+        "Mil",
+        "Kenshi Yonezu - Topic",
+        t(12, 1, 9),
+        600.0,
+    );
+    b.anotar_escucha(
+        &b.cancion("/m/a.mp3").unwrap().unwrap(),
+        3600.0,
+        Some(marca_local(2025, 6, 1, 10, 0)),
+    )
+    .unwrap();
 
     let w = wrapped::wrapped(&b, 2026).unwrap();
     assert_eq!(w.anio, 2026);
@@ -188,13 +251,22 @@ fn wrapped_cuenta_el_anio() {
     assert_eq!(w.distintas, 3);
     let c = &w.top_canciones;
     assert_eq!(
-        c.iter().map(|x| (x.titulo.as_str(), x.artista.as_str(), x.veces)).collect::<Vec<_>>(),
-        [("Idol", "YOASOBI", 4), ("Usseewa", "Ado", 2), ("Mil", "Kenshi Yonezu", 1)]
+        c.iter()
+            .map(|x| (x.titulo.as_str(), x.artista.as_str(), x.veces))
+            .collect::<Vec<_>>(),
+        [
+            ("Idol", "YOASOBI", 4),
+            ("Usseewa", "Ado", 2),
+            ("Mil", "Kenshi Yonezu", 1)
+        ]
     );
     assert_eq!((c[0].ruta.as_str(), c[0].minutos), ("/m/a.mp3", 12));
     // artistas por minutos
     assert_eq!(
-        w.top_artistas.iter().map(|a| (a.artista.as_str(), a.minutos)).collect::<Vec<_>>(),
+        w.top_artistas
+            .iter()
+            .map(|a| (a.artista.as_str(), a.minutos))
+            .collect::<Vec<_>>(),
         [("YOASOBI", 12), ("Kenshi Yonezu", 10), ("Ado", 7)]
     );
     // el mes con más música: diciembre fue de 10 min; marzo 9; julio 10 (3 + 3,3 + 3,3 = 9,7): gana diciembre
@@ -206,7 +278,10 @@ fn wrapped_cuenta_el_anio() {
     assert_eq!(w.hora_top, 9); // en esa hora estuvo la más larga (600 s)
     // otro año distinto: vacío
     let v = wrapped::wrapped(&b, 2024).unwrap();
-    assert_eq!((v.minutos, v.escuchas, v.mes_top, v.hora_top, v.nocturno), (0, 0, 0, -1, false));
+    assert_eq!(
+        (v.minutos, v.escuchas, v.mes_top, v.hora_top, v.nocturno),
+        (0, 0, 0, -1, false)
+    );
     assert!(v.top_canciones.is_empty());
 }
 
@@ -227,20 +302,38 @@ fn cuando_sale_tu_anio() {
     assert_eq!(wrapped::disponible(marca_local(2026, 11, 30, 23, 59)), None);
     assert_eq!(wrapped::disponible(marca_local(2026, 12, 1, 0, 0)), Some(2026));
     assert_eq!(wrapped::disponible(marca_local(2026, 12, 31, 23, 59)), Some(2026));
-    assert_eq!(wrapped::disponible(marca_local(2027, 1, 1, 0, 0)), Some(2026), "en enero cuenta el año anterior");
+    assert_eq!(
+        wrapped::disponible(marca_local(2027, 1, 1, 0, 0)),
+        Some(2026),
+        "en enero cuenta el año anterior"
+    );
     assert_eq!(wrapped::disponible(marca_local(2027, 1, 31, 23, 59)), Some(2026));
     assert_eq!(wrapped::disponible(marca_local(2027, 2, 1, 0, 0)), None);
     assert_eq!(wrapped::disponible(marca_local(2026, 7, 15, 12, 0)), None);
 
     let (_d, b) = bib_con(FILAS);
     let dic = marca_local(2026, 12, 10, 12, 0);
-    assert_eq!(wrapped::debe_salir(&b, dic).unwrap(), None, "sin escuchas no sale");
+    assert_eq!(
+        wrapped::debe_salir(&b, dic).unwrap(),
+        None,
+        "sin escuchas no sale"
+    );
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", t(3, 1, 10), 59.0 * 60.0);
-    assert_eq!(wrapped::debe_salir(&b, dic).unwrap(), None, "59 minutos no alcanzan");
+    assert_eq!(
+        wrapped::debe_salir(&b, dic).unwrap(),
+        None,
+        "59 minutos no alcanzan"
+    );
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", t(3, 2, 10), 60.0);
     assert_eq!(wrapped::debe_salir(&b, dic).unwrap(), Some(2026), "60 minutos sí");
-    assert_eq!(wrapped::debe_salir(&b, marca_local(2027, 1, 20, 12, 0)).unwrap(), Some(2026));
-    assert_eq!(wrapped::debe_salir(&b, marca_local(2026, 8, 20, 12, 0)).unwrap(), None);
+    assert_eq!(
+        wrapped::debe_salir(&b, marca_local(2027, 1, 20, 12, 0)).unwrap(),
+        Some(2026)
+    );
+    assert_eq!(
+        wrapped::debe_salir(&b, marca_local(2026, 8, 20, 12, 0)).unwrap(),
+        None
+    );
 }
 
 #[test]
@@ -248,19 +341,49 @@ fn tocar_tu_top_crea_y_actualiza_la_playlist() {
     let (_d, b) = bib_con(FILAS);
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", t(3, 1, 10), 3000.0);
     escucha(&b, "/m/a.mp3", "Idol", "YOASOBI", t(3, 2, 10), 3000.0);
-    escucha(&b, "/m/c [abcdefghijk].opus", "Usseewa", "Ado", t(3, 2, 11), 300.0);
+    escucha(
+        &b,
+        "/m/c [abcdefghijk].opus",
+        "Usseewa",
+        "Ado",
+        t(3, 2, 11),
+        300.0,
+    );
     escucha(&b, "/m/borrada.mp3", "Fantasma", "Nadie", t(3, 3, 11), 300.0);
     let w = wrapped::wrapped(&b, 2026).unwrap();
     let pid = wrapped::crear_top(&b, &w).unwrap().unwrap();
-    let nombres: Vec<_> = b.canciones_de_playlist(pid).unwrap().into_iter().map(|c| c.titulo).collect();
-    assert_eq!(nombres, ["Idol", "Usseewa"], "la que ya no está en tu biblioteca no entra");
+    let nombres: Vec<_> = b
+        .canciones_de_playlist(pid)
+        .unwrap()
+        .into_iter()
+        .map(|c| c.titulo)
+        .collect();
+    assert_eq!(
+        nombres,
+        ["Idol", "Usseewa"],
+        "la que ya no está en tu biblioteca no entra"
+    );
     // otra vez: la misma playlist, sin duplicados
-    escucha(&b, "/m/e [bbbbbbbbbbb].opus", "Mil", "Kenshi Yonezu", t(4, 1, 10), 5000.0);
+    escucha(
+        &b,
+        "/m/e [bbbbbbbbbbb].opus",
+        "Mil",
+        "Kenshi Yonezu",
+        t(4, 1, 10),
+        5000.0,
+    );
     let w = wrapped::wrapped(&b, 2026).unwrap();
     let pid2 = wrapped::crear_top(&b, &w).unwrap().unwrap();
     assert_eq!(pid, pid2);
     assert_eq!(b.canciones_de_playlist(pid).unwrap().len(), 3);
-    assert_eq!(b.playlists().unwrap().iter().filter(|p| p.nombre == "Tu top 2026").count(), 1);
+    assert_eq!(
+        b.playlists()
+            .unwrap()
+            .iter()
+            .filter(|p| p.nombre == "Tu top 2026")
+            .count(),
+        1
+    );
     // sin nada que tocar
     let vacio = wrapped::wrapped(&b, 2020).unwrap();
     assert_eq!(wrapped::crear_top(&b, &vacio).unwrap(), None);

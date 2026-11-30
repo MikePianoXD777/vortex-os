@@ -11,9 +11,26 @@ fn lineas(v: &[&str]) -> Vec<String> {
 
 /// Una respuesta real (recortada) de `gtx` para una letra en japonés.
 fn real_japones() -> Value {
-    json!([[["Haz realidad tus sueños\nhola\n\nhola", "夢をかなえて\nこんにちは\n\nhello", null, null, 3],
-            [null, null, null, "Yume o kanaete kon'nichiwa hello"]],
-           null, "ja", null, null, null, 1, [], [["ja"], null, [1], ["ja"]]])
+    json!([
+        [
+            [
+                "Haz realidad tus sueños\nhola\n\nhola",
+                "夢をかなえて\nこんにちは\n\nhello",
+                null,
+                null,
+                3
+            ],
+            [null, null, null, "Yume o kanaete kon'nichiwa hello"]
+        ],
+        null,
+        "ja",
+        null,
+        null,
+        null,
+        1,
+        [],
+        [["ja"], null, [1], ["ja"]]
+    ])
 }
 
 #[test]
@@ -23,8 +40,14 @@ fn lee_una_respuesta_real() {
     assert_eq!(r.romaji, "Yume o kanaete kon'nichiwa hello");
     assert_eq!(r.idioma, "ja");
     // varios segmentos de traducción se pegan tal cual
-    let v = json!([[["hola mi amigo\n", "Hello my friend\n", null, null], ["como estas", "How are you", null, null]],
-                   null, "en"]);
+    let v = json!([
+        [
+            ["hola mi amigo\n", "Hello my friend\n", null, null],
+            ["como estas", "How are you", null, null]
+        ],
+        null,
+        "en"
+    ]);
     let r = traducir::leer_respuesta(&v).unwrap();
     assert_eq!(r.traduccion, "hola mi amigo\ncomo estas");
     assert_eq!((r.romaji.as_str(), r.idioma.as_str()), ("", "en"));
@@ -51,7 +74,14 @@ fn empareja_traduccion_y_romaji_por_linea() {
     let pedir = |q: &str| -> Result<Value, String> {
         enviados.borrow_mut().push(q.to_string());
         // las líneas con salto: traducción con saltos, romaji sin ellos (como Google)
-        Ok(json!([[["uno\ndos\ntres", "x", null, null], [null, null, null, "ichi ni san"]], null, "ja"]))
+        Ok(json!([
+            [
+                ["uno\ndos\ntres", "x", null, null],
+                [null, null, null, "ichi ni san"]
+            ],
+            null,
+            "ja"
+        ]))
     };
     let letra = lineas(&["一", "", "二", "三"]);
     let t = traducir::traducir_lineas(&pedir, &letra, "es").unwrap();
@@ -67,9 +97,23 @@ fn empareja_traduccion_y_romaji_por_linea() {
 fn el_romaji_se_recupera_con_la_marca() {
     let pedir = |q: &str| -> Result<Value, String> {
         if q.contains('¶') {
-            Ok(json!([[["uno ¶ dos ¶ tres", "x", null, null], [null, null, null, "ichi¶ ni¶ san"]], null, "ja"]))
+            Ok(json!([
+                [
+                    ["uno ¶ dos ¶ tres", "x", null, null],
+                    [null, null, null, "ichi¶ ni¶ san"]
+                ],
+                null,
+                "ja"
+            ]))
         } else {
-            Ok(json!([[["uno\ndos\ntres", "x", null, null], [null, null, null, "ichi ni san"]], null, "ja"]))
+            Ok(json!([
+                [
+                    ["uno\ndos\ntres", "x", null, null],
+                    [null, null, null, "ichi ni san"]
+                ],
+                null,
+                "ja"
+            ]))
         }
     };
     let t = traducir::traducir_lineas(&pedir, &lineas(&["一", "二", "三"]), "es").unwrap();
@@ -97,7 +141,9 @@ fn si_google_junta_las_lineas_cae_a_la_marca_y_luego_a_una_por_una() {
 
 #[test]
 fn una_letra_en_espanol_no_tiene_traduccion() {
-    let pedir = |_: &str| -> Result<Value, String> { Ok(json!([[["hola\nadiós", "hola\nadiós", null, null]], null, "es"]) ) };
+    let pedir = |_: &str| -> Result<Value, String> {
+        Ok(json!([[["hola\nadiós", "hola\nadiós", null, null]], null, "es"]))
+    };
     let t = traducir::traducir_lineas(&pedir, &lineas(&["hola", "adiós"]), "es").unwrap();
     assert_eq!(t.idioma, "es");
     assert!(!t.hay_traduccion() && !t.hay_romaji());
@@ -130,7 +176,10 @@ fn la_cache_se_guarda_junto_a_la_letra() {
     };
     let f = traducir::archivo(d.path(), "Song", "Artist", 200);
     assert!(f.to_string_lossy().ends_with(".trad.json"));
-    assert_eq!(f.parent(), vortex_player::letras::archivo(d.path(), "Song", "Artist", 200).parent());
+    assert_eq!(
+        f.parent(),
+        vortex_player::letras::archivo(d.path(), "Song", "Artist", 200).parent()
+    );
     let t = traducir::de_con(&pedir, d.path(), "Song", "Artist", 200, &letra, "es").unwrap();
     assert_eq!(t.traduccion, ["Hola", "Mundo"]);
     assert!(f.exists());
@@ -145,7 +194,15 @@ fn la_cache_se_guarda_junto_a_la_letra() {
     let sin = |_: &str| -> Result<Value, String> { Err("sin red".into()) };
     assert!(traducir::de_con(&sin, d.path(), "Song", "Artist", 200, &letra, "es").is_ok());
     assert_eq!(
-        traducir::de_con(&sin, d.path(), "Song", "Artist", 200, &lineas(&["Otra", "Letra"]), "es"),
+        traducir::de_con(
+            &sin,
+            d.path(),
+            "Song",
+            "Artist",
+            200,
+            &lineas(&["Otra", "Letra"]),
+            "es"
+        ),
         Err("sin red".to_string())
     );
     assert!(traducir::guardada(d.path(), "Song", "Artist", 200, &lineas(&["Otra", "Letra"])).is_none());
@@ -166,5 +223,8 @@ fn idiomas_con_romanizacion() {
         romaji: vec!["y".into()],
         ..Traduccion::default()
     };
-    assert!(t.hay_traduccion() && !t.hay_romaji(), "el inglés no tiene pronunciación");
+    assert!(
+        t.hay_traduccion() && !t.hay_romaji(),
+        "el inglés no tiene pronunciación"
+    );
 }
