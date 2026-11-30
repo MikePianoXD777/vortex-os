@@ -248,9 +248,27 @@ pub fn construir(v: &Rc<Ventana>) -> Pagina {
     pagina
 }
 
-/// «youtube.com» → «YouTube»… o al menos «Youtube».
+/// «youtube.com» → «YouTube», «es.wikipedia.org» → «Wikipedia», «banorte.com.mx» → «Banorte».
 fn nombre_sitio(dominio: &str) -> String {
-    let base = dominio.split('.').next().unwrap_or(dominio);
+    // Una IP se queda como está.
+    if dominio
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '.' || c == ':')
+    {
+        return dominio.to_string();
+    }
+    let partes: Vec<&str> = dominio.split('.').collect();
+    let n = partes.len();
+    let base = match n {
+        0 | 1 => dominio,
+        _ if n >= 3
+            && partes[n - 1].len() == 2
+            && ["com", "org", "net", "gob", "edu", "co"].contains(&partes[n - 2]) =>
+        {
+            partes[n - 3]
+        }
+        _ => partes[n - 2],
+    };
     let conocidos = [
         ("youtube", "YouTube"),
         ("github", "GitHub"),

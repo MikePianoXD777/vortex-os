@@ -6,6 +6,7 @@
 mod app;
 mod claves;
 mod descargas;
+mod error;
 mod estilo;
 mod nueva;
 mod paneles;

@@ -753,6 +753,7 @@ impl Ventana {
                 url: RefCell::new(String::new()),
                 titulo: RefCell::new(String::new()),
                 favicon: RefCell::new(None),
+                pagina_error: RefCell::new(None),
                 estado: RefCell::new(None),
                 app: Some(a),
                 ultimo_uso: Cell::new(Instant::now()),
@@ -798,6 +799,7 @@ impl Ventana {
             url: RefCell::new(url.to_string()),
             titulo: RefCell::new(titulo.to_string()),
             favicon: RefCell::new(None),
+            pagina_error: RefCell::new(None),
             estado: RefCell::new(None),
             app: None,
             ultimo_uso: Cell::new(Instant::now()),
@@ -1069,6 +1071,11 @@ impl Ventana {
             })
         });
         let c = con.clone();
+        crate::error::conectar(&vista, move |uri| {
+            let uri = uri.to_string();
+            c(&|_, p| *p.pagina_error.borrow_mut() = Some(uri.clone()));
+        });
+        let c = con.clone();
         vista.connect_load_changed(move |vw, ev| {
             c(&|v, p| {
                 match ev {
@@ -1087,7 +1094,13 @@ impl Ventana {
                     webkit6::LoadEvent::Committed => {
                         if let Some(u) = vw.uri() {
                             *p.url.borrow_mut() = u.to_string();
-                            if !v.privada && p.app.is_none() {
+                            // La página de error de una dirección que no abrió no va al historial.
+                            let fallo = p
+                                .pagina_error
+                                .borrow_mut()
+                                .take()
+                                .is_some_and(|e| e == u.as_str());
+                            if !fallo && !v.privada && p.app.is_none() {
                                 let t = vw.title().map(|t| t.to_string()).unwrap_or_default();
                                 let _ = v.motor.almacen.borrow().visitar(&u, &t, vortex_web::ahora());
                             }

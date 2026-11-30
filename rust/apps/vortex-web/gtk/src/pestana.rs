@@ -13,6 +13,8 @@ pub struct Pestana {
     pub url: RefCell<String>,
     pub titulo: RefCell<String>,
     pub favicon: RefCell<Option<gdk::Texture>>,
+    /// La dirección que no abrió y cuya página de error se está cargando (no va al historial).
+    pub pagina_error: RefCell<Option<String>>,
     /// El historial de atrás/adelante guardado al dormirse.
     pub estado: RefCell<Option<glib::Bytes>>,
     /// Si es una app fijada (WhatsApp, Discord…), cuál.
