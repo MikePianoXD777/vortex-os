@@ -1,0 +1,30 @@
+# Lo que corre como root al instalar o actualizar vortex-rust (pacman, también desde `vortex actualizar`).
+
+# Vortex Player 1.8: el control remoto PC ↔ cel («Conectar») escucha en TCP 47820 y contesta la búsqueda del
+# cel en UDP 47821. CachyOS trae ufw prendido y los bloquearía. Se abren solo para redes privadas (la de tu
+# casa), nunca para internet. ufw salta las reglas que ya existen; con ufw apagado quedan guardadas.
+_abrir_conectar() {
+    command -v ufw >/dev/null 2>&1 || return 0
+    local red
+    for red in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+        ufw allow from "$red" to any port 47820 proto tcp comment 'Vortex Player: control desde el cel' >/dev/null 2>&1 || true
+        ufw allow from "$red" to any port 47821 proto udp comment 'Vortex Player: el cel encuentra la PC' >/dev/null 2>&1 || true
+    done
+}
+
+post_install() {
+    _abrir_conectar
+}
+
+post_upgrade() {
+    _abrir_conectar
+}
+
+post_remove() {
+    command -v ufw >/dev/null 2>&1 || return 0
+    local red
+    for red in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+        ufw delete allow from "$red" to any port 47820 proto tcp >/dev/null 2>&1 || true
+        ufw delete allow from "$red" to any port 47821 proto udp >/dev/null 2>&1 || true
+    done
+}

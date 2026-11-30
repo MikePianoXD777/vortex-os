@@ -57,7 +57,7 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=29
+pkgrel=30
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir y limpieza)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -68,6 +68,7 @@ optdepends=('vortex-video: los QML y el reproductor de Vortex Video (qt6-multime
             'vortex-miku: la persona, la página del avatar y la voz de Miku (python, supertonic)')
 makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine')
 options=('!lto')
+install=vortex-rust.install
 
 _raiz() { echo "$startdir/../../rust"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
