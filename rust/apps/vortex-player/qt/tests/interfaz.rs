@@ -61,6 +61,7 @@ fn ventana() {
             ])
             .args(&opciones)
             .args(["-metadata", &format!("title={titulo}")])
+            .args(["-metadata", "artist=Artista A", "-metadata", "album=Disco A"])
             .arg(disco.join(nombre))
             .status()
             .unwrap();
@@ -85,6 +86,17 @@ fn ventana() {
         .env("VORTEX_PLAYER_AO", "null")
         .env("VORTEX_PLAYER_SIN_RED", "1")
         .env("VORTEX_PLAYER_MEDIDA", "0")
+        // las mejoras: catálogo de YouTube Music de mentira, recomendadas falsas, Tu 2026 forzado, remoto en
+        // 127.0.0.1 con puertos al azar, tu nombre y una letra con traducción de mentira
+        .env(
+            "VORTEX_PLAYER_CATALOGO_FALSO",
+            raiz_repo().join("rust/apps/vortex-player/tests/datos"),
+        )
+        .env("VORTEX_PLAYER_RECOMENDADAS_FALSAS", "1")
+        .env("VORTEX_PLAYER_WRAPPED", "2026")
+        .env("VORTEX_PLAYER_REMOTO_PRUEBA", "1")
+        .env("VORTEX_PLAYER_NOMBRE", "Mike")
+        .env("VORTEX_PLAYER_LETRA_FALSA", "1")
         .env("VORTEX_PLAYER_MUSICA", d.join("Música"))
         .env("VORTEX_PLAYER_DATOS", d.join("datos"))
         .env("VORTEX_PLAYER_CONFIG", d.join("config"))
@@ -143,4 +155,61 @@ fn ventana() {
     assert_eq!(d["para_agregar"], 3);
     assert!(d["perfiles"].as_u64().unwrap() > 0);
     assert_eq!(d["ajustes_navegadores"], 9);
+
+    // --- las mejoras del Player ---
+    let m = &d["mejoras"];
+    // Inicio: saludo con tu nombre, lo reciente (el contexto de lo que tocaste), tus artistas y más escuchadas
+    assert_eq!(m["inicio_nombre"], "Mike", "{m}");
+    assert!(m["inicio_recientes"].as_u64().unwrap() >= 1, "{m}");
+    assert_eq!(m["inicio_artistas"], 1, "{m}");
+    assert_eq!(m["inicio_mas"], 3, "{m}");
+    assert_eq!(m["inicio_wrapped"], true, "{m}");
+    // Tu 2026 forzado con la variable: se abre solo al arrancar
+    assert_eq!(d["wrapped_forzado_abre"], true, "{d}");
+    // página del artista (con el catálogo falso): nombre, populares, tus canciones, álbumes, sin cargar
+    assert_eq!(m["artista"], json!(["YOASOBI", 3, 3, 2, false]), "{m}");
+    // página del álbum: se abrió, tiene sus canciones, y con «atrás» se vuelve al artista y luego a donde estabas
+    assert_eq!(m["pagina_album"], "album", "{m}");
+    assert_eq!(m["album"], json!([1, false]), "{m}");
+    assert_eq!(m["atras"], json!(["artista", 1]), "{m}");
+    assert_eq!(m["atras2"], "inicio", "{m}");
+    // el aleatorio da tres vueltas: no → sí → inteligente → no
+    assert_eq!(m["aleatorio"], json!(["no", "si", "inteligente", "no"]), "{m}");
+    assert_eq!(m["aleatorio_final"], "inteligente", "{m}");
+    // la biblioteca: el filtro, el orden y la vista se recuerdan
+    assert_eq!(
+        m["bib_artistas"],
+        json!(["artistas", "escuchadas", 1, "artista"]),
+        "{m}"
+    );
+    assert_eq!(m["bib_vista"], "cuadricula", "{m}");
+    assert_eq!(m["bib_albumes"], json!(["albumes", "az", 1, "lista"]), "{m}");
+    // la letra con traducción y pronunciación
+    assert_eq!(m["letra"], json!([4, "lista", true, true, 4]), "{m}");
+    assert_eq!(m["letra_modo"], "pronunciacion", "{m}");
+    // Tu 2026: datos, 8 pantallas, avanza sola, la última, cerrar con Esc y «Tocar tu top»
+    assert_eq!(m["wrapped"], json!([2026, true, 3, 1, 11]), "{m}");
+    assert_eq!(m["wrapped_hay_pagina"], true, "{m}");
+    assert_eq!(m["wrapped_total"], 8, "{m}");
+    assert!(m["wrapped_auto"].as_u64().unwrap() >= 1, "no avanzó sola: {m}");
+    assert_eq!(m["wrapped_ultima"], 7, "{m}");
+    assert_eq!(m["wrapped_cerrado"], true, "{m}");
+    assert_eq!(m["top_origen"], "Tu top 2026", "{m}");
+    // el control desde el cel: se enlaza por 127.0.0.1 con el código y manda «alternar»
+    assert_eq!(m["remoto_prendido"], true, "{m}");
+    assert_eq!(m["remoto_nombre"], "PC de Mike", "{m}");
+    for k in [
+        "remoto_puerto_ok",
+        "remoto_conecta",
+        "remoto_pide",
+        "remoto_codigo_4",
+        "remoto_ok",
+        "remoto_enlazado",
+        "remoto_alterna",
+        "remoto_controlador",
+        "remoto_estado",
+        "remoto_aleatorio",
+    ] {
+        assert_eq!(m[k], true, "{k}: {m}");
+    }
 }

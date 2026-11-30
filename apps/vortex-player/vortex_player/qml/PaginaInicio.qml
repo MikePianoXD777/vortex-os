@@ -1,6 +1,7 @@
-// Inicio (lo primero al abrir, como en Spotify): saludo por hora, chips, tus recientes en cuadrícula 4×2 y
-// los estantes «Hecho para ti», «Tus playlists» y «Lo nuevo de tus artistas». Todo sale de lo que el puente ya
-// da (playlists, mezcla del día, «Para ti», novedades); cada bloque entra con una animación suave.
+// Inicio (lo primero al abrir, como en Spotify): saludo por hora (con tu nombre), chips que filtran, tus
+// recientes en cuadrícula 4×2 (lo último que tocaste) y los estantes «Hecho para ti», «Tus artistas», «Tus más
+// escuchadas», «Tus playlists» y «Lo nuevo de tus artistas», más la tarjeta de Tu 2026 en diciembre y enero.
+// Todo sale de `vp.inicio` y de lo que el puente ya da; cada bloque entra con una animación suave.
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -22,33 +23,40 @@ Flickable {
     readonly property string saludo: {
         var h = new Date().getHours()
         var s = h >= 5 && h < 12 ? "Buenos días" : h >= 12 && h < 19 ? "Buenas tardes" : "Buenas noches"
-        var n = vp.nube && vp.nube.nombre ? String(vp.nube.nombre).split(" ")[0] : ""
+        var n = vp.inicio && vp.inicio.nombre ? String(vp.inicio.nombre) : ""
         return n ? s + ", " + n : s
     }
 
-    // --- lo de «recientes»: me gusta, la mezcla del día y las playlists (luego, lo último que tocaste) ---
+    // --- lo de «recientes»: lo último que tocaste (lo guarda el motor); los chips lo filtran ---
+    function pasaFiltro(c) {
+        if (raiz.filtro === "todo") return true
+        if (raiz.filtro === "playlists") return c.tipo === "playlist" || c.tipo === "megusta" || c.tipo === "mezcla"
+        if (raiz.filtro === "artistas") return c.tipo === "artista" || c.tipo === "radio"
+        return c.tipo !== "playlist" && c.tipo !== "megusta" && c.tipo !== "artista"   // música
+    }
     function recientes() {
-        var r = [], pl = vp.playlists || []
-        for (var i = 0; i < pl.length; i++)
-            if (pl[i].meGusta) r.push({ tipo: "playlist", id: pl[i].id, nombre: pl[i].nombre, rutas: pl[i].portadas || [], meGusta: true })
-        if (raiz.filtro !== "playlists" && vp.mezcla.cuantas > 0)
-            r.push({ tipo: "mezcla", id: -2, nombre: "Tu mezcla del día", rutas: vp.mezcla.portadas || [], meGusta: false })
-        for (var j = 0; j < pl.length; j++)
-            if (!pl[j].meGusta) r.push({ tipo: "playlist", id: pl[j].id, nombre: pl[j].nombre, rutas: pl[j].portadas || [], meGusta: false })
-        if (r.length < 8 && vp.totales.cuantas > 0)
-            r.push({ tipo: "biblioteca", id: -1, nombre: "Tus canciones", rutas: vp.totales.primera ? [vp.totales.primera] : [], meGusta: false })
-        return r.slice(0, 8)
+        var r = (vp.inicio && vp.inicio.recientes) ? vp.inicio.recientes : []
+        var salida = []
+        for (var i = 0; i < r.length; i++) if (pasaFiltro(r[i])) salida.push(r[i])
+        return salida.slice(0, 8)
     }
     function tocarReciente(c) {
-        if (c.tipo === "mezcla") vp.tocarMezcla()
-        else { vp.verPlaylist(c.id); if (rep.aleatorio) rep.alternarAleatorio(); vp.tocar(0) }
+        vp.tocarReciente(c.tipo, String(c.id))
     }
     function abrirReciente(c) {
-        if (c.tipo === "mezcla") vp.tocarMezcla()
-        else raiz.abrirPlaylist(c.id)
+        if (c.tipo === "playlist" || c.tipo === "megusta") raiz.abrirPlaylist(parseInt(c.id))
+        else if (c.tipo === "artista") Nav.artista(c.id, "")
+        else if (c.tipo === "album") {
+            if (String(c.id).indexOf("MPREb") === 0) Nav.album(c.id, c.nombre, "")
+            else { var p = String(c.id).split("|"); Nav.album("", p[0], p.length > 1 ? p[1] : "") }
+        } else vp.tocarReciente(c.tipo, String(c.id))
     }
+    readonly property var artistasInicio: (vp.inicio && vp.inicio.artistas) ? vp.inicio.artistas : []
+    readonly property var masEscuchadas: (vp.inicio && vp.inicio.masEscuchadas) ? vp.inicio.masEscuchadas : []
+    readonly property bool hayWrapped: !!(vp.inicio && vp.inicio.wrapped && vp.inicio.wrapped.disponible)
 
-    Component.onCompleted: { vp.recomendarParaTi(false); vp.revisarNovedades() }
+    Component.onCompleted: { vp.refrescarInicio(); vp.recomendarParaTi(false); vp.revisarNovedades() }
+    onVisibleChanged: if (visible) vp.refrescarInicio()
 
     // Un bloque de la página: entra subiendo y apareciendo, cada uno un poco después del anterior.
     component Bloque: ColumnLayout {
@@ -77,48 +85,6 @@ Flickable {
         Behavior on color { ColorAnimation { duration: 140 } }
         Text { id: t; anchors.centerIn: parent; text: chip.texto; color: chip.elegido ? Tema.fondo : Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
         MouseArea { id: zonaChip; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.pulsado() }
-    }
-
-    // Una tarjeta de estante: portada cuadrada (o redonda), título, subtítulo y el botón de tocar al pasar el ratón.
-    component Tarjeta: Rectangle {
-        id: tarj
-        property var rutas: []
-        property string url: ""
-        property bool meGusta: false
-        property string titulo: ""
-        property string detalle: ""
-        signal tocar()
-        signal abrir()
-        implicitWidth: 172
-        implicitHeight: 238
-        radius: 12
-        color: zonaTarj.containsMouse ? Tema.tarjetaHover : "transparent"
-        Behavior on color { ColorAnimation { duration: 160 } }
-        MouseArea { id: zonaTarj; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tarj.abrir() }
-        Column {
-            x: 12; y: 12
-            width: parent.width - 24
-            spacing: 8
-            Item {
-                width: parent.width; height: width
-                scale: zonaTarj.containsMouse ? 1.0 : 0.985
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Rectangle { anchors.fill: parent; anchors.topMargin: 6; radius: 9; color: Qt.rgba(0, 0, 0, 0.28) }
-                Mosaico { visible: tarj.url === ""; anchors.fill: parent; radio: 8; rutas: tarj.rutas; meGusta: tarj.meGusta }
-                Portada { visible: tarj.url !== ""; anchors.fill: parent; radio: 8; url: tarj.url }
-                BotonIcono {
-                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 8
-                    opacity: zonaTarj.containsMouse ? 1 : 0
-                    visible: opacity > 0
-                    transform: Translate { y: zonaTarj.containsMouse ? 0 : 8; Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } }
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
-                    icono: "play"; relleno: true; tam: 44; ayuda: "Tocar"
-                    onClicked: tarj.tocar()
-                }
-            }
-            Text { width: parent.width; text: tarj.titulo; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-            Text { width: parent.width; text: tarj.detalle; color: Tema.suave; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-        }
     }
 
     component Estante: Item {
@@ -164,6 +130,42 @@ Flickable {
                 Repeater {
                     model: [{ id: "todo", t: "Todo" }, { id: "musica", t: "Música" }, { id: "playlists", t: "Playlists" }, { id: "artistas", t: "Artistas" }]
                     Chip { required property var modelData; texto: modelData.t; elegido: raiz.filtro === modelData.id; onPulsado: raiz.filtro = modelData.id }
+                }
+            }
+        }
+
+        // --- Tu 2026 (en diciembre y enero) ---
+        Bloque {
+            orden: 1
+            visible: raiz.hayWrapped && raiz.filtro === "todo"
+            Cristal {
+                objectName: "tarjetaWrapped"
+                Layout.fillWidth: true
+                implicitHeight: 110
+                radio: 20
+                solido: Tema.tarjeta
+                clip: true
+                Rectangle {   // un brillo de color que se mueve despacio
+                    anchors.fill: parent
+                    radius: 20
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Qt.rgba(Tema.violeta.r, Tema.violeta.g, Tema.violeta.b, 0.38) }
+                        GradientStop { position: 0.55; color: Qt.rgba(Tema.azul.r, Tema.azul.g, Tema.azul.b, 0.10) }
+                        GradientStop { position: 1; color: "transparent" }
+                    }
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Nav.wrapped() }
+                RowLayout {
+                    anchors.fill: parent; anchors.leftMargin: 26; anchors.rightMargin: 22
+                    spacing: 18
+                    Icono { Layout.preferredWidth: 38; Layout.preferredHeight: 38; nombre: "chispa"; color: Tema.texto }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 3
+                        Text { text: "Tu " + vp.inicio.wrapped.anio + " ya está"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.ExtraBold; font.letterSpacing: -0.4 }
+                        Text { text: "Mira qué fue lo que más escuchaste este año."; color: Tema.suave; font.pixelSize: 14 }
+                    }
+                    Boton { text: "Verlo"; icono: "play"; grande: true; onClicked: Nav.wrapped() }
                 }
             }
         }
@@ -214,14 +216,16 @@ Flickable {
         // --- recientes: 4×2 ---
         Bloque {
             orden: 1
-            visible: raiz.hayMusica && (raiz.filtro === "todo" || raiz.filtro === "playlists")
+            visible: raiz.hayMusica && cuadricula.model.length > 0
             Grid {
                 id: cuadricula
                 Layout.fillWidth: true
                 columns: raiz.ancho < 760 ? 2 : 4
                 spacing: 10
                 readonly property real anchoTile: (width - spacing * (columns - 1)) / columns
+                property alias model: repetidor.model
                 Repeater {
+                    id: repetidor
                     model: raiz.recientes()
                     delegate: Rectangle {
                         id: tile
@@ -238,7 +242,8 @@ Flickable {
                         RowLayout {
                             anchors.fill: parent
                             spacing: 14
-                            Mosaico { Layout.preferredWidth: 60; Layout.preferredHeight: 60; radio: 0; rutas: tile.modelData.rutas; meGusta: tile.modelData.meGusta }
+                            Mosaico { visible: !tile.modelData.url; Layout.preferredWidth: tile.modelData.url ? 0 : 60; Layout.preferredHeight: 60; radio: 0; rutas: tile.modelData.rutas || []; meGusta: !!tile.modelData.meGusta }
+                            Portada { visible: !!tile.modelData.url; Layout.preferredWidth: tile.modelData.url ? 60 : 0; Layout.preferredHeight: 60; radio: 0; url: tile.modelData.url || "" }
                             Text { Layout.fillWidth: true; text: tile.modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         }
                         BotonIcono {
@@ -260,7 +265,7 @@ Flickable {
             visible: (vp.mezcla.cuantas > 0 || vp.paraTi.length > 0) && (raiz.filtro === "todo" || raiz.filtro === "musica")
             Estante {
                 titulo: "Hecho para ti"
-                Tarjeta {
+                TarjetaMedia {
                     visible: vp.mezcla.cuantas > 0
                     rutas: vp.mezcla.portadas || []
                     titulo: "Tu mezcla del día"
@@ -270,7 +275,7 @@ Flickable {
                 }
                 Repeater {
                     model: vp.paraTi
-                    Tarjeta {
+                    TarjetaMedia {
                         required property var modelData
                         required property int index
                         url: modelData.portada || ""
@@ -278,6 +283,50 @@ Flickable {
                         detalle: [modelData.artistas, "Para ti"].filter(x => x).join(" · ")
                         onTocar: vp.escucharParaTi(index)
                         onAbrir: vp.escucharParaTi(index)
+                    }
+                }
+            }
+        }
+
+        // --- Tus artistas (los más escuchados; redondos, abren su página) ---
+        Bloque {
+            orden: 3
+            visible: raiz.artistasInicio.length > 0 && (raiz.filtro === "todo" || raiz.filtro === "artistas")
+            Estante {
+                objectName: "estanteArtistas"
+                titulo: "Tus artistas"
+                Repeater {
+                    model: raiz.artistasInicio
+                    TarjetaMedia {
+                        required property var modelData
+                        redonda: true
+                        ruta: modelData.portada || ""
+                        titulo: modelData.nombre
+                        detalle: "Artista"
+                        onTocar: vp.tocarReciente("artista", modelData.nombre)
+                        onAbrir: Nav.artista(modelData.nombre, "")
+                    }
+                }
+            }
+        }
+
+        // --- Tus más escuchadas ---
+        Bloque {
+            orden: 3
+            visible: raiz.masEscuchadas.length > 0 && (raiz.filtro === "todo" || raiz.filtro === "musica")
+            Estante {
+                objectName: "estanteEscuchadas"
+                titulo: "Tus más escuchadas"
+                Repeater {
+                    model: raiz.masEscuchadas
+                    TarjetaMedia {
+                        required property var modelData
+                        required property int index
+                        ruta: modelData.ruta
+                        titulo: modelData.titulo
+                        detalle: modelData.artista || ""
+                        onTocar: vp.tocarReciente("cancion", modelData.ruta)
+                        onAbrir: vp.tocarReciente("cancion", modelData.ruta)
                     }
                 }
             }
@@ -291,13 +340,13 @@ Flickable {
                 titulo: "Tus playlists"
                 Repeater {
                     model: vp.playlists
-                    Tarjeta {
+                    TarjetaMedia {
                         required property var modelData
                         rutas: modelData.portadas || []
                         meGusta: !!modelData.meGusta
                         titulo: modelData.nombre
                         detalle: (modelData.url ? "Importada" : "Playlist") + " · " + modelData.canciones + (modelData.canciones === 1 ? " canción" : " canciones")
-                        onTocar: raiz.tocarReciente({ tipo: "playlist", id: modelData.id })
+                        onTocar: vp.tocarReciente(modelData.meGusta ? "megusta" : "playlist", String(modelData.id))
                         onAbrir: raiz.abrirPlaylist(modelData.id)
                     }
                 }
@@ -307,18 +356,18 @@ Flickable {
         // --- Lo nuevo de tus artistas ---
         Bloque {
             orden: 4
-            visible: vp.novedades.length > 0 && raiz.filtro !== "playlists"
+            visible: vp.novedades.length > 0 && (raiz.filtro === "todo" || raiz.filtro === "artistas" || raiz.filtro === "musica")
             Estante {
                 titulo: "Lo nuevo de tus artistas"
                 Repeater {
                     model: vp.novedades
-                    Tarjeta {
+                    TarjetaMedia {
                         required property var modelData
                         url: modelData.portada || ""
                         titulo: modelData.titulo
                         detalle: [modelData.tipo, modelData.anio || "", modelData.artista].filter(x => x).join(" · ")
                         onTocar: vp.lanzamiento(modelData.id, "tocar")
-                        onAbrir: vp.lanzamiento(modelData.id, "tocar")
+                        onAbrir: Nav.album(modelData.id, modelData.titulo, modelData.artista || "")
                     }
                 }
             }
@@ -327,7 +376,7 @@ Flickable {
         // --- «Artistas» todavía solo muestra lo nuevo de ellos: si no hay, un aviso amable ---
         Bloque {
             orden: 2
-            visible: raiz.filtro === "artistas" && vp.novedades.length === 0
+            visible: raiz.filtro === "artistas" && vp.novedades.length === 0 && raiz.artistasInicio.length === 0
             Text { Layout.fillWidth: true; text: "Cuando escuches más música, aquí salen tus artistas y lo nuevo de ellos."; color: Tema.suave; font.pixelSize: 14; wrapMode: Text.WordWrap }
         }
     }

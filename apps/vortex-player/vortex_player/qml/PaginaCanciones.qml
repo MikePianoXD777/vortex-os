@@ -535,12 +535,19 @@ Item {
                                 color: Tema.realce
                                 Text { id: yt; anchors.centerIn: parent; text: "YT"; color: Tema.tenue; font.pixelSize: 9; font.weight: Font.Bold }
                             }
-                            Text {
+                            Item {   // el artista abre su página
                                 Layout.fillWidth: true
-                                text: fila.modelData.artista || "Artista desconocido"
-                                color: Tema.tenue
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
+                                implicitHeight: textoArt.implicitHeight
+                                Text {
+                                    id: textoArt
+                                    width: Math.min(implicitWidth, parent.width)
+                                    text: fila.modelData.artista || "Artista desconocido"
+                                    color: zonaArt.containsMouse && !!fila.modelData.artista ? Tema.texto : Tema.tenue
+                                    font.pixelSize: 12
+                                    font.underline: zonaArt.containsMouse && !!fila.modelData.artista
+                                    elide: Text.ElideRight
+                                    MouseArea { id: zonaArt; anchors.fill: parent; hoverEnabled: true; enabled: !!fila.modelData.artista; cursorShape: Qt.PointingHandCursor; onClicked: Nav.artista(fila.modelData.artista, "") }
+                                }
                             }
                         }
                     }
@@ -553,12 +560,14 @@ Item {
                         ayuda: gusta ? "Quitar de Tus me gusta" : "Guardar en Tus me gusta"
                         onClicked: vp.alternarMeGusta(fila.modelData.ruta)
                     }
-                    Text {
+                    Text {   // el álbum abre su página
                         Layout.preferredWidth: lista.width * 0.24
                         text: fila.modelData.album || ""
-                        color: Tema.tenue
+                        color: zonaAlb.containsMouse && !!fila.modelData.album ? Tema.texto : Tema.tenue
                         font.pixelSize: 13
+                        font.underline: zonaAlb.containsMouse && !!fila.modelData.album
                         elide: Text.ElideRight
+                        MouseArea { id: zonaAlb; anchors.fill: parent; hoverEnabled: true; enabled: !!fila.modelData.album; cursorShape: Qt.PointingHandCursor; onClicked: Nav.album("", fila.modelData.album, fila.modelData.artista || "") }
                     }
                     Item {
                         Layout.preferredWidth: 120

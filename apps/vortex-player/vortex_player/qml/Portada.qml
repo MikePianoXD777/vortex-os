@@ -1,5 +1,6 @@
 // Portada de una canción (la sacan vp.portada / el hilo de ffmpeg); sin portada, una nota musical.
 import QtQuick
+import QtQuick.Effects
 
 Rectangle {
     id: raiz
@@ -9,6 +10,18 @@ Rectangle {
     radius: radio
     color: Tema.tarjeta
     clip: true
+    // las fotos redondas (artistas): el clip de Qt Quick solo recorta en rectángulo, así que con un radio grande
+    // se recorta con una máscara
+    layer.enabled: radio > 20 && GraphicsInfo.api !== GraphicsInfo.Software
+    layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+    Item {
+        id: mascara
+        visible: false
+        width: raiz.width; height: raiz.height
+        layer.enabled: true
+        layer.smooth: true
+        Rectangle { anchors.fill: parent; radius: raiz.radio; color: "black" }
+    }
     onRutaChanged: url = ruta ? vp.portada(ruta) : ""
     Connections {
         target: vp

@@ -516,6 +516,8 @@ impl cxx_qt::Initialize for Puente {
         despues(h.clone(), 8000, |o| o.armar_mezcla());
         despues(h.clone(), 15000, |o| o.revisar_novedades());
 
+        self.as_mut().arrancar_remoto();
+        despues(h.clone(), 600, |o| o.refrescar_inicio());
         let _ = h.queue(|o| o.restaurar());
         let _ = h.queue(|o| o.escanear());
         if !prueba {
