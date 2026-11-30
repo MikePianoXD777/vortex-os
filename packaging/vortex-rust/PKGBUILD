@@ -73,7 +73,7 @@ install=vortex-rust.install
 _raiz() { echo "$startdir/../../rust"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
-         vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles)
+         vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -140,6 +140,7 @@ package() {
         install -Dm644 "$a" "$pkgdir/usr/share/vortex/mascota/miku/spritesheets_128/${a##*/}"
     done
     install -Dm755 "$b/vortex-lluvia" "$pkgdir/usr/bin/vortex-lluvia"
+    install -Dm755 "$b/vortex-escritorio" "$pkgdir/usr/bin/vortex-escritorio"
     for a in task-manager runner video shop app-installer connect shared camera local-ai player; do
         install -Dm755 "$b/vortex-$a-rs" "$pkgdir/usr/lib/vortex/vortex-$a-rs"
     done
