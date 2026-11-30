@@ -515,6 +515,7 @@ cmd_primer_inicio() {
   perfil_segun_ram
   bt_agente_al_iniciar
   asociar_app_installer
+  navegador_predeterminado
   command -v vortex-sesiones >/dev/null && { vortex-sesiones accion || true; }   # 4.0: las entradas del lanzador
   local cache="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum/wallpaper"
   compgen -G "$cache/current_*" >/dev/null && return 0
@@ -2173,6 +2174,7 @@ cmd_actualizar() {
   # Igual Vortexine's Runner (3.2): solo si la instalaste.
   "$VORTEX_DIR/bin/vortex-exe" actualizar || aviso "no se pudo poner al día Vortexine's Runner"
   asociar_app_installer
+  navegador_predeterminado
   # La config de Hyprland de Vortex se copia a ~/.config/hypr al instalar (lo tuyo va en
   # ~/.config/vortex/hypr-mio.lua): se pone al día aquí, con respaldo de la que había.
   local f respaldo cambio=0
@@ -2313,6 +2315,20 @@ asociar_app_installer() {
     [[ -n "$actual" ]] && existe_desktop "$actual" && continue
     xdg-mime default vortex-app-installer.desktop "$m" 2>/dev/null || true
   done
+  mkdir -p "$AVISOS_ESTADO" && : >"$marca"
+}
+
+# 4.8: Vortex Web pasa a ser el navegador predeterminado (enlaces, páginas .html), una sola vez y solo si
+# está instalado: si luego eliges otro, se respeta.
+navegador_predeterminado() {
+  local marca="$AVISOS_ESTADO/navegador-vortex-web" m
+  [[ -e "$marca" ]] && return 0
+  command -v vortex-web >/dev/null && command -v xdg-mime >/dev/null || return 0
+  existe_desktop vortex-web.desktop || return 0
+  for m in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+    xdg-mime default vortex-web.desktop "$m" 2>/dev/null || true
+  done
+  command -v xdg-settings >/dev/null && { xdg-settings set default-web-browser vortex-web.desktop 2>/dev/null || true; }
   mkdir -p "$AVISOS_ESTADO" && : >"$marca"
 }
 

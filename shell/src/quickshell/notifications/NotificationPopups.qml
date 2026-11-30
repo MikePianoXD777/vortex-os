@@ -120,7 +120,7 @@ PanelWindow {
         "jetbrains", "obsidian", "org.gnome.papers", "org.gnome.evince", "evince", "okular", "org.kde.okular",
         "zathura", "org.pwmt.zathura", "xreader", "libreoffice", "soffice", "onlyoffice", "wps", "kate", "org.kde.kate",
         "mpv", "vlc", "celluloid", "io.github.celluloid_player.celluloid", "org.gnome.totem", "vortex-video",
-        "firefox", "brave", "chromium", "google-chrome", "zen-browser", "app.zen_browser.zen", "librewolf", "vivaldi", "microsoft-edge"]
+        "vortex-web", "org.vortexine.web", "firefox", "brave", "chromium", "google-chrome", "zen-browser", "app.zen_browser.zen", "librewolf", "vivaldi", "microsoft-edge"]
     property bool concentracionActiva: {
         let n = Config.getSetting("notifications", {});
         return !(n && n.concentracion === false);

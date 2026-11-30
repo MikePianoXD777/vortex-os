@@ -6,7 +6,7 @@
       { "teclas": ["SUPER + Q"], "es": "Cerrar la ventana", "en": "Close the window" },
       { "teclas": ["SUPER + T"], "es": "Terminal", "en": "Terminal" },
       { "teclas": ["SUPER + E"], "es": "Archivos", "en": "Files" },
-      { "teclas": ["SUPER + W"], "es": "Navegador (Firefox)", "en": "Browser (Firefox)" },
+      { "teclas": ["SUPER + W"], "es": "Navegador (Vortex Web)", "en": "Browser (Vortex Web)" },
       { "teclas": ["SUPER + I"], "es": "Vortexine's Shop: instalar apps", "en": "Vortexine's Shop: install apps" },
       { "teclas": ["SUPER + H"], "es": "Ajustes", "en": "Settings" },
       { "teclas": ["SUPER + F1"], "es": "Esta hoja de atajos", "en": "This shortcut sheet" }
