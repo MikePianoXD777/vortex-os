@@ -1,0 +1,21 @@
+[package]
+name = "vortex-web-gtk"
+description = "Vortex Web: la ventana del navegador (GTK4 + WebKitGTK 6)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vortex-web"
+path = "src/main.rs"
+
+[dependencies]
+vortex-web = { path = ".." }
+vortex-core.workspace = true
+gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
+webkit6 = { version = "0.6", features = ["v2_52"] }
+
+[lints]
+workspace = true

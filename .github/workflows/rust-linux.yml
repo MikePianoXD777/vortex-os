@@ -33,10 +33,11 @@ jobs:
       - name: Formato
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+        # La ventana de Vortex Web usa WebKitGTK 6 (≥ 2.52), que Ubuntu no trae: se prueba su núcleo, no la ventana.
+        run: cargo clippy --locked --workspace --exclude vortex-web-gtk --all-targets -- -D warnings
       # En el CI la máquina es desechable: basta el tiempo límite. En tu PC usa rust/pruebas.sh (2 GB).
       - name: Pruebas
-        run: timeout 1200 cargo test --locked
+        run: timeout 1200 cargo test --locked --workspace --exclude vortex-web-gtk
       # Cuando vortex-core-qt entre al workspace: la demo sin pantalla debe guardar su captura.
       # - name: Demo de Tema sin pantalla
       #   run: |

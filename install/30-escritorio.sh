@@ -127,6 +127,17 @@ else
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-rust/"{pkg,src} "$VORTEX_DIR/packaging/vortex-rust/"*.pkg.tar.*
 fi
+# Vortex Web: el navegador ligero (Rust + WebKitGTK). Si no compila, se queda Firefox: nada se pierde.
+if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
+  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-web)"
+else
+  if (cd "$VORTEX_DIR/packaging/vortex-web" && con_reintentos makepkg -sif --noconfirm); then
+    bien "Vortex Web instalado"
+  else
+    aviso "No se pudo compilar Vortex Web (packaging/vortex-web): se queda Firefox"
+  fi
+  rm -rf "$VORTEX_DIR/packaging/vortex-web/"{pkg,src} "$VORTEX_DIR/packaging/vortex-web/"*.pkg.tar.*
+fi
 # Vortexine Video (2.7): la cámara, como la de Windows.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-video)"

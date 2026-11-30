@@ -40,6 +40,8 @@ members = [
     "apps/miku",
     "apps/miku/qt",
     "apps/miku/voz",
+    "apps/vortex-web",
+    "apps/vortex-web/gtk",
 ]
 
 [workspace.package]
