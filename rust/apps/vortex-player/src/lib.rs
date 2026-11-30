@@ -24,6 +24,7 @@ pub mod red;
 pub mod reproductor;
 pub mod rutas;
 pub mod sincronia;
+pub mod traducir;
 pub mod vista;
 pub mod wrapped;
 
