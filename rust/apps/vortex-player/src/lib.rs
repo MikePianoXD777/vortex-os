@@ -24,6 +24,8 @@ pub mod red;
 pub mod reproductor;
 pub mod rutas;
 pub mod sincronia;
+pub mod vista;
+pub mod wrapped;
 
 /// Nombre de la app, como en la de Python.
 pub const NOMBRE: &str = "Vortex Player";
