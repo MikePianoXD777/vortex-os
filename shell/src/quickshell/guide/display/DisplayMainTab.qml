@@ -39,6 +39,8 @@ DisplayMainState {
                 delegate: DisplayMonitorCard { tab: displayTabRoot }
             }
 
+            // Vortex 4.8: el escritorio (Vortex Shell, Mac, Windows 11 o KDE Plasma), con su RAM y su crédito.
+            DisplayDesktopSection { tab: displayTabRoot }
             // Vortex 3.3: perfiles de rendimiento.
             DisplayPerformanceSection { tab: displayTabRoot }
             // Vortex 4.4: filtro de pantalla para daltonismo.

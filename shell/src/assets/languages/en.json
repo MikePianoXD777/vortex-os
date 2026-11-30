@@ -451,6 +451,18 @@
       "laptop": {
         "title": "Laptop mode",
         "desc": "When unplugged: power saving, no animations, dimmer screen and 60 Hz. Everything comes back when you plug it in"
+      },
+      "desktop": {
+        "title": "Desktop",
+        "desc": "Vortex Shell, Mac, Windows 11 or KDE Plasma. When you switch, your apps are saved and reopen on their own, without typing your password again",
+        "working": "Saving your apps and switching desktops…",
+        "in_use": "In use",
+        "ram": "of RAM",
+        "now": "now",
+        "unmeasured": "RAM not measured",
+        "switch": "Switch to",
+        "install": "Install KDE Plasma (≈ 1 GB)",
+        "confirm_note": "Your apps close (if something isn't saved, nothing changes) and reopen on the other desktop."
       }
     },
     "bar": {

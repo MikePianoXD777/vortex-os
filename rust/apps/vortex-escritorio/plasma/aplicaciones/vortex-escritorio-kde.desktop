@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Escritorio: KDE Plasma
+GenericName=Cambiar de escritorio
+Comment=KDE Plasma oficial (comunidad KDE) con los colores de Vortex. Tus apps se guardan y se vuelven a abrir solas.
+Exec=vortex-escritorio cambiar kde
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=escritorio;desktop;estilo;kde;plasma;windows;mac;vortex;cambiar;

@@ -10,6 +10,7 @@ WidgetItemCard 1.0 WidgetItemCard.qml
 DisplayLockscreenState 1.0 DisplayLockscreenState.qml
 LockBackgroundPreview 1.0 LockBackgroundPreview.qml
 DisplayWindowManagerSection 1.0 DisplayWindowManagerSection.qml
+DisplayDesktopSection 1.0 DisplayDesktopSection.qml
 DisplayLaptopSection 1.0 DisplayLaptopSection.qml
 DisplayPerformanceSection 1.0 DisplayPerformanceSection.qml
 DisplayDaltonismoSection 1.0 DisplayDaltonismoSection.qml

@@ -57,13 +57,14 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=32
+pkgrel=33
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir y limpieza)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard')
-optdepends=('vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
+optdepends=('plasma-desktop: los escritorios Mac, Windows 11 y KDE Plasma (vortex escritorio instalar kde)'
+            'vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
             'vortex-player: los QML de Vortex Player (y mpv, ffmpeg, yt-dlp)'
             'vortex-miku: la persona, la página del avatar y la voz de Miku (python, supertonic)')
 makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine')
@@ -141,6 +142,13 @@ package() {
     done
     install -Dm755 "$b/vortex-lluvia" "$pkgdir/usr/bin/vortex-lluvia"
     install -Dm755 "$b/vortex-escritorio" "$pkgdir/usr/bin/vortex-escritorio"
+    # 4.8: los estilos de escritorio sobre Plasma (aspecto, colores, ventanas tipo Mac, fondo y lanzadores).
+    local esc="$r/apps/vortex-escritorio/plasma"
+    (cd "$esc/look-and-feel" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/plasma/look-and-feel/{}" \;)
+    (cd "$esc/aurorae" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/aurorae/themes/{}" \;)
+    install -Dm644 -t "$pkgdir/usr/share/color-schemes" "$esc"/color-schemes/*.colors
+    install -Dm644 -t "$pkgdir/usr/share/vortex/escritorios" "$esc"/recursos/*
+    install -Dm644 -t "$pkgdir/usr/share/applications" "$esc"/aplicaciones/*.desktop
     for a in task-manager runner video shop app-installer connect shared camera local-ai player; do
         install -Dm755 "$b/vortex-$a-rs" "$pkgdir/usr/lib/vortex/vortex-$a-rs"
     done

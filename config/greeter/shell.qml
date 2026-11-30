@@ -6,6 +6,8 @@
 // readyToLaunch → launch(["…/entrar", sesión]) y Quickshell se cierra; greetd arranca el escritorio.
 // 4.0: si hay otros escritorios instalados (vortex escritorio instalar kde…), abajo a la izquierda se elige
 // cuál; se recuerda el último de cada persona en /var/cache/vortex-greeter/sesion-<usuario>.
+// 4.8: ahí salen también los estilos Mac, Windows 11 y KDE Plasma (vortex-escritorio sesiones), y de fábrica
+// queda elegido el que la persona puso en Ajustes (~/.config/vortex/escritorio).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -97,9 +99,23 @@ ShellRoot {
         onLoaded: raiz.leerSesion()
         onLoadFailed: raiz.sesionId = "vortex"
     }
+    // 4.8: el escritorio que la persona eligió en Ajustes → Pantalla → Escritorio (o con «vortex escritorio»):
+    // ~/.config/vortex/escritorio. Manda sobre lo que recuerda el login; si no se puede leer, lo del login.
+    FileView {
+        id: escritorioElegido
+        path: raiz.usuario && raiz.usuario.home ? raiz.usuario.home + "/.config/vortex/escritorio" : ""
+        printErrors: false
+        onLoaded: raiz.leerSesion()
+        onLoadFailed: raiz.leerSesion()
+    }
     function leerSesion() {
-        let id = "vortex";
-        try { id = sesionGuardada.text().trim() || "vortex"; } catch (e) {}
+        let id = "";
+        try { id = escritorioElegido.text().trim(); } catch (e) {}
+        if (id === "") {
+            try { id = sesionGuardada.text().trim(); } catch (e) {}
+        }
+        if (id === "plasma") id = "kde";   // lo que recordaba la 4.0
+        if (id === "") id = "vortex";
         sesionId = sesiones.some(x => x.id === id) ? id : "vortex";
     }
     function elegirSesion(id) {
@@ -124,7 +140,7 @@ ShellRoot {
             if (!(uid >= 1000 && uid < 60000)) continue;
             if (sh === "" || sh.endsWith("nologin") || sh.endsWith("/false")) continue;
             const real = (c[4] || "").split(",")[0].trim();
-            lista.push({ nombre: c[0], real: real !== "" ? real : c[0] });
+            lista.push({ nombre: c[0], real: real !== "" ? real : c[0], home: c[5] || "" });
         }
         usuarios = lista;
         elegirUltimo();

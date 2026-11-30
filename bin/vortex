@@ -89,8 +89,9 @@ Uso: vortex <comando>
   partidas                             tus últimas partidas: cuánto jugaste, FPS y temperaturas (al
                                        salir de un juego sale el resumen solo)
   tirones                              los tirones de tu última partida: cuándo, cuánto y por qué
-  escritorio [instalar|quitar NOMBRE]  otros escritorios (kde, gnome, cosmic, xfce); se eligen en el login
                                        (memoria, disco, procesador o calor; se miden solos)
+  escritorio [vortex|mac|windows|kde] el escritorio: Vortex Shell, Mac, Windows 11 o KDE Plasma (cambia sin
+                                       cerrar sesión y reabre tus apps); instalar kde, consumo
   onedrive [conectar|desconectar|abrir] OneDrive como la carpeta ~/OneDrive (cualquier cuenta de Microsoft)
   fps [estado|on|off]                  contador de FPS en los juegos (MangoHud; Shift derecho+F12 lo esconde)
   saludo                               el saludo de la terminal: «Vortexine's OS», el logo y tu PC

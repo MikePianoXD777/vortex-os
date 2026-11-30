@@ -451,6 +451,18 @@
       "laptop": {
         "title": "Modo laptop",
         "desc": "Al desenchufarla: ahorro de energía, sin animaciones, pantalla más tenue y a 60 Hz. Todo regresa al enchufarla"
+      },
+      "desktop": {
+        "title": "Escritorio",
+        "desc": "Vortex Shell, Mac, Windows 11 o KDE Plasma. Al cambiar, tus apps se guardan y se vuelven a abrir solas, sin volver a poner tu contraseña",
+        "working": "Guardando tus apps y cambiando de escritorio…",
+        "in_use": "En uso",
+        "ram": "de RAM",
+        "now": "ahora",
+        "unmeasured": "RAM sin medir",
+        "switch": "Cambiar a",
+        "install": "Instalar KDE Plasma (≈ 1 GB)",
+        "confirm_note": "Se cierran tus apps (si algo no está guardado, no se cambia) y vuelven a abrirse en el otro escritorio."
       }
     },
     "bar": {

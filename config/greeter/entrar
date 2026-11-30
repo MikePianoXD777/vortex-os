@@ -9,8 +9,10 @@
 if systemctl --user -q is-active graphical-session.target 2>/dev/null; then
   systemctl --user stop graphical-session.target 2>/dev/null
 fi
-if [ -n "$1" ] && [ "$1" != vortex ] && command -v vortex-escritorio >/dev/null 2>&1; then
-  exec vortex-escritorio entrar "$1" </dev/null
+# 4.8: la sesión la lleva vortex-escritorio: entra al escritorio elegido (Vortex Shell, Mac, Windows 11 o KDE
+# Plasma) y, si lo cambias, entra al nuevo sin volver a pedir la contraseña.
+if command -v vortex-escritorio >/dev/null 2>&1; then
+  exec vortex-escritorio sesion "$1" </dev/null
 fi
 if command -v vortex-sesion >/dev/null 2>&1; then
   exec vortex-sesion </dev/null
