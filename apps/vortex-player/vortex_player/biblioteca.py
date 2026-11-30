@@ -116,6 +116,19 @@ class Biblioteca:
                          c.get("artista", ""), float(segundos)))
         self.db.commit()
 
+    def escuchas_entre(self, desde: float, hasta: float) -> list[dict]:
+        """Las escuchas de `desde` (incluida) a `hasta` (excluida), de la más vieja a la más nueva:
+        [{cuando, ruta, titulo, artista, segundos}] (para «Tu 2026»)."""
+        return [{"cuando": f["cuando"] or 0.0, "ruta": f["ruta"] or "", "titulo": f["titulo"] or "",
+                 "artista": f["artista"] or "", "segundos": f["segundos"] or 0.0}
+                for f in self.db.execute("SELECT cuando, ruta, titulo, artista, segundos FROM escuchas "
+                                         "WHERE cuando >= ? AND cuando < ? ORDER BY cuando", (desde, hasta))]
+
+    def escuchas_por_ruta(self) -> dict[str, dict]:
+        """ruta → {veces, ultima}: para ordenar «Más escuchadas» y «Recientes» en tu biblioteca."""
+        return {f["ruta"] or "": {"veces": f[1], "ultima": f[2] or 0.0}
+                for f in self.db.execute("SELECT ruta, COUNT(*), MAX(cuando) FROM escuchas GROUP BY ruta")}
+
     def mas_escuchadas(self, desde: float, n: int = 15) -> list[dict]:
         """1.5: tus canciones (las que siguen en tu biblioteca) que más sonaron desde `desde`."""
         filas = self.db.execute(
@@ -165,21 +178,31 @@ class Biblioteca:
     # --- ajustes ---------------------------------------------------------------------------------
 
     @staticmethod
-    def ajustes() -> dict:
+    def ajustes_en(carpeta: Path | str) -> dict:
+        """Los ajustes de esa carpeta de configuración (las pruebas y los módulos nuevos pasan la suya)."""
         try:
-            guardados = json.loads((rutas.config() / "ajustes.json").read_text())
+            guardados = json.loads((Path(carpeta) / "ajustes.json").read_text())
         except (OSError, ValueError):
             guardados = {}
         return {**AJUSTES_BASE, **(guardados if isinstance(guardados, dict) else {})}
 
     @staticmethod
-    def guardar_ajuste(clave: str, valor) -> None:
-        a = Biblioteca.ajustes()
+    def guardar_ajuste_en(carpeta: Path | str, clave: str, valor) -> None:
+        carpeta = Path(carpeta)
+        a = Biblioteca.ajustes_en(carpeta)
         a[clave] = valor
-        rutas.config().mkdir(parents=True, exist_ok=True)
-        tmp = rutas.config() / "ajustes.json.tmp"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        tmp = carpeta / "ajustes.json.tmp"
         tmp.write_text(json.dumps(a, indent=2, ensure_ascii=False))
-        tmp.replace(rutas.config() / "ajustes.json")
+        tmp.replace(carpeta / "ajustes.json")
+
+    @staticmethod
+    def ajustes() -> dict:
+        return Biblioteca.ajustes_en(rutas.config())
+
+    @staticmethod
+    def guardar_ajuste(clave: str, valor) -> None:
+        Biblioteca.guardar_ajuste_en(rutas.config(), clave, valor)
 
     def carpetas(self) -> list[Path]:
         lista = [rutas.musica()] + [Path(c) for c in self.ajustes()["carpetas"]]
