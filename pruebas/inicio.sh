@@ -101,18 +101,21 @@ mkdir -p "$T/g"
 cp "$AQUI/config/greeter/entrar-bloqueado" "$T/g/"
 printf '#!/bin/sh\necho entro >"%s/entro"\n' "$T" >"$T/g/entrar"
 chmod +x "$T/g/"*
-HOME="$T/casa" XDG_CONFIG_HOME= XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+HOME="$T/casa" XDG_CONFIG_HOME='' XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "deja la marca para que el shell arranque bloqueado" "[[ -e '$T/vortex-bloquear-al-entrar' ]]"
 probar "y entra a la sesión" "[[ -e '$T/entro' ]]"
-# 4.0: si la última vez eligió otro escritorio, no entra directo (sale y greetd muestra el login).
+# 4.0: si la última vez eligió otro escritorio, no entra directo (sale y greetd muestra el login). Esto es
+# sin vortex-escritorio (lo de la 4.8 va abajo): con un PATH donde no está, aunque la PC lo tenga instalado.
+mkdir -p "$T/sinve"
+for b in cat dirname id; do ln -sf "$(command -v "$b")" "$T/sinve/$b"; done
 rm -f "$T/entro" "$T/vortex-bloquear-al-entrar"
 mkdir -p "$T/r/var/cache/vortex-greeter" "$T/r/usr/share/wayland-sessions"
 echo plasma >"$T/r/var/cache/vortex-greeter/sesion-ana"
 : >"$T/r/usr/share/wayland-sessions/plasma.desktop"
-USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/sinve" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "con otro escritorio elegido no entra directo ni bloquea" "[[ ! -e '$T/entro' && ! -e '$T/vortex-bloquear-al-entrar' ]]"
 rm "$T/r/usr/share/wayland-sessions/plasma.desktop"
-USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/sinve" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "si ese escritorio ya no está, entra a Vortex Shell" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
 # 4.8: lo que se eligió en Ajustes (~/.config/vortex/escritorio) manda sobre lo que recuerda el login; lo
 # decide vortex-escritorio (el compilado en rust/target, si está; si no, se saltan).
@@ -126,10 +129,10 @@ done
 if [[ -e "$T/bin/vortex-escritorio" ]]; then
 echo windows >"$T/casa/.config/vortex/escritorio"
 rm -f "$T/entro" "$T/vortex-bloquear-al-entrar"
-PATH="$T/bin:$PATH" USER=bea HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/bin:$PATH" USER=bea HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "con Windows 11 elegido en Ajustes sale el login (GNOME no arranca bloqueado)" "[[ ! -e '$T/entro' ]]"
 echo vortex >"$T/casa/.config/vortex/escritorio"
-PATH="$T/bin:$PATH" USER=ana HOME="$T/casa" XDG_CONFIG_HOME= VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+PATH="$T/bin:$PATH" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "con Vortex Shell elegido en Ajustes entra directo aunque el login recuerde Plasma" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
 else
   echo "  --  sin vortex-escritorio compilado (cargo build -p vortex-escritorio): se saltan 2"
