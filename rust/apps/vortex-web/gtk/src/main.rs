@@ -20,6 +20,20 @@ mod ventana;
 use gtk::{gio, glib, prelude::*};
 
 fn main() -> glib::ExitCode {
+    // Con NVIDIA, GTK dibuja con GL: con Vulkan copia cada cuadro de la página por el procesador (ver
+    // vortex_web::graficos). Sin tocar el entorno de este proceso: se vuelve a arrancar ya con la variable.
+    let elegido = std::env::var("GSK_RENDERER").ok();
+    if let Some(r) =
+        vortex_web::graficos::renderizador(vortex_web::graficos::hay_nvidia(), elegido.as_deref())
+        && let Ok(yo) = std::env::current_exe()
+    {
+        use std::os::unix::process::CommandExt;
+        let error = std::process::Command::new(yo)
+            .args(std::env::args_os().skip(1))
+            .env("GSK_RENDERER", r)
+            .exec();
+        eprintln!("vortex-web: no pude volver a arrancar con GSK_RENDERER={r}: {error}");
+    }
     // Que el menú contextual y los errores de WebKit salgan en español aunque el sistema no lo pida.
     glib::set_application_name("Vortex Web");
     glib::set_prgname(Some("vortex-web"));

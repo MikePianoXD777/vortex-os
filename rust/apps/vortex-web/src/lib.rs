@@ -19,6 +19,7 @@ mod des;
 pub mod descargas;
 pub mod escaner;
 pub mod galletas;
+pub mod graficos;
 pub mod importar;
 pub mod omnibox;
 pub mod perfiles;
