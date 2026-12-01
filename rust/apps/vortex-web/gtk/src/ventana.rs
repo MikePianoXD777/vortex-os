@@ -146,6 +146,10 @@ impl Ventana {
         let estrella = icono_btn("non-starred-symbolic", "Guardar en marcadores (Ctrl+D)");
         estrella.set_action_name(Some("win.marcar"));
         barra.append(&estrella);
+        // La pestaña activa es la barra: su X va aquí.
+        let cerrar_activa = icono_btn("window-close-symbolic", "Cerrar pestaña (Ctrl+W)");
+        cerrar_activa.set_action_name(Some("win.cerrar-pestana"));
+        barra.append(&cerrar_activa);
         tira.append(&barra);
         let mas = icono_btn("list-add-symbolic", "Pestaña nueva (Ctrl+T)");
         mas.set_action_name(Some("win.nueva-pestana"));

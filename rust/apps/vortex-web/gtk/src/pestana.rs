@@ -80,11 +80,8 @@ impl Pestana {
         }));
         if let Some(e) = &self.etiqueta {
             e.set_text(&nombre);
-            // Dormida: solo el ícono, atenuado (se despierta al tocarla).
+            // Dormida: el ícono atenuado y la X (sale al pasar el mouse), sin el nombre.
             e.set_visible(!dormida);
-            if let Some(x) = b.last_child() {
-                x.set_visible(!dormida);
-            }
             b.set_size_request(if dormida { ANCHO_DORMIDA } else { ANCHO }, -1);
             b.set_halign(if dormida {
                 gtk::Align::Center
@@ -138,7 +135,7 @@ pub fn hay_mensajes(titulo: &str) -> bool {
 
 /// El ancho de una pestaña (la dormida solo enseña su ícono).
 const ANCHO: i32 = 150;
-const ANCHO_DORMIDA: i32 = 46;
+const ANCHO_DORMIDA: i32 = 72;
 
 /// El botón de una pestaña normal: ícono, nombre y la X.
 pub fn boton_pestana() -> (gtk::Box, gtk::Image, gtk::Label, gtk::Button) {
