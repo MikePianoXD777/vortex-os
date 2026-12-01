@@ -37,6 +37,7 @@ members = [
     "apps/vortex-limpieza",
     "apps/vortex-mascota",
     "apps/vortex-utiles",
+    "apps/vortex-escritorio",
     "apps/miku",
     "apps/miku/qt",
     "apps/miku/voz",

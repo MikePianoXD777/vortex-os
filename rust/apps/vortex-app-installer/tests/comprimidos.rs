@@ -269,6 +269,17 @@ fn falta_7z_lo_dice_con_el_comando() {
     let mut datos = b"7z\xbc\xaf\x27\x1c".to_vec();
     datos.extend_from_slice(&[0u8; 30]);
     std::fs::write(&ruta, datos).unwrap();
+    // El bsdtar de Ubuntu (el de la CI de GitHub) lista este .7z vacío sin error y nunca pide 7z;
+    // el de Arch lo rechaza. La prueba solo tiene sentido donde bsdtar no puede con él.
+    let bsdtar_puede = Command::new("bsdtar")
+        .arg("-tf")
+        .arg(&ruta)
+        .output()
+        .is_ok_and(|r| r.status.success());
+    if bsdtar_puede {
+        eprintln!("este bsdtar abre el .7z de prueba: no hace falta 7z, se salta");
+        return;
+    }
     let info = c.detectar(&ruta);
     assert_eq!(info.falta_comando, "sudo pacman -S 7zip");
     assert_eq!(

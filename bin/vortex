@@ -90,6 +90,8 @@ Uso: vortex <comando>
                                        salir de un juego sale el resumen solo)
   tirones                              los tirones de tu última partida: cuándo, cuánto y por qué
                                        (memoria, disco, procesador o calor; se miden solos)
+  escritorio [vortex|mac|windows|kde] el escritorio: Vortex Shell, Mac, Windows 11 o KDE Plasma (cambia sin
+                                       cerrar sesión y reabre tus apps); instalar kde, consumo
   onedrive [conectar|desconectar|abrir] OneDrive como la carpeta ~/OneDrive (cualquier cuenta de Microsoft)
   fps [estado|on|off]                  contador de FPS en los juegos (MangoHud; Shift derecho+F12 lo esconde)
   saludo                               el saludo de la terminal: «Vortexine's OS», el logo y tu PC
@@ -1865,6 +1867,16 @@ greetd_config() {
   printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar-bloqueado"\nuser = "%s"\n' "$usuario"
 }
 
+# El servicio del gestor lo pone la ISO en /etc/systemd/user; los cambios (4.0: que no arranque con otros
+# escritorios) llegan así a las instalaciones de antes.
+servicio_gestor() {
+  local nuevo="$VORTEX_DIR/config/systemd/vortex-gestor.service" destino=/etc/systemd/user/vortex-gestor.service
+  [[ -f "$nuevo" && -f "$destino" ]] || return 0
+  cmp -s "$nuevo" "$destino" && return 0
+  sudo install -Dm644 "$nuevo" "$destino" || { aviso "no pude actualizar $destino"; return 0; }
+  systemctl --user daemon-reload 2>/dev/null || true
+}
+
 pantalla_inicio() {
   local r="${VORTEX_INICIO_RAIZ:-}" g="$VORTEX_DIR/config/greeter" f cambio=0
   [[ -d "$g" ]] || return 0
@@ -1889,6 +1901,17 @@ pantalla_inicio() {
   nuevo="$(greetd_config "$USER" "$destino")"
   if [[ "$nuevo" != "$(cat "$destino" 2>/dev/null)" ]]; then
     printf '%s\n' "$nuevo" | sudo install -Dm644 /dev/stdin "$destino" || aviso "no pude poner al día $destino"
+  fi
+  # 3. (4.8) La sesión se registra como Wayland (gráfica), como con GDM o SDDM: GNOME (el escritorio
+  # Windows 11) no arranca en una sesión «de texto». Vale desde el próximo inicio.
+  local wl="$VORTEX_DIR/config/sistema/greetd-wayland.conf"
+  destino="$r/etc/systemd/system/greetd.service.d/90-vortex-wayland.conf"
+  if [[ -f "$wl" ]] && ! cmp -s "$wl" "$destino"; then
+    if sudo install -Dm644 "$wl" "$destino"; then
+      [[ -n "$r" ]] || sudo systemctl daemon-reload || true
+    else
+      aviso "no pude poner $destino"
+    fi
   fi
   plymouth_vortex
 }
@@ -2122,6 +2145,7 @@ cmd_actualizar() {
   fondos_nuevos
   proteger_apps
   wifi_mediatek
+  servicio_gestor
   pantalla_inicio
   android_red
   # El saludo de la terminal (1.7.1), una sola vez: cambia el de Caelestia que traían las instalaciones.
@@ -2863,6 +2887,9 @@ case "${1:-ayuda}" in
   tirones)
     command -v vortex-tirones >/dev/null || { aviso "falta vortex-tirones (viene en el paquete vortex-rust)"; exit 1; }
     exec vortex-tirones ver ;;
+  escritorio | escritorios) shift
+    command -v vortex-escritorio >/dev/null || { aviso "falta vortex-escritorio (viene en el paquete vortex-rust)"; exit 1; }
+    exec vortex-escritorio "$@" ;;
   guardados) shift; exec "$VORTEX_DIR/bin/vortex-guardados" "$@" ;;
   sesiones | sesion) shift; exec "$VORTEX_DIR/bin/vortex-sesiones" "$@" ;;
   cerrar-app) shift; exec "$VORTEX_DIR/bin/vortex-cerrar-app" "$@" ;;

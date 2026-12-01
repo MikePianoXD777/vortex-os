@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Vortexine's OS" } ],
+        "Description": "Barra de menú arriba, dock abajo y botones redondos a la izquierda, como macOS (Apple), a la manera de WhiteSur de vinceliuice; barra de menú, dock y menús de vidrio (liquid glass) y fondo de bosque con niebla (foto de Michal Klajban, CC BY-SA 4.0).",
+        "Id": "org.vortex.mac",
+        "License": "GPL-3.0-or-later",
+        "Name": "Vortex · Mac",
+        "Version": "1.0",
+        "Website": "https://github.com/MikePianoXD777/vortex-os"
+    },
+    "X-Plasma-APIVersion": "2"
+}

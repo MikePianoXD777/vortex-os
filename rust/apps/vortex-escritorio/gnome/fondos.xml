@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!-- Los fondos de fábrica de Vortex en Ajustes → Apariencia de GNOME (el escritorio Windows 11). -->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Vortex · Negro</name>
+    <filename>/usr/share/wallpapers/VortexNegro/contents/images/2560x1440.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexNegro/contents/images/2560x1440.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Niebla en Nueva Zelanda (Michal Klajban, CC BY-SA 4.0)</name>
+    <filename>/usr/share/wallpapers/VortexNiebla/contents/images/3840x2160.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexNiebla/contents/images/3840x2160.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Vortex · Azul</name>
+    <filename>/usr/share/wallpapers/VortexAzul/contents/images/2560x1440.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexAzul/contents/images/2560x1440.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Vortex · Ámbar</name>
+    <filename>/usr/share/wallpapers/VortexAmbar/contents/images/2560x1440.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexAmbar/contents/images/2560x1440.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Vortex · Turquesa</name>
+    <filename>/usr/share/wallpapers/VortexTurquesa/contents/images/2560x1440.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexTurquesa/contents/images/2560x1440.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Vortex · Violeta</name>
+    <filename>/usr/share/wallpapers/VortexVioleta/contents/images/2560x1440.jpg</filename>
+    <filename-dark>/usr/share/wallpapers/VortexVioleta/contents/images/2560x1440.jpg</filename-dark>
+    <options>zoom</options>
+  </wallpaper>
+</wallpapers>

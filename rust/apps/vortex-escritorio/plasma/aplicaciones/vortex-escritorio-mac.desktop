@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Escritorio: Mac
+GenericName=Cambiar de escritorio
+Comment=Barra de menú y dock de vidrio (liquid glass) y fondo de bosque con niebla (diseño de macOS, a la manera de WhiteSur de vinceliuice). Tus apps se guardan y se vuelven a abrir solas.
+Exec=vortex-escritorio cambiar mac
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=escritorio;desktop;estilo;kde;plasma;windows;mac;vortex;cambiar;

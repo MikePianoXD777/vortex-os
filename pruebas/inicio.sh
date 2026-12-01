@@ -101,9 +101,49 @@ mkdir -p "$T/g"
 cp "$AQUI/config/greeter/entrar-bloqueado" "$T/g/"
 printf '#!/bin/sh\necho entro >"%s/entro"\n' "$T" >"$T/g/entrar"
 chmod +x "$T/g/"*
-XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+HOME="$T/casa" XDG_CONFIG_HOME='' XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
 probar "deja la marca para que el shell arranque bloqueado" "[[ -e '$T/vortex-bloquear-al-entrar' ]]"
 probar "y entra a la sesión" "[[ -e '$T/entro' ]]"
+# 4.0: si la última vez eligió otro escritorio, no entra directo (sale y greetd muestra el login). Esto es
+# sin vortex-escritorio (lo de la 4.8 va abajo): con un PATH donde no está, aunque la PC lo tenga instalado.
+mkdir -p "$T/sinve"
+for b in cat dirname id; do ln -sf "$(command -v "$b")" "$T/sinve/$b"; done
+rm -f "$T/entro" "$T/vortex-bloquear-al-entrar"
+mkdir -p "$T/r/var/cache/vortex-greeter" "$T/r/usr/share/wayland-sessions"
+echo plasma >"$T/r/var/cache/vortex-greeter/sesion-ana"
+: >"$T/r/usr/share/wayland-sessions/plasma.desktop"
+PATH="$T/sinve" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+probar "con otro escritorio elegido no entra directo ni bloquea" "[[ ! -e '$T/entro' && ! -e '$T/vortex-bloquear-al-entrar' ]]"
+rm "$T/r/usr/share/wayland-sessions/plasma.desktop"
+PATH="$T/sinve" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+probar "si ese escritorio ya no está, entra a Vortex Shell" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
+# 4.8: lo que se eligió en Ajustes (~/.config/vortex/escritorio) manda sobre lo que recuerda el login; lo
+# decide vortex-escritorio (el compilado en rust/target, si está; si no, se saltan).
+mkdir -p "$T/casa/.config/vortex" "$T/bin"
+printf '[Desktop Entry]\nName=Plasma\nExec=/usr/bin/startplasma-wayland\nDesktopNames=KDE\n' >"$T/r/usr/share/wayland-sessions/plasma.desktop"
+# 4.9: Windows 11 va sobre GNOME (el escritorio de Zorin OS).
+printf '[Desktop Entry]\nName=GNOME\nExec=/usr/bin/gnome-session\nDesktopNames=GNOME\n' >"$T/r/usr/share/wayland-sessions/gnome.desktop"
+for b in "$AQUI/rust/target/release/vortex-escritorio" "$AQUI/rust/target/debug/vortex-escritorio"; do
+  [[ -x "$b" ]] && { ln -sf "$b" "$T/bin/vortex-escritorio"; break; }
+done
+if [[ -e "$T/bin/vortex-escritorio" ]]; then
+echo windows >"$T/casa/.config/vortex/escritorio"
+rm -f "$T/entro" "$T/vortex-bloquear-al-entrar"
+PATH="$T/bin:$PATH" USER=bea HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+probar "con Windows 11 elegido en Ajustes sale el login (GNOME no arranca bloqueado)" "[[ ! -e '$T/entro' ]]"
+echo vortex >"$T/casa/.config/vortex/escritorio"
+PATH="$T/bin:$PATH" USER=ana HOME="$T/casa" XDG_CONFIG_HOME='' VORTEX_INICIO_RAIZ="$T/r" XDG_RUNTIME_DIR="$T" "$T/g/entrar-bloqueado"
+probar "con Vortex Shell elegido en Ajustes entra directo aunque el login recuerde Plasma" "[[ -e '$T/entro' && -e '$T/vortex-bloquear-al-entrar' ]]"
+else
+  echo "  --  sin vortex-escritorio compilado (cargo build -p vortex-escritorio): se saltan 2"
+fi
+ENT="$AQUI/config/greeter/entrar"
+probar "entrar deja la sesión a vortex-escritorio (con lo elegido en el login)" "grep -q 'exec vortex-escritorio sesion \"\$1\"' '$ENT'"
+probar "entrar detiene lo que quedó de una sesión gráfica cortada" "grep -q 'systemctl --user stop graphical-session.target' '$ENT'"
+probar "el login lista los escritorios y recuerda el de cada quien" \
+  "grep -q 'vortex-escritorio\", \"sesiones' '$AQUI/config/greeter/shell.qml' && grep -q '/sesion-' '$AQUI/config/greeter/shell.qml' && grep -q '/.config/vortex/escritorio' '$AQUI/config/greeter/shell.qml'"
+probar "el gestor no arranca con otros escritorios" \
+  "grep -q '^ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland' '$AQUI/config/systemd/vortex-gestor.service'"
 LOCK="$AQUI/shell/src/quickshell/lock/Lock.qml"
 probar "el bloqueo del shell lee y borra esa marca, y bloquea" \
   "grep -q 'vortex-bloquear-al-entrar' '$LOCK' && grep -q 'rm -f' '$LOCK' && grep -q 'root.lockStatic()' '$LOCK'"

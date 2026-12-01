@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "VortexNegro",
+        "Name": "Vortex · Negro",
+        "Authors": [
+            {
+                "Name": "Vortexine's OS"
+            }
+        ],
+        "License": "MIT"
+    }
+}

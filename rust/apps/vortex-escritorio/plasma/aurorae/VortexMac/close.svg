@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <g id="active-center"><circle cx="8" cy="8" r="6.5" fill="#000000"/></g>
+  <g id="hover-center"><circle cx="8" cy="8" r="6.5" fill="#000000"/><path d="M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none"/></g>
+  <g id="pressed-center"><circle cx="8" cy="8" r="6.5" fill="#5c5c5c"/><path d="M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none"/></g>
+  <g id="inactive-center"><circle cx="8" cy="8" r="6" fill="none" stroke="#9a9a9a" stroke-width="1"/></g>
+  <g id="hover-inactive-center"><circle cx="8" cy="8" r="6.5" fill="#000000"/><path d="M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none"/></g>
+  <g id="pressed-inactive-center"><circle cx="8" cy="8" r="6.5" fill="#5c5c5c"/></g>
+  <g id="deactivated-center"><circle cx="8" cy="8" r="6" fill="none" stroke="#d0d0d0" stroke-width="1"/></g>
+  <g id="deactivated-inactive-center"><circle cx="8" cy="8" r="6" fill="none" stroke="#e4e4e4" stroke-width="1"/></g>
+</svg>

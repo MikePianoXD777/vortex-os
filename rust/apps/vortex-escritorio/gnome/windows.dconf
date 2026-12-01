@@ -1,0 +1,44 @@
+# Vortexine's OS · Windows 11 sobre GNOME, con la barra y el menú de Zorin OS (Zorin Taskbar y Zorin Menu,
+# GPL-2.0+ de Zorin OS Technologies; el tema ZorinGrey-Dark, GPL-2.0) y los colores de Vortex.
+# `vortex-escritorio` lo carga con `dconf load /` la primera vez que entras a este estilo; después lo que
+# cambies se queda. Las extensiones se vuelven a encender cada vez.
+
+[org/gnome/shell]
+disable-user-extensions=false
+enabled-extensions=['zorin-taskbar@zorinos.com', 'zorin-menu@zorinos.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'vortex-windows@vortexine.org']
+favorite-apps=['org.gnome.Nautilus.desktop', 'firefox.desktop', 'kitty.desktop', 'vortex-player.desktop', 'vortexines-shop.desktop']
+
+[org/gnome/shell/extensions/user-theme]
+name='ZorinGrey-Dark'
+
+# Como Windows 11: Inicio y las apps al centro; bandeja, reloj y «mostrar escritorio» a la derecha.
+[org/gnome/shell/extensions/zorin-taskbar]
+panel-positions='{"0":"BOTTOM"}'
+panel-sizes='{"0":48}'
+panel-element-positions='{"0":[{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"centerMonitor"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"centerBox","visible":true,"position":"stackedBR"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":true,"position":"stackedBR"}]}'
+trans-use-custom-opacity=true
+trans-panel-opacity=1.0
+
+# La tecla Windows abre el menú Inicio.
+[org/gnome/shell/extensions/zorin-menu]
+super-hotkey=true
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='ZorinGrey-Dark'
+icon-theme='Papirus-Dark'
+font-name='Inter 10'
+document-font-name='Inter 10'
+accent-color='slate'
+
+[org/gnome/desktop/wm/preferences]
+button-layout='appmenu:minimize,maximize,close'
+titlebar-font='Inter Semi-Bold 10'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/vortex/escritorios/fondo-negro.jpg'
+picture-uri-dark='file:///usr/share/vortex/escritorios/fondo-negro.jpg'
+picture-options='zoom'
+
+[org/gnome/mutter]
+edge-tiling=true

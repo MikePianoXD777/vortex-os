@@ -2423,6 +2423,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-escritorio"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "vortex-gestor"
 version = "0.1.0"
 dependencies = [

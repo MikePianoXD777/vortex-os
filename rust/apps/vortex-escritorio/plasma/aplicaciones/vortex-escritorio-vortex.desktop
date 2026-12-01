@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Escritorio: Vortex Shell
+GenericName=Cambiar de escritorio
+Comment=El de fábrica de Vortexine's OS. Tus apps se guardan y se vuelven a abrir solas.
+Exec=vortex-escritorio cambiar vortex
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=escritorio;desktop;estilo;kde;plasma;windows;mac;vortex;cambiar;

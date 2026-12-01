@@ -568,7 +568,12 @@ fn sin_hyprland_sale_con_1() {
 
 #[test]
 fn presion_que_no_se_puede_vigilar() {
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // Como root (el contenedor de la CI) el 0o444 no frena la escritura: la prueba no aplica.
+    if std::fs::metadata("/proc/self").is_ok_and(|m| m.uid() == 0) {
+        eprintln!("corre como root: el permiso de solo lectura no aplica, se salta");
+        return;
+    }
     let mut m = Mundo::nuevo();
     // legible pero no se puede escribir el disparador: el kernel de verdad también lo rechazaría
     std::fs::set_permissions(m.p().join("psi"), std::fs::Permissions::from_mode(0o444)).unwrap();

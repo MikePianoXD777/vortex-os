@@ -1,0 +1,7 @@
+{
+  "uuid": "vortex-windows@vortexine.org",
+  "name": "Vortexine's OS · Windows 11",
+  "description": "Lo poquito del estilo Windows 11 de Vortexine's OS que no se hace con ajustes: al entrar se ve el escritorio, no la vista de actividades.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/MikePianoXD777/Vortexine-s-OS"
+}

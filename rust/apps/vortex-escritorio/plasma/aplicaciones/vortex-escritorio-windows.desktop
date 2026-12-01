@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Escritorio: Windows 11
+GenericName=Cambiar de escritorio
+Comment=Inicio y apps al centro con el escritorio de Zorin OS (diseño de Windows 11), sobre GNOME. Tus apps se guardan y se vuelven a abrir solas.
+Exec=vortex-escritorio cambiar windows
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=escritorio;desktop;estilo;gnome;zorin;windows;mac;vortex;cambiar;
