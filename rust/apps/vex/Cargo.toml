@@ -1,0 +1,22 @@
+[package]
+name = "vex"
+description = "Vex, el lenguaje de programación de Vortexine's: fácil como Python, rápido como C (compila a C con gcc)"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "vex"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vex"
+path = "src/main.rs"
+
+# Sin dependencias: el compilador solo necesita la biblioteca estándar de Rust y un compilador de C.
+[dependencies]
+
+[lints]
+workspace = true

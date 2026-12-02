@@ -1,0 +1,9 @@
+// Funciones de Vortexine's: avisos y Hyprland.
+ventana = ventana_activa()
+escritorio = espacio_actual()
+muestra("Estás en el escritorio {escritorio}, en «{ventana}»")
+notifica("Hola desde Vex", "Estás en el escritorio {escritorio}")
+
+// Cualquier cosa de hyprctl:
+// hyprctl("dispatch workspace 2")
+muestra(hyprctl("version").lineas()[0])

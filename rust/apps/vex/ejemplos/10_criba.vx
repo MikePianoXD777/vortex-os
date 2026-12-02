@@ -1,0 +1,20 @@
+// La criba de Eratóstenes: cuenta los primos hasta 30 millones (para medir la velocidad).
+n = 30_000_000
+es_primo = []
+para i en 0..=n { es_primo.agrega(verdadero) }
+es_primo[0] = falso
+es_primo[1] = falso
+i = 2
+mientras i * i <= n {
+    si es_primo[i] {
+        j = i * i
+        mientras j <= n {
+            es_primo[j] = falso
+            j += i
+        }
+    }
+    i += 1
+}
+cuantos = 0
+para p en es_primo { si p { cuantos += 1 } }
+muestra("Primos hasta {n}: {cuantos}")

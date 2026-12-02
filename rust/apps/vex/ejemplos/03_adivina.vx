@@ -1,0 +1,17 @@
+// Adivina el número: lee lo que escribes con lee_linea.
+secreto = 42   // cámbialo por azar(1, 100) para jugar de verdad
+intentos = 0
+mientras verdadero {
+    texto = lee_linea("Adivina (1 a 100): ")
+    si texto == "" { rompe }          // se acabó lo que había que leer
+    n = entero(texto)
+    intentos += 1
+    si n < secreto {
+        muestra("Más grande")
+    } sino si n > secreto {
+        muestra("Más chico")
+    } sino {
+        muestra("¡Le atinaste en {intentos} intentos!")
+        rompe
+    }
+}
