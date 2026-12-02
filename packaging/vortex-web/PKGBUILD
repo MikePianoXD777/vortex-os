@@ -21,7 +21,17 @@ optdepends=('hunspell-es_any: corrector de ortografía en español')
 makedepends=('cargo' 'pkgconf')
 options=('!lto')
 
+# Dónde compila cargo. «vortex actualizar» pone VORTEX_CARGO_TARGET (~/.cache/vortex/cargo): lo compilado se queda
+# entre actualizaciones y cargo solo rehace los crates que cambiaron. Antes iba en $srcdir/target, que se borra
+# al terminar: cada actualización compilaba desde cero todas las dependencias (cxx-qt, Qt…) y todas las apps.
+# Una carpeta por paquete: con debug, makepkg mete el nombre del paquete en RUSTFLAGS (--remap-path-prefix) y
+# vortex-rust y vortex-web se pisarían en la misma carpeta. A mano (makepkg -si) sigue en $srcdir/target.
+_destino() { if [[ -n "${VORTEX_CARGO_TARGET:-}" ]]; then echo "$VORTEX_CARGO_TARGET/$pkgname"; else echo "$srcdir/target"; fi; }
 _raiz() { echo "$startdir/../../rust"; }
+# makepkg pone SOURCE_DATE_EPOCH con la hora de cada corrida, y lo que compila C con el crate cc (sqlite, cxx,
+# cxx-qt…) se rehace cuando cambia: aun con la caché, cada actualización recompilaba sqlite y todo lo que depende
+# de él. Se usa la fecha de Cargo.lock, que solo cambia cuando cambian las dependencias.
+_fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 # Con rustup en ~/.cargo/bin, «stable» puede ser más vieja que la que pide el workspace: primero el de /usr/bin.
 _cargo_del_sistema() { [[ -x /usr/bin/cargo ]] && export PATH="/usr/bin:$PATH"; return 0; }
 
@@ -35,21 +45,21 @@ prepare() {
 build() {
     cd "$(_raiz)"
     _cargo_del_sistema
-    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" cargo build --release --frozen -p vortex-web-gtk
 }
 
 check() {
     cd "$(_raiz)"
     _cargo_del_sistema
-    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     cargo test --release --frozen -p vortex-web
 }
 
 package() {
     local r
     r="$(_raiz)/apps/vortex-web"
-    install -Dm755 "$srcdir/target/release/vortex-web" "$pkgdir/usr/bin/vortex-web"
+    install -Dm755 "$(_destino)/release/vortex-web" "$pkgdir/usr/bin/vortex-web"
     install -Dm644 "$r/share/vortex-web.desktop" "$pkgdir/usr/share/applications/vortex-web.desktop"
     install -Dm644 "$r/share/vortex-web.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/vortex-web.svg"
     install -Dm644 "$r/share/vortex-pip-symbolic.svg" "$pkgdir/usr/share/icons/hicolor/scalable/actions/vortex-pip-symbolic.svg"

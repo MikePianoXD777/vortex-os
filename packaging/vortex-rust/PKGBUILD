@@ -78,7 +78,17 @@ makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine' 'gettext')
 options=('!lto')
 install=vortex-rust.install
 
+# Dónde compila cargo. «vortex actualizar» pone VORTEX_CARGO_TARGET (~/.cache/vortex/cargo): lo compilado se queda
+# entre actualizaciones y cargo solo rehace los crates que cambiaron. Antes iba en $srcdir/target, que se borra
+# al terminar: cada actualización compilaba desde cero todas las dependencias (cxx-qt, Qt…) y todas las apps.
+# Una carpeta por paquete: con debug, makepkg mete el nombre del paquete en RUSTFLAGS (--remap-path-prefix) y
+# vortex-rust y vortex-web se pisarían en la misma carpeta. A mano (makepkg -si) sigue en $srcdir/target.
+_destino() { if [[ -n "${VORTEX_CARGO_TARGET:-}" ]]; then echo "$VORTEX_CARGO_TARGET/$pkgname"; else echo "$srcdir/target"; fi; }
 _raiz() { echo "$startdir/../../rust"; }
+# makepkg pone SOURCE_DATE_EPOCH con la hora de cada corrida, y lo que compila C con el crate cc (sqlite, cxx,
+# cxx-qt…) se rehace cuando cambia: aun con la caché, cada actualización recompilaba sqlite y todo lo que depende
+# de él. Se usa la fecha de Cargo.lock, que solo cambia cuando cambian las dependencias.
+_fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
@@ -100,8 +110,9 @@ prepare() {
 build() {
     cd "$(_raiz)"
     _cargo_del_sistema
-    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
-    # Dos a la vez: con más, cxx-qt se come la memoria de una PC chica.
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
+    # Dos a la vez si no se dice otra cosa (vortex actualizar los pone según la RAM libre): con más, cxx-qt
+    # se come la memoria de una PC chica.
     # shellcheck disable=SC2046
     CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" QMAKE="${QMAKE:-qmake6}" cargo build --release --frozen $(_paquetes)
 }
@@ -109,7 +120,7 @@ build() {
 check() {
     cd "$(_raiz)"
     _cargo_del_sistema
-    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     command -v dbus-daemon >/dev/null || return 0
     cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
@@ -127,7 +138,7 @@ check() {
 }
 
 package() {
-    local r b="$srcdir/target/release" a
+    local r b="$(_destino)/release" a
     r="$(_raiz)"
     install -Dm755 "$b/vortex-bt-agente" "$pkgdir/usr/lib/vortex/vortex-bt-agente"
     install -Dm755 "$b/vortex-tareas-rs" "$pkgdir/usr/lib/vortex/vortex-tareas-rs"

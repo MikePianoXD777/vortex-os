@@ -2081,6 +2081,24 @@ construir_propio() {
   sudo pacman -U --noconfirm --overwrite "/usr/share/$pkg/*" "${hechos[@]}"
 }
 
+# 4.10.2: lo que compila cargo (vortex-rust, vortex-web) se queda en ~/.cache/vortex/cargo entre actualizaciones;
+# así solo se recompila lo que cambió, no todas las dependencias y apps cada vez. Si la carpeta crece de más
+# (versiones viejas de dependencias que ya nadie usa) se borra y se rehace en la siguiente.
+# Los trabajos de cargo van según la RAM libre (unos 2 GB cada uno, por cxx-qt): 2 como mínimo, como antes.
+preparar_cargo() {
+  export VORTEX_CARGO_TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/vortex/cargo"
+  local kb libre_gb jobs
+  kb="$(du -sk "$VORTEX_CARGO_TARGET" 2>/dev/null | cut -f1)" || kb=0
+  if ((${kb:-0} > 25 * 1024 * 1024)); then rm -rf "$VORTEX_CARGO_TARGET"; fi
+  mkdir -p "$VORTEX_CARGO_TARGET" || true
+  [[ -z "${CARGO_BUILD_JOBS:-}" ]] || return 0
+  libre_gb=$(($(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0) / 1024 / 1024))
+  jobs=$((libre_gb / 2))
+  if ((jobs > $(nproc))); then jobs=$(nproc); fi
+  if ((jobs < 2)); then jobs=2; fi
+  export CARGO_BUILD_JOBS=$jobs
+}
+
 cmd_actualizar() {
   if [[ "${1:-}" != --ya-traido ]]; then
     # 4.0: actualizar gasta red y disco; con un juego abierto lo notas en los FPS. Se pregunta (en la terminal).
@@ -2165,6 +2183,7 @@ cmd_actualizar() {
   # 4.1: un paquete con archivos cambiados a mano se reinstala aunque su versión sea la misma.
   local -A reinstalar=()
   while IFS= read -r pkg; do [[ -n "$pkg" ]] && reinstalar["$pkg"]=1; done < <(apartar_paquetes)
+  preparar_cargo
   for pkg in "${PAQUETES_PROPIOS[@]}"; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
