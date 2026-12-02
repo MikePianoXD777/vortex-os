@@ -1,6 +1,11 @@
-# Vortexine's OS 4.10.2
+# Vortexine's OS 5.0
 
-**`vortex actualizar` ya no recompila todo cada vez.**
+La 5.0 junta todo lo que llegó desde la 4.0: las ocho funciones útiles de la 4.6, **Vortex Player** a lo bestia
+(4.7), **Vortex Web**, el navegador en Rust (4.8), los **cuatro escritorios** (Vortex Shell, Mac, Windows 11 y
+KDE Plasma, 4.9) y **Vex** con **Vortex Codify** para programar (4.10). Y estrena actualizaciones mucho más
+rápidas.
+
+## `vortex actualizar` ya no recompila todo cada vez
 
 - **Lo compilado se guarda entre actualizaciones.** Los programas en Rust (`vortex-rust` y Vortex Web) se
   compilaban en una carpeta que se borraba al terminar, así que cada actualización volvía a compilar desde

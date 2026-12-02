@@ -2081,7 +2081,7 @@ construir_propio() {
   sudo pacman -U --noconfirm --overwrite "/usr/share/$pkg/*" "${hechos[@]}"
 }
 
-# 4.10.2: lo que compila cargo (vortex-rust, vortex-web) se queda en ~/.cache/vortex/cargo entre actualizaciones;
+# 5.0: lo que compila cargo (vortex-rust, vortex-web) se queda en ~/.cache/vortex/cargo entre actualizaciones;
 # así solo se recompila lo que cambió, no todas las dependencias y apps cada vez. Si la carpeta crece de más
 # (versiones viejas de dependencias que ya nadie usa) se borra y se rehace en la siguiente.
 # Los trabajos de cargo van según la RAM libre (unos 2 GB cada uno, por cxx-qt): 2 como mínimo, como antes.
