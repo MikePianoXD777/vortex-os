@@ -54,15 +54,21 @@
 #   - Vortex Player (4.1): avisa por MPRIS cuando cambia CanSeek y manda la duración de mpv si la canción no la
 #     trae: la barra del panel de música ya deja elegir el tiempo.
 #
+#   - vex (4.10, solo en Rust): Vex, el lenguaje de programación de Vortexine's (fácil como Python, compila a C
+#     con gcc). «vex nuevo», «vex corre», «vex tutorial».
+#   - vortex-codify (4.10, solo en Rust): Vortex Codify, el editor de código tipo VS Code (42 lenguajes, Vex con
+#     errores en vivo, 260 bloques y 13 guías). Sus QML en /usr/share/vortex-codify/qml; el resaltado de Vex y su
+#     tema en /usr/share/org.kde.syntax-highlighting; .vx se abre con Codify (text/x-vex).
+#
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=35
-pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir y limpieza)"
+pkgrel=36
+pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard')
+depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard' 'gcc' 'syntax-highlighting')
 optdepends=('plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
             'gnome-shell: el escritorio Windows 11 con el de Zorin OS (vortex escritorio instalar gnome)'
             'vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
@@ -75,7 +81,8 @@ install=vortex-rust.install
 _raiz() { echo "$startdir/../../rust"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
-         vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio)
+         vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
+         vex vortex-codify-qt)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -104,7 +111,7 @@ check() {
     _cargo_del_sistema
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
     command -v dbus-daemon >/dev/null || return 0
-    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku
+    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
     if command -v ffmpeg >/dev/null && command -v python3 >/dev/null; then
         cargo test --release --frozen -p vortex-camera
@@ -142,6 +149,14 @@ package() {
         install -Dm644 "$a" "$pkgdir/usr/share/vortex/mascota/miku/spritesheets_128/${a##*/}"
     done
     install -Dm755 "$b/vortex-lluvia" "$pkgdir/usr/bin/vortex-lluvia"
+    # Vex y Vortex Codify: el comando, el editor, sus QML, el resaltado de Vex, el ícono y el tipo .vx.
+    install -Dm755 "$b/vex" "$pkgdir/usr/bin/vex"
+    install -Dm755 "$b/vortex-codify" "$pkgdir/usr/bin/vortex-codify"
+    local cod="$r/apps/vortex-codify"
+    install -d "$pkgdir/usr/share/vortex-codify/qml"
+    cp -r "$cod/qt/qml/." "$pkgdir/usr/share/vortex-codify/qml/"
+    (cd "$cod/datos/org.kde.syntax-highlighting" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/org.kde.syntax-highlighting/{}" \;)
+    (cd "$cod/share" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/{}" \;)
     install -Dm755 "$b/vortex-escritorio" "$pkgdir/usr/bin/vortex-escritorio"
     # 4.8: los estilos de escritorio sobre Plasma (aspecto, colores, ventanas tipo Mac, fondo y lanzadores).
     local esc="$r/apps/vortex-escritorio/plasma"

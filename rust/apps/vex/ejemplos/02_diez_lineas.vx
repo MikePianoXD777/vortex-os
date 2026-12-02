@@ -1,0 +1,10 @@
+// Un programa de 10 líneas: una función, una lista y un para.
+func cuadrado(n) {
+    devuelve n * n
+}
+numeros = [1, 2, 3, 4, 5]
+total = 0
+para n en numeros {
+    total += cuadrado(n)
+}
+muestra("La suma de los cuadrados es {total}")

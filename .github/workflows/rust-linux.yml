@@ -26,10 +26,11 @@ jobs:
       QT_QUICK_BACKEND: software
     steps:
       # WebEngine (Quick) lo pide vortex-miku-qt (rust/apps/miku/qt/build.rs); bsdtar, el App Installer.
+      # syntax-highlighting: los colores del editor de Vortex Codify (su prueba abre la ventana).
       # lld: qt-build-utils lo elige si está; sin él usa gold, que no enlaza las pruebas de los binarios de cxx-qt.
       - name: Paquetes de Arch (Qt 6 con WebEngine, mpv, ffmpeg, bsdtar, lld y rustup)
         working-directory: /
-        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-webengine qt6-webchannel qt6-svg qt6-imageformats qt6-multimedia qt6-multimedia-ffmpeg python mpv ffmpeg libarchive file wayland sqlite ttf-dejavu lld rustup
+        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-webengine qt6-webchannel qt6-svg qt6-imageformats qt6-multimedia qt6-multimedia-ffmpeg python mpv ffmpeg libarchive file wayland sqlite ttf-dejavu lld rustup syntax-highlighting
       - uses: actions/checkout@v4
       - name: Rust (la versión de rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install

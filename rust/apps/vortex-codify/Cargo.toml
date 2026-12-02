@@ -1,0 +1,16 @@
+[package]
+name = "vortex-codify"
+description = "Vortex Codify: el motor del editor de código de Vortexine's (lenguajes, proyecto, correr, bloques y guías de Vex)"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vex = { path = "../vex" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

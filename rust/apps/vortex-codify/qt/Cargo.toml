@@ -1,0 +1,25 @@
+[package]
+name = "vortex-codify-qt"
+description = "Vortex Codify: la ventana (cxx-qt + QML) del editor de código de Vortexine's"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vortex-codify = { path = ".." }
+serde_json.workspace = true
+cxx.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true
+
+[[bin]]
+name = "vortex-codify"
+path = "src/main.rs"
+
+[lints]
+workspace = true

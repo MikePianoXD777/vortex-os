@@ -1,0 +1,13 @@
+// Escribir, leer y listar archivos.
+carpeta = "/tmp/vex-ejemplo-{entorno("USER")}"
+crea_carpeta(carpeta)
+escribe_archivo("{carpeta}/notas.txt", "comprar leche\n")
+agrega_archivo("{carpeta}/notas.txt", "terminar Vex\n")
+
+para i, linea en lee_archivo("{carpeta}/notas.txt").lineas() {
+    muestra("{i + 1}. {linea}")
+}
+muestra(lista_carpeta(carpeta))
+borra_archivo("{carpeta}/notas.txt")
+borra_archivo(carpeta)
+muestra("¿Sigue ahí? {existe(carpeta)}")

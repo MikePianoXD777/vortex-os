@@ -2307,6 +2307,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vex"
+version = "0.1.0"
+
+[[package]]
 name = "vortex-app-installer"
 version = "1.0.0"
 dependencies = [
@@ -2369,6 +2373,27 @@ dependencies = [
  "tempfile",
  "vortex-camera",
  "vortex-core",
+]
+
+[[package]]
+name = "vortex-codify"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "vex",
+]
+
+[[package]]
+name = "vortex-codify-qt"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "serde_json",
+ "vortex-codify",
 ]
 
 [[package]]

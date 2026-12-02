@@ -1,0 +1,20 @@
+// Tipos propios: un jugador con su inventario.
+tipo Objeto { nombre: Texto, valor: Entero }
+tipo Jugador { nombre: Texto, vida: Entero, inventario: Lista[Objeto] }
+
+func valor_total(j: Jugador) -> Entero {
+    total = 0
+    para o en j.inventario {
+        total += o.valor
+    }
+    devuelve total
+}
+
+mike = Jugador { nombre: "Mike", vida: 100, inventario: [] }
+mike.inventario.agrega(Objeto { nombre: "espada", valor: 50 })
+mike.inventario.agrega(Objeto { nombre: "poción", valor: 15 })
+mike.vida -= 30
+
+muestra("{mike.nombre} tiene {mike.vida} de vida")
+muestra("Su inventario vale {valor_total(mike)}")
+muestra(mike.inventario[0])

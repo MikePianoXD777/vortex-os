@@ -1,0 +1,12 @@
+// Cuenta cuántas veces sale cada palabra.
+texto = "el gato come y el perro ve al gato que come"
+cuenta = {}
+para palabra en texto.divide(" ") {
+    cuenta[palabra] += 1      // si no existía, empieza en 0
+}
+para palabra, veces en cuenta {
+    si veces > 1 {
+        muestra("{palabra}: {veces}")
+    }
+}
+muestra("Palabras distintas: {cuenta.largo()}")
