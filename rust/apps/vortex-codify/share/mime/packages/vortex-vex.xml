@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Los archivos de Vex (.vx): el lenguaje de Vortexine's. Así el explorador de archivos sabe qué son y
+     los abre con Vortex Codify. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-vex">
+    <sub-class-of type="text/plain"/>
+    <comment>Programa de Vex</comment>
+    <comment xml:lang="en">Vex program</comment>
+    <icon name="vortex-codify"/>
+    <glob pattern="*.vx"/>
+  </mime-type>
+</mime-info>

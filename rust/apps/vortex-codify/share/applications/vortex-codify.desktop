@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Vortex Codify
+GenericName=Editor de código
+GenericName[en]=Code Editor
+Comment=Programa en cualquier lenguaje, aprende Vex con guías y arma programas con bloques
+Comment[en]=Code in any language, learn Vex with guides and build programs with blocks
+Exec=vortex-codify %F
+Icon=vortex-codify
+Terminal=false
+Categories=Development;IDE;
+Keywords=código;programar;editor;ide;vex;bloques;python;rust;javascript;aprender;code;programming;blocks;learn;
+MimeType=text/x-vex;text/plain;text/x-python;text/x-rust;text/x-csrc;text/x-c++src;text/x-go;text/javascript;application/x-shellscript;text/x-lua;text/x-java;text/markdown;application/json;application/toml;
+StartupNotify=true
+StartupWMClass=vortex-codify
+Actions=bloques;
+
+[Desktop Action bloques]
+Name=Programar con bloques
+Name[en]=Program with blocks
+Exec=vortex-codify --bloques
