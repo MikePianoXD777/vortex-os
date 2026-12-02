@@ -15,11 +15,12 @@ Uso:
   vex compila [archivo.vx] [-o nombre]    crea el programa para usarlo cuando quieras (también: build)
   vex nuevo  nombre                       crea una carpeta con un programa para empezar (también: new)
   vex revisa [archivo.vx]                 busca errores sin compilar (también: check)
+  vex tutorial                            aprende Vex desde cero (en 20 minutos)
+  vex funciones                           todas las funciones que trae Vex
   vex c      archivo.vx                   muestra el C que genera Vex (para curiosos)
   vex version
 
 Sin archivo, usa principal.vx (o main.vx) de la carpeta donde estás.
-Para aprender: el tutorial está en /usr/share/doc/vex/tutorial.md
 ";
 
 fn main() -> ExitCode {
@@ -35,6 +36,15 @@ fn main() -> ExitCode {
         "nuevo" | "new" => nuevo(resto),
         "revisa" | "check" => revisa(resto),
         "c" => ver_c(resto),
+        "tutorial" => {
+            use std::io::Write;
+            let _ = std::io::stdout().write_all(include_str!("../TUTORIAL.md").as_bytes());
+            ExitCode::SUCCESS
+        }
+        "funciones" | "functions" => {
+            funciones();
+            ExitCode::SUCCESS
+        }
         "version" | "versión" | "--version" | "-V" => {
             println!("vex {}", vex::VERSION);
             ExitCode::SUCCESS
@@ -142,7 +152,19 @@ fn compila(args: &[String]) -> ExitCode {
         Ok(f) => f,
         Err(c) => return c,
     };
-    let salida = salida.unwrap_or_else(|| PathBuf::from(ruta.file_stem().unwrap_or_default()));
+    // `principal.vx` dentro de la carpeta `mi_juego` da el programa `mi_juego`.
+    let salida = salida.unwrap_or_else(|| {
+        let tallo = ruta.file_stem().unwrap_or_default();
+        if tallo == "principal" || tallo == "main" {
+            let carpeta = std::fs::canonicalize(&ruta)
+                .ok()
+                .and_then(|r| r.parent().and_then(|p| p.file_name()).map(|n| n.to_owned()));
+            if let Some(c) = carpeta {
+                return PathBuf::from(c);
+            }
+        }
+        PathBuf::from(tallo)
+    });
     let nombre = nombre_para_errores(&ruta);
     let inicio = Instant::now();
     if let Err(f) = compilador::compilar(&nombre, &fuente, &salida) {
@@ -196,6 +218,26 @@ fn ver_c(args: &[String]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(d) => reportar(Fallo::Programa(d), &nombre, &fuente),
+    }
+}
+
+fn funciones() {
+    use std::io::Write;
+    // Si la salida se corta (por ejemplo con `| head`), se termina sin escándalo.
+    let mut o = std::io::stdout().lock();
+    let _ = writeln!(
+        o,
+        "Las funciones de Vex (español / inglés). Se usan así: largo(lista) o lista.largo()\n"
+    );
+    for (es, en, _, uso) in vex::builtins::TABLA {
+        let nombres = if es == en {
+            es.to_string()
+        } else {
+            format!("{es} / {en}")
+        };
+        if writeln!(o, "  {nombres:<32} {uso}").is_err() {
+            return;
+        }
     }
 }
 
