@@ -2,12 +2,12 @@ use std::os::unix::process::CommandExt;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, SystemTime};
 
-use vortex_escritorio::comunes;
 use vortex_escritorio::estilos::{self, Base, ESTILOS, Estilo, Rutas};
 use vortex_escritorio::{
     CATALOGO, Escritorio, Sesion, apps, buscar, consumo, instalado, linea_para_login, orden_de_arranque,
     sesiones, variables,
 };
+use vortex_escritorio::{apariencia, comunes};
 
 /// Vortex Shell, la sesión de siempre.
 const VORTEX_SESION: &str = "vortex-sesion";
@@ -364,6 +364,10 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
     };
     // Tu mouse y tus monitores de aquí, para que el otro escritorio los tenga igual.
     comunes::capturar(ahora.base_clave(), &r.config);
+    // Y el modo oscuro, los íconos y los colores de Vortex Shell: Plasma y GNOME los cambian por los suyos.
+    if ahora.es_vortex() && !e.es_vortex() {
+        apariencia::al_salir_de_vortex(&r.config);
+    }
     avisar(
         &format!("Cambiando a {}…", e.nombre),
         &format!("{}\nTus apps se guardan y se vuelven a abrir solas.", e.credito),
@@ -526,6 +530,9 @@ fn sesion(id: Option<&str>) -> ExitCode {
             &r.config,
             &std::fs::read_to_string("/proc/bus/input/devices").unwrap_or_default(),
         );
+        if e.es_vortex() {
+            apariencia::al_volver_a_vortex(&r.config);
+        }
         // Plasma y GNOME arrancan lo de ~/.config/autostart con el generador de systemd: si el archivo es
         // nuevo, systemd tiene que volver a leerlo antes de que entre el escritorio.
         if !e.es_vortex() && comunes::poner_autoarranque(&r.config).unwrap_or(false) {
