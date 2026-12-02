@@ -27,7 +27,9 @@ fn comentarios(fuente: &str) -> Vec<(usize, String)> {
     let mut pos = 0;
     for l in fuente.split_inclusive('\n') {
         let t = l.trim();
-        let texto = t.strip_prefix("//").or_else(|| t.strip_prefix('#').filter(|_| !t.starts_with("#!")));
+        let texto = t
+            .strip_prefix("//")
+            .or_else(|| t.strip_prefix('#').filter(|_| !t.starts_with("#!")));
         if let Some(texto) = texto {
             v.push((pos, texto.trim().to_string()));
         }
@@ -135,9 +137,15 @@ impl<'a> Convertidor<'a> {
                         .iter()
                         .map(|(n, ty, _)| format!("{n}: {}", texto_tipo(ty)))
                         .collect();
-                    nodo("tipo", &[("nombre", t.nombre.clone()), ("campos", campos.join(", "))])
+                    nodo(
+                        "tipo",
+                        &[("nombre", t.nombre.clone()), ("campos", campos.join(", "))],
+                    )
                 }
-                Arriba::Constante(c) => nodo("constante", &[("NOMBRE", c.nombre.clone()), ("valor", self.t(&c.valor))]),
+                Arriba::Constante(c) => nodo(
+                    "constante",
+                    &[("NOMBRE", c.nombre.clone()), ("valor", self.t(&c.valor))],
+                ),
                 Arriba::Orden(s) => self.orden(s),
             };
             v.push(n);
@@ -158,10 +166,17 @@ impl<'a> Convertidor<'a> {
         let mut n = match &f.ret {
             Some(r) => nodo(
                 "funcion_tipada",
-                &[("nombre", f.nombre.clone()), ("params", params.join(", ")), ("tipo", texto_tipo(r))],
+                &[
+                    ("nombre", f.nombre.clone()),
+                    ("params", params.join(", ")),
+                    ("tipo", texto_tipo(r)),
+                ],
             ),
             None if params.is_empty() => nodo("funcion_sin", &[("nombre", f.nombre.clone())]),
-            None => nodo("funcion", &[("nombre", f.nombre.clone()), ("params", params.join(", "))]),
+            None => nodo(
+                "funcion",
+                &[("nombre", f.nombre.clone()), ("params", params.join(", "))],
+            ),
         };
         n.d = self.lista(&f.cuerpo);
         n
@@ -186,17 +201,26 @@ impl<'a> Convertidor<'a> {
                 ..
             } => {
                 if *constante {
-                    nodo("constante", &[("NOMBRE", nombre.clone()), ("valor", self.t(valor))])
+                    nodo(
+                        "constante",
+                        &[("NOMBRE", nombre.clone()), ("valor", self.t(valor))],
+                    )
                 } else if let Some(t) = tipo {
                     nodo(
                         "crea_tipada",
-                        &[("nombre", nombre.clone()), ("tipo", texto_tipo(t)), ("valor", self.t(valor))],
+                        &[
+                            ("nombre", nombre.clone()),
+                            ("tipo", texto_tipo(t)),
+                            ("valor", self.t(valor)),
+                        ],
                     )
                 } else {
                     nodo("crea", &[("nombre", nombre.clone()), ("valor", self.t(valor))])
                 }
             }
-            Stmt::Asignar { destino, op, valor, .. } => self.asignar(destino, *op, valor),
+            Stmt::Asignar {
+                destino, op, valor, ..
+            } => self.asignar(destino, *op, valor),
             Stmt::Expr(e) => self.expresion(e),
             Stmt::Si { ramas, sino, .. } => self.si(ramas, sino.as_deref()),
             Stmt::Mientras { cond, cuerpo, .. } => {
@@ -213,7 +237,11 @@ impl<'a> Convertidor<'a> {
                 n
             }
             Stmt::Para {
-                var, var2, iter, cuerpo, ..
+                var,
+                var2,
+                iter,
+                cuerpo,
+                ..
             } => {
                 let mut n = self.para(&var.0, var2.as_ref().map(|v| v.0.as_str()), iter);
                 n.d = self.lista(cuerpo);
@@ -232,9 +260,10 @@ impl<'a> Convertidor<'a> {
         let v = self.t(valor);
         let es_nombre = matches!(destino.kind, ExprKind::Nombre(_));
         match (op, &destino.kind) {
-            (None, ExprKind::Campo(x, campo, _)) => {
-                nodo("cambia_campo", &[("campo", campo.clone()), ("x", self.t(x)), ("v", v)])
-            }
+            (None, ExprKind::Campo(x, campo, _)) => nodo(
+                "cambia_campo",
+                &[("campo", campo.clone()), ("x", self.t(x)), ("v", v)],
+            ),
             (None, _) => nodo("crea", &[("nombre", d), ("valor", v)]),
             (Some(BinOp::Suma), _) if es_nombre && v == "1" => nodo("aumenta", &[("nombre", d)]),
             (Some(BinOp::Resta), _) if es_nombre && v == "1" => nodo("disminuye", &[("nombre", d)]),
@@ -270,7 +299,11 @@ impl<'a> Convertidor<'a> {
     fn para(&mut self, var: &str, var2: Option<&str>, iter: &ParaIter) -> Nodo {
         let v = var.to_string();
         match iter {
-            ParaIter::Rango { desde, hasta, incluye } => {
+            ParaIter::Rango {
+                desde,
+                hasta,
+                incluye,
+            } => {
                 let (a, b) = (self.t(desde), self.t(hasta));
                 if var == "_vuelta" && a == "1" && *incluye {
                     nodo("repite", &[("n", b)])
@@ -284,7 +317,10 @@ impl<'a> Convertidor<'a> {
                 if let Some(x) = var2 {
                     return nodo("para_indice", &[("i", v), ("x", x.to_string()), ("l", self.t(e))]);
                 }
-                if let ExprKind::Metodo { recv, nombre, args, .. } = &e.kind {
+                if let ExprKind::Metodo {
+                    recv, nombre, args, ..
+                } = &e.kind
+                {
                     let r = self.t(recv);
                     match (nombre.as_str(), args.as_slice()) {
                         ("caracteres" | "chars", []) => return nodo("para_letras", &[("c", v), ("t", r)]),
@@ -310,18 +346,25 @@ impl<'a> Convertidor<'a> {
                 match (b, a.as_slice()) {
                     (Some("muestra"), [x]) => nodo("muestra", &[("valor", x.clone())]),
                     (Some("muestra"), [x, y]) => nodo("muestra_dos", &[("a", x.clone()), ("b", y.clone())]),
-                    (Some("muestra"), [x, y, z]) => {
-                        nodo("muestra_tres", &[("a", x.clone()), ("b", y.clone()), ("c", z.clone())])
-                    }
+                    (Some("muestra"), [x, y, z]) => nodo(
+                        "muestra_tres",
+                        &[("a", x.clone()), ("b", y.clone()), ("c", z.clone())],
+                    ),
                     (Some("escribe"), [x]) => nodo("escribe", &[("valor", x.clone())]),
-                    (Some("notifica"), [x, y]) => nodo("notifica", &[("titulo", x.clone()), ("texto", y.clone())]),
+                    (Some("notifica"), [x, y]) => {
+                        nodo("notifica", &[("titulo", x.clone()), ("texto", y.clone())])
+                    }
                     (Some("hyprctl"), [x]) => nodo("hyprctl", &[("orden", x.clone())]),
                     (Some("duerme"), [x]) => nodo("espera", &[("ms", x.clone())]),
                     (Some("sal"), [x]) => nodo("termina", &[("c", x.clone())]),
                     (Some("sistema"), [x]) => nodo("sistema", &[("cmd", x.clone())]),
                     (Some("espera_todas"), []) => nodo("espera_todas", &[]),
-                    (Some("escribe_archivo"), [r, t]) => nodo("escribe_archivo", &[("t", t.clone()), ("ruta", r.clone())]),
-                    (Some("agrega_archivo"), [r, t]) => nodo("agrega_archivo", &[("t", t.clone()), ("ruta", r.clone())]),
+                    (Some("escribe_archivo"), [r, t]) => {
+                        nodo("escribe_archivo", &[("t", t.clone()), ("ruta", r.clone())])
+                    }
+                    (Some("agrega_archivo"), [r, t]) => {
+                        nodo("agrega_archivo", &[("t", t.clone()), ("ruta", r.clone())])
+                    }
                     (Some("borra_archivo"), [r]) => nodo("borra_archivo", &[("ruta", r.clone())]),
                     (Some("crea_carpeta"), [r]) => nodo("crea_carpeta", &[("ruta", r.clone())]),
                     (Some(_), _) => codigo(),
@@ -329,13 +372,17 @@ impl<'a> Convertidor<'a> {
                     (None, _) => nodo("llama", &[("f", nombre.clone()), ("args", a.join(", "))]),
                 }
             }
-            ExprKind::Metodo { recv, nombre, args, .. } => {
+            ExprKind::Metodo {
+                recv, nombre, args, ..
+            } => {
                 let r = self.t(recv);
                 let a: Vec<String> = args.iter().map(|x| self.t(x)).collect();
                 let b = vex::builtins::buscar(nombre).map(vex::builtins::nombre);
                 match (b, a.as_slice()) {
                     (Some("agrega"), [x]) => nodo("agrega", &[("v", x.clone()), ("l", r)]),
-                    (Some("inserta"), [p, x]) => nodo("inserta", &[("v", x.clone()), ("pos", p.clone()), ("l", r)]),
+                    (Some("inserta"), [p, x]) => {
+                        nodo("inserta", &[("v", x.clone()), ("pos", p.clone()), ("l", r)])
+                    }
                     (Some("saca"), []) => nodo("saca", &[("l", r)]),
                     (Some("ordena"), []) => nodo("ordena", &[("l", r)]),
                     (Some("invierte"), []) => nodo("invierte", &[("l", r)]),
@@ -390,11 +437,27 @@ muestra(suma(p.x, p.y), total)
         let ids: Vec<&str> = bloques.iter().map(|n| n.b.as_str()).collect();
         assert_eq!(
             ids,
-            ["nota", "tipo", "funcion", "crea_tipada", "agrega", "crea", "para_rango", "si_sino", "hasta_que", "crea", "cambia_campo", "muestra_dos"]
+            [
+                "nota",
+                "tipo",
+                "funcion",
+                "crea_tipada",
+                "agrega",
+                "crea",
+                "para_rango",
+                "si_sino",
+                "hasta_que",
+                "crea",
+                "cambia_campo",
+                "muestra_dos"
+            ]
         );
         let g = generar(&bloques);
         assert!(vex::revisar(&g.codigo).is_ok(), "{}", g.codigo);
-        assert!(g.codigo.starts_with("// Un programa de prueba\ntipo Punto {\n    x: Entero\n    y: Entero\n}\n"));
+        assert!(
+            g.codigo
+                .starts_with("// Un programa de prueba\ntipo Punto {\n    x: Entero\n    y: Entero\n}\n")
+        );
         assert!(g.codigo.contains("} sino si total > 2 {\n"));
         assert!(g.codigo.contains("mientras no (total == 0) {\n    total -= 1\n}"));
         // Y otra vuelta da lo mismo.

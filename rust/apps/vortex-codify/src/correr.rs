@@ -103,10 +103,15 @@ pub fn correr_archivo(ruta: &Path, fuente: &str, enviar: Enviar) -> Result<Proce
     let Some(lenguaje) = lenguajes::de_ruta(ruta) else {
         return Err("Codify todavía no sabe correr este tipo de archivo.".into());
     };
-    let carpeta = ruta.parent().map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+    let carpeta = ruta
+        .parent()
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let proceso = Proceso::default();
     match lenguaje.como_correr() {
-        ComoCorrer::No => Err(format!("Los archivos de {} no se corren: solo se editan.", lenguaje.nombre)),
+        ComoCorrer::No => Err(format!(
+            "Los archivos de {} no se corren: solo se editan.",
+            lenguaje.nombre
+        )),
         ComoCorrer::Falta(p) => Err(format!(
             "Para correr {} hace falta «{p}», y no está instalado. Instálalo con: sudo pacman -S {}",
             lenguaje.nombre,
@@ -129,7 +134,9 @@ pub fn correr_archivo(ruta: &Path, fuente: &str, enviar: Enviar) -> Result<Proce
                     }
                     Err(f) => {
                         let texto = match f {
-                            vex::compilador::Fallo::Programa(d) => vex::diag::mostrar(&d, &nombre, &fuente, false),
+                            vex::compilador::Fallo::Programa(d) => {
+                                vex::diag::mostrar(&d, &nombre, &fuente, false)
+                            }
                             vex::compilador::Fallo::Sistema(m) => format!("{m}\n"),
                         };
                         enviar(Evento::Salida { texto, error: true });
@@ -145,7 +152,8 @@ pub fn correr_archivo(ruta: &Path, fuente: &str, enviar: Enviar) -> Result<Proce
                 std::process::id(),
                 CONTADOR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             ));
-            std::fs::create_dir_all(&temporal).map_err(|e| format!("No pude crear la carpeta temporal: {e}"))?;
+            std::fs::create_dir_all(&temporal)
+                .map_err(|e| format!("No pude crear la carpeta temporal: {e}"))?;
             let mut c = con_bufer_por_linea("sh");
             c.arg("-c")
                 .arg(receta)
@@ -157,7 +165,9 @@ pub fn correr_archivo(ruta: &Path, fuente: &str, enviar: Enviar) -> Result<Proce
             let mostrar = format!(
                 "{} {}",
                 lenguaje.necesita,
-                ruta.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                ruta.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()
             );
             std::thread::spawn(move || {
                 let inicio = Instant::now();
@@ -323,7 +333,12 @@ mod pruebas {
     fn canal() -> (Enviar, mpsc::Receiver<Evento>) {
         let (tx, rx) = mpsc::channel();
         let tx = Mutex::new(tx);
-        (Arc::new(move |e| { let _ = tx.lock().unwrap().send(e); }), rx)
+        (
+            Arc::new(move |e| {
+                let _ = tx.lock().unwrap().send(e);
+            }),
+            rx,
+        )
     }
 
     /// Junta los eventos hasta que termina.
@@ -410,7 +425,12 @@ mod pruebas {
     #[test]
     fn css_no_se_corre_y_cd_se_recuerda() {
         let (enviar, _rx) = canal();
-        assert!(correr_archivo(Path::new("/tmp/a.css"), "", enviar).err().unwrap().contains("solo se editan"));
+        assert!(
+            correr_archivo(Path::new("/tmp/a.css"), "", enviar)
+                .err()
+                .unwrap()
+                .contains("solo se editan")
+        );
         let d = carpeta("cd");
         std::fs::create_dir_all(d.join("sub")).unwrap();
         let d = std::fs::canonicalize(&d).unwrap();

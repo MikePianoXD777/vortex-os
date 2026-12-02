@@ -23,6 +23,8 @@ macro_rules! b {
     };
 }
 
+// Tabla de datos: una línea por elemento (rustfmt la desarmaría en miles de líneas).
+#[rustfmt::skip]
 pub const CATEGORIAS: &[Categoria] = &[
     Categoria { id: "salida", nombre: "Mostrar y preguntar", color: "#5B8DEF", icono: "💬" },
     Categoria { id: "variables", nombre: "Variables", color: "#E0A34A", icono: "📦" },
@@ -41,6 +43,8 @@ pub const CATEGORIAS: &[Categoria] = &[
     Categoria { id: "recetas", nombre: "Recetas", color: "#C9C9C9", icono: "📜" },
 ];
 
+// Tabla de datos: una línea por elemento (rustfmt la desarmaría en miles de líneas).
+#[rustfmt::skip]
 pub const BLOQUES: &[Bloque] = &[
     // ── Mostrar y preguntar ──────────────────────────────────────────────────────────────────
     b!("muestra", "salida", Orden, "muestra «valor=\"¡Hola!\"»", "muestra(«valor»)", "Escribe un valor en la salida y salta de línea."),
@@ -319,6 +323,8 @@ pub const BLOQUES: &[Bloque] = &[
 ];
 
 /// Recetas: programas chiquitos que se sueltan en el lienzo como bloques de verdad (se pueden cambiar).
+// Tabla de datos: una línea por elemento (rustfmt la desarmaría en miles de líneas).
+#[rustfmt::skip]
 pub const RECETAS: &[(&str, &str, &str, &str)] = &[
     ("adivina", "Adivina el número", "El programa piensa un número y tú le atinas.",
      "secreto = azar(1, 100)\nintentos = 0\nmientras verdadero {\n    n = entero(lee_linea(\"Tu número: \"))\n    intentos += 1\n    si n == secreto {\n        muestra(\"¡Le atinaste en {intentos} intentos!\")\n        rompe\n    } sino si n < secreto {\n        muestra(\"Más alto\")\n    } sino {\n        muestra(\"Más bajo\")\n    }\n}\n"),

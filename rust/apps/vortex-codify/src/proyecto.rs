@@ -61,7 +61,10 @@ fn recorrer(dir: &Path, nivel: usize, v: &mut Vec<Entrada>) {
             Some((carpeta, nombre, ruta))
         })
         .collect();
-    hijos.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase())));
+    hijos.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+    });
     for (carpeta, nombre, ruta) in hijos {
         if v.len() >= MAXIMO_ARBOL {
             return;
@@ -94,7 +97,10 @@ pub fn leer(ruta: &Path) -> Result<String, String> {
     }
     let bytes = std::fs::read(ruta).map_err(|e| format!("No pude leer {}: {e}", ruta.display()))?;
     if bytes.iter().take(8000).any(|&b| b == 0) {
-        return Err(format!("{} no es de texto (es un archivo binario).", ruta.display()));
+        return Err(format!(
+            "{} no es de texto (es un archivo binario).",
+            ruta.display()
+        ));
     }
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -102,7 +108,10 @@ pub fn leer(ruta: &Path) -> Result<String, String> {
 /// Guarda sin dejar el archivo a medias: escribe uno temporal al lado y lo pone en su lugar.
 pub fn guardar(ruta: &Path, texto: &str) -> Result<(), String> {
     let carpeta = ruta.parent().unwrap_or(Path::new("."));
-    let nombre = ruta.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let nombre = ruta
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let temporal = carpeta.join(format!(".{nombre}.codify-{}", std::process::id()));
     let resultado = std::fs::write(&temporal, texto).and_then(|_| {
         // Se conservan los permisos del original (un script ejecutable sigue siéndolo).
@@ -160,7 +169,10 @@ pub fn a_la_papelera(ruta: &Path) -> Result<(), String> {
 }
 
 fn nombre(ruta: &Path) -> String {
-    ruta.file_name().map_or_else(|| ruta.display().to_string(), |n| n.to_string_lossy().into_owned())
+    ruta.file_name().map_or_else(
+        || ruta.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
 }
 
 /// Lo que Codify recuerda entre sesiones (`~/.config/vortex-codify/estado.json`).
@@ -242,10 +254,21 @@ mod pruebas {
         std::fs::write(d.join("alfa.vx"), "").unwrap();
         std::fs::write(d.join(".gitignore"), "").unwrap();
         let a = arbol(&d);
-        let vista: Vec<String> = a.iter().map(|e| format!("{}{}", "  ".repeat(e.nivel), e.nombre)).collect();
+        let vista: Vec<String> = a
+            .iter()
+            .map(|e| format!("{}{}", "  ".repeat(e.nivel), e.nombre))
+            .collect();
         assert_eq!(
             vista,
-            ["src", "  util", "    b.rs", "  a.rs", ".gitignore", "alfa.vx", "Zeta.md"]
+            [
+                "src",
+                "  util",
+                "    b.rs",
+                "  a.rs",
+                ".gitignore",
+                "alfa.vx",
+                "Zeta.md"
+            ]
         );
         assert!(a[0].carpeta && !a[3].carpeta);
         let _ = std::fs::remove_dir_all(&d);

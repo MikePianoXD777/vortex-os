@@ -50,9 +50,18 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Tu primer programa",
         resumen: "Haz que la computadora escriba lo que tú quieras.",
         pasos: &[
-            p("Un programa es una lista de órdenes que la computadora hace una por una, de arriba hacia abajo.", ""),
-            p("La orden **muestra** escribe algo en la salida (el panel de abajo). Lo que va entre comillas es un *texto*.", "muestra(\"¡Hola, mundo!\")"),
-            p("Puedes poner varias órdenes, una en cada línea. Presiona **Correr** (o F5) para ver qué pasa.", "muestra(\"Me gusta programar\")\nmuestra(\"Y esto es Vex\")"),
+            p(
+                "Un programa es una lista de órdenes que la computadora hace una por una, de arriba hacia abajo.",
+                "",
+            ),
+            p(
+                "La orden **muestra** escribe algo en la salida (el panel de abajo). Lo que va entre comillas es un *texto*.",
+                "muestra(\"¡Hola, mundo!\")",
+            ),
+            p(
+                "Puedes poner varias órdenes, una en cada línea. Presiona **Correr** (o F5) para ver qué pasa.",
+                "muestra(\"Me gusta programar\")\nmuestra(\"Y esto es Vex\")",
+            ),
         ],
         reto: "Haz que tu programa escriba: ¡Hola, Vortex!",
         inicial: "// Escribe tu programa aquí\n",
@@ -65,9 +74,18 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Cajas con nombre",
         resumen: "Guarda datos en variables para usarlos después.",
         pasos: &[
-            p("Una **variable** es una caja con nombre donde guardas un dato. Se crea con un igual.", "nombre = \"Mike\"\nedad = 13\nmuestra(nombre)\nmuestra(edad)"),
-            p("Los números van sin comillas. Con ellos puedes hacer cuentas: + − * /.", "manzanas = 5\nmanzanas = manzanas + 3\nmuestra(manzanas)"),
-            p("Para cambiar una variable un poquito hay atajos: **+=** suma y **-=** resta.", "puntos = 10\npuntos += 5\nmuestra(puntos)"),
+            p(
+                "Una **variable** es una caja con nombre donde guardas un dato. Se crea con un igual.",
+                "nombre = \"Mike\"\nedad = 13\nmuestra(nombre)\nmuestra(edad)",
+            ),
+            p(
+                "Los números van sin comillas. Con ellos puedes hacer cuentas: + − * /.",
+                "manzanas = 5\nmanzanas = manzanas + 3\nmuestra(manzanas)",
+            ),
+            p(
+                "Para cambiar una variable un poquito hay atajos: **+=** suma y **-=** resta.",
+                "puntos = 10\npuntos += 5\nmuestra(puntos)",
+            ),
         ],
         reto: "Crea una variable con tu edad, súmale 10 y muestra el resultado.",
         inicial: "edad = 13\n",
@@ -80,8 +98,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Texto con valores",
         resumen: "Mete el valor de una variable dentro de un texto.",
         pasos: &[
-            p("Dentro de un texto, lo que pongas entre **llaves { }** se cambia por su valor.", "nombre = \"Ana\"\nmuestra(\"Hola, {nombre}\")"),
-            p("Entre las llaves también puedes hacer cuentas.", "precio = 20\nmuestra(\"Tres cuestan {precio * 3} pesos\")"),
+            p(
+                "Dentro de un texto, lo que pongas entre **llaves { }** se cambia por su valor.",
+                "nombre = \"Ana\"\nmuestra(\"Hola, {nombre}\")",
+            ),
+            p(
+                "Entre las llaves también puedes hacer cuentas.",
+                "precio = 20\nmuestra(\"Tres cuestan {precio * 3} pesos\")",
+            ),
         ],
         reto: "Con ancho = 4 y alto = 5, muestra: El área es 20 (calculando el área, no escribiendo el 20).",
         inicial: "ancho = 4\nalto = 5\n",
@@ -94,9 +118,18 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Preguntar",
         resumen: "Haz programas que platican con quien los usa.",
         pasos: &[
-            p("**lee_linea** espera a que la persona escriba algo y presione Enter. Lo que escribió se guarda en una variable.", "nombre = lee_linea(\"¿Cómo te llamas? \")\nmuestra(\"Mucho gusto, {nombre}\")"),
-            p("Lo que se lee siempre es texto. Si quieres un número, conviértelo con **entero**.", "edad = entero(lee_linea(\"¿Cuántos años tienes? \"))\nmuestra(\"En 10 años tendrás {edad + 10}\")"),
-            p("Cuando corras el programa, escribe tu respuesta en la cajita de abajo de la salida.", ""),
+            p(
+                "**lee_linea** espera a que la persona escriba algo y presione Enter. Lo que escribió se guarda en una variable.",
+                "nombre = lee_linea(\"¿Cómo te llamas? \")\nmuestra(\"Mucho gusto, {nombre}\")",
+            ),
+            p(
+                "Lo que se lee siempre es texto. Si quieres un número, conviértelo con **entero**.",
+                "edad = entero(lee_linea(\"¿Cuántos años tienes? \"))\nmuestra(\"En 10 años tendrás {edad + 10}\")",
+            ),
+            p(
+                "Cuando corras el programa, escribe tu respuesta en la cajita de abajo de la salida.",
+                "",
+            ),
         ],
         reto: "Pregunta el nombre de tu mejor amigo y salúdalo: Hola, (su nombre)!",
         inicial: "",
@@ -109,14 +142,27 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Decidir con «si»",
         resumen: "Haz que tu programa tome decisiones.",
         pasos: &[
-            p("**si** hace algo solo cuando se cumple una condición. Lo que se hace va entre llaves.", "edad = 15\nsi edad >= 13 {\n    muestra(\"Ya eres adolescente\")\n}"),
-            p("Con **sino** dices qué hacer cuando no se cumple.", "temperatura = 30\nsi temperatura > 25 {\n    muestra(\"Hace calor\")\n} sino {\n    muestra(\"Está fresco\")\n}"),
-            p("Para comparar: == (igual), != (distinto), <, >, <=, >=. Para juntar: **y**, **o**, **no**.", ""),
+            p(
+                "**si** hace algo solo cuando se cumple una condición. Lo que se hace va entre llaves.",
+                "edad = 15\nsi edad >= 13 {\n    muestra(\"Ya eres adolescente\")\n}",
+            ),
+            p(
+                "Con **sino** dices qué hacer cuando no se cumple.",
+                "temperatura = 30\nsi temperatura > 25 {\n    muestra(\"Hace calor\")\n} sino {\n    muestra(\"Está fresco\")\n}",
+            ),
+            p(
+                "Para comparar: == (igual), != (distinto), <, >, <=, >=. Para juntar: **y**, **o**, **no**.",
+                "",
+            ),
         ],
         reto: "Pregunta la edad. Si es 18 o más, muestra «Puedes votar»; si no, «Todavía no».",
         inicial: "edad = entero(lee_linea(\"¿Cuántos años tienes? \"))\n",
         debe_usar: &["si", "sino"],
-        casos: &[caso("20\n", &["Puedes votar"]), caso("13\n", &["Todavía no"]), caso("18\n", &["Puedes votar"])],
+        casos: &[
+            caso("20\n", &["Puedes votar"]),
+            caso("13\n", &["Todavía no"]),
+            caso("18\n", &["Puedes votar"]),
+        ],
         solucion: "edad = entero(lee_linea(\"¿Cuántos años tienes? \"))\nsi edad >= 18 {\n    muestra(\"Puedes votar\")\n} sino {\n    muestra(\"Todavía no\")\n}\n",
     },
     Guia {
@@ -124,8 +170,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Repetir con «para»",
         resumen: "Haz que la computadora repita cosas por ti.",
         pasos: &[
-            p("**para** repite lo de adentro con cada número de un rango. **1..=5** quiere decir del 1 al 5.", "para i en 1..=5 {\n    muestra(\"Vuelta {i}\")\n}"),
-            p("Con **..** (sin el igual) el último no entra: 0..3 es 0, 1 y 2.", "para i en 0..3 {\n    muestra(i)\n}"),
+            p(
+                "**para** repite lo de adentro con cada número de un rango. **1..=5** quiere decir del 1 al 5.",
+                "para i en 1..=5 {\n    muestra(\"Vuelta {i}\")\n}",
+            ),
+            p(
+                "Con **..** (sin el igual) el último no entra: 0..3 es 0, 1 y 2.",
+                "para i en 0..3 {\n    muestra(i)\n}",
+            ),
         ],
         reto: "Muestra la tabla del 7: 7 × 1 = 7 hasta 7 × 10 = 70.",
         inicial: "",
@@ -138,8 +190,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Repetir con «mientras»",
         resumen: "Repite hasta que algo cambie.",
         pasos: &[
-            p("**mientras** repite lo de adentro mientras la condición se cumpla. ¡Ojo: algo adentro tiene que cambiarla!", "vidas = 3\nmientras vidas > 0 {\n    muestra(\"Te quedan {vidas}\")\n    vidas -= 1\n}\nmuestra(\"Fin del juego\")"),
-            p("**rompe** sale del ciclo antes de tiempo.", "n = 1\nmientras verdadero {\n    si n > 3 { rompe }\n    muestra(n)\n    n += 1\n}"),
+            p(
+                "**mientras** repite lo de adentro mientras la condición se cumpla. ¡Ojo: algo adentro tiene que cambiarla!",
+                "vidas = 3\nmientras vidas > 0 {\n    muestra(\"Te quedan {vidas}\")\n    vidas -= 1\n}\nmuestra(\"Fin del juego\")",
+            ),
+            p(
+                "**rompe** sale del ciclo antes de tiempo.",
+                "n = 1\nmientras verdadero {\n    si n > 3 { rompe }\n    muestra(n)\n    n += 1\n}",
+            ),
         ],
         reto: "Haz una cuenta regresiva del 5 al 1 y al final muestra ¡Despegue!",
         inicial: "n = 5\n",
@@ -152,9 +210,18 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Listas",
         resumen: "Guarda muchas cosas en una sola variable.",
         pasos: &[
-            p("Una **lista** guarda varios valores en orden, entre corchetes.", "frutas = [\"mango\", \"pera\"]\nfrutas.agrega(\"uva\")\nmuestra(frutas)"),
-            p("Cada elemento tiene una posición que empieza en **0**. Con [-1] sacas el último.", "frutas = [\"mango\", \"pera\", \"uva\"]\nmuestra(frutas[0])\nmuestra(frutas[-1])\nmuestra(frutas.largo())"),
-            p("Con **para** recorres la lista completa.", "para fruta en [\"mango\", \"pera\"] {\n    muestra(\"Me gusta el {fruta}\")\n}"),
+            p(
+                "Una **lista** guarda varios valores en orden, entre corchetes.",
+                "frutas = [\"mango\", \"pera\"]\nfrutas.agrega(\"uva\")\nmuestra(frutas)",
+            ),
+            p(
+                "Cada elemento tiene una posición que empieza en **0**. Con [-1] sacas el último.",
+                "frutas = [\"mango\", \"pera\", \"uva\"]\nmuestra(frutas[0])\nmuestra(frutas[-1])\nmuestra(frutas.largo())",
+            ),
+            p(
+                "Con **para** recorres la lista completa.",
+                "para fruta en [\"mango\", \"pera\"] {\n    muestra(\"Me gusta el {fruta}\")\n}",
+            ),
         ],
         reto: "Haz una lista con 3 videojuegos, agrégale uno más y muestra cuántos hay.",
         inicial: "juegos = [\"Minecraft\", \"Roblox\", \"Fortnite\"]\n",
@@ -167,9 +234,18 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Tus propias órdenes",
         resumen: "Crea funciones para no repetir código.",
         pasos: &[
-            p("Una **función** es una orden nueva que inventas tú. Se crea con **func**.", "func saluda(quien) {\n    muestra(\"¡Hola, {quien}!\")\n}\nsaluda(\"Mike\")\nsaluda(\"Cris\")"),
-            p("Con **devuelve** la función regresa un resultado.", "func cuadrado(n) {\n    devuelve n * n\n}\nmuestra(cuadrado(9))"),
-            p("Una función no ve las variables de afuera: lo que necesite, pásaselo entre paréntesis.", ""),
+            p(
+                "Una **función** es una orden nueva que inventas tú. Se crea con **func**.",
+                "func saluda(quien) {\n    muestra(\"¡Hola, {quien}!\")\n}\nsaluda(\"Mike\")\nsaluda(\"Cris\")",
+            ),
+            p(
+                "Con **devuelve** la función regresa un resultado.",
+                "func cuadrado(n) {\n    devuelve n * n\n}\nmuestra(cuadrado(9))",
+            ),
+            p(
+                "Una función no ve las variables de afuera: lo que necesite, pásaselo entre paréntesis.",
+                "",
+            ),
         ],
         reto: "Crea la función triple(n) que devuelva n por 3, y muestra triple(14).",
         inicial: "",
@@ -182,8 +258,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Mapas",
         resumen: "Guarda datos por nombre, como un diccionario.",
         pasos: &[
-            p("Un **mapa** guarda pares **llave: valor**. Con la llave sacas el valor.", "edades = {\"Mike\": 13, \"Cris\": 16}\nmuestra(edades[\"Cris\"])\nedades[\"Ana\"] = 12\nmuestra(edades)"),
-            p("Contar cosas es facilísimo: si la llave no existe, **+=** empieza en cero.", "votos = {}\npara v en [\"pizza\", \"tacos\", \"pizza\"] {\n    votos[v] += 1\n}\nmuestra(votos)"),
+            p(
+                "Un **mapa** guarda pares **llave: valor**. Con la llave sacas el valor.",
+                "edades = {\"Mike\": 13, \"Cris\": 16}\nmuestra(edades[\"Cris\"])\nedades[\"Ana\"] = 12\nmuestra(edades)",
+            ),
+            p(
+                "Contar cosas es facilísimo: si la llave no existe, **+=** empieza en cero.",
+                "votos = {}\npara v en [\"pizza\", \"tacos\", \"pizza\"] {\n    votos[v] += 1\n}\nmuestra(votos)",
+            ),
         ],
         reto: "Cuenta cuántas veces sale cada palabra en \"sol luna sol estrella sol\" y muestra cuántas veces salió sol.",
         inicial: "frase = \"sol luna sol estrella sol\"\n",
@@ -196,7 +278,10 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Tus propios tipos",
         resumen: "Junta varios datos en una sola cosa.",
         pasos: &[
-            p("Con **tipo** creas tu propia clase de cosa, con sus partes.", "tipo Jugador {\n    nombre: Texto\n    vida: Entero\n}\nmike = Jugador { nombre: \"Mike\", vida: 100 }\nmike.vida -= 30\nmuestra(\"{mike.nombre} tiene {mike.vida} de vida\")"),
+            p(
+                "Con **tipo** creas tu propia clase de cosa, con sus partes.",
+                "tipo Jugador {\n    nombre: Texto\n    vida: Entero\n}\nmike = Jugador { nombre: \"Mike\", vida: 100 }\nmike.vida -= 30\nmuestra(\"{mike.nombre} tiene {mike.vida} de vida\")",
+            ),
             p("Las partes se leen y se cambian con un punto: **mike.vida**.", ""),
         ],
         reto: "Crea el tipo Mascota (nombre y edad), crea a Firulais de 3 años y muestra: Firulais tiene 3 años",
@@ -210,8 +295,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Tu escritorio",
         resumen: "Controla Vortexine's desde tus programas.",
         pasos: &[
-            p("Vex trae funciones para tu escritorio: **notifica** manda un aviso, **ventana_activa** dice qué app usas y **espacio_actual** en qué escritorio estás.", "notifica(\"Vex\", \"¡Mi primer aviso!\")\nmuestra(ventana_activa())\nmuestra(espacio_actual())"),
-            p("Con **hyprctl** le das cualquier orden a Hyprland, como cambiar de escritorio.", "hyprctl(\"dispatch workspace 2\")"),
+            p(
+                "Vex trae funciones para tu escritorio: **notifica** manda un aviso, **ventana_activa** dice qué app usas y **espacio_actual** en qué escritorio estás.",
+                "notifica(\"Vex\", \"¡Mi primer aviso!\")\nmuestra(ventana_activa())\nmuestra(espacio_actual())",
+            ),
+            p(
+                "Con **hyprctl** le das cualquier orden a Hyprland, como cambiar de escritorio.",
+                "hyprctl(\"dispatch workspace 2\")",
+            ),
         ],
         reto: "Muestra en qué escritorio estás con el mensaje: Estoy en el escritorio (número)",
         inicial: "",
@@ -224,8 +315,14 @@ pub const GUIAS: &[Guia] = &[
         titulo: "Al mismo tiempo",
         resumen: "Usa todos los núcleos de tu procesador.",
         pasos: &[
-            p("**lanza** corre una función en otro núcleo mientras tu programa sigue. Para que te mande resultados, usa un **canal**.", "func trabajo(n: Entero, avisos: Canal[Texto]) {\n    avisos.envia(\"terminé la tarea {n}\")\n}\navisos: Canal[Texto] = canal()\npara i en 1..=3 {\n    lanza trabajo(i, avisos)\n}\npara i en 1..=3 {\n    muestra(avisos.recibe())\n}"),
-            p("Lo que le pasas a **lanza** se copia: cada tarea trabaja con lo suyo y nunca se pisan.", ""),
+            p(
+                "**lanza** corre una función en otro núcleo mientras tu programa sigue. Para que te mande resultados, usa un **canal**.",
+                "func trabajo(n: Entero, avisos: Canal[Texto]) {\n    avisos.envia(\"terminé la tarea {n}\")\n}\navisos: Canal[Texto] = canal()\npara i en 1..=3 {\n    lanza trabajo(i, avisos)\n}\npara i en 1..=3 {\n    muestra(avisos.recibe())\n}",
+            ),
+            p(
+                "Lo que le pasas a **lanza** se copia: cada tarea trabaja con lo suyo y nunca se pisan.",
+                "",
+            ),
         ],
         reto: "Lanza 4 tareas que manden el cuadrado de su número por un canal, y muestra la suma de los 4 (1 + 4 + 9 + 16).",
         inicial: "",
@@ -312,7 +409,10 @@ fn comprobar_con_limite(id: &str, codigo: &str, limite: Duration) -> Resultado {
     };
     for palabra in g.debe_usar {
         if !codigo.contains(palabra) {
-            return mal(format!("Casi: para este reto tu programa tiene que usar «{palabra}»."), "");
+            return mal(
+                format!("Casi: para este reto tu programa tiene que usar «{palabra}»."),
+                "",
+            );
         }
     }
     let exe = match vex::compilador::compilar_con_cache("reto.vx", codigo) {
@@ -343,7 +443,10 @@ fn comprobar_con_limite(id: &str, codigo: &str, limite: Duration) -> Resultado {
                 format!(" (cuando escriben «{}»)", c.entrada.trim())
             };
             return mal(
-                format!("Todavía no{con}: en la salida debería aparecer «{}».", falta.replace('\n', "⏎")),
+                format!(
+                    "Todavía no{con}: en la salida debería aparecer «{}».",
+                    falta.replace('\n', "⏎")
+                ),
                 salida,
             );
         }
@@ -366,7 +469,12 @@ mod pruebas {
             assert!(!g.pasos.is_empty() && !g.casos.is_empty(), "{}", g.id);
             for p in g.pasos {
                 if !p.codigo.is_empty() {
-                    assert!(vex::revisar(p.codigo).is_ok(), "{}: el ejemplo no compila:\n{}", g.id, p.codigo);
+                    assert!(
+                        vex::revisar(p.codigo).is_ok(),
+                        "{}: el ejemplo no compila:\n{}",
+                        g.id,
+                        p.codigo
+                    );
                 }
             }
             // `vortex` necesita Hyprland: solo se revisa que compile (sin Hyprland da 0 o un error).
@@ -385,11 +493,18 @@ mod pruebas {
         assert!(!r.bien && r.mensaje.contains("¡Hola, Vortex!"), "{r:?}");
         let r = comprobar("hola", "x = 1\n");
         assert!(r.mensaje.contains("muestra"));
-        let r = comprobar("si", "edad = entero(lee_linea(\"\"))\nsi edad > 18 {\n    muestra(\"Puedes votar\")\n} sino {\n    muestra(\"Todavía no\")\n}\n");
+        let r = comprobar(
+            "si",
+            "edad = entero(lee_linea(\"\"))\nsi edad > 18 {\n    muestra(\"Puedes votar\")\n} sino {\n    muestra(\"Todavía no\")\n}\n",
+        );
         assert!(!r.bien && r.mensaje.contains("«18»"), "{r:?}");
         let r = comprobar("hola", "muestra(nombr)\n");
         assert!(r.salida.contains("NOMBRE QUE NO CONOZCO"));
-        let r = comprobar_con_limite("mientras", "mientras verdadero {\n    n = 1\n}\nmuestra(\"Despegue\")\n", Duration::from_secs(1));
+        let r = comprobar_con_limite(
+            "mientras",
+            "mientras verdadero {\n    n = 1\n}\nmuestra(\"Despegue\")\n",
+            Duration::from_secs(1),
+        );
         assert!(r.mensaje.contains("tardó"), "{r:?}");
     }
 }

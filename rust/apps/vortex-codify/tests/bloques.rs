@@ -37,7 +37,10 @@ app = \"\"
 
 /// El programa de prueba de un bloque: el preludio y el bloque donde tiene sentido.
 fn programa(b: &bloques::Bloque) -> String {
-    let n = Nodo { b: b.id.into(), ..Nodo::default() };
+    let n = Nodo {
+        b: b.id.into(),
+        ..Nodo::default()
+    };
     let mut n = n;
     if b.forma.tiene_adentro() {
         n.d = vec![Nodo::nuevo("muestra", &[("valor", "1")])];
@@ -46,12 +49,21 @@ fn programa(b: &bloques::Bloque) -> String {
     match b.id {
         // Van dentro de una función.
         "devuelve" | "si_devuelve" => {
-            format!("{PRELUDIO}func prueba(n) {{\n{}    devuelve n\n}}\nmuestra(prueba(3))\n", sangrar(&codigo(&n)))
+            format!(
+                "{PRELUDIO}func prueba(n) {{\n{}    devuelve n\n}}\nmuestra(prueba(3))\n",
+                sangrar(&codigo(&n))
+            )
         }
-        "devuelve_nada" => format!("{PRELUDIO}func prueba() {{\n{}}}\nprueba()\n", sangrar(&codigo(&n))),
+        "devuelve_nada" => format!(
+            "{PRELUDIO}func prueba() {{\n{}}}\nprueba()\n",
+            sangrar(&codigo(&n))
+        ),
         // Van dentro de un ciclo.
         "rompe" | "sigue" | "si_rompe" | "si_sigue" => {
-            format!("{PRELUDIO}mientras puntos < 3 {{\n    puntos += 1\n{}}}\n", sangrar(&codigo(&n)))
+            format!(
+                "{PRELUDIO}mientras puntos < 3 {{\n    puntos += 1\n{}}}\n",
+                sangrar(&codigo(&n))
+            )
         }
         // Una función con tipos tiene que devolver algo.
         "funcion_tipada" => {
@@ -60,7 +72,17 @@ fn programa(b: &bloques::Bloque) -> String {
         }
         _ if b.forma.es_valor() => {
             n.b = "muestra".into();
-            n.c = [("valor".to_string(), bloques::generar(&[Nodo { b: b.id.into(), ..Nodo::default() }]).codigo.trim_end().to_string())].into();
+            n.c = [(
+                "valor".to_string(),
+                bloques::generar(&[Nodo {
+                    b: b.id.into(),
+                    ..Nodo::default()
+                }])
+                .codigo
+                .trim_end()
+                .to_string(),
+            )]
+            .into();
             format!("{PRELUDIO}{}", codigo(&n))
         }
         _ => format!("{PRELUDIO}{}", codigo(&n)),
@@ -81,21 +103,39 @@ fn mas_de_200_bloques_y_todos_compilan() {
     assert_eq!(ids.len(), antes, "hay ids repetidos");
     let mut fallos = Vec::new();
     for b in BLOQUES {
-        assert!(CATEGORIAS.iter().any(|c| c.id == b.cat), "{}: categoría {}", b.id, b.cat);
+        assert!(
+            CATEGORIAS.iter().any(|c| c.id == b.cat),
+            "{}: categoría {}",
+            b.id,
+            b.cat
+        );
         assert!(!b.ayuda.is_empty(), "{} sin ayuda", b.id);
         let p = programa(b);
         if let Err(d) = vex::revisar(&p) {
-            fallos.push(format!("── {} ──\n{}", b.id, vex::diag::mostrar(&d, "bloque", &p, false)));
+            fallos.push(format!(
+                "── {} ──\n{}",
+                b.id,
+                vex::diag::mostrar(&d, "bloque", &p, false)
+            ));
         }
     }
-    assert!(fallos.is_empty(), "{} bloques no compilan:\n{}", fallos.len(), fallos.join("\n"));
+    assert!(
+        fallos.is_empty(),
+        "{} bloques no compilan:\n{}",
+        fallos.len(),
+        fallos.join("\n")
+    );
 }
 
 #[test]
 fn cada_categoria_tiene_bloques() {
     for c in CATEGORIAS {
         if c.id != "recetas" {
-            assert!(BLOQUES.iter().filter(|b| b.cat == c.id).count() >= 5, "{} tiene pocos", c.id);
+            assert!(
+                BLOQUES.iter().filter(|b| b.cat == c.id).count() >= 5,
+                "{} tiene pocos",
+                c.id
+            );
         }
     }
     assert!(BLOQUES.iter().any(|b| b.forma == Forma::EnvolturaSino));
@@ -107,7 +147,10 @@ fn las_recetas_son_bloques_que_compilan() {
     for (id, _, _, codigo) in RECETAS {
         assert!(vex::revisar(codigo).is_ok(), "la receta {id} no compila");
         let b = bloques::receta(id).unwrap();
-        assert!(!b.iter().any(|n| n.b == "codigo"), "la receta {id} tiene un bloque de código suelto: {b:?}");
+        assert!(
+            !b.iter().any(|n| n.b == "codigo"),
+            "la receta {id} tiene un bloque de código suelto: {b:?}"
+        );
         let g = bloques::generar(&b);
         if let Err(d) = vex::revisar(&g.codigo) {
             panic!("{id}:\n{}", vex::diag::mostrar(&d, id, &g.codigo, false));
@@ -129,7 +172,11 @@ fn los_ejemplos_de_vex_pasan_a_bloques() {
         let b = bloques::desde_codigo::convertir(&fuente).unwrap();
         let g = bloques::generar(&b);
         if let Err(d) = vex::revisar(&g.codigo) {
-            panic!("{}:\n{}", ruta.display(), vex::diag::mostrar(&d, "x", &g.codigo, false));
+            panic!(
+                "{}:\n{}",
+                ruta.display(),
+                vex::diag::mostrar(&d, "x", &g.codigo, false)
+            );
         }
         vistos += 1;
     }

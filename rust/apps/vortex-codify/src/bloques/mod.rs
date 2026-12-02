@@ -39,7 +39,10 @@ pub enum Forma {
 
 impl Forma {
     pub fn tiene_adentro(self) -> bool {
-        matches!(self, Forma::Envoltura | Forma::EnvolturaSino | Forma::DefinicionEnvoltura)
+        matches!(
+            self,
+            Forma::Envoltura | Forma::EnvolturaSino | Forma::DefinicionEnvoltura
+        )
     }
     pub fn es_valor(self) -> bool {
         matches!(self, Forma::Valor | Forma::Logico)
@@ -82,7 +85,9 @@ impl Bloque {
         let mut resto = self.texto;
         while let Some(i) = resto.find('«') {
             if i > 0 {
-                v.push(Parte::Letras { t: resto[..i].to_string() });
+                v.push(Parte::Letras {
+                    t: resto[..i].to_string(),
+                });
             }
             let despues = &resto[i + '«'.len_utf8()..];
             let fin = despues.find('»').expect("hueco sin cerrar en el catálogo");
@@ -175,7 +180,10 @@ impl Nodo {
     pub fn nuevo(b: &str, campos: &[(&str, &str)]) -> Nodo {
         Nodo {
             b: b.to_string(),
-            c: campos.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            c: campos
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
             ..Nodo::default()
         }
     }
@@ -326,9 +334,15 @@ mod pruebas {
             b.partes(),
             vec![
                 Parte::Letras { t: "muestra ".into() },
-                Parte::Hueco { campo: "a".into(), defecto: "\"Tienes\"".into() },
+                Parte::Hueco {
+                    campo: "a".into(),
+                    defecto: "\"Tienes\"".into()
+                },
                 Parte::Letras { t: " y ".into() },
-                Parte::Hueco { campo: "b".into(), defecto: "edad".into() },
+                Parte::Hueco {
+                    campo: "b".into(),
+                    defecto: "edad".into()
+                },
             ]
         );
         assert_eq!(bloque("dado").unwrap().campos(), vec![]);
@@ -374,13 +388,19 @@ mod pruebas {
 
     #[test]
     fn campos_en_lineas_para_tipos() {
-        let g = generar(&[Nodo::nuevo("tipo", &[("nombre", "Punto"), ("campos", "x: Decimal, y: Decimal")])]);
+        let g = generar(&[Nodo::nuevo(
+            "tipo",
+            &[("nombre", "Punto"), ("campos", "x: Decimal, y: Decimal")],
+        )]);
         assert_eq!(g.codigo, "tipo Punto {\n    x: Decimal\n    y: Decimal\n}\n");
     }
 
     #[test]
     fn huecos_de_una_linea_y_bloque_desconocido() {
-        let g = generar(&[Nodo::nuevo("muestra", &[("valor", "1 +\n2")]), Nodo::nuevo("no_existe", &[])]);
+        let g = generar(&[
+            Nodo::nuevo("muestra", &[("valor", "1 +\n2")]),
+            Nodo::nuevo("no_existe", &[]),
+        ]);
         assert_eq!(g.codigo, "muestra(1 + 2)\n// (bloque desconocido: no_existe)\n");
     }
 
