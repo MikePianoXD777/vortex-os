@@ -15,7 +15,7 @@
 #   cd packaging/vortex-miku && makepkg -si
 pkgname=vortex-miku
 pkgver=2.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Miku, la asistente de voz de Vortexine's OS: 3D, voz y oído locales, y Claude como cerebro (SUPER + O)"
 arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -80,6 +80,9 @@ package() {
     install -Dm755 "$origen/vortex-miku-python" "$share/vortex-miku-python"
     # El ícono: la barra (íconos de los escritorios) lo busca por el app_id «vortex-miku».
     install -Dm644 "$origen/icono/vortex-miku.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/vortex-miku.svg"
+    # 5.0: su lanzador. En Vortex Shell se abre con Super+O (Hyprland); en Mac, KDE Plasma y Windows 11 hacía falta
+    # para que saliera en el menú y para que el atajo Super+O de esos escritorios tenga qué abrir.
+    install -Dm644 "$origen/vortex-miku.desktop" "$pkgdir/usr/share/applications/vortex-miku.desktop"
     # 4.0: el clic de Miku (ydotool) crea un ratón virtual en /dev/uinput. El paquete ydotool lo deja solo al grupo
     # «input»; esto se lo da también a quien está sentado frente a la PC (como hace Steam con sus mandos).
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/udev/rules.d/71-vortex-miku-uinput.rules" <<'REGLA'

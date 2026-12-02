@@ -444,4 +444,7 @@ if filtros[dalt] then
     hl.config({ decoration = { screen_shader = "/usr/share/serpantinum/src/assets/shaders/pantalla/daltonismo-" .. dalt .. ".frag" } })
 end
 
+-- 5.0: lo que se queda en todos los escritorios (el mouse y los monitores que pusiste en Mac, Windows 11 o KDE
+-- Plasma). Lo escribe vortex-escritorio; va antes de hypr-mio.lua para que lo tuyo siga ganando.
+pcall(dofile, home .. "/.config/vortex/hypr-comunes.lua")
 pcall(dofile, home .. "/.config/vortex/hypr-mio.lua")

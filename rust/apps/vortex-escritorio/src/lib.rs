@@ -11,6 +11,7 @@
 //! Las sesiones de Hyprland que trae su paquete no se listan: «Vortexine's OS» ya es esa.
 
 pub mod apps;
+pub mod comunes;
 pub mod consumo;
 pub mod estilos;
 pub mod ini;

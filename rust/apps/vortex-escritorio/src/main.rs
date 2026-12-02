@@ -2,6 +2,7 @@ use std::os::unix::process::CommandExt;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, SystemTime};
 
+use vortex_escritorio::comunes;
 use vortex_escritorio::estilos::{self, Base, ESTILOS, Estilo, Rutas};
 use vortex_escritorio::{
     CATALOGO, Escritorio, Sesion, apps, buscar, consumo, instalado, linea_para_login, orden_de_arranque,
@@ -53,6 +54,8 @@ fn main() -> ExitCode {
         }
         // `entrar` es el de la 4.0 (lo que se eligió en el login).
         Some("sesion" | "entrar") => sesion(a1),
+        // Lo corre el arranque automático de Plasma y GNOME (~/.config/autostart/vortex-escritorio.desktop).
+        Some("al-entrar") => al_entrar(),
         // Para `config/greeter/entrar-bloqueado` (al prender): sale bien si se puede entrar directo con el
         // shell bloqueado (Vortex Shell); mal si el elegido va sobre Plasma, que no sabe arrancar bloqueado
         // (entonces sale el inicio de sesión). VORTEX_INICIO_RAIZ es para las pruebas.
@@ -359,6 +362,8 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         );
         return ExitCode::SUCCESS;
     };
+    // Tu mouse y tus monitores de aquí, para que el otro escritorio los tenga igual.
+    comunes::capturar(ahora.base_clave(), &r.config);
     avisar(
         &format!("Cambiando a {}…", e.nombre),
         &format!("{}\nTus apps se guardan y se vuelven a abrir solas.", e.credito),
@@ -514,6 +519,22 @@ fn sesion(id: Option<&str>) -> ExitCode {
             e = estilos::vortex();
         }
         limpiar_anterior();
+        // Lo que cambiaste en el otro escritorio (mouse, monitores); los monitores de Plasma y GNOME se
+        // ponen ya adentro, con `al-entrar` (su arranque automático, que también trae a la compañera).
+        comunes::aplicar_antes(
+            e.base_clave(),
+            &r.config,
+            &std::fs::read_to_string("/proc/bus/input/devices").unwrap_or_default(),
+        );
+        // Plasma y GNOME arrancan lo de ~/.config/autostart con el generador de systemd: si el archivo es
+        // nuevo, systemd tiene que volver a leerlo antes de que entre el escritorio.
+        if !e.es_vortex() && comunes::poner_autoarranque(&r.config).unwrap_or(false) {
+            let _ = Command::new("systemctl")
+                .args(["--user", "daemon-reload"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
         let reabrir = apps::tomar(&r);
         let mut c = match ses.filter(|_| !e.es_vortex()) {
             Some(s) => {
@@ -570,6 +591,26 @@ fn sesion(id: Option<&str>) -> ExitCode {
         }
         seguir_con_el_nuevo();
     }
+}
+
+/// Ya dentro de Plasma o GNOME: los monitores que tenías en el otro escritorio y la compañera de escritorio
+/// (si la tienes encendida; en Vortex Shell la arranca Hyprland).
+fn al_entrar() -> ExitCode {
+    let r = Rutas::del_entorno();
+    let Some(e) = actual().filter(|e| !e.es_vortex()) else {
+        return ExitCode::SUCCESS;
+    };
+    // Que el escritorio termine de prender sus pantallas antes de moverlas.
+    std::thread::sleep(Duration::from_secs(2));
+    comunes::aplicar_al_entrar(e.base_clave(), &r.config);
+    let _ = Command::new("vortex")
+        .args(["mascota", "al-iniciar"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn();
+    ExitCode::SUCCESS
 }
 
 /// Si `vortex actualizar` cambió este programa mientras estabas en el escritorio, el cambio lo hace ya el

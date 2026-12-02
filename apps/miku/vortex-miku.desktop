@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Miku
+GenericName=Asistente de voz
+Comment=Tu asistente: háblale o escríbele (Super+O)
+Exec=vortex-miku
+Icon=vortex-miku
+Terminal=false
+Categories=Utility;
+Keywords=asistente;voz;ia;chat;
+StartupWMClass=vortex-miku

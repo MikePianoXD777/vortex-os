@@ -8,16 +8,19 @@
 #   vortex-pantallas --probar   solo dice qué modo pondría a cada uno (no cambia nada)
 #
 # No toca nada si el usuario puso sus propios monitores en ~/.config/vortex/hypr-mio.lua (una
-# línea hl.monitor) o los cambió desde Ajustes → Pantalla: ahí manda lo suyo.
+# línea hl.monitor), los cambió desde Ajustes → Pantalla o los trajo de otro escritorio
+# (hypr-comunes.lua): ahí manda lo suyo.
 set -uo pipefail
 
 probar=0
 [[ "${1:-}" == --probar ]] && probar=1
 
-mio="${XDG_CONFIG_HOME:-$HOME/.config}/vortex/hypr-mio.lua"
-if ((!probar)) && [[ -f "$mio" ]] && grep -qE '^[[:space:]]*hl\.monitor[[:space:]]*\(' "$mio"; then
-  exit 0
-fi
+# 5.0: tampoco si vienen de otro escritorio (hypr-comunes.lua, lo escribe vortex-escritorio).
+for mio in "${XDG_CONFIG_HOME:-$HOME/.config}"/vortex/hypr-{mio,comunes}.lua; do
+  if ((!probar)) && [[ -f "$mio" ]] && grep -qE '^[[:space:]]*hl\.monitor[[:space:]]*\(' "$mio"; then
+    exit 0
+  fi
+done
 ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json"
 
 command -v hyprctl >/dev/null && command -v jq >/dev/null || exit 0

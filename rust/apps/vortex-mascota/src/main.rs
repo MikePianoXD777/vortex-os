@@ -55,6 +55,8 @@ use wayland_client::{
     protocol::{wl_output, wl_pointer, wl_seat, wl_shm, wl_surface},
 };
 
+mod x11;
+
 const BOTON_IZQUIERDO: u32 = 0x110;
 const BOTON_DERECHO: u32 = 0x111;
 const ESCALA_ORIGINAL: f32 = 3.0;
@@ -356,6 +358,19 @@ fn guardar(nueva: &Path, destino: &Path, copiadas: usize) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// El chat mini de Miku (el panel chico para escribirle); otro doble clic lo cierra.
+fn abrir_chat() {
+    let _ = Command::new("vortex-miku")
+        .arg("chat")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
+
+/// La barra de abajo de Plasma cuando no se sabe cuánto mide (Hyprland sí lo dice).
+const BARRA_SIN_HYPRLAND: f32 = 48.0;
+
 fn iniciar() -> ExitCode {
     if corriendo().is_some() {
         println!("Ya está en tu pantalla.");
@@ -420,18 +435,37 @@ fn correr() -> Result<(), String> {
     let pantallas = hypr::pedir("monitors")
         .map(|v| hypr::pantallas(&v))
         .unwrap_or_default();
-    let pantalla = pantallas
+    // 5.0: también fuera de Vortex Shell (Mike, 02/12/2026). En Plasma (Mac y KDE) va igual, por layer-shell,
+    // con la pantalla que diga Wayland; en GNOME (Windows 11), que no tiene layer-shell, en una ventana X11.
+    let de_hypr = pantallas
         .iter()
         .find(|p| p.enfocada)
         .or(pantallas.first())
-        .cloned()
-        .ok_or("no encontré Hyprland (¿estás en Vortexine's OS con sesión abierta?)")?;
+        .cloned();
+    let sin_hypr = de_hypr.is_none();
+    let pantalla = de_hypr.unwrap_or(hypr::Pantalla {
+        nombre: String::new(),
+        x: 0.0,
+        y: 0.0,
+        ancho: 1920.0,
+        alto: 1080.0,
+        reservado: [0.0, 0.0, 0.0, BARRA_SIN_HYPRLAND],
+        escritorio: 0,
+        especial: 0,
+        enfocada: true,
+    });
 
-    let conn = Connection::connect_to_env().map_err(|e| format!("sin Wayland: {e}"))?;
+    let Ok(conn) = Connection::connect_to_env() else {
+        return x11::correr();
+    };
     let (globales, mut cola) = registry_queue_init(&conn).map_err(|e| e.to_string())?;
     let qh: QueueHandle<Estado> = cola.handle();
     let compositor = CompositorState::bind(&globales, &qh).map_err(|e| e.to_string())?;
-    let capas = LayerShell::bind(&globales, &qh).map_err(|e| format!("sin layer-shell: {e}"))?;
+    let capas = match LayerShell::bind(&globales, &qh) {
+        Ok(c) => c,
+        Err(_) if sin_hypr && std::env::var_os("DISPLAY").is_some() => return x11::correr(),
+        Err(e) => return Err(format!("sin layer-shell: {e}")),
+    };
     let shm = Shm::bind(&globales, &qh).map_err(|e| e.to_string())?;
 
     let (aspecto, error) = aspecto::cargar(ESCALA_ORIGINAL);
@@ -492,6 +526,27 @@ fn correr() -> Result<(), String> {
     // Las salidas llegan en las primeras vueltas: con ellas se elige la de esa pantalla.
     cola.roundtrip(&mut estado).map_err(|e| e.to_string())?;
     cola.roundtrip(&mut estado).map_err(|e| e.to_string())?;
+    if sin_hypr {
+        // Sin Hyprland: la primera pantalla que diga Wayland (en pixeles lógicos).
+        if let Some(i) = estado
+            .salidas
+            .outputs()
+            .filter_map(|o| estado.salidas.info(&o))
+            .next()
+        {
+            let (x, y) = i.logical_position.unwrap_or((0, 0));
+            if let Some((w, h)) = i.logical_size.filter(|(w, h)| *w > 0 && *h > 0) {
+                estado.pantalla.ancho = w as f32;
+                estado.pantalla.alto = h as f32;
+            }
+            estado.pantalla.x = x as f32;
+            estado.pantalla.y = y as f32;
+            estado.pantalla.nombre = i.name.unwrap_or_default();
+        }
+        estado.entorno.ancho = estado.pantalla.ancho;
+        estado.entorno.piso = estado.pantalla.alto - BARRA_SIN_HYPRLAND;
+        estado.mascota.x = estado.pantalla.ancho / 3.0;
+    }
     let salida = estado.salidas.outputs().find(|o| {
         estado.salidas.info(o).and_then(|i| i.name).as_deref() == Some(estado.pantalla.nombre.as_str())
     });
@@ -689,14 +744,8 @@ impl Estado {
         capa.commit();
     }
 
-    /// El chat mini de Miku (el panel chico para escribirle); otro doble clic lo cierra.
     fn abrir_asistente(&self) {
-        let _ = Command::new("vortex-miku")
-            .arg("chat")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn();
+        abrir_chat();
     }
 }
 

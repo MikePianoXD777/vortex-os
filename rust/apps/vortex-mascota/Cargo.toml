@@ -18,6 +18,8 @@ path = "src/main.rs"
 png = "0.17"
 smithay-client-toolkit = { version = "0.20", default-features = false, features = ["calloop"] }
 wayland-client = "0.31"
+# 5.0: en GNOME (Windows 11) no hay layer-shell: la compañera va en una ventana X11 (Xwayland).
+x11rb = { version = "0.13", default-features = false, features = ["shape", "randr"] }
 serde_json.workspace = true
 
 [lints]

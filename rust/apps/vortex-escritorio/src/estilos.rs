@@ -102,6 +102,15 @@ impl Estilo {
         }
     }
 
+    /// El escritorio de abajo, como lo nombra `comunes`: hyprland, plasma o gnome.
+    pub fn base_clave(&self) -> &'static str {
+        match self.base {
+            Base::Hyprland => crate::comunes::HYPRLAND,
+            Base::Plasma(_) => crate::comunes::PLASMA,
+            Base::Gnome => crate::comunes::GNOME,
+        }
+    }
+
     pub fn es_vortex(&self) -> bool {
         self.base == Base::Hyprland
     }
@@ -254,6 +263,7 @@ pub fn carpeta_lnf(r: &Rutas, id: &str) -> Option<PathBuf> {
 pub fn preparar_plasma(r: &Rutas, e: &Estilo) -> io::Result<()> {
     let Some(id) = e.lnf() else { return Ok(()) };
     cambiar_panel(r, e.clave)?;
+    atajo_miku_plasma(r)?;
     let mut cambios = Vec::new();
     if let Some(dir) = carpeta_lnf(r, id) {
         let defaults = fs::read_to_string(dir.join("contents/defaults")).unwrap_or_default();
@@ -266,6 +276,61 @@ pub fn preparar_plasma(r: &Rutas, e: &Estilo) -> io::Result<()> {
         valor: id.into(),
     });
     ini::aplicar(&r.config, &cambios)
+}
+
+/// Miku (Super+O) como en Vortex Shell (Mike, 02/12/2026: «y miku porq no funciona aqui?»): Plasma abre un
+/// lanzador con el atajo del grupo `[services][<lanzador>]` de `kglobalshortcutsrc`. Si ya le pusiste otro
+/// atajo (o ninguno, con «none»), se respeta.
+pub const LANZADOR_MIKU: &str = "vortex-miku.desktop";
+
+pub fn atajo_miku_plasma(r: &Rutas) -> io::Result<()> {
+    let f = r.config.join("kglobalshortcutsrc");
+    let texto = fs::read_to_string(&f).unwrap_or_default();
+    let grupo = format!("[services][{LANZADOR_MIKU}]");
+    if ini::leer(&texto, &grupo, "_launch").is_some() {
+        return Ok(());
+    }
+    fs::create_dir_all(&r.config)?;
+    fs::write(f, ini::poner(&texto, &grupo, "_launch", "Meta+O"))
+}
+
+/// Miku en GNOME: un atajo propio (Super+O, `vortex-miku`). GNOME trae Super+O para bloquear el giro de la
+/// pantalla (solo sirve en tabletas): se le deja su tecla dedicada.
+pub const ATAJO_MIKU_GNOME: &str =
+    "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vortex-miku/";
+const ATAJOS_GNOME: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings";
+const GIRO_GNOME: &str = "/org/gnome/settings-daemon/plugins/media-keys/rotate-video-lock-static";
+
+fn dconf_leer(clave: &str) -> String {
+    std::process::Command::new("dconf")
+        .args(["read", clave])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+fn atajo_miku_gnome() {
+    let lista = dconf_leer(ATAJOS_GNOME);
+    let nueva = unir_extensiones(&lista, &[ATAJO_MIKU_GNOME]);
+    if nueva != lista {
+        dconf(&["write", ATAJOS_GNOME, &nueva], None);
+    }
+    if dconf_leer(&format!("{ATAJO_MIKU_GNOME}binding")).is_empty() {
+        dconf(&["write", &format!("{ATAJO_MIKU_GNOME}name"), "'Miku'"], None);
+        dconf(
+            &["write", &format!("{ATAJO_MIKU_GNOME}command"), "'vortex-miku'"],
+            None,
+        );
+        dconf(
+            &["write", &format!("{ATAJO_MIKU_GNOME}binding"), "'<Super>o'"],
+            None,
+        );
+    }
+    let giro = dconf_leer(GIRO_GNOME);
+    if giro.is_empty() || giro.to_lowercase().contains("<super>o'") {
+        dconf(&["write", GIRO_GNOME, "['XF86RotationLockToggle']"], None);
+    }
 }
 
 /// Las extensiones de GNOME del estilo Windows 11: la barra y el menú de Zorin OS, el tema del shell
@@ -336,6 +401,7 @@ pub fn preparar_gnome(r: &Rutas, ajustes: &Path) -> io::Result<()> {
         &["write", "/org/gnome/shell/disable-user-extensions", "false"],
         None,
     );
+    atajo_miku_gnome();
     Ok(())
 }
 
@@ -460,6 +526,23 @@ mod pruebas {
         assert_eq!(
             ini::leer(&kw, "[org.kde.kdecoration2]", "ButtonsOnLeft").as_deref(),
             Some("XIA")
+        );
+        // Miku con Super+O, sin pisar un atajo que ya tengas.
+        let ks = fs::read_to_string(r.config.join("kglobalshortcutsrc")).unwrap();
+        assert_eq!(
+            ini::leer(&ks, "[services][vortex-miku.desktop]", "_launch").as_deref(),
+            Some("Meta+O")
+        );
+        fs::write(
+            r.config.join("kglobalshortcutsrc"),
+            "[services][vortex-miku.desktop]\n_launch=none\n",
+        )
+        .unwrap();
+        preparar_plasma(&r, estilo("kde").unwrap()).unwrap();
+        let ks = fs::read_to_string(r.config.join("kglobalshortcutsrc")).unwrap();
+        assert_eq!(
+            ini::leer(&ks, "[services][vortex-miku.desktop]", "_launch").as_deref(),
+            Some("none")
         );
         // Vortex Shell no toca nada de Plasma.
         let d2 = tempfile::tempdir().unwrap();
