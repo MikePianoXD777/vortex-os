@@ -44,6 +44,8 @@ members = [
     "apps/vortex-web",
     "apps/vortex-web/gtk",
     "apps/vex",
+    "apps/vortex-codify",
+    "apps/vortex-codify/qt",
 ]
 
 [workspace.package]

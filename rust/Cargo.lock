@@ -2376,6 +2376,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-codify"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "vex",
+]
+
+[[package]]
+name = "vortex-codify-qt"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "serde_json",
+ "vortex-codify",
+]
+
+[[package]]
 name = "vortex-connect"
 version = "1.0.0"
 dependencies = [
