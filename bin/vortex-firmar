@@ -43,6 +43,10 @@ firmar() {
   local k d mal=0
   for k in "$ESP"/vmlinuz-*; do
     [[ -f "$k" ]] || continue
+    # El kernel del anti-trampas (linux-cachyos-eac, el de Fortnite con «sudo eac-setup») ya viene
+    # firmado por CachyOS y tiene que quedar SOLO con esa firma: con una segunda, «eac-status» marca
+    # «has 2 signatures» y Easy Anti-Cheat no lo acepta. Ese kernel no se toca.
+    [[ "$k" == *-eac ]] && continue
     firmar_uno "$k" "$k" || mal=1
   done
   # systemd-boot, como lo abre shim (grubx64.efi), en las dos rutas donde está shim.
