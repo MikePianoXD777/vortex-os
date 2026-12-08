@@ -23,7 +23,7 @@ SettingsBlob {
     required property var tab
     readonly property var rootObj: tab.rootObj
 
-    // La tienda de Ko-fi (cobra Irving). Al pagar, la clave sale en vortex-licencias…/reclamar.
+    // La tienda de Ko-fi.
     readonly property string urlTienda: "https://ko-fi.com/blackneus/shop"
 
     readonly property real precio: 15
@@ -84,7 +84,8 @@ SettingsBlob {
         }
         if (activarProc.running) return;
         card.mensaje = "";
-        // La clave va como argumento de bash ($1), nunca pegada al texto del comando.
+        // La clave va como argumento de bash ($1), nunca pegada al texto del comando. La primera vez
+        // (vortex-utiles) va por la entrada; con Reimagined ya instalado, vortex-licencia la recibe como argumento.
         activarProc.command = ["bash", "-c",
             'if command -v vortex-licencia >/dev/null; then vortex-licencia activar "$1" 2>&1 >/dev/null; ' +
             'else command -v vortex-utiles >/dev/null || exit 127; printf "%s" "$1" | vortex-utiles reimagined activar 2>&1 >/dev/null; fi',
@@ -283,7 +284,7 @@ SettingsBlob {
                 id: claveInput
                 Layout.fillWidth: true
                 Layout.preferredHeight: rootObj.s(34)
-                placeholderText: "VXR6-XXXXX-XXXXX-…"
+                placeholderText: "Pega tu clave aquí"
                 baseColor: ThemeBackend.surface0
                 accentColor: ThemeBackend.text
                 onAccepted: card.activar()

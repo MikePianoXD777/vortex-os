@@ -2949,8 +2949,8 @@ case "${1:-ayuda}" in
     if (($#)); then exec "$VORTEX_DIR/bin/vortex-arreglar" arreglar "$@"; else exec "$VORTEX_DIR/bin/vortex-arreglar"; fi ;;
   reporte | diagnostico) exec "$VORTEX_DIR/bin/vortex-reporte" ;;
   descargas-ordenadas) shift; cmd_descargas_ordenadas "$@" ;;
-  # Vortex Reimagined: activar con la clave de Ko-fi (la primera vez también lo baja e instala). La clave va
-  # por la entrada, nunca como argumento (los argumentos los ve cualquiera con «ps»).
+  # Vortex Reimagined: activar con la clave de Ko-fi (la primera vez también lo baja e instala). Sin argumento
+  # se pide sin mostrarla y la primera instalación la recibe por la entrada (los argumentos los ve «ps»).
   reimagined) shift
     case "${1:-}" in
       activar)
