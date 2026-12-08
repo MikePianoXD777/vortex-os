@@ -18,6 +18,8 @@ path = "src/main.rs"
 vortex-core.workspace = true
 vortex-limpieza = { path = "../vortex-limpieza" }
 serde_json.workspace = true
+# El hash de /etc/machine-id y el sha256 del paquete de Reimagined (reimagined_activar.rs).
+sha2 = "0.10"
 
 [dev-dependencies]
 tempfile.workspace = true
