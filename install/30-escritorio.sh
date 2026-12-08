@@ -127,6 +127,12 @@ else
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-rust/"{pkg,src} "$VORTEX_DIR/packaging/vortex-rust/"*.pkg.tar.*
 fi
+# 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos: que no se congelen sin RAM.
+if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
+  run vortex-utiles swap poner
+elif command -v vortex-utiles >/dev/null && vortex-utiles swap hace-falta >/dev/null 2>&1; then
+  srun vortex-utiles swap poner || aviso "No se pudo poner la memoria de respaldo en disco (vortex swap estado)"
+fi
 # Vortex Web: el navegador ligero (Rust + WebKitGTK). Si no compila, se queda Firefox: nada se pierde.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-web)"

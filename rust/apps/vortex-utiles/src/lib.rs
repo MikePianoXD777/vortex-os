@@ -13,6 +13,8 @@
 //!   enlaces.
 //! - `dns on|off|estado` (root para cambiarlo): el DNS que bloquea anuncios.
 //! - `conteo enviar|estado|apagar|prender`: cuántas PCs usan Vortexine's, de forma anónima (ver `conteo.rs`).
+//! - `swap estado|hace-falta|poner|encender|apagar` (5.1.8; root para cambiarlo): memoria de respaldo en disco,
+//!   después de zram, para que la PC no se congele cuando se acaba la RAM.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -27,12 +29,14 @@ pub mod instantanea;
 pub mod pegar;
 pub mod reimagined_activar;
 pub mod semana;
+pub mod swap;
 pub mod wifi;
 
 pub const APP: &str = "Vortexine's OS";
 
 const USO: &str = "uso: vortex-utiles descargas | convertir png|jpg|webp|mp3|pdf ARCHIVOS… | acciones |
-       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | dns on|off|estado | conteo [enviar|estado|apagar|prender]";
+       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | dns on|off|estado | conteo [enviar|estado|apagar|prender]
+       | swap estado|hace-falta|poner|encender|apagar";
 
 /// Un aviso de escritorio. Con acciones (clave, texto) espera a que la persona elija una y devuelve su clave
 /// (o "" si lo cerró).
@@ -127,6 +131,7 @@ pub fn principal(args: &[String]) -> i32 {
         ["dns", sub] => dns::principal(sub),
         ["reimagined", resto @ ..] => reimagined_activar::principal(resto),
         ["conteo", resto @ ..] => conteo::principal(resto),
+        ["swap", sub] => swap::principal(sub),
         _ => {
             eprintln!("{USO}");
             2

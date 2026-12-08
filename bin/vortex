@@ -78,6 +78,8 @@ Uso: vortex <comando>
   dns sin-anuncios|normal|estado       el DNS que bloquea anuncios y rastreadores en todo el sistema
   conteo [estado|apagar|prender]       el conteo anónimo de PCs (una vez por semana, sin datos personales)
   lite [estado] | completa             Vortexine's Lite: sin Vortex Studio ni Android, para discos chicos
+  swap [estado|encender|apagar]        memoria de respaldo en disco, después de zram (en PCs de 16 GB o menos
+                                       la pone «vortex actualizar»): que la PC no se congele sin RAM
   firmware                             revisa si hay firmware nuevo (también se revisa solo cada mes)
   wifi-qr                              el QR de tu Wi-Fi para conectar el cel (también: «Compartir Wi-Fi»)
   novedades                            lo nuevo de la última versión (después de actualizar sale solo)
@@ -1848,6 +1850,11 @@ proteger_apps() {
     { sudo install -Dm644 "$origen" "$destino" && sudo sysctl -q -p "$destino"; } ||
       aviso "no pude poner al día $destino"
   fi
+  # 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos, para que no se congelen
+  # cuando se acaba la RAM. Lo decide vortex-utiles (swap.rs); solo pide sudo si hay algo que hacer.
+  if vortex-utiles swap hace-falta >/dev/null 2>&1; then
+    sudo vortex-utiles swap poner || aviso "no pude poner la memoria de respaldo en disco (vortex swap estado)"
+  fi
 }
 
 # ---- Inicio de la PC (4.0) -----------------------------------------------------------------------------
@@ -3222,6 +3229,12 @@ case "${1:-ayuda}" in
       normal | off) exec sudo vortex-utiles dns off ;;
       estado) exec vortex-utiles dns estado ;;
       *) aviso "usa: vortex dns sin-anuncios|normal|estado"; exit 1 ;;
+    esac ;;
+  swap) shift
+    case "${1:-estado}" in
+      encender | apagar) exec sudo vortex-utiles swap "$1" ;;
+      estado) exec vortex-utiles swap estado ;;
+      *) aviso "usa: vortex swap encender|apagar|estado"; exit 1 ;;
     esac ;;
   firmware) exec vortex-utiles firmware ver ;;
   conteo) shift; exec vortex-utiles conteo "${@:-estado}" ;;
