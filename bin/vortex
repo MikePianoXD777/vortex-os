@@ -2141,9 +2141,8 @@ cmd_actualizar() {
   fi
   # 4.0.1: con «set -e», un paquete del sistema o de AUR que no se instalaba cortaba todo aquí: Vortexine's
   # se quedaba en la versión de antes sin decir por qué. Se avisa y se sigue con lo nuestro.
-  reimagined_bajar
+  reimagined_quitar
   paru -Syu || aviso "no se pudieron actualizar algunos paquetes del sistema (arriba dice cuál); sigo con lo de Vortexine's"
-  reimagined_instalar
   version_sistema
   # Con el gestor de ventanas «kde», la barra de título se compila otra vez si Hyprland cambió y el dock
   # hace de barra de tareas (también si se eligió kde en la 1.7.5, que no lo encendía).
@@ -2188,7 +2187,6 @@ cmd_actualizar() {
   preparar_cargo
   for pkg in "${PAQUETES_PROPIOS[@]}"; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
-    de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
     # Vortex Studio (1.10), Vortexine's Local AI (3.1) y Vortex Web llegan una sola vez: si los quitas, no vuelven.
     if [[ ( "$pkg" == vortex-studio || "$pkg" == vortex-local-ai || "$pkg" == vortex-web ) && -z "$instalado" ]]; then
@@ -2470,42 +2468,22 @@ quitar_celular_viejo() {
   fi
 }
 
-# Reimagined (6.0): lo de paga llega de un repo privado de pacman. «vortex-licencia» (que solo existe con
-# Reimagined instalado) lo baja con el token de esta PC a una carpeta local, y pacman lo instala de ahí. Se baja
-# ANTES de «paru -Syu», para que ese -Syu actualice Reimagined junto con todo lo demás; un «pacman -Sy» aparte
-# refrescaría todas las bases sin actualizar el resto (una actualización a medias, lo que Arch dice que no).
-REIMAGINED_BAJADO=0
-# 5.1.3: con Reimagined, un paquete propio que también trae su repo (el shell, vortex-rust) llega ya hecho con
-# pacman: no se construye desde aquí, o se bajaría de versión en cada actualización.
-de_reimagined() {
-  pacman -Slq vortex-reimagined 2>/dev/null | grep -qx "$1" && reimagined_activo
-}
-
-reimagined_activo() {
-  [[ -e /etc/vortex/live ]] && return 1
-  command -v vortex-licencia >/dev/null || return 1
-  vortex-licencia estado 2>/dev/null | grep -q '"activada":true'
-}
-
-reimagined_bajar() {
-  reimagined_activo || return 0
-  if sudo vortex-licencia bajar; then
-    REIMAGINED_BAJADO=1
-  else
-    aviso "no pude bajar lo nuevo de Vortex Reimagined (arriba dice por qué); sigo con lo demás"
+# 5.1.4: Vortex Reimagined se retiró. A quien lo tenga se le quita aquí, antes del -Syu: el paquete, su repo de
+# pacman (si se queda, cada -Syu volvería a poner su shell y su vortex-rust), lo que bajó y el token de la PC. El
+# shell y vortex-rust se reconstruyen más abajo con la versión pública (su versión ya no es la del PKGBUILD).
+reimagined_quitar() {
+  [[ -e /etc/vortex/live ]] && return 0
+  local conf=/etc/pacman.d/vortex-reimagined.conf
+  pacman -Q vortex-reimagined >/dev/null 2>&1 || [[ -e "$conf" || -d /etc/vortex-reimagined ]] ||
+    grep -qE '^[[:space:]]*Include[[:space:]]*=[[:space:]]*/etc/pacman\.d/vortex-reimagined\.conf' /etc/pacman.conf 2>/dev/null ||
+    return 0
+  echo "Vortex Reimagined se retiró: lo quito y regreso el shell y vortex-rust a la versión normal…"
+  if pacman -Q vortex-reimagined >/dev/null 2>&1; then
+    sudo pacman -R --noconfirm vortex-reimagined ||
+      aviso "no pude quitar vortex-reimagined; quítalo con: sudo pacman -R vortex-reimagined"
   fi
-}
-
-# Por si el -Syu de arriba falló por otro paquete: Reimagined se instala solo (sin -y: las bases ya están al día).
-# Con --needed no hace nada si ya está la última.
-reimagined_instalar() {
-  ((REIMAGINED_BAJADO)) || return 0
-  local paquetes
-  # Todo lo que trae su repo (Reimagined, y el shell y vortex-rust ya hechos), no solo vortex-reimagined.
-  mapfile -t paquetes < <(pacman -Slq vortex-reimagined 2>/dev/null)
-  ((${#paquetes[@]})) || paquetes=(vortex-reimagined)
-  sudo pacman -S --needed --noconfirm "${paquetes[@]}" ||
-    aviso "no pude instalar lo nuevo de Vortex Reimagined; se intenta otra vez en la próxima actualización"
+  sudo sed -i -E '/^[[:space:]]*Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/vortex-reimagined\.conf[[:space:]]*$/d' /etc/pacman.conf
+  sudo rm -rf "$conf" /var/cache/vortex-reimagined /etc/vortex-reimagined
 }
 
 limpieza_semanal_al_iniciar() {
@@ -2737,7 +2715,6 @@ avisos_pendientes() {
   # El código ya está al día pero falta reconstruir algún paquete propio (shell, tienda, Miku, Studio).
   for pkg in serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust vortex-web; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
-    de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
     [[ -z "$instalado" || "$instalado" == "$(version_pkgbuild "$pkg")" ]] || echo "vortex $pkg $(version_pkgbuild "$pkg")"
   done
@@ -2961,22 +2938,8 @@ case "${1:-ayuda}" in
     if (($#)); then exec "$VORTEX_DIR/bin/vortex-arreglar" arreglar "$@"; else exec "$VORTEX_DIR/bin/vortex-arreglar"; fi ;;
   reporte | diagnostico) exec "$VORTEX_DIR/bin/vortex-reporte" ;;
   descargas-ordenadas) shift; cmd_descargas_ordenadas "$@" ;;
-  # Vortex Reimagined: activar con la clave de Ko-fi (la primera vez también lo baja e instala). Sin argumento
-  # se pide sin mostrarla y la primera instalación la recibe por la entrada (los argumentos los ve «ps»).
-  reimagined) shift
-    case "${1:-}" in
-      activar)
-        shift
-        if (($#)); then clave="$*"; else read -rsp "Pega tu clave de Vortex Reimagined: " clave; echo; fi
-        if command -v vortex-licencia >/dev/null; then
-          vortex-licencia activar "$clave"
-        else
-          printf '%s' "$clave" | vortex-utiles reimagined activar
-        fi ;;
-      estado) command -v vortex-licencia >/dev/null && exec vortex-licencia estado
-        echo '{"activada":false,"motivo":"Vortex Reimagined no está instalado"}' ;;
-      *) echo "Uso: vortex reimagined activar [CLAVE] | estado"; echo "Cómprala en https://ko-fi.com/blackneus"; exit 2 ;;
-    esac ;;
+  # 5.1.4: Vortex Reimagined se retiró; «vortex actualizar» lo quita de las PCs que lo tenían.
+  reimagined) echo "Vortex Reimagined ya no existe: Vortexine's OS es uno solo. Si lo tenías, «vortex actualizar» lo quita."; exit 0 ;;
   snapshot) exec vortex-utiles instantanea estado ;;
   volver-atras) exec sudo vortex-utiles instantanea quedarme ;;
   dns) shift

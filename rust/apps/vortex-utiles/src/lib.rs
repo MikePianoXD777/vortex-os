@@ -23,7 +23,6 @@ pub mod dns;
 pub mod firmware;
 pub mod instantanea;
 pub mod pegar;
-pub mod reimagined_activar;
 pub mod wifi;
 
 pub const APP: &str = "Vortexine's OS";
@@ -122,7 +121,6 @@ pub fn principal(args: &[String]) -> i32 {
         ["wifi-qr"] => wifi::principal(),
         ["pegar-limpio"] => pegar::principal(),
         ["dns", sub] => dns::principal(sub),
-        ["reimagined", resto @ ..] => reimagined_activar::principal(resto),
         _ => {
             eprintln!("{USO}");
             2
