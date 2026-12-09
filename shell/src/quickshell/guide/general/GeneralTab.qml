@@ -148,6 +148,9 @@ GuideTab {
             width: parent.width
             spacing: rootObj.s(6)
 
+            // Vortex Reimagined (edición de paga): tarjeta de la portada; se puede cerrar 30 días.
+            GeneralReimaginedCard { tab: generalTabRoot }
+
             GeneralProfileSection { id: profileSection; tab: generalTabRoot }
 
             GeneralAudioSection { tab: generalTabRoot }
