@@ -7,7 +7,7 @@
 #   pruebas/pdf.sh               (GUARDAR=carpeta deja ahí las fotos y las páginas, para verlas)
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VP="$AQUI/bin/vortex-pdf"
+VP="${VP:-$AQUI/bin/vortex-pdf}"
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }
