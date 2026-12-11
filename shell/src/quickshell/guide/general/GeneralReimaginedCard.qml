@@ -17,7 +17,8 @@ import "../../reusables/guide"
 //     0 bien, 3 clave mala, 4 anulada, 5 en otra PC, 6 sin red, 7 no se instaló, 126 sin permiso.
 //
 // «Ahora no» la esconde 30 días: se guarda en el archivo de ajustes del shell (Config), llave «reimagined».
-// Con la licencia ya activa nunca se esconde: cambia a «Tienes Vortex Reimagined».
+// Con la licencia ya activa nunca se esconde: cambia a «Tienes Vortex Reimagined». Tampoco si ya la tuvo y se
+// desinstaló (queda ~/.config/vortex/licencia.json): sale chica, sin precio, para volver a ponerla con su clave.
 SettingsBlob {
     id: card
     required property var tab
@@ -31,6 +32,8 @@ SettingsBlob {
 
     // --- Estado ---
     property bool activada: false
+    property bool yaLaTuvo: false
+    readonly property bool enVenta: !activada && !yaLaTuvo
     property bool estadoListo: false
     property bool editandoClave: false
     property string mensaje: ""
@@ -39,7 +42,7 @@ SettingsBlob {
 
     // Ajustes del shell: {"ocultaHasta": milisegundos}. 0 = nunca se ha cerrado.
     property var ajustes: Config.getSetting("reimagined", { "ocultaHasta": 0 })
-    readonly property bool cerradaPorAhora: !activada && (ajustes.ocultaHasta || 0) > Date.now()
+    readonly property bool cerradaPorAhora: enVenta && (ajustes.ocultaHasta || 0) > Date.now()
 
     visible: estadoListo && !cerradaPorAhora
     cornerRadius: rootObj.s(16)
@@ -110,12 +113,15 @@ SettingsBlob {
 
     Process {
         id: estadoProc
-        command: ["bash", "-c", "command -v vortex-licencia >/dev/null && vortex-licencia estado 2>/dev/null"]
+        command: ["bash", "-c",
+            'if command -v vortex-licencia >/dev/null; then vortex-licencia estado 2>/dev/null; ' +
+            'elif [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/vortex/licencia.json" ]; then echo \'{"activada":false,"yaLaTuvo":true}\'; fi']
         stdout: StdioCollector {
             onStreamFinished: {
-                let on = false;
-                try { on = JSON.parse(this.text).activada === true; } catch (e) { on = false; }
-                card.activada = on;
+                let estado = {};
+                try { estado = JSON.parse(this.text); } catch (e) { estado = {}; }
+                card.activada = estado.activada === true;
+                card.yaLaTuvo = estado.yaLaTuvo === true;
                 card.estadoListo = true;
             }
         }
@@ -197,7 +203,8 @@ SettingsBlob {
                 Text {
                     text: card.activada
                         ? (card.instalada ? "Instalado. Reinicia sesión para estrenarlo." : "Gracias por apoyar a Vortexine's.")
-                        : "La edición premium de Vortexine's OS"
+                        : (card.yaLaTuvo ? "Ya la tenías en esta PC: pega tu clave para volver a instalarla."
+                                         : "La edición premium de Vortexine's OS")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(12)
                     color: ThemeBackend.subtext0
@@ -207,7 +214,7 @@ SettingsBlob {
             }
 
             ColumnLayout {
-                visible: !card.activada
+                visible: card.enVenta
                 spacing: 0
                 Text {
                     Layout.alignment: Qt.AlignRight
@@ -229,7 +236,7 @@ SettingsBlob {
 
         // Lo que trae (solo si aún no la tiene).
         Flow {
-            visible: !card.activada
+            visible: card.enVenta
             Layout.fillWidth: true
             spacing: rootObj.s(6)
 
@@ -317,7 +324,7 @@ SettingsBlob {
 
             // Sin licencia: Comprar y Activar licencia.
             ClickButton {
-                visible: !card.activada
+                visible: card.enVenta
                 Layout.preferredHeight: rootObj.s(34)
                 buttonText: "Comprar"
                 buttonIcon: "󰏬"
@@ -340,9 +347,9 @@ SettingsBlob {
 
             Item { Layout.fillWidth: true }
 
-            // Cerrar por 30 días (solo sin licencia).
+            // Cerrar por 30 días (solo a quien nunca la ha tenido).
             Text {
-                visible: !card.activada
+                visible: card.enVenta
                 text: "Ahora no"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
