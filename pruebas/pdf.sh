@@ -4,9 +4,12 @@
 # acción «Hacer PDF» de Thunar en un uca.xml temporal. HOME y XDG_* temporales; notify-send y xdg-open son
 # falsos (anotan lo que les piden y contestan el botón de RESPUESTA).
 #
-#   pruebas/pdf.sh               (GUARDAR=carpeta deja ahí las fotos y las páginas, para verlas)
+#   pruebas/pdf.sh                           (prueba el respaldo Python)
+#   VP="$PWD/bin/vortex-pdf" pruebas/pdf.sh   (prueba el comando con vortex-rust instalado)
+# GUARDAR=carpeta deja ahí las fotos y las páginas, para verlas.
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ -n "${VP:-}" ]] || export VORTEX_PDF_PYTHON=1
 VP="${VP:-$AQUI/bin/vortex-pdf}"
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }

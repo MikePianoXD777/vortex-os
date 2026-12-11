@@ -9,19 +9,19 @@ bien() { printf '  ok  %s\n' "$1"; }
 mal() { printf '  MAL %s\n' "$1"; fallos=$((fallos + 1)); }
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/lib" "$tmp/bin"
+mkdir -p "$tmp/lib" "$tmp/bin" "$tmp/home" "$tmp/config"
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config"
 printf '#!/bin/sh\necho "python $*"\n' >"$tmp/bin/python3"
 chmod +x "$tmp/bin/python3"
 
-for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas enlace memoria; do
+for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas enlace memoria pdf; do
   echo "vortex-$a"
   lanzador="apps/vortex-$a/vortex-$a"
   [[ -f "$lanzador" ]] || lanzador="apps/$a/vortex-$a"
-  # El de las tareas es un script de Python (en bin/): se corre con el python3 de verdad (con el falso no
-  # llegaría ni a leer el salto); «--hola» no es una orden suya y solo imprime cómo se usa.
+  # Los scripts de Python de bin/ necesitan el intérprete de verdad para comprobar el salto.
   py="$tmp/bin"
   salida_py="python*"
-  if [[ "$a" == tareas || "$a" == enlace ]]; then
+  if [[ "$a" == tareas || "$a" == enlace || "$a" == pdf ]]; then
     lanzador="bin/vortex-$a"
     py="$tmp/sin-python"
     salida_py="vortex-$a (Vortex 2.5)*"
@@ -30,6 +30,9 @@ for a in task-manager runner video shop app-installer connect shared camera loca
   # vortex-memoria no tiene orden de «uso»: con --ver solo dice qué avisaría (nunca manda el aviso), y con un
   # /proc vacío no lee nada de esta PC.
   arg="--hola"
+  if [[ "$a" == pdf ]]; then
+    arg="--help"
+  fi
   if [[ "$a" == memoria ]]; then
     lanzador="bin/vortex-memoria"
     py="$tmp/sin-python"
@@ -90,7 +93,7 @@ r="$(gestor VORTEX_RUST_BIN="$tmp/lib" bin/vortex-gestor)"
 
 echo "Paquete vortex-rust"
 grep -q 'vortex-shared-motor' packaging/vortex-rust/PKGBUILD && bien "instala vortex-shared-motor" || mal "no instala vortex-shared-motor"
-for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas usb enlace memoria; do
+for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas usb enlace memoria pdf; do
   grep -q "vortex-$a-rs" packaging/vortex-rust/PKGBUILD && bien "instala vortex-$a-rs" || mal "no instala vortex-$a-rs"
 done
 

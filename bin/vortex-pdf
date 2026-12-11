@@ -18,6 +18,17 @@ import sys
 import tempfile
 from pathlib import Path
 
+# La acción de Thunar conserva el mismo comando. Si aún no se instaló vortex-rust,
+# o si se pide VORTEX_PDF_PYTHON=1, se usa esta versión como respaldo.
+_RUST = Path(os.environ.get("VORTEX_RUST_BIN", "/usr/lib/vortex")) / "vortex-pdf-rs"
+if os.name == "nt":
+    _RUST = _RUST.with_suffix(".exe")
+if not os.environ.get("VORTEX_PDF_PYTHON") and _RUST.is_file() and os.access(_RUST, os.X_OK):
+    argumentos = [str(_RUST), *sys.argv[1:]]
+    if os.name == "nt":
+        raise SystemExit(subprocess.call(argumentos))
+    os.execv(_RUST, argumentos)
+
 HOME = Path.home()
 UCA = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "Thunar/uca.xml"
 ID_ACCION = "vortex-pdf"

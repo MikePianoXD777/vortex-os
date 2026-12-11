@@ -9,6 +9,7 @@
 #     saltan a estos binarios si existen; con VORTEX_TAREAS_PYTHON=1 / VORTEX_USB_BASH=1 se fuerzan los viejos.
 #   - vortex-enlace-rs (lo escribió Mike): «bajar con copiar el enlace». wl-paste lo corre en cada copia; bin/vortex-enlace
 #     salta a este si existe (VORTEX_ENLACE_PYTHON=1 fuerza el de Python).
+#   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf lo usa si existe; VORTEX_PDF_PYTHON=1 fuerza Python.
 #   - vortex-memoria-rs (también de Mike): el aviso de poca memoria. El gestor lo llama directo; bin/vortex-memoria
 #     salta a este si existe (VORTEX_MEMORIA_PYTHON=1 fuerza el de Python).
 #   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs,
@@ -63,13 +64,14 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=41
-pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
+pkgrel=42
+pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard' 'gcc' 'syntax-highlighting')
-optdepends=('plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
+depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard' 'gcc' 'syntax-highlighting' 'imagemagick' 'xdg-utils')
+optdepends=('libheif: fotos HEIC con vortex-pdf-rs'
+            'plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
             'gnome-shell: el escritorio Windows 11 con el de Zorin OS (vortex escritorio instalar gnome)'
             'vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
             'vortex-player: los QML de Vortex Player (y mpv, ffmpeg, yt-dlp)'
@@ -89,7 +91,7 @@ _raiz() { echo "$startdir/../../rust"; }
 # cxx-qt…) se rehace cuando cambia: aun con la caché, cada actualización recompilaba sqlite y todo lo que depende
 # de él. Se usa la fecha de Cargo.lock, que solo cambia cuando cambian las dependencias.
 _fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
-_crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
+_crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-pdf vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
          vex vortex-codify-qt)
@@ -121,6 +123,7 @@ check() {
     cd "$(_raiz)"
     _cargo_del_sistema
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
+    cargo test --release --frozen -p vortex-pdf || return
     command -v dbus-daemon >/dev/null || return 0
     cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
@@ -144,6 +147,7 @@ package() {
     install -Dm755 "$b/vortex-tareas-rs" "$pkgdir/usr/lib/vortex/vortex-tareas-rs"
     install -Dm755 "$b/vortex-usb-rs" "$pkgdir/usr/lib/vortex/vortex-usb-rs"
     install -Dm755 "$b/vortex-enlace-rs" "$pkgdir/usr/lib/vortex/vortex-enlace-rs"
+    install -Dm755 "$b/vortex-pdf-rs" "$pkgdir/usr/lib/vortex/vortex-pdf-rs"
     install -Dm755 "$b/vortex-memoria-rs" "$pkgdir/usr/lib/vortex/vortex-memoria-rs"
     install -Dm755 "$b/vortex-shared-motor" "$pkgdir/usr/lib/vortex/vortex-shared-motor"
     install -Dm755 "$b/vortex-gestor-rs" "$pkgdir/usr/lib/vortex/vortex-gestor-rs"
