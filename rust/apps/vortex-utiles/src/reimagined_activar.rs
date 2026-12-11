@@ -59,11 +59,7 @@ pub enum Activar {
 /// Lee la respuesta de `/activar` (código HTTP y cuerpo).
 pub fn leer_activar(http: u16, cuerpo: &str) -> Activar {
     let v: Value = serde_json::from_str(cuerpo).unwrap_or(Value::Null);
-    let mensaje = v
-        .get("error")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
+    let mensaje = v.get("error").and_then(Value::as_str).unwrap_or("").to_string();
     match http {
         200 => match v.get("token").and_then(Value::as_str) {
             Some(t) if token_valido(t) => Activar::Token(t.to_string()),
@@ -146,9 +142,7 @@ pub fn leer_base(texto: &str) -> Vec<Paquete> {
     }
     lista
         .into_iter()
-        .filter(|(n, a, s, t)| {
-            !n.is_empty() && nombre_seguro(a) && s.len() == 64 && *t > 0 && *t <= 2 << 30
-        })
+        .filter(|(n, a, s, t)| !n.is_empty() && nombre_seguro(a) && s.len() == 64 && *t > 0 && *t <= 2 << 30)
         .map(|(nombre, archivo, sha256, tam)| Paquete {
             nombre,
             archivo,
@@ -232,7 +226,9 @@ fn activar_raiz() -> i32 {
         eprintln!("Esa clave no es válida.");
         return codigo::CLAVE_MALA;
     };
-    let usuario = std::env::var("PKEXEC_UID").ok().and_then(|u| u.parse::<u32>().ok());
+    let usuario = std::env::var("PKEXEC_UID")
+        .ok()
+        .and_then(|u| u.parse::<u32>().ok());
     let maquina = match fs::read_to_string("/etc/machine-id") {
         Ok(m) if !m.trim().is_empty() => hash_maquina(&m),
         _ => {
@@ -335,8 +331,21 @@ fn nombre_de_usuario(uid: u32) -> Option<String> {
 fn post_json(url: &str, cuerpo: &str) -> (u16, String) {
     let hijo = Command::new("curl")
         .args([
-            "-sS", "--proto", "=https", "--max-redirs", "0", "--connect-timeout", "15", "--max-time", "60",
-            "-H", "content-type: application/json", "--data-binary", "@-", "-w", "\n%{http_code}",
+            "-sS",
+            "--proto",
+            "=https",
+            "--max-redirs",
+            "0",
+            "--connect-timeout",
+            "15",
+            "--max-time",
+            "60",
+            "-H",
+            "content-type: application/json",
+            "--data-binary",
+            "@-",
+            "-w",
+            "\n%{http_code}",
         ])
         .arg(url)
         .stdin(Stdio::piped())
@@ -361,13 +370,23 @@ fn post_json(url: &str, cuerpo: &str) -> (u16, String) {
 
 /// Baja `/repo/ARCHIVO` con el token (por la entrada de curl, nunca como argumento).
 fn bajar(token: &str, archivo: &str, destino: &Path, max: u64) -> bool {
-    let config = format!(
-        "url = \"{SERVIDOR}/repo/{archivo}\"\nheader = \"Authorization: Bearer {token}\"\n"
-    );
+    let config = format!("url = \"{SERVIDOR}/repo/{archivo}\"\nheader = \"Authorization: Bearer {token}\"\n");
     let hijo = Command::new("curl")
         .args([
-            "-fsS", "--proto", "=https", "--max-redirs", "0", "--connect-timeout", "15", "--max-time", "3600",
-            "--speed-limit", "1024", "--speed-time", "60", "--max-filesize",
+            "-fsS",
+            "--proto",
+            "=https",
+            "--max-redirs",
+            "0",
+            "--connect-timeout",
+            "15",
+            "--max-time",
+            "3600",
+            "--speed-limit",
+            "1024",
+            "--speed-time",
+            "60",
+            "--max-filesize",
         ])
         .arg(max.to_string())
         .arg("-o")
@@ -387,7 +406,10 @@ fn bajar(token: &str, archivo: &str, destino: &Path, max: u64) -> bool {
 fn guardar_token(token: &str) -> io::Result<()> {
     let archivo = Path::new(ARCHIVO_TOKEN);
     let carpeta = archivo.parent().unwrap_or(Path::new("/"));
-    fs::DirBuilder::new().recursive(true).mode(0o700).create(carpeta)?;
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(carpeta)?;
     fs::set_permissions(carpeta, fs::Permissions::from_mode(0o700))?;
     let temporal = carpeta.join(".token.parcial");
     let mut f = fs::OpenOptions::new()
@@ -407,15 +429,23 @@ type Fallo = (i32, String);
 /// Pasos 3 y 4: la llave, pacman y el paquete. Devuelve la ruta del paquete bajado.
 fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
     let carpeta = Path::new(CARPETA_REPO);
-    fs::create_dir_all(carpeta).map_err(|e| (codigo::INSTALAR, format!("No pude crear {CARPETA_REPO}: {e}.")))?;
+    fs::create_dir_all(carpeta)
+        .map_err(|e| (codigo::INSTALAR, format!("No pude crear {CARPETA_REPO}: {e}.")))?;
     let trabajo = carpeta.join(".primera");
     let _ = fs::remove_dir_all(&trabajo);
-    fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&trabajo)
-        .map_err(|e| (codigo::INSTALAR, format!("No pude crear la carpeta de trabajo: {e}.")))?;
+    fs::DirBuilder::new().mode(0o700).create(&trabajo).map_err(|e| {
+        (
+            codigo::INSTALAR,
+            format!("No pude crear la carpeta de trabajo: {e}."),
+        )
+    })?;
     let resultado = (|| {
-        let sin_red = |a: &str| (codigo::SIN_RED, format!("No pude bajar {a}: revisa tu internet e intenta otra vez."));
+        let sin_red = |a: &str| {
+            (
+                codigo::SIN_RED,
+                format!("No pude bajar {a}: revisa tu internet e intenta otra vez."),
+            )
+        };
 
         // La llave del repo, solo si es la nuestra.
         let asc = trabajo.join(format!("{REPO}.asc"));
@@ -423,12 +453,24 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
             return Err(sin_red("la llave del repo"));
         }
         let gpg = trabajo.join("gpg");
-        fs::DirBuilder::new().mode(0o700).create(&gpg).map_err(|e| (codigo::INSTALAR, format!("{e}")))?;
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&gpg)
+            .map_err(|e| (codigo::INSTALAR, format!("{e}")))?;
         let huellas = huellas_de(&asc, &gpg);
         if huellas != [HUELLA_REPO] {
-            return Err((codigo::INSTALAR, "La llave del repo no es la de Vortex Reimagined: no la uso.".into()));
+            return Err((
+                codigo::INSTALAR,
+                "La llave del repo no es la de Vortex Reimagined: no la uso.".into(),
+            ));
         }
-        let pk = |args: &[&str]| Command::new("pacman-key").args(args).stdout(Stdio::null()).status().is_ok_and(|s| s.success());
+        let pk = |args: &[&str]| {
+            Command::new("pacman-key")
+                .args(args)
+                .stdout(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        };
         if !pk(&["--add", asc.to_str().unwrap_or_default()]) || !pk(&["--lsign-key", HUELLA_REPO]) {
             return Err((codigo::INSTALAR, "pacman-key no aceptó la llave del repo.".into()));
         }
@@ -437,11 +479,16 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
         // La base y su firma.
         let base = trabajo.join(format!("{REPO}.db"));
         let firma = trabajo.join(format!("{REPO}.db.sig"));
-        if !bajar(token, &format!("{REPO}.db"), &base, 16 << 20) || !bajar(token, &format!("{REPO}.db.sig"), &firma, 16 << 10) {
+        if !bajar(token, &format!("{REPO}.db"), &base, 16 << 20)
+            || !bajar(token, &format!("{REPO}.db.sig"), &firma, 16 << 10)
+        {
             return Err(sin_red("la lista de paquetes"));
         }
         if !firma_buena(&firma, &base) {
-            return Err((codigo::INSTALAR, "La firma de la lista de paquetes no es válida.".into()));
+            return Err((
+                codigo::INSTALAR,
+                "La firma de la lista de paquetes no es válida.".into(),
+            ));
         }
         let texto = Command::new("bsdtar")
             .arg("-xOf")
@@ -451,19 +498,24 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
             .ok_or((codigo::INSTALAR, "No pude leer la lista de paquetes.".to_string()))?;
-        let paquete = leer_base(&texto)
-            .into_iter()
-            .find(|p| p.nombre == REPO)
-            .ok_or((codigo::INSTALAR, "La lista de paquetes no trae Vortex Reimagined.".to_string()))?;
+        let paquete = leer_base(&texto).into_iter().find(|p| p.nombre == REPO).ok_or((
+            codigo::INSTALAR,
+            "La lista de paquetes no trae Vortex Reimagined.".to_string(),
+        ))?;
 
         // El paquete y su firma.
         let pkg = trabajo.join(&paquete.archivo);
         let sig = trabajo.join(format!("{}.sig", paquete.archivo));
-        if !bajar(token, &paquete.archivo, &pkg, paquete.tam) || !bajar(token, &format!("{}.sig", paquete.archivo), &sig, 16 << 10) {
+        if !bajar(token, &paquete.archivo, &pkg, paquete.tam)
+            || !bajar(token, &format!("{}.sig", paquete.archivo), &sig, 16 << 10)
+        {
             return Err(sin_red("el paquete"));
         }
         if sha256_de(&pkg).as_deref() != Some(paquete.sha256.as_str()) {
-            return Err((codigo::SIN_RED, "El paquete bajó incompleto: intenta otra vez.".into()));
+            return Err((
+                codigo::SIN_RED,
+                "El paquete bajó incompleto: intenta otra vez.".into(),
+            ));
         }
         // Todo bien: a la carpeta del repo (primero el paquete, al último la base).
         for (desde, nombre) in [
@@ -483,7 +535,13 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
 
 fn huellas_de(asc: &Path, gpg_home: &Path) -> Vec<String> {
     let Ok(o) = Command::new("gpg")
-        .args(["--batch", "--with-colons", "--import-options", "show-only", "--import"])
+        .args([
+            "--batch",
+            "--with-colons",
+            "--import-options",
+            "show-only",
+            "--import",
+        ])
         .arg(asc)
         .env("GNUPGHOME", gpg_home)
         .stderr(Stdio::null())
@@ -553,10 +611,16 @@ mod pruebas {
             leer_activar(200, &format!(r#"{{"token":"{t}","serie":3,"como":"nueva"}}"#)),
             Activar::Token(t)
         );
-        assert_eq!(leer_activar(200, r#"{"token":"corto"}"#), Activar::Servidor("respuesta rara del servidor".into()));
+        assert_eq!(
+            leer_activar(200, r#"{"token":"corto"}"#),
+            Activar::Servidor("respuesta rara del servidor".into())
+        );
         assert_eq!(leer_activar(400, "{}"), Activar::ClaveMala);
         assert_eq!(leer_activar(403, "{}"), Activar::Anulada);
-        assert_eq!(leer_activar(409, r#"{"error":"faltan 12 días"}"#), Activar::OtraPc("faltan 12 días".into()));
+        assert_eq!(
+            leer_activar(409, r#"{"error":"faltan 12 días"}"#),
+            Activar::OtraPc("faltan 12 días".into())
+        );
         assert!(matches!(leer_activar(0, ""), Activar::Servidor(_)));
         assert!(matches!(leer_activar(500, ""), Activar::Servidor(_)));
     }

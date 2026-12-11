@@ -2577,6 +2577,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-pdf"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "tempfile",
+]
+
+[[package]]
 name = "vortex-player"
 version = "0.1.0"
 dependencies = [
