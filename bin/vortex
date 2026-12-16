@@ -2370,7 +2370,13 @@ cmd_actualizar() {
   fi
   # Siempre al final, cambie o no el paquete del shell: así lo nuevo (código del repo, fondos,
   # config) se ve de inmediato y no hasta el próximo inicio de sesión.
-  reiniciar_shell
+  # 5.1.7: pero no si pacman dejó a medias la instalación del shell de Reimagined: reiniciar con paquetes a medias
+  # solo mezcla lo viejo con lo nuevo; se reinicia en la próxima actualización que sí termine.
+  if ((REIMAGINED_FALLO)); then
+    aviso "no reinicié el shell porque lo de Vortex Reimagined no terminó de instalarse"
+  else
+    reiniciar_shell
+  fi
   # 2.7: lo nuevo de esta versión, ya con el shell de nuevo arriba. No espera: la terminal termina ya.
   hypr_corriendo && setsid -f "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar </dev/null >/dev/null 2>&1
   return 0
@@ -2654,6 +2660,7 @@ quitar_celular_viejo() {
 # ANTES de «paru -Syu», para que ese -Syu actualice Reimagined junto con todo lo demás; un «pacman -Sy» aparte
 # refrescaría todas las bases sin actualizar el resto (una actualización a medias, lo que Arch dice que no).
 REIMAGINED_BAJADO=0
+REIMAGINED_FALLO=0 # 1 si pacman no pudo instalar lo de Reimagined en esta actualización
 # 5.1.3: con Reimagined, un paquete propio que también trae su repo (el shell, vortex-rust) llega ya hecho con
 # pacman: no se construye desde aquí, o se bajaría de versión en cada actualización.
 de_reimagined() {
@@ -2683,8 +2690,14 @@ reimagined_instalar() {
   # Todo lo que trae su repo (Reimagined, y el shell y vortex-rust ya hechos), no solo vortex-reimagined.
   mapfile -t paquetes < <(pacman -Slq vortex-reimagined 2>/dev/null)
   ((${#paquetes[@]})) || paquetes=(vortex-reimagined)
-  sudo pacman -S --needed --noconfirm "${paquetes[@]}" ||
+  # 5.1.7: con el prefijo del repo. Las PCs instaladas desde la ISO traen otro repo, [vortex], ANTES de este, con el
+  # shell, Miku, Shop y Studio de la ISO (viejos): sin prefijo pacman los tomaba de ahí e intentaba bajarlos de versión
+  # («revertiendo vortex-shell 2.5.1-52 => 2.2.14-6», al compa de Mike).
+  paquetes=("${paquetes[@]/#/vortex-reimagined/}")
+  if ! sudo pacman -S --needed --noconfirm "${paquetes[@]}"; then
     aviso "no pude instalar lo nuevo de Vortex Reimagined; se intenta otra vez en la próxima actualización"
+    REIMAGINED_FALLO=1
+  fi
 }
 
 limpieza_semanal_al_iniciar() {
