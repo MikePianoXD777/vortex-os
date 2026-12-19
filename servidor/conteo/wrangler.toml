@@ -4,6 +4,12 @@ main = "build/worker/shim.mjs"
 compatibility_date = "2026-12-01"
 # Vive en vortex-conteo.<cuenta>.workers.dev.
 workers_dev = true
+preview_urls = false
+
+# Sin registros de peticiones: si se prendieran, Cloudflare guardaría la IP de cada aviso, y la política dice
+# que no se guarda.
+[observability]
+enabled = false
 
 [build]
 command = "worker-build --release"
@@ -11,8 +17,8 @@ command = "worker-build --release"
 [[d1_databases]]
 binding = "DB"
 database_name = "vortex-conteo"
-# Lo da `npx wrangler@4 d1 create vortex-conteo`; se pega aquí.
-database_id = "PEGAR-AQUI"
+# Lo dio `npx wrangler@4 d1 create vortex-conteo` (no es secreto: sin la cuenta no sirve).
+database_id = "33452198-881e-4d20-8b36-58e2cc85b053"
 
 # Frena a quien mande avisos de más desde una misma IP. Cloudflare lleva la cuenta en memoria unos segundos;
 # la IP no se guarda en ningún lado.
