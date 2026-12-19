@@ -1,0 +1,25 @@
+# El servidor del conteo anónimo de Vortexine's (ver LEEME.md).
+name = "vortex-conteo"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-12-01"
+# Vive en vortex-conteo.<cuenta>.workers.dev.
+workers_dev = true
+
+[build]
+command = "worker-build --release"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vortex-conteo"
+# Lo da `npx wrangler@4 d1 create vortex-conteo`; se pega aquí.
+database_id = "PEGAR-AQUI"
+
+# Frena a quien mande avisos de más desde una misma IP. Cloudflare lleva la cuenta en memoria unos segundos;
+# la IP no se guarda en ningún lado.
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "5171"
+simple = { limit = 4, period = 60 }
+
+# Secreto (nunca aquí): ADMIN_TOKEN, uno largo al azar, para ver /resumen.
+#   openssl rand -hex 32 | npx wrangler@4 secret put ADMIN_TOKEN
