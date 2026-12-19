@@ -3131,9 +3131,29 @@ case "${1:-ayuda}" in
         else
           printf '%s' "$clave" | vortex-utiles reimagined activar
         fi ;;
+      # 5.1.6 (ISO general): lo llama vortex-sesion la primera vez que entra cada usuario si el instalador dejó
+      # /var/lib/vortex/reimagined-pendiente («la activo cuando entre», o la clave no se pudo activar al
+      # instalar). Espera a que el shell esté arriba, abre Ajustes → General (ahí está la tarjeta de
+      # Reimagined) y avisa con una notificación. VORTEX_REIMAGINED_MARCA: otra ruta, para las pruebas.
+      abrir)
+        marca="${VORTEX_REIMAGINED_MARCA:-/var/lib/vortex/reimagined-pendiente}"
+        codigo="$(head -c 16 "$marca" 2>/dev/null | tr -dc 'a-z0-9')"
+        case "$codigo" in
+          3) texto="La clave que pegaste al instalar no es válida. Revísala y pégala aquí." ;;
+          4) texto="La clave que pegaste al instalar fue anulada." ;;
+          5) texto="Tu clave ya está activada en otra PC. Se puede mover una vez cada 30 días." ;;
+          6) texto="Al instalar no hubo conexión con el servidor. Pega tu clave aquí para activarla." ;;
+          "" | despues) texto="Pega tu clave en la tarjeta de Vortex Reimagined para activarla." ;;
+          *) texto="No se pudo activar al instalar. Pega tu clave aquí para intentarlo otra vez." ;;
+        esac
+        for _ in $(seq 1 60); do
+          shell_ipc main embeddedSettings open general >/dev/null 2>&1 && break
+          sleep 1
+        done
+        notify-send -a "Vortexine's OS" -i vortex-os "Vortex Reimagined" "$texto" 2>/dev/null || true ;;
       estado) command -v vortex-licencia >/dev/null && exec vortex-licencia estado
         echo '{"activada":false,"motivo":"Vortex Reimagined no está instalado"}' ;;
-      *) echo "Uso: vortex reimagined activar [CLAVE] | estado"; echo "Cómprala en https://ko-fi.com/blackneus"; exit 2 ;;
+      *) echo "Uso: vortex reimagined activar [CLAVE] | estado | abrir"; echo "Cómprala en https://ko-fi.com/blackneus"; exit 2 ;;
     esac ;;
   snapshot) exec vortex-utiles instantanea estado ;;
   volver-atras) exec sudo vortex-utiles instantanea quedarme ;;

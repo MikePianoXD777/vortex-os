@@ -3,7 +3,8 @@
 # La primera vez de cada usuario le deja la config de Vortex («vortex configurar-usuario»:
 # Hyprland, teclado, fondos, ajustes del shell) y después entra al escritorio. En el live
 # (/etc/vortex/live) además abre el instalador cuando el escritorio ya está arriba; y si se
-# eligió Claude al instalar (/etc/vortex/claude), le instala Claude Code en segundo plano.
+# eligió Claude al instalar (/etc/vortex/claude), le instala Claude Code en segundo plano; y si quedó
+# Vortex Reimagined por activar, le abre su tarjeta de Ajustes.
 estado="${XDG_STATE_HOME:-$HOME/.local/state}/vortex"
 mkdir -p "$estado"
 if [[ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/vortex/version" ]]; then
@@ -18,5 +19,12 @@ fi
 # entrada. Sin red (o si falla) no deja su marca (claude-listo) y se reintenta en el próximo inicio.
 if [[ -e /etc/vortex/claude && ! -e "$estado/claude-listo" && ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/vortex/claude-apagado" ]] && command -v vortex >/dev/null; then
   nice -n 19 vortex claude instalar --al-entrar >"$estado/claude.log" 2>&1 </dev/null &
+fi
+# Vortex Reimagined (ISO general, 5.1.6): si en el instalador se eligió «la activo cuando entre», o la clave
+# no se pudo activar al instalar, queda /var/lib/vortex/reimagined-pendiente. La primera vez que entra cada
+# usuario se le abre Ajustes en la tarjeta de Reimagined (una sola vez: la tarjeta sigue en Ajustes).
+if [[ -e /var/lib/vortex/reimagined-pendiente && ! -e "$estado/reimagined-ofrecido" ]] && command -v vortex >/dev/null; then
+  : >"$estado/reimagined-ofrecido"
+  (sleep 8; vortex reimagined abrir) >"$estado/reimagined.log" 2>&1 </dev/null &
 fi
 exec start-hyprland </dev/null

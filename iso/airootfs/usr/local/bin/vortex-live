@@ -3,6 +3,40 @@
 # Crea «liveuser» sin contraseña y con sudo, y hace que greetd entre solo a su escritorio.
 # Nada de esto pasa al sistema instalado: vortex-post-instalacion lo borra.
 set -euo pipefail
+
+# --- El driver de video del live (ISO general, 5.1.6) ---
+# La imagen trae el driver abierto de NVIDIA (linux-cachyos-nvidia-open) y nouveau, y los dos van apagados
+# en /etc/modprobe.d/vortex-live-gpu.conf (si no, el que cargara primero se quedaría con la tarjeta, y
+# nvidia-utils apaga nouveau). Aquí se carga el que toca, antes de que greetd abra el escritorio: el abierto
+# para las RTX y GTX 16, nouveau para las NVIDIA viejas (las que chwd manda a 580xx, 470xx, 390xx o
+# nouveau; mismas listas que vortex-post-instalacion). Sin NVIDIA no se carga nada (AMD e Intel van con
+# Mesa). Si el abierto no carga, nouveau. VORTEX_CHWD_IDS y VORTEX_LSPCI: otras rutas, para las pruebas.
+tipo_nvidia() {
+  local ids="${VORTEX_CHWD_IDS:-/var/lib/chwd/ids}" lista dev vieja=0
+  lista="$(cat "$ids"/nvidia-*.ids "$ids"/nouveau.ids 2>/dev/null | tr -s ' \n' '\n' | tr 'A-F' 'a-f')"
+  while read -r dev; do
+    [[ -n "$dev" ]] || continue
+    if grep -qx "$dev" <<<"$lista"; then vieja=1; else echo open; return 0; fi
+  done < <("${VORTEX_LSPCI:-lspci}" -n -d '10de:*:03xx' 2>/dev/null | awk '{ split($3, a, ":"); print tolower(a[2]) }')
+  ((vieja)) && echo vieja
+  return 0
+}
+driver_live() {
+  case "$(tipo_nvidia)" in
+    open)
+      if modprobe nvidia_drm modeset=1 fbdev=1 2>/dev/null; then
+        echo "vortex-live: NVIDIA con el driver abierto"
+      else
+        echo "vortex-live: el driver abierto de NVIDIA no cargó; sigo con nouveau" >&2
+        modprobe nouveau || true
+      fi ;;
+    vieja) echo "vortex-live: NVIDIA vieja, con nouveau"; modprobe nouveau || true ;;
+  esac
+}
+# Se puede cargar con source (pruebas/iso.sh prueba tipo_nvidia) sin correr nada.
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
+driver_live
+
 usuario=liveuser
 if ! id "$usuario" >/dev/null 2>&1; then
   useradd -m -G wheel,video,audio,input -s /bin/bash "$usuario"

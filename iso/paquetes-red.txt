@@ -1,0 +1,80 @@
+# Paquetes que se BAJAN DE INTERNET al instalar (ISO general, desde la 5.1.6). Son el resto del sistema base
+# de Vortexine's OS: lo instalado = la imagen del USB (iso/paquetes.txt) + esta lista + las apps que se elijan
+# en «Apps y juegos». iso/construir.sh los pone como un grupo escondido y obligatorio del módulo netinstall de
+# Calamares (netinstall_vortex.yaml): el módulo packages los instala de un jalón, con su barra de avance, y si
+# falla la instalación se detiene (no queda un sistema a medias). Los de [vortex] salen del repo que trae el
+# USB (/usr/share/vortex/repo), sin internet; los demás, de los espejos de Arch y CachyOS.
+# Las herramientas de programación pesadas (Java, Node, Go, Zed…) NO van aquí: son el grupo «Programación» de
+# netinstall_vortex.yaml (viene marcado; quien no lo quiera lo desmarca y baja ~1 GB menos).
+
+# --- Compilar: «vortex actualizar» arma los paquetes propios (makepkg y cargo) ---
+base-devel
+rust
+
+# --- CachyOS (packages/sistema.txt) ---
+paru
+pacman-contrib
+easyeffects
+lsp-plugins-lv2
+
+# --- Sonido ---
+pipewire-jack
+
+# --- Gráficos de 32 bits (juegos) y video por GPU (chwd pone el resto según la tarjeta) ---
+lib32-mesa
+lib32-vulkan-radeon
+lib32-vulkan-intel
+intel-media-driver
+libva-nvidia-driver
+
+# --- Escritorio (packages/escritorio.txt y extra.txt) ---
+firefox
+thunar
+hyprpicker
+btop
+nvtop
+fastfetch
+# AppImage (casi todas usan FUSE 2)
+fuse2
+smartmontools
+python-gobject
+flatpak
+sox
+ydotool
+# vortex-utiles: firmware al día y «Convertir» en Thunar (4.6)
+fwupd
+poppler
+imagemagick
+
+# --- El modo juego de Vortex (packages/juegos.txt) ---
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+gamescope
+
+# --- Repo [vortex] (paquetes propios, iso/paquetes.sh) ---
+# Vortexine's Shop: la tienda de apps (las de Flathub se bajan desde la tienda). pyside6 ya lo pide; va
+# explícito para que no se pierda si algún día cambian sus dependencias.
+vortex-shop
+pyside6
+# Miku, el asistente de voz (Super+O). Sus modelos de voz y oído los baja la app la primera vez que se usan.
+# python-onnxruntime-cpu y no «python-onnxruntime»: ese nombre también lo dan las variantes cuda y rocm (gigas).
+vortex-miku
+qt6-webengine
+whisper-cpp
+python-onnxruntime-cpu
+# Miku graba las partidas (gpu-screen-recorder) y busca sus mejores momentos (ffmpeg).
+gpu-screen-recorder
+ffmpeg
+# La IA local de Miku: Ollama con su motor Vulkan. NO ollama-cuda ni ollama-rocm (casi 1 GB cada uno).
+ollama
+ollama-vulkan
+# Las apps propias (las mismas que arma «vortex actualizar»).
+vortex-app-installer
+vortex-player
+vortex-task-manager
+vortex-video
+vortex-shared
+vortex-connect
+vortex-local-ai

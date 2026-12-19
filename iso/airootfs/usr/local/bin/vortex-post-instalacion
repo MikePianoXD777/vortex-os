@@ -8,10 +8,14 @@
 #   vortex-post-instalacion inicio-automatico USUARIO   entra solo al escritorio (lo llama «final»)
 #   vortex-post-instalacion grub            el menú de GRUB, solo en BIOS (lo llama «final»)
 #   vortex-post-instalacion gpu             drivers de la GPU con chwd (lo llama «final»)
+#   vortex-post-instalacion actualizar      espera a tener internet y actualiza todo (antes de los paquetes)
+#   vortex-post-instalacion reimagined-clave RAIZ   pasa la clave de Reimagined del USB al disco nuevo
+#   vortex-post-instalacion reimagined USUARIO      activa Vortex Reimagined (o deja la marca para al entrar)
 #
-# La imagen del USB es Vortex completo, pero trae piezas que solo sirven para arrancar desde
-# el USB (hooks de archiso, el usuario live, el instalador). Aquí se quitan y se hace lo que
-# install.sh decide según el equipo: drivers de la GPU (chwd), Bluetooth y systemd-oomd.
+# La imagen del USB es lo mínimo de Vortex (ISO general, 5.1.6: el resto se baja al instalar) y trae
+# piezas que solo sirven para arrancar desde el USB (hooks de archiso, el usuario live, el instalador).
+# Aquí se quitan y se hace lo que install.sh decide según el equipo: drivers de la GPU (chwd), Bluetooth
+# y systemd-oomd.
 #
 # El arranque depende del firmware: en UEFI, systemd-boot (entradas propias, ver paso_arranque);
 # en BIOS/legacy, GRUB (systemd-boot es solo UEFI), con os-prober para ver otros sistemas.
@@ -28,6 +32,22 @@ es_bios() { [[ -d "${VORTEX_RAIZ:-}/sys/firmware" && ! -d "${VORTEX_RAIZ:-}/sys/
 
 # ¿Hay una GPU NVIDIA? (chwd usa la misma consulta: clase 03xx, o sea pantalla/3D.)
 hay_nvidia() { command -v lspci >/dev/null && [[ -n "$(lspci -d '10de:*:03xx' 2>/dev/null)" ]]; }
+
+# ¿Qué NVIDIA hay? «open» si alguna usa el driver abierto (RTX, GTX 16: lo que trae la imagen del USB),
+# «vieja» si solo hay de las que chwd manda a otro driver (580xx, 470xx, 390xx o nouveau), nada si no hay
+# NVIDIA. Se decide con las mismas listas de chwd (/var/lib/chwd/ids): una NVIDIA que no sale en ellas va
+# con nvidia-open. Lo mismo hace vortex-live para escoger el driver del live. VORTEX_CHWD_IDS y
+# VORTEX_LSPCI: otras rutas, para las pruebas.
+tipo_nvidia() {
+  local ids="${VORTEX_CHWD_IDS:-/var/lib/chwd/ids}" lista dev vieja=0
+  lista="$(cat "$ids"/nvidia-*.ids "$ids"/nouveau.ids 2>/dev/null | tr -s ' \n' '\n' | tr 'A-F' 'a-f')"
+  while read -r dev; do
+    [[ -n "$dev" ]] || continue
+    if grep -qx "$dev" <<<"$lista"; then vieja=1; else echo open; return 0; fi
+  done < <("${VORTEX_LSPCI:-lspci}" -n -d '10de:*:03xx' 2>/dev/null | awk '{ split($3, a, ":"); print tolower(a[2]) }')
+  ((vieja)) && echo vieja
+  return 0
+}
 
 # MB que ocupa un kernel en /boot mientras se instala: su vmlinuz, un initramfs y la copia de los
 # dos que deja el gestor de arranque (kernel-install) hasta que paso_arranque la borra. Un
@@ -65,6 +85,9 @@ paso_kernel() {
   boot="$raiz/boot"
   # Sin los hooks de archiso; los pasos initcpiocfg e initcpio de Calamares arman el normal.
   rm -f "$raiz/etc/mkinitcpio.conf.d/archiso.conf"
+  # Sin lo que apaga nouveau y nvidia en el live (vortex-live escoge uno): si llegara al initramfs del
+  # sistema instalado, una NVIDIA arrancaría sin driver. Antes de initcpio, que es quien lo copiaría.
+  rm -f "$raiz/etc/modprobe.d/vortex-live-gpu.conf"
   # mkarchiso deja /boot vacío (el kernel del USB va aparte): cada kernel instalado vuelve a
   # /boot desde /usr/lib/modules, con su preset de mkinitcpio.
   local vmlinuz dir pkgbase preset
@@ -156,6 +179,19 @@ paso_gpu() {
   local raiz="${VORTEX_RAIZ:-}" marca
   marca="$raiz/var/lib/vortex/chwd-pendiente"
   command -v chwd >/dev/null || return 0
+  # La imagen del USB trae el driver abierto de NVIDIA ya compilado (linux-cachyos-nvidia-open y
+  # nvidia-utils), que es justo lo que chwd pone en una RTX o GTX 16. En una PC sin NVIDIA sobra, y en una
+  # NVIDIA vieja choca con el driver que chwd le pone (nvidia-580xx-utils está en conflicto con
+  # nvidia-utils y pacman, sin preguntar, no lo cambia): se quita antes de chwd.
+  local tipo
+  tipo="$(tipo_nvidia)"
+  if [[ "$tipo" != open ]] && pacman -Qq linux-cachyos-nvidia-open nvidia-utils >/dev/null 2>&1; then
+    if pacman -Rns --noconfirm linux-cachyos-nvidia-open nvidia-utils >/dev/null; then
+      log "sin NVIDIA para el driver abierto (${tipo:-sin NVIDIA}): quité el driver de NVIDIA del USB"
+    else
+      log "no pude quitar el driver de NVIDIA del USB (no estorba sin NVIDIA)"
+    fi
+  fi
   if chwd -a; then
     rm -f "$marca"
   else
@@ -177,6 +213,7 @@ paso_final() {
     /usr/local/bin/vortex-live /usr/local/bin/vortex-instalador /usr/local/bin/vortex-teclado-live \
     /usr/share/applications/vortex-instalar.desktop \
     /etc/vortex/live \
+    /etc/modprobe.d/vortex-live-gpu.conf \
     /etc/systemd/system-preset/05-vortex-live.preset \
     /etc/systemd/system/systemd-firstboot.service
   rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios
@@ -363,6 +400,95 @@ paso_espejos() {
   return 0
 }
 
+# ¿Hay internet? Los mismos sitios que revisa la bienvenida de Calamares (welcome_vortex.conf).
+hay_internet() {
+  local url
+  for url in https://archlinux.org https://cdn.cachyos.org; do
+    curl -fsS --max-time 10 -o /dev/null "$url" 2>/dev/null && return 0
+  done
+  return 1
+}
+
+# Antes de bajar el resto del sistema (en el disco nuevo, chroot). Con la ISO general la instalación no
+# sirve sin internet: si se cayó desde la bienvenida, se espera hasta 3 min a que vuelva y, si no, se dice
+# claro qué pasó (Calamares enseña este texto en «Falló la instalación»). Luego los llaveros y el -Syu,
+# con 3 intentos (un espejo atrasado da 404 de vez en cuando). VORTEX_ESPERA_RED y VORTEX_PAUSA (segundos):
+# para las pruebas.
+paso_actualizar() {
+  local espera="${VORTEX_ESPERA_RED:-180}" pausa="${VORTEX_PAUSA:-10}" i intento
+  for ((i = 0; ; i += 5)); do
+    hay_internet && break
+    if ((i >= espera)); then
+      echo "Se perdió la conexión a internet. Vortexine's OS baja de internet buena parte del sistema al instalarse, así que sin red no se puede terminar. Revisa el Wi-Fi o el cable y vuelve a empezar la instalación (el disco se puede volver a usar)." >&2
+      return 1
+    fi
+    ((i == 0)) && log "no hay internet: espero hasta $espera s a que vuelva"
+    sleep 5
+  done
+  for intento in 1 2 3; do
+    if pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring &&
+      pacman -Syu --noconfirm --noprogressbar; then
+      return 0
+    fi
+    log "la actualización falló (intento $intento de 3)"
+    sleep "$pausa"
+  done
+  echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
+  return 1
+}
+
+# Vortex Reimagined, paso 1 (fuera del chroot, desde el USB). La página «Reimagined» del instalador
+# (branding/vortex/vortex-reimagined.qml) deja la clave en /tmp/vortex-reimagined/clave y «la activo cuando
+# entre» en /tmp/vortex-reimagined/despues. Se pasan al disco nuevo, a /root/.vortex-reimagined (700/600),
+# y se borran del USB. VORTEX_REIMAGINED_LIVE: otra carpeta, para las pruebas.
+paso_reimagined_clave() {
+  local raiz="${1:-}" origen="${VORTEX_REIMAGINED_LIVE:-/tmp/vortex-reimagined}" destino
+  [[ -n "$raiz" && -d "$raiz" ]] || { log "reimagined: falta la raíz del sistema nuevo"; return 0; }
+  [[ -s "$origen/clave" || -s "$origen/despues" ]] || return 0
+  destino="$raiz/root/.vortex-reimagined"
+  (umask 077 && mkdir -p "$destino") || return 0
+  local f
+  for f in clave despues; do
+    [[ -s "$origen/$f" ]] && install -m600 "$origen/$f" "$destino/$f"
+  done
+  rm -rf "$origen"
+  log "reimagined: lo elegido en el instalador pasó al disco nuevo"
+  return 0
+}
+
+# Vortex Reimagined, paso 2 (en el disco nuevo). Con clave: vortex-utiles reimagined activar-raiz, lo mismo
+# que hace la tarjeta de Ajustes (manda la clave y el hash de /etc/machine-id al servidor, baja Reimagined
+# ya compilado y firmado y lo instala; PKEXEC_UID le dice de qué usuario es la licencia). En la ISO no va
+# nada del código de Reimagined: lo baja vortex-utiles del servidor, con la licencia pagada.
+# Sin clave pero con «la activo cuando entre», o si la activación falló, queda la marca
+# /var/lib/vortex/reimagined-pendiente (con el código de vortex-utiles, o «despues») y vortex-sesion abre
+# Ajustes en la tarjeta de Reimagined la primera vez que entra cada usuario. Nunca detiene la instalación.
+# La clave nunca va a la bitácora. VORTEX_UTILES: otro vortex-utiles, para las pruebas.
+paso_reimagined() {
+  local usuario="${1:-}" raiz="${VORTEX_RAIZ:-}" carpeta marca codigo=despues uid
+  carpeta="$raiz/root/.vortex-reimagined"
+  marca="$raiz/var/lib/vortex/reimagined-pendiente"
+  [[ -d "$carpeta" ]] || return 0
+  if [[ -s "$carpeta/clave" ]]; then
+    uid="$(id -u "$usuario" 2>/dev/null || true)"
+    log "reimagined: activando la licencia con el servidor"
+    if PKEXEC_UID="$uid" "${VORTEX_UTILES:-vortex-utiles}" reimagined activar-raiz <"$carpeta/clave"; then
+      codigo=""
+      rm -f "$marca"
+      log "reimagined: activado e instalado"
+    else
+      codigo="$?"
+      log "reimagined: no se pudo activar (código $codigo); se ofrece otra vez al entrar"
+    fi
+  fi
+  if [[ -n "$codigo" ]]; then
+    install -Dm644 /dev/null "$marca"
+    printf '%s\n' "$codigo" >"$marca"
+  fi
+  rm -rf "$carpeta"
+  return 0
+}
+
 # Se puede cargar con source (pruebas/arranque.sh prueba las funciones sueltas) sin correr nada.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   case "${1:-}" in
@@ -374,6 +500,9 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     inicio-automatico) shift; paso_inicio_automatico "$@" ;;
     grub) paso_grub ;;
     gpu) paso_gpu ;;
-    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu" >&2; exit 1 ;;
+    actualizar) paso_actualizar ;;
+    reimagined-clave) shift; paso_reimagined_clave "$@" ;;
+    reimagined) shift; paso_reimagined "$@" ;;
+    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
   esac
 fi

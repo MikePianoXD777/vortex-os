@@ -15,7 +15,10 @@
 #      si algún ELF pide más que x86-64 básico (nota «x86 ISA needed»), y revisar_isa falla con él;
 #      lo «any» se compila aquí y lo demás en el chroot de Arch (sin construir el chroot);
 #   5. vortex-post-instalacion: el autologin de Calamares pasa a greetd ([initial_session]);
-#   6. el hook de pacman que activa RemoveMake en paru, con pacman de verdad en una raíz falsa.
+#   6. el hook de pacman que activa RemoveMake en paru, con pacman de verdad en una raíz falsa;
+#   7. ISO general: las dos listas (imagen y descarga), el driver de NVIDIA del live y del sistema
+#      instalado, la clave de Vortex Reimagined (del USB al disco, activar o dejar la marca) y la página
+#      «Reimagined» del instalador dibujada sin ventanas.
 #
 #   pruebas/iso.sh
 set -uo pipefail
@@ -145,34 +148,69 @@ def correr(cmd, path, **kw):
     env = dict(os.environ, PATH=path)
     return subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True, env=env, **kw)
 
-# vortex-actualizar: dentro del disco nuevo, tolerante, solo con red, llaveros y después -Syu.
+# vortex-actualizar (ISO general): dentro del disco nuevo, estricto (sin estos paquetes no hay sistema):
+# espera la red, llaveros, -Syu con reintentos, y sin red falla con un texto claro.
 act = cargar("modules/shellprocess_vortex-actualizar.conf")
 if act.get("dontChroot") is not False:
     mal.append("shellprocess_vortex-actualizar.conf: tiene que correr en el chroot (dontChroot: false)")
 (cmd_act, tolerante), = comandos("modules/shellprocess_vortex-actualizar.conf")
-if not tolerante:
-    mal.append("vortex-actualizar: el comando debe llevar «-» (que un fallo de red no aborte la instalación)")
+if tolerante:
+    mal.append("vortex-actualizar: con la ISO general no puede llevar «-» (sin red no hay sistema)")
+if cmd_act.strip() != "/usr/local/bin/vortex-post-instalacion actualizar":
+    mal.append("vortex-actualizar: el comando debe ser «vortex-post-instalacion actualizar»: " + cmd_act)
 with tempfile.TemporaryDirectory() as t:
     bin_ = t + "/bin"; os.mkdir(bin_)
     def falso(nombre, cuerpo):
         open(f"{bin_}/{nombre}", "w").write("#!/bin/sh\n" + cuerpo + "\n")
         os.chmod(f"{bin_}/{nombre}", 0o755)
     log = t + "/llamadas.log"
-    falso("pacman", f'echo "pacman $*" >>{log}; [ -z "$PACMAN_FALLA_PRIMERO" ] || [ "$1" != -Sy ]')
-    for red, falla_primero, esperado in (
-        (0, "", ["pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring", "pacman -Syu --noconfirm --noprogressbar"]),
-        (0, "1", ["pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring", "pacman -Syu --noconfirm --noprogressbar"]),
-        (1, "", []),
+    # PACMAN_FALLA=n: los primeros n «-Syu» fallan (cuenta en un archivo).
+    falso("pacman", f'echo "pacman $*" >>{log}; if [ "$2" = --noconfirm ] && [ "$1" = -Syu ]; then n=$(cat {t}/n 2>/dev/null || echo 0); n=$((n+1)); echo $n >{t}/n; [ $n -gt "${{PACMAN_FALLA:-0}}" ]; fi')
+    S, U = "pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring", "pacman -Syu --noconfirm --noprogressbar"
+    for red, falla, esperado, rc in (
+        (0, 0, [S, U], 0),
+        (0, 1, [S, U, S, U], 0),
+        (0, 3, [S, U] * 3, 1),
+        (1, 0, [], 1),
     ):
         falso("curl", f'echo "curl $*" >>{log}; exit {red}')
         open(log, "w").close()
-        r = subprocess.run(["/bin/sh", "-c", cmd_act], capture_output=True, text=True,
-                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA_PRIMERO=falla_primero))
+        if os.path.exists(t + "/n"): os.remove(t + "/n")
+        r = subprocess.run([raiz + "/iso/airootfs/usr/local/bin/vortex-post-instalacion", "actualizar"], capture_output=True, text=True,
+                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA=str(falla), VORTEX_ESPERA_RED="0", VORTEX_PAUSA="0"))
         llamadas = [l for l in open(log).read().splitlines() if not l.startswith("curl")]
+        caso = f"red={'sí' if red == 0 else 'no'}, fallan {falla}"
         if llamadas != esperado:
-            mal.append(f"vortex-actualizar (red={'sí' if red == 0 else 'no'}, falla el 1.º={bool(falla_primero)}): pacman recibió {llamadas!r}, esperaba {esperado!r}")
-        if red == 1 and r.returncode != 0:
-            mal.append("vortex-actualizar sin red: debe salir bien sin hacer nada")
+            mal.append(f"vortex-post-instalacion actualizar ({caso}): pacman recibió {llamadas!r}, esperaba {esperado!r}")
+        if (r.returncode != 0) != bool(rc):
+            mal.append(f"vortex-post-instalacion actualizar ({caso}): salió con {r.returncode}")
+        if red == 1 and "Se perdió la conexión a internet" not in r.stderr:
+            mal.append("vortex-post-instalacion actualizar sin red: falta el aviso claro: " + r.stderr.strip())
+
+# Sin internet no se instala: la bienvenida lo exige y packages ya no se salta sin red.
+w = cargar("modules/welcome_vortex.conf")["requirements"]
+if "internet" not in w.get("required", []):
+    mal.append("welcome_vortex.conf: internet tiene que ser obligatorio (ISO general)")
+if cargar("modules/packages_vortex.conf").get("skip_if_no_internet") is not False:
+    mal.append("packages_vortex.conf: skip_if_no_internet debe ser false (ISO general)")
+# Reimagined: la página va antes del resumen y sus dos pasos después de vortex-final.
+mostrar = next(x["show"] for x in st["sequence"] if "show" in x)
+if "notesqml@vortex-reimagined" not in mostrar or mostrar.index("notesqml@vortex-reimagined") > mostrar.index("summary"):
+    mal.append("settings.conf: falta la página notesqml@vortex-reimagined antes de summary")
+for paso in ("shellprocess@vortex-reimagined-clave", "shellprocess@vortex-reimagined"):
+    if paso not in ejec or ejec.index(paso) < ejec.index("shellprocess@vortex-final"):
+        mal.append(f"settings.conf: {paso} va después de shellprocess@vortex-final")
+if cargar("modules/notesqml_vortex-reimagined.conf").get("qmlFilename") != "vortex-reimagined" or \
+        not os.path.exists(cal + "/branding/vortex/vortex-reimagined.qml"):
+    mal.append("notesqml_vortex-reimagined.conf: tiene que abrir branding/vortex/vortex-reimagined.qml")
+# Programación: opcional y marcada; Rust y base-devel van siempre.
+prog = [g for g in grupos if g["name"] == "Programación"]
+if len(prog) != 1 or prog[0].get("selected") is not True:
+    mal.append("netinstall_vortex.yaml: falta el grupo «Programación» marcado")
+red_txt = open(raiz + "/iso/paquetes-red.txt").read().split()
+for p in ("rust", "base-devel"):
+    if p not in red_txt:
+        mal.append(f"paquetes-red.txt: {p} tiene que ir siempre («vortex actualizar» compila)")
 
 # vortex-pacman: cdn.cachyos.org y mirror.cachyos.org primero en las tres listas de CachyOS.
 LISTA = """## CDN77 (World Wide Datacenters)
@@ -266,6 +304,123 @@ if ((${#python_yaml[@]})); then
   sed 's/^/      /' "$T/yaml.out"
 else
   salto "sin pyyaml (ni uv con red para traerlo): se salta la validación del YAML de Calamares"
+fi
+
+# ---------------------------------------------------------------------------------------------
+echo "== ISO general: listas de paquetes, NVIDIA del live y Vortex Reimagined"
+POST2="$AQUI/iso/airootfs/usr/local/bin/vortex-post-instalacion"
+lista_pkgs() { sed 's/#.*//' "$@" | tr -s ' \n' '\n' | grep -v '^$' | sort -u; }
+probar "paquetes.txt y paquetes-red.txt no repiten paquetes" test -z "$(cat <(lista_pkgs "$AQUI/iso/paquetes.txt") <(lista_pkgs "$AQUI/iso/paquetes-red.txt") | sort | uniq -d)"
+probar "la imagen trae el driver abierto de NVIDIA (Mike, 19/12)" grep -qx 'linux-cachyos-nvidia-open' "$AQUI/iso/paquetes.txt"
+probar "la imagen trae NetworkManager y linux-firmware (Wi-Fi para poder instalar)" \
+  bash -c 'grep -qx networkmanager "$1" && grep -qx linux-firmware "$1"' _ "$AQUI/iso/paquetes.txt"
+# Que cada paquete exista en los repos (los de [vortex] salen de packaging/*/PKGBUILD). Con las bases de
+# pacman de este equipo; sin pacman se salta.
+if command -v pacman >/dev/null && [[ -d /var/lib/pacman/sync ]]; then
+  propios="$(for pb in "$AQUI"/packaging/*/PKGBUILD; do bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${pkgname[@]}"' _ "$pb"; done; echo calamares; echo shim-signed)"
+  faltan=""
+  while read -r p; do
+    grep -qx "$p" <<<"$propios" && continue
+    pacman -Si "$p" >/dev/null 2>&1 || pacman -Sg "$p" >/dev/null 2>&1 || faltan+=" $p"
+  done < <(lista_pkgs "$AQUI/iso/paquetes.txt" "$AQUI/iso/paquetes-red.txt")
+  probar "todos los paquetes de las dos listas existen${faltan:+ (faltan:$faltan)}" test -z "$faltan"
+else
+  salto "sin pacman: no reviso que los paquetes existan"
+fi
+
+# tipo_nvidia (vortex-live y vortex-post-instalacion): con las listas de chwd de mentira y un lspci falso.
+mkdir -p "$T/chwd" "$T/shim-nv"
+printf '1340 1b80 1c82\n' >"$T/chwd/nvidia-580.ids"
+printf '0fc6 1180\n' >"$T/chwd/nvidia-470.ids"
+printf '0020 0640\n' >"$T/chwd/nouveau.ids"
+lspci_falso() { printf '#!/bin/sh\nprintf "%%b" "%s"\n' "$1" >"$T/shim-nv/lspci"; chmod +x "$T/shim-nv/lspci"; }
+tipo_con() { # tipo_con SCRIPT
+  VORTEX_CHWD_IDS="$T/chwd" VORTEX_LSPCI="$T/shim-nv/lspci" bash -c 'source "$1"; tipo_nvidia' _ "$1"
+}
+for script in "$AQUI/iso/airootfs/usr/local/bin/vortex-live" "$POST2"; do
+  n="${script##*/}"
+  lspci_falso '01:00.0 0300: 10de:2216 (rev a1)\n';                  probar "$n: RTX 3080 → driver abierto" test "$(tipo_con "$script")" = open
+  lspci_falso '01:00.0 0300: 10de:1B80 (rev a1)\n';                  probar "$n: GTX 1080 → vieja (nouveau en el live)" test "$(tipo_con "$script")" = vieja
+  lspci_falso '00:02.0 0300: 10de:1c82\n01:00.0 0302: 10de:2860\n'; probar "$n: una vieja y una nueva → driver abierto" test "$(tipo_con "$script")" = open
+  lspci_falso '';                                                   probar "$n: sin NVIDIA → nada" test -z "$(tipo_con "$script")"
+done
+probar "construir.sh apaga nouveau y nvidia en el live (vortex-live escoge)" \
+  bash -c 'grep -qx "blacklist nouveau" "$1" && grep -qx "blacklist nvidia" "$1"' _ "$AQUI/iso/construir.sh"
+probar "vortex-post-instalacion borra ese archivo antes del initramfs (paso kernel)" \
+  bash -c 'sed -n "/^paso_kernel()/,/^}/p" "$1" | grep -q "etc/modprobe.d/vortex-live-gpu.conf"' _ "$POST2"
+
+# paso_gpu: sin NVIDIA para el driver abierto se quita el del USB antes de chwd; con una RTX se queda.
+mkdir -p "$T/shim-gpu"
+printf '#!/bin/sh\necho "pacman $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/pacman"
+printf '#!/bin/sh\necho "chwd $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/chwd"
+chmod +x "$T/shim-gpu/pacman" "$T/shim-gpu/chwd"
+gpu_con() { : >"$T/gpu.log"; PATH="$T/shim-gpu:$PATH" VORTEX_RAIZ="$T/raiz-gpu" VORTEX_CHWD_IDS="$T/chwd" VORTEX_LSPCI="$T/shim-nv/lspci" bash "$POST2" gpu >/dev/null 2>&1; }
+lspci_falso ''; gpu_con
+probar "paso gpu sin NVIDIA: quita linux-cachyos-nvidia-open y nvidia-utils y luego corre chwd" \
+  bash -c 'grep -q "pacman -Rns --noconfirm linux-cachyos-nvidia-open nvidia-utils" "$1" && tail -n1 "$1" | grep -qx "chwd -a"' _ "$T/gpu.log"
+lspci_falso '01:00.0 0300: 10de:2216\n'; gpu_con
+probar "paso gpu con una RTX: deja el driver del USB (chwd pone los mismos)" bash -c '! grep -q -- "-Rns" "$1" && grep -qx "chwd -a" "$1"' _ "$T/gpu.log"
+
+# Reimagined: la clave pasa del USB al disco (600) y se activa con vortex-utiles; si falla o se eligió
+# «la activo cuando entre», queda la marca para vortex-sesion. La clave nunca sale en la bitácora.
+mkdir -p "$T/shim-rm"
+cat >"$T/shim-rm/vortex-utiles" <<EOF
+#!/bin/sh
+echo "\$* uid=\$PKEXEC_UID clave=\$(cat)" >"$T/utiles.log"
+exit \${UTILES_SALE:-0}
+EOF
+chmod +x "$T/shim-rm/vortex-utiles"
+reim_n=0
+reim_preparar() { # reim_preparar CLAVE DESPUES: una carpeta nueva del USB y del disco cada vez
+  reim_n=$((reim_n + 1))
+  RM_LIVE="$T/live-rm$reim_n" RM_RAIZ="$T/raiz-rm$reim_n"
+  mkdir -p "$RM_LIVE" "$RM_RAIZ/root"
+  [[ -n "$1" ]] && printf '%s' "$1" >"$RM_LIVE/clave"
+  [[ -n "$2" ]] && printf '1' >"$RM_LIVE/despues"
+  : >"$T/utiles.log"
+  VORTEX_REIMAGINED_LIVE="$RM_LIVE" bash "$POST2" reimagined-clave "$RM_RAIZ" >/dev/null 2>&1
+}
+reim_activar() { VORTEX_RAIZ="$RM_RAIZ" VORTEX_UTILES="$T/shim-rm/vortex-utiles" UTILES_SALE="${1:-0}" bash "$POST2" reimagined "$(id -un)" >"$T/reim.out" 2>&1; }
+reim_preparar "CLAVE-de-prueba-123" ""
+probar "reimagined-clave: la clave pasa al disco nuevo con permisos 600" test "$(stat -c %a "$RM_RAIZ/root/.vortex-reimagined/clave" 2>/dev/null)" = 600
+probar "reimagined-clave: y se borra del USB" test ! -e "$RM_LIVE"
+reim_activar 0
+probar "reimagined: con clave llama a «vortex-utiles reimagined activar-raiz» con la clave y el uid" \
+  grep -qx "reimagined activar-raiz uid=$(id -u) clave=CLAVE-de-prueba-123" "$T/utiles.log"
+probar "reimagined: activada, sin marca y sin la carpeta de la clave" bash -c '[[ ! -e "$1/var/lib/vortex/reimagined-pendiente" && ! -e "$1/root/.vortex-reimagined" ]]' _ "$RM_RAIZ"
+probar "reimagined: la clave no sale en la bitácora" bash -c '! grep -q CLAVE-de-prueba "$1"' _ "$T/reim.out"
+reim_preparar "CLAVE-mala-123" ""; reim_activar 3
+probar "reimagined: clave mala → marca con el código 3 (al entrar se ofrece otra vez)" grep -qx 3 "$RM_RAIZ/var/lib/vortex/reimagined-pendiente"
+reim_preparar "" 1; reim_activar 0
+probar "reimagined: «la activo cuando entre» → marca «despues», sin llamar a vortex-utiles" \
+  bash -c 'grep -qx despues "$1/var/lib/vortex/reimagined-pendiente" && [[ ! -s "$2" ]]' _ "$RM_RAIZ" "$T/utiles.log"
+reim_preparar "" ""; reim_activar 0
+probar "reimagined: sin elegir nada no deja marca" test ! -e "$RM_RAIZ/var/lib/vortex/reimagined-pendiente"
+
+# La página del instalador: se dibuja sin ventanas y guarda lo elegido (PUT de XMLHttpRequest).
+if command -v qml6 >/dev/null; then
+  mkdir -p "$T/qml/datos"
+  cp "$AQUI/iso/airootfs/etc/calamares/branding/vortex/vortex-reimagined.qml" "$AQUI/iso/airootfs/etc/calamares/branding/vortex/reimagined-comprar.svg" "$T/qml/"
+  cat >"$T/qml/probar.qml" <<'EOF'
+import QtQuick
+import QtQuick.Window
+Window {
+    width: 860; height: 580; visible: true
+    Loader {
+        id: l
+        anchors.fill: parent
+        source: Qt.resolvedUrl("vortex-reimagined.qml")
+        onLoaded: { item.carpeta = Qt.resolvedUrl("datos"); item.textoClave = "  CLAVE-qml-123 \n"; item.activarDespues = true; t.start() }
+    }
+    Timer { id: t; interval: 1200; onTriggered: l.item.grabToImage(function (r) { r.saveToFile("pagina.png"); Qt.quit() }) }
+}
+EOF
+  (cd "$T/qml" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml.out" 2>&1)
+  probar "página Reimagined: se dibuja sin errores de QML" bash -c '[[ -s "$1/pagina.png" ]] && ! grep -qi "error\|invalid\|is not" "$2"' _ "$T/qml" "$T/qml.out"
+  probar "página Reimagined: guarda la clave sin espacios" test "$(cat "$T/qml/datos/clave" 2>/dev/null)" = CLAVE-qml-123
+  probar "página Reimagined: guarda «la activo cuando entre»" test "$(cat "$T/qml/datos/despues" 2>/dev/null)" = 1
+else
+  salto "sin qml6: no dibujo la página de Reimagined"
 fi
 
 # ---------------------------------------------------------------------------------------------

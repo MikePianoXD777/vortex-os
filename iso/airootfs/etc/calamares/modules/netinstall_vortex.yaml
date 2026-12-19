@@ -3,6 +3,8 @@
 # en el primer arranque con red (vortex-flatpaks.service). Claude (vortex-claude) deja una marca
 # y bin/vortex-sesion le instala Claude Code a cada usuario en su primer inicio con red.
 # Ninguno gasta RAM si no lo abres.
+# ISO general (5.1.6): el resto del sistema base (iso/paquetes-red.txt) lo agrega iso/construir.sh al principio
+# de este archivo, como un grupo escondido y obligatorio («critical»: si no se instala, la instalación para).
 - name: "Juegos"
   description: "Tiendas y lanzadores de juegos"
   expanded: true
@@ -78,3 +80,24 @@
       description: "Música"
       selected: false
       packages: [ vortex-flatpak-spotify ]
+
+# Las herramientas de programación pesadas (~1 GB de descarga). Vienen marcadas; quien no programa las
+# desmarca. Rust y base-devel no están aquí: van siempre (iso/paquetes-red.txt), «vortex actualizar» compila
+# con ellos.
+- name: "Programación"
+  description: "Lenguajes y editores para programar"
+  expanded: false
+  selected: true
+  subgroups:
+    - name: "Lenguajes"
+      description: "Java, Node.js, Go, C y C++ (clang y cmake), mise y uv para cambiar de versión"
+      selected: true
+      packages: [ jdk-openjdk, nodejs, npm, go, clang, cmake, mise, uv ]
+    - name: "Editores"
+      description: "Zed y Neovim"
+      selected: true
+      packages: [ zed, neovim ]
+    - name: "GitHub CLI"
+      description: "GitHub desde la terminal (gh)"
+      selected: true
+      packages: [ github-cli ]

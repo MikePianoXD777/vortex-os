@@ -84,5 +84,35 @@ teclado_inicial() {
 }
 teclado_inicial
 
-export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland
-exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG calamares
+# ISO general (5.1.6): sin internet no se puede instalar (el resto del sistema se baja al instalar). La
+# bienvenida de Calamares no deja seguir sin red y vuelve a revisar sola cada pocos segundos; aquí además
+# se avisa claro y se abre el panel de Wi-Fi del escritorio, para que nadie se quede viendo «Siguiente»
+# apagado sin saber por qué. Con cable normalmente ya hay red al abrir.
+hay_internet() {
+  local url
+  for url in https://archlinux.org https://cdn.cachyos.org; do
+    curl -fsS --max-time 6 -o /dev/null "$url" 2>/dev/null && return 0
+  done
+  return 1
+}
+if ! hay_internet; then
+  aviso_red="Para instalar Vortexine's OS necesitas internet: el instalador baja el sistema mientras se instala. Conéctate al Wi-Fi (se abrió el panel de red; también está en el ícono de red de la barra) o conecta un cable. El instalador sigue solo en cuanto haya conexión."
+  echo "vortex-instalador: sin internet" >&2
+  manager="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/scripts/qs_manager.sh"
+  [[ -f "$manager" ]] && bash "$manager" toggle network wifi >/dev/null 2>&1 &
+  (
+    for _ in $(seq 45); do
+      notify-send -u critical -t 0 -a "Vortexine's OS" "Conéctate a internet" "$aviso_red" 2>/dev/null && exit 0
+      sleep 2
+    done
+  ) &
+fi
+
+# La página «Reimagined» (branding/vortex/vortex-reimagined.qml) guarda la clave que se pegue en
+# /tmp/vortex-reimagined con un PUT de XMLHttpRequest: Qt solo lo deja con QML_XHR_ALLOW_FILE_WRITE=1, y la
+# carpeta tiene que existir (700 y de root: Calamares corre como root). vortex-post-instalacion
+# (reimagined-clave) la pasa al disco nuevo y la borra.
+sudo -n install -d -m 700 -o root -g root /tmp/vortex-reimagined 2>/dev/null || true
+
+export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_WRITE=1
+exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG,QML_XHR_ALLOW_FILE_WRITE calamares

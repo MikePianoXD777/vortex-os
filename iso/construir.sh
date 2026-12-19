@@ -8,7 +8,8 @@
 #
 # Del perfil oficial «releng» de archiso solo se usa el arranque (UEFI y BIOS) y el llavero
 # del live; el sistema es el de Vortex: los paquetes de iso/paquetes.txt y lo mismo que deja
-# install.sh en /etc y /usr/local. Lo que se instala con Calamares es una copia de esta imagen.
+# install.sh en /etc y /usr/local. ISO general (5.1.6): la imagen es lo mínimo (~2.5 GB); lo que se
+# instala con Calamares es una copia de ella más iso/paquetes-red.txt, que se baja de internet al instalar.
 set -euo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -91,10 +92,42 @@ Include = /etc/pacman.d/mirrorlist
 EOF
 }
 repos_pacman "file://$REPO" >"$perfil/pacman.conf"
-# El sistema instalado sigue viendo [vortex] (Vortex Studio, apps de Flatpak) sin internet.
+# El sistema instalado sigue viendo [vortex] (Vortex Studio, apps de Flatpak) sin internet, y el
+# instalador saca de ahí los paquetes propios de iso/paquetes-red.txt (Miku, Player, Shop…).
 mkdir -p "$raiz/usr/share/vortex/repo"
 cp -a "$REPO/." "$raiz/usr/share/vortex/repo/"
 repos_pacman "file:///usr/share/vortex/repo" >"$raiz/etc/pacman.conf"
+
+# --- ISO general (5.1.6): lo que se baja al instalar ---
+# iso/paquetes-red.txt va como un grupo escondido y obligatorio («critical») al principio de «Apps y juegos»
+# (netinstall): el módulo packages lo instala junto con las apps elegidas, con su barra de avance, y si
+# falla se detiene la instalación. «selected: true» y «hidden: true»: no se ve ni se puede desmarcar.
+red=()
+mapfile -t red < <(sed 's/#.*//; s/[[:space:]]*$//' "$AQUI/paquetes-red.txt" | grep -v '^$')
+((${#red[@]})) || { echo "construir: iso/paquetes-red.txt está vacío" >&2; exit 1; }
+yaml="$raiz/etc/calamares/modules/netinstall_vortex.yaml"
+{
+  echo "# Generado por iso/construir.sh desde iso/paquetes-red.txt: el resto del sistema base, que se baja al instalar."
+  echo '- name: "Vortexine'"'"'s OS"'
+  echo '  description: "El sistema completo"'
+  echo "  hidden: true"
+  echo "  selected: true"
+  echo "  critical: true"
+  printf '  packages:\n'
+  printf '    - %s\n' "${red[@]}"
+  echo
+  cat "$AQUI/airootfs/etc/calamares/modules/netinstall_vortex.yaml"
+} >"$yaml"
+# Los dos drivers de NVIDIA del live (el abierto y nouveau) van apagados: vortex-live carga el que toca
+# según la tarjeta. vortex-post-instalacion borra este archivo antes de armar el initramfs del sistema.
+install -Dm644 /dev/stdin "$raiz/etc/modprobe.d/vortex-live-gpu.conf" <<'MODPROBE'
+# Vortexine's OS (solo el USB): vortex-live escoge el driver de NVIDIA (ver /usr/local/bin/vortex-live).
+blacklist nouveau
+blacklist nvidia
+blacklist nvidia_drm
+blacklist nvidia_modeset
+blacklist nvidia_uvm
+MODPROBE
 
 # --- Lo que install.sh deja en el sistema ---
 cfg="$RAIZ/config/sistema"
@@ -190,11 +223,30 @@ if [[ -n "${VORTEX_ISO_LLAVE_PRUEBA:-}" ]]; then
 fi
 
 # El código de Vortex (para «vortex configurar-usuario» y «vortex actualizar»), sin .git ni el
-# dueño de quien construye.
+# dueño de quien construye. Solo lo que está en git (con los cambios sin commit): la 4.5.2 copiaba la
+# carpeta entera y se llevaba lo que no va en git (rust/target, compilaciones de packaging/, .wrangler,
+# tarballs…), por eso pesaba 8.6 GB. Sin git (raro) se copia todo menos eso.
 copia="$raiz/usr/share/vortex-os"
 mkdir -p "$copia"
-tar -C "$RAIZ" --exclude=./.git --exclude=./iso/out --exclude=./vortex-shell --exclude=./.claude -cf - . |
-  tar -C "$copia" --no-same-owner -xf -
+if command -v git >/dev/null && git -c safe.directory="$RAIZ" -C "$RAIZ" rev-parse --git-dir >/dev/null 2>&1; then
+  # --cached: lo que tiene seguimiento; los borrados sin commit no se copian (tar se quejaría).
+  git -c safe.directory="$RAIZ" -C "$RAIZ" ls-files -z --cached |
+    while IFS= read -r -d '' f; do [[ -e "$RAIZ/$f" || -L "$RAIZ/$f" ]] && printf '%s\0' "$f"; done |
+    tar -C "$RAIZ" --null --no-recursion -T - -cf - | tar -C "$copia" --no-same-owner -xf -
+else
+  tar -C "$RAIZ" --exclude=./.git --exclude=./iso/out --exclude=./vortex-shell --exclude=./.claude \
+    --exclude=./rust/target --exclude=./.wrangler --exclude='*.pkg.tar.*' --exclude='*.tar.gz' -cf - . |
+    tar -C "$copia" --no-same-owner -xf -
+fi
+# Nada de Vortex Reimagined en la ISO pública (es código cerrado, va en su repo privado): si la copia trae su
+# código (vortex-licencia, el paquete vortex-reimagined o una carpeta reimagined/), la ISO no se arma. Lo
+# que sí va es lo gratis que activa la licencia: la tarjeta de Ajustes, vortex-utiles y la página del
+# instalador.
+if find "$copia" -type d \( -name vortex-licencia -o -name vortex-reimagined -o -name reimagined \) | grep -q .; then
+  echo "construir: la copia del código trae Vortex Reimagined (no va en la ISO pública):" >&2
+  find "$copia" -type d \( -name vortex-licencia -o -name vortex-reimagined -o -name reimagined \) >&2
+  exit 1
+fi
 
 # Para que «vortex actualizar» pueda hacer «git pull», la copia lleva un repo limpio: un clon de
 # lo que tiene commit, con origin público (HTTPS) y sin la config local de quien construye. Solo
