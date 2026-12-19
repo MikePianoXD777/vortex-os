@@ -105,6 +105,17 @@ install -Dm644 "$cfg/journald.conf" "$raiz/etc/systemd/journald.conf.d/90-vortex
 install -Dm644 "$cfg/scx_loader.toml" "$raiz/etc/scx_loader.toml"
 # greetd: entra con vortex-sesion (configura a cada usuario nuevo en su primer inicio).
 sed 's|start-hyprland </dev/null|vortex-sesion|' "$cfg/greetd.toml" | install -Dm644 /dev/stdin "$raiz/etc/greetd/config.toml"
+# La pantalla de inicio gráfica que greetd abre al cerrar sesión (o al prender sin entrar solo). Sin esto,
+# una instalación sin «Iniciar sesión automáticamente» arrancaba en negro: «vortex-greeter: no existe el
+# fichero» (issue #3, ISO 4.5.2). Lo mismo que copia «vortex inicio-sistema» (pantalla_inicio en bin/vortex).
+g="$RAIZ/config/greeter"
+install -Dm644 -t "$raiz/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg"
+install -Dm755 -t "$raiz/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado"
+install -Dm755 "$g/vortex-greeter" "$raiz/usr/local/bin/vortex-greeter"
+# Todo lo que greetd abre tiene que estar en la imagen: si falta, la ISO no se arma.
+while read -r prog; do
+  [[ -x "$raiz$prog" ]] || { echo "construir: greetd abre $prog y la imagen no lo trae" >&2; exit 1; }
+done < <(sed -n 's|^command = "\(/[^" ]*\).*|\1|p' "$raiz/etc/greetd/config.toml")
 install -Dm644 "$RAIZ/config/systemd/vortex-gestor.service" "$raiz/etc/systemd/user/vortex-gestor.service"
 install -Dm644 "$RAIZ/config/systemd/vortex-flatpaks.service" "$raiz/etc/systemd/system/vortex-flatpaks.service"
 for c in vortex vortex-bench vortex-mcp vortex-gestor vortex-flatpaks vortex-sesion vortex-otaku vortex-pantallas vortex-firmar vortex-os-release vortex-captura vortex-usb vortex-texto vortex-arreglar vortex-onedrive; do

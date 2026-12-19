@@ -151,6 +151,8 @@ probar "al desbloquear se abre el llavero (PAM del shell)" \
   "grep -q 'pam_gnome_keyring.so' '$AQUI/packaging/vortex-shell/PKGBUILD'"
 
 echo "== Respaldo del login: si falla, la de texto"
+probar "la ISO trae vortex-greeter (issue #3)" "grep -q 'install -Dm755 \"\$g/vortex-greeter\" \"\$raiz/usr/local/bin/vortex-greeter\"' '$AQUI/iso/construir.sh'"
+probar "la ISO no se arma si greetd abre algo que no trae" "grep -q 'greetd abre \$prog y la imagen no lo trae' '$AQUI/iso/construir.sh'"
 probar "vortex-greeter cae a tuigreet" "grep -q 'exec tuigreet' '$AQUI/config/greeter/vortex-greeter'"
 probar "solo sale bien si el login entregó la sesión (rc 0)" "grep -q '\"\$rc\" == 0' '$AQUI/config/greeter/vortex-greeter'"
 
