@@ -461,7 +461,19 @@ impl Cerebro {
             cmd.env_remove(q);
         }
         cmd.envs(poner);
-        cmd.status().ok().map(|s| s.success())
+        // Si otro hilo hace fork justo cuando alguien acaba de escribir el programa (claude se actualiza
+        // solo, o una prueba que lo acaba de crear), exec falla con ETXTBSY: eso no es «no se sabe», así
+        // que se reintenta un momento.
+        for _ in 0..20 {
+            match cmd.status() {
+                Ok(s) => return Some(s.success()),
+                Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => {
+                    std::thread::sleep(Duration::from_millis(25))
+                }
+                Err(_) => return None,
+            }
+        }
+        None
     }
 
     fn matar(&self) {
