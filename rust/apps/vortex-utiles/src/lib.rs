@@ -12,11 +12,13 @@
 //! - `pegar-limpio`: Super+Shift+V pega el portapapeles sin formato, sin espacios raros y sin rastreadores en los
 //!   enlaces.
 //! - `dns on|off|estado` (root para cambiarlo): el DNS que bloquea anuncios.
+//! - `conteo enviar|estado|apagar|prender`: cuántas PCs usan Vortexine's, de forma anónima (ver `conteo.rs`).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub mod cierres;
+pub mod conteo;
 pub mod convertir;
 pub mod descargas;
 pub mod dns;
@@ -24,12 +26,13 @@ pub mod firmware;
 pub mod instantanea;
 pub mod pegar;
 pub mod reimagined_activar;
+pub mod semana;
 pub mod wifi;
 
 pub const APP: &str = "Vortexine's OS";
 
 const USO: &str = "uso: vortex-utiles descargas | convertir png|jpg|webp|mp3|pdf ARCHIVOS… | acciones |
-       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | dns on|off|estado";
+       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | dns on|off|estado | conteo [enviar|estado|apagar|prender]";
 
 /// Un aviso de escritorio. Con acciones (clave, texto) espera a que la persona elija una y devuelve su clave
 /// (o "" si lo cerró).
@@ -123,6 +126,7 @@ pub fn principal(args: &[String]) -> i32 {
         ["pegar-limpio"] => pegar::principal(),
         ["dns", sub] => dns::principal(sub),
         ["reimagined", resto @ ..] => reimagined_activar::principal(resto),
+        ["conteo", resto @ ..] => conteo::principal(resto),
         _ => {
             eprintln!("{USO}");
             2

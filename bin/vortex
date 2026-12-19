@@ -76,6 +76,7 @@ Uso: vortex <comando>
   snapshot                             si hay un snapshot de antes de actualizar (se hace solo en cada «vortex actualizar»)
   volver-atras                         arrancando desde «antes de actualizar» (menú al prender): te quedas así
   dns sin-anuncios|normal|estado       el DNS que bloquea anuncios y rastreadores en todo el sistema
+  conteo [estado|apagar|prender]       el conteo anónimo de PCs (una vez por semana, sin datos personales)
   firmware                             revisa si hay firmware nuevo (también se revisa solo cada mes)
   wifi-qr                              el QR de tu Wi-Fi para conectar el cel (también: «Compartir Wi-Fi»)
   novedades                            lo nuevo de la última versión (después de actualizar sale solo)
@@ -2614,8 +2615,36 @@ WantedBy=timers.target
 UNIDAD
     cambio=1
   fi
+  # 5.1.7: el conteo anónimo (cuántas PCs usan Vortexine's, sin saber quién). El temporizador corre a diario, pero
+  # vortex-utiles solo avisa una vez por semana y nada si se apagó con «vortex conteo apagar».
+  if [[ ! -f "$d/vortex-conteo.timer" ]]; then
+    cat >"$d/vortex-conteo.service" <<'UNIDAD'
+[Unit]
+Description=Vortexine: conteo anónimo de PCs (una vez por semana, sin datos personales)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-utiles conteo enviar
+Nice=19
+UNIDAD
+    cat >"$d/vortex-conteo.timer" <<'UNIDAD'
+[Unit]
+Description=Vortexine: conteo anónimo de PCs
+
+[Timer]
+OnStartupSec=20min
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=3h
+
+[Install]
+WantedBy=timers.target
+UNIDAD
+    cambio=1
+  fi
   ((cambio)) || return 0
   systemctl --user daemon-reload >/dev/null 2>&1 || true
+  systemctl --user enable --now vortex-conteo.timer >/dev/null 2>&1 || true
   [[ -e "$CONF/descargas-sin-ordenar" ]] || systemctl --user enable --now vortex-descargas.path >/dev/null 2>&1 || true
   systemctl --user enable --now vortex-cierres.path vortex-firmware.timer >/dev/null 2>&1 || true
 }
@@ -2987,6 +3016,7 @@ case "${1:-ayuda}" in
       *) aviso "usa: vortex dns sin-anuncios|normal|estado"; exit 1 ;;
     esac ;;
   firmware) exec vortex-utiles firmware ver ;;
+  conteo) shift; exec vortex-utiles conteo "${@:-estado}" ;;
   wifi-qr) exec vortex-utiles wifi-qr ;;
   novedades) shift; cmd_novedades "$@" ;;
   actualizar) shift; cmd_actualizar "$@" ;;

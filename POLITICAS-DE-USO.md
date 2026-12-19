@@ -50,3 +50,21 @@ git -c safe.directory=/usr/share/vortex-os -C /usr/share/vortex-os status --shor
 
 Si el segundo comando muestra archivos con `M` o `??` fuera de `packaging/`, primero sigue «Cómo volver a
 tener actualizaciones».
+
+## Conteo anónimo de PCs
+
+Para saber cuántas personas usan Vortexine's, cada PC avisa **una vez por semana** «una PC más» al servidor de
+Vortexine's. Es lo único que manda:
+
+```json
+{"semana": "2026-W51", "version": "5.1.7", "edicion": "gratis"}
+```
+
+- **No manda nada que diga quién eres ni qué PC es:** ni un identificador, ni tu usuario, ni el nombre de la
+  PC, ni tus apps, ni tus archivos. Dos avisos de la misma PC no se pueden juntar.
+- **El servidor no guarda tu IP:** solo suma uno al número de esa semana, versión y edición. La IP solo la usa
+  Cloudflare unos segundos, en memoria, para frenar a quien mande avisos de más. Su código está en
+  [`servidor/conteo/`](servidor/conteo/), para que veas qué guarda.
+- El USB en vivo no cuenta. Si no hay internet, se intenta otro día.
+- **Se apaga con `vortex conteo apagar`** y se vuelve a prender con `vortex conteo prender`. `vortex conteo`
+  enseña si está prendido y lo que manda.

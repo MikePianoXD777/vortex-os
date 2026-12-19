@@ -462,6 +462,10 @@ funciones y a Vortex Player. Si no puedes donar, también ayuda mucho darle ⭐ 
 **a mano o con una IA, te quedas sin actualizaciones ni soporte.** Personalizar desde Ajustes o `~/.config`
 no cuenta. Los detalles, y cómo volver a la versión oficial, están en [POLITICAS-DE-USO.md](POLITICAS-DE-USO.md).
 
+**Conteo anónimo:** una vez por semana cada PC avisa «una PC más» con la versión y la edición, y nada más: ni
+quién eres, ni qué PC es, ni tu IP. Se apaga con `vortex conteo apagar`. Los detalles, en
+[POLITICAS-DE-USO.md](POLITICAS-DE-USO.md#conteo-anónimo-de-pcs).
+
 ## Licencia
 
 MIT, salvo `shell/`, que es Serpantinum de [@ilyamiro](https://github.com/ilyamiro) con licencia
