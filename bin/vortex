@@ -77,6 +77,7 @@ Uso: vortex <comando>
   volver-atras                         arrancando desde «antes de actualizar» (menú al prender): te quedas así
   dns sin-anuncios|normal|estado       el DNS que bloquea anuncios y rastreadores en todo el sistema
   conteo [estado|apagar|prender]       el conteo anónimo de PCs (una vez por semana, sin datos personales)
+  lite [estado] | completa             Vortexine's Lite: sin Vortex Studio ni Android, para discos chicos
   firmware                             revisa si hay firmware nuevo (también se revisa solo cada mes)
   wifi-qr                              el QR de tu Wi-Fi para conectar el cel (también: «Compartir Wi-Fi»)
   novedades                            lo nuevo de la última versión (después de actualizar sale solo)
@@ -2085,12 +2086,14 @@ construir_propio() {
 # 5.0: lo que compila cargo (vortex-rust, vortex-web) se queda en ~/.cache/vortex/cargo entre actualizaciones;
 # así solo se recompila lo que cambió, no todas las dependencias y apps cada vez. Si la carpeta crece de más
 # (versiones viejas de dependencias que ya nadie usa) se borra y se rehace en la siguiente.
+# 5.1.7: el tope baja de 25 GB a 6 GB. Una compilación completa ocupa unos 2 GB; con 25 GB una PC con disco
+# de 64 GB se llenaba (52 GB de sistema). Con 6 GB caben de sobra la compilación de ahora y lo que cambia.
 # Los trabajos de cargo van según la RAM libre (unos 2 GB cada uno, por cxx-qt): 2 como mínimo, como antes.
 preparar_cargo() {
   export VORTEX_CARGO_TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/vortex/cargo"
   local kb libre_gb jobs
   kb="$(du -sk "$VORTEX_CARGO_TARGET" 2>/dev/null | cut -f1)" || kb=0
-  if ((${kb:-0} > 25 * 1024 * 1024)); then rm -rf "$VORTEX_CARGO_TARGET"; fi
+  if ((${kb:-0} > 6 * 1024 * 1024)); then rm -rf "$VORTEX_CARGO_TARGET"; fi
   mkdir -p "$VORTEX_CARGO_TARGET" || true
   [[ -z "${CARGO_BUILD_JOBS:-}" ]] || return 0
   libre_gb=$(($(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0) / 1024 / 1024))
@@ -2101,6 +2104,14 @@ preparar_cargo() {
 }
 
 cmd_actualizar() {
+  # 5.1.7: lo que sale en la terminal queda en ~/.local/state/vortex/actualizar.log (y la vez anterior en
+  # .log.1), para saber por qué falló sin tener que repetirlo. «script» deja la terminal tal cual: sudo y
+  # paru preguntan igual (la contraseña no se escribe en el registro: la terminal no la enseña).
+  if [[ -z "${VORTEX_ACTUALIZAR_LOG:-}" && -t 0 && -t 1 ]] && command -v script >/dev/null; then
+    mkdir -p "$AVISOS_ESTADO"
+    [[ -f "$ACTUALIZAR_LOG" ]] && mv -f "$ACTUALIZAR_LOG" "$ACTUALIZAR_LOG.1"
+    exec env VORTEX_ACTUALIZAR_LOG=1 script -qefc "$(printf '%q ' "$VORTEX_DIR/bin/vortex" actualizar "$@")" "$ACTUALIZAR_LOG"
+  fi
   if [[ "${1:-}" != --ya-traido ]]; then
     # 4.0: actualizar gasta red y disco; con un juego abierto lo notas en los FPS. Se pregunta (en la terminal).
     if [[ -t 0 ]] && partida_en_curso; then
@@ -2143,8 +2154,15 @@ cmd_actualizar() {
   # 4.0.1: con «set -e», un paquete del sistema o de AUR que no se instalaba cortaba todo aquí: Vortexine's
   # se quedaba en la versión de antes sin decir por qué. Se avisa y se sigue con lo nuestro.
   reimagined_bajar
-  paru -Syu || aviso "no se pudieron actualizar algunos paquetes del sistema (arriba dice cuál); sigo con lo de Vortexine's"
+  # 5.1.7: si falla, se anota: el aviso lo dice y al final se explica dónde quedó lo que pasó.
+  if paru -Syu; then
+    rm -f "$AVISOS_ESTADO/sistema-fallo"
+  else
+    mkdir -p "$AVISOS_ESTADO" && : >"$AVISOS_ESTADO/sistema-fallo"
+    aviso "no se pudieron actualizar algunos paquetes del sistema (arriba dice cuál); sigo con lo de Vortexine's"
+  fi
   reimagined_instalar
+  cache_pacman_ligera
   version_sistema
   # Con el gestor de ventanas «kde», la barra de título se compila otra vez si Hyprland cambió y el dock
   # hace de barra de tareas (también si se eligió kde en la 1.7.5, que no lo encendía).
@@ -2191,6 +2209,8 @@ cmd_actualizar() {
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
+    # 5.1.7: Vortexine's Lite no trae Vortex Studio («vortex completa» lo regresa).
+    [[ "$pkg" == vortex-studio && -z "$instalado" ]] && es_lite && continue
     # Vortex Studio (1.10), Vortexine's Local AI (3.1) y Vortex Web llegan una sola vez: si los quitas, no vuelven.
     if [[ ( "$pkg" == vortex-studio || "$pkg" == vortex-local-ai || "$pkg" == vortex-web ) && -z "$instalado" ]]; then
       local marca_ofrecido="$AVISOS_ESTADO/${pkg#vortex-}-ofrecido"
@@ -2275,6 +2295,13 @@ cmd_actualizar() {
       mkdir -p "$AVISOS_ESTADO" && : >"$AVISOS_ESTADO/shared-puerto-pedido"
     fi
   fi
+  # 5.1.7: el aviso de antes ya no vale (su botón abriría otra actualización): se cierra, y la próxima
+  # revisión (en 10 min como mucho, con la lista del sistema nueva) avisa solo si todavía falta algo.
+  cerrar_aviso_actualizaciones
+  rm -f "$AVISOS_ESTADO/actualizaciones-avisadas"
+  if [[ -e "$AVISOS_ESTADO/sistema-fallo" ]]; then
+    aviso "los paquetes del sistema no se actualizaron. Lo que pasó quedó en ${ACTUALIZAR_LOG/#"$HOME"/\~}"
+  fi
   # Siempre al final, cambie o no el paquete del shell: así lo nuevo (código del repo, fondos,
   # config) se ve de inmediato y no hasta el próximo inicio de sesión.
   reiniciar_shell
@@ -2293,6 +2320,91 @@ cmd_actualizar() {
 AVISOS_CONF="$CONF/actualizaciones.conf"
 AVISOS_ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/vortex"
 AVISOS_SISTEMA="$AVISOS_ESTADO/actualizaciones-sistema"   # lo último que dijeron pacman y Flatpak
+AVISOS_ESPERAS="${XDG_RUNTIME_DIR:-/tmp}/vortex-avisos"   # la espera del botón del aviso (pid y lo que dijo)
+ACTUALIZAR_LOG="$AVISOS_ESTADO/actualizar.log"
+LITE_MARCA="${VORTEX_LITE_MARCA:-/etc/vortex/lite}"
+
+# 5.1.7: el aviso de actualizaciones que esté en pantalla se cierra y su espera se suelta. Antes quedaban
+# avisos viejos en pantalla sin nadie esperando su botón: tocabas «Actualizar» y no pasaba nada.
+cerrar_aviso_actualizaciones() {
+  local viejo id
+  viejo="$(cat "$AVISOS_ESPERAS/actualizaciones.pid" 2>/dev/null)" || viejo=""
+  [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "Hay actualizaciones" "/proc/$viejo/cmdline" 2>/dev/null &&
+    { kill -- "-$viejo" 2>/dev/null || true; }
+  id="$(head -n1 "$AVISOS_ESPERAS/actualizaciones.salida" 2>/dev/null)" || id=""
+  if [[ "$id" =~ ^[0-9]+$ ]] && command -v gdbus >/dev/null; then
+    gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+      --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null 2>&1 || true
+  fi
+  rm -f "$AVISOS_ESPERAS/actualizaciones.salida"
+}
+
+# 5.1.7: la caché de pacman guarda solo la última versión de cada paquete instalado (antes 3: en una PC
+# llegó a 25 GB) y nada de los que ya quitaste. Con esa versión se puede reinstalar un paquete. La caché
+# que hace rápido «vortex actualizar» es la de compilación (~/.cache/vortex/cargo), y esa se queda.
+cache_pacman_ligera() {
+  command -v paccache >/dev/null || return 0
+  local f="${VORTEX_PACCACHE_CONF:-/etc/systemd/system/paccache.service.d/vortex.conf}"
+  if ! grep -qs 'paccache -rk1' "$f"; then
+    { sudo mkdir -p "${f%/*}" &&
+      printf '[Service]\nExecStart=\nExecStart=/usr/bin/paccache -rk1\nExecStart=/usr/bin/paccache -ruk0\n' | sudo tee "$f" >/dev/null &&
+      sudo systemctl daemon-reload; } || aviso "no pude dejar la caché de pacman en una sola versión"
+  fi
+  sudo paccache -qrk1 >/dev/null 2>&1 || true
+  sudo paccache -qruk0 >/dev/null 2>&1 || true
+}
+
+es_lite() { [[ -e "$LITE_MARCA" ]]; }
+
+# 5.1.7: Vortexine's Lite. Lo mismo, pero sin Vortex Studio ni Android (unos 4 GB), para discos chicos.
+cmd_lite() {
+  case "${1:-poner}" in
+    estado)
+      if es_lite; then
+        echo "Esta PC tiene Vortexine's Lite: sin Vortex Studio ni Android. «vortex completa» los regresa."
+      else
+        echo "Esta PC tiene Vortexine's completo. «vortex lite» quita Vortex Studio y Android para ocupar menos disco."
+      fi
+      return 0 ;;
+    poner) ;;
+    *) aviso "uso: vortex lite [estado]"; exit 2 ;;
+  esac
+  local antes despues android=0 r datos="${XDG_DATA_HOME:-$HOME/.local/share}" var="${VORTEX_ANDROID_VAR:-/var/lib/waydroid}"
+  antes="$(df -B1M --output=avail / | tail -n1 | tr -d ' ')"
+  { pacman -Q waydroid >/dev/null 2>&1 || [[ -d "$var" ]]; } && android=1
+  echo "Vortexine's Lite: todo igual, pero sin Vortex Studio ni Android, para ocupar menos disco."
+  if ((android)); then
+    [[ -t 0 ]] || { aviso "para quitar Android córrelo en una terminal (se borran sus apps y sus datos)"; exit 1; }
+    read -r -p "Se borra Android con sus apps y sus datos. ¿Sigo? [s/N]: " r
+    [[ "${r,,}" == s* ]] || { echo "Está bien: no toqué nada."; return 1; }
+  fi
+  sudo install -Dm644 /dev/null "$LITE_MARCA" || { aviso "no pude marcar esta PC como Lite"; exit 1; }
+  # Para que «vortex actualizar» no lo vuelva a ofrecer.
+  mkdir -p "$AVISOS_ESTADO" && : >"$AVISOS_ESTADO/studio-ofrecido"
+  if pacman -Q vortex-studio >/dev/null 2>&1; then
+    sudo pacman -Rns --noconfirm vortex-studio || aviso "no pude quitar Vortex Studio"
+  fi
+  if ((android)); then
+    command -v waydroid >/dev/null && { waydroid session stop >/dev/null 2>&1 || true; }
+    sudo systemctl disable --now waydroid-container.service >/dev/null 2>&1 || true
+    if pacman -Q waydroid >/dev/null 2>&1; then
+      sudo pacman -Rns --noconfirm waydroid || aviso "no pude quitar Waydroid"
+    fi
+    sudo rm -rf "$var"
+    rm -rf "$datos/waydroid"
+    rm -f "$datos"/applications/waydroid.*.desktop
+  fi
+  cache_pacman_ligera
+  despues="$(df -B1M --output=avail / | tail -n1 | tr -d ' ')"
+  bien "listo: Vortexine's Lite. Quedaron $(((despues - antes) / 1024)) GB más libres. «vortex completa» lo regresa."
+}
+
+cmd_completa() {
+  if ! es_lite; then echo "Esta PC ya tiene Vortexine's completo."; return 0; fi
+  sudo rm -f "$LITE_MARCA" || { aviso "no pude quitar la marca de Lite"; exit 1; }
+  rm -f "$AVISOS_ESTADO/studio-ofrecido"
+  bien "listo: Vortexine's completo. Vortex Studio llega con la próxima «vortex actualizar» y Android se instala la primera vez que lo abras."
+}
 AVISOS_CADA_SISTEMA=360                                   # min
 
 avisos_unidades() {
@@ -2906,6 +3018,9 @@ cmd_actualizaciones() {
       n_app="$(grep -c '^app ' <<<"$pendientes")" || n_app=0
       vortex_nuevo="$(grep -c '^vortex ' <<<"$pendientes")" || vortex_nuevo=0
       cuerpo=""
+      # 5.1.7: si la última vez falló el sistema, se dice: si no, el aviso volvía igual y no se sabía por qué.
+      ((n_sis)) && [[ -e "$AVISOS_ESTADO/sistema-fallo" ]] &&
+        cuerpo+="La última vez no se pudieron actualizar los paquetes del sistema; «Actualizar» te dice por qué. "
       ((vortex_nuevo)) && cuerpo+="Hay una versión nueva de Vortexine's. "
       ((n_sis)) && cuerpo+="$n_sis paquetes del sistema. "
       ((n_app)) && cuerpo+="$n_app apps. "
@@ -2921,18 +3036,32 @@ cmd_actualizaciones() {
       # 2.0.2: antes de avisar otra vez se suelta la espera del aviso anterior; si no, cada aviso nuevo
       # dejaba un notify-send esperando (~9 MB) hasta 6 h. --foreground deja a timeout y notify-send en
       # el grupo de procesos de la espera, para pararlos juntos.
-      local esperas="${XDG_RUNTIME_DIR:-/tmp}/vortex-avisos" viejo
-      mkdir -p "$esperas"
-      viejo="$(cat "$esperas/actualizaciones.pid" 2>/dev/null)" || viejo=""
+      # 5.1.7: el aviso nuevo reemplaza al que está en pantalla (-r con su número, que notify-send -p dejó en
+      # actualizaciones.salida): siempre hay uno solo y su botón sí tiene quién lo escuche. Si se acaban las 6 h,
+      # se cierra, para que no quede un botón que ya no hace nada.
+      local viejo id_viejo
+      mkdir -p "$AVISOS_ESPERAS"
+      id_viejo="$(head -n1 "$AVISOS_ESPERAS/actualizaciones.salida" 2>/dev/null)" || id_viejo=""
+      [[ "$id_viejo" =~ ^[0-9]+$ ]] && args+=(-r "$id_viejo")
+      viejo="$(cat "$AVISOS_ESPERAS/actualizaciones.pid" 2>/dev/null)" || viejo=""
       [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "Hay actualizaciones" "/proc/$viejo/cmdline" 2>/dev/null &&
         { kill -- "-$viejo" 2>/dev/null || true; }
       setsid -f bash -c '
         echo $$ >"$0"
-        respuesta="$(timeout --foreground 6h notify-send "$@" 2>/dev/null)" || true
+        salida="$1"; shift
+        timeout --foreground 6h stdbuf -oL notify-send -p "$@" >"$salida" 2>/dev/null || true
+        respuesta="$(sed -n 2p "$salida")"
         if [[ "$respuesta" == actualizar ]]; then
           setsid -f kitty --title "Actualizar Vortexine'"'"'s" -e bash -c \
             "vortex actualizar; echo; read -rp \"Listo. Presiona Enter para cerrar.\""
-        fi' "$esperas/actualizaciones.pid" "${args[@]}" "Hay actualizaciones" "$cuerpo" </dev/null >/dev/null 2>&1
+        elif [[ -z "$respuesta" ]]; then
+          id="$(head -n1 "$salida")"
+          [[ "$id" =~ ^[0-9]+$ ]] && gdbus call --session --dest org.freedesktop.Notifications \
+            --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null 2>&1
+          rm -f "$salida"
+        fi' "$AVISOS_ESPERAS/actualizaciones.pid" "$AVISOS_ESPERAS/actualizaciones.salida" \
+        "${args[@]}" "Hay actualizaciones" "$cuerpo" </dev/null >/dev/null 2>&1
       ;;
     *) aviso "uso: vortex actualizaciones [revisar|on|off|sonido ARCHIVO]"; exit 2 ;;
   esac
@@ -3020,6 +3149,8 @@ case "${1:-ayuda}" in
   wifi-qr) exec vortex-utiles wifi-qr ;;
   novedades) shift; cmd_novedades "$@" ;;
   actualizar) shift; cmd_actualizar "$@" ;;
+  lite) shift; cmd_lite "$@" ;;
+  completa) cmd_completa ;;
   cambios) cmd_cambios ;;
   actualizaciones) shift; cmd_actualizaciones "$@" ;;
   sonidos) shift; cmd_sonidos "$@" ;;

@@ -34,6 +34,9 @@ chmod +x "$T/bin/systemctl"
 cat >"$T/bin/notify-send" <<FALSO
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >>"$T/notify.log"
+# Con -p, como el de verdad: primero el número del aviso.
+[[ " \$* " == *" -p "* ]] && echo 41
+exit 0
 FALSO
 # pacman falso: que el aviso no dependa de qué paquetes de Vortexine's tengas instalados.
 printf '#!/usr/bin/env bash\nexit 1\n' >"$T/bin/pacman"
@@ -44,7 +47,7 @@ mkdir -p "$T/cache/serpantinum/wallpaper"
 : >"$T/cache/serpantinum/wallpaper/current_prueba"
 
 vortex() {
-  env -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$T/casa" XDG_CACHE_HOME="$T/cache" \
+  env -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$T/casa" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run" \
     PATH="$T/bin:$PATH" bash "$AQUI/bin/vortex" "$@" >/dev/null 2>&1
 }
 marca="$T/casa/.local/state/vortex/actualizaciones-configurado"
@@ -142,6 +145,19 @@ printf 'beef\trefs/heads/main\n' >"$T/remoto"
 vortex actualizaciones revisar
 esperar_aviso 3
 probar "el sonido que elegiste manda" "avisos | tail -1 | grep -q 'sound-file:$T/mio.ogg'"
+
+echo "== Un solo aviso a la vez (5.1.7) =="
+# El aviso que sigue en pantalla se reemplaza (-r con su número) en vez de dejar otro con el botón muerto.
+for _ in $(seq 20); do [[ -s "$T/run/vortex-avisos/actualizaciones.salida" ]] && break; sleep .1; done
+probar "guarda el número del aviso" "[[ \"\$(head -n1 '$T/run/vortex-avisos/actualizaciones.salida' 2>/dev/null)\" == 41 || ! -e '$T/run/vortex-avisos/actualizaciones.salida' ]]"
+probar "pide el número del aviso (-p)" "avisos | tail -1 | grep -qE -- '(^| )-p '"
+: >"$T/casa/.local/state/vortex/sistema-fallo"
+mkdir -p "$T/run/vortex-avisos" && echo 41 >"$T/run/vortex-avisos/actualizaciones.salida"
+printf 'f00d\trefs/heads/main\n' >"$T/remoto"
+vortex actualizaciones revisar
+esperar_aviso 4
+probar "reemplaza el aviso anterior (-r 41)" "avisos | tail -1 | grep -q -- '-r 41'"
+probar "dice que el sistema falló la última vez" "avisos | tail -1 | grep -q 'no se pudieron actualizar los paquetes del sistema'"
 
 if ((FALLOS)); then
   echo "$FALLOS pruebas fallaron"

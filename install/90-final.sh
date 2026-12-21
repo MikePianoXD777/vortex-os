@@ -1,6 +1,10 @@
 # shellcheck shell=bash
 paso "Últimos detalles"
 
+# 5.1.7: Vortexine's Lite (--lite): «vortex actualizar» no trae Vortex Studio y Android no se instala.
+# «vortex completa» lo quita.
+((${VORTEX_LITE:-0})) && srun install -Dm644 /dev/null /etc/vortex/lite
+
 if [[ "$VORTEX_DRY_RUN" != 1 ]]; then
   mkdir -p "$HOME/.config/vortex"
   echo "$VORTEX_VERSION" >"$HOME/.config/vortex/version"

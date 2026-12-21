@@ -43,6 +43,9 @@ cd vortex-os
 ./install.sh --si --sin-dev --inicio-automatico
 ```
 
+**¿Disco chico?** `./install.sh --lite` instala **Vortexine's Lite**: todo igual, pero sin Vortex Studio ni Android.
+En una PC ya instalada, `vortex lite` lo cambia y `vortex completa` lo regresa.
+
 **No pierdes nada.** Vortex se instala encima de tu sistema, sin formatear: tus juegos de Steam, Minecraft
 y sus mods, tus sesiones y tus archivos se quedan donde están. Si tu disco usa btrfs, antes de cambiar nada
 el instalador toma una foto del sistema (snapper) y una copia instantánea de `/home`, para volver atrás si

@@ -70,7 +70,15 @@ cmd_estado() {
 
 # --- Preparar (como root, con pkexec) ---
 
+# 5.1.7: Vortexine's Lite no trae Android (son unos 3 GB entre Waydroid y su imagen).
+sin_android_en_lite() {
+  [[ -e "${VORTEX_LITE_MARCA:-/etc/vortex/lite}" ]] || return 0
+  aviso "Vortexine's Lite no trae Android, para ocupar menos disco. Para tenerlo: vortex completa"
+  exit 1
+}
+
 cmd_preparar() {
+  sin_android_en_lite
   if [[ $EUID -ne 0 ]]; then
     exec pkexec "$(readlink -f "$0")" preparar-root "$USER"
   fi
@@ -79,6 +87,7 @@ cmd_preparar() {
 
 cmd_preparar_root() {
   local usuario="${1:-}"
+  sin_android_en_lite
   [[ $EUID -eq 0 ]] || { aviso "esto corre como root"; exit 1; }
   echo "PASO 1/5 Instalando Waydroid"
   pacman -S --needed --noconfirm waydroid python-requests python-tqdm >/dev/null || { aviso "no pude instalar Waydroid"; exit 1; }
