@@ -113,6 +113,8 @@ fi
 # carpeta tiene que existir (700 y de root: Calamares corre como root). vortex-post-instalacion
 # (reimagined-clave) la pasa al disco nuevo y la borra.
 sudo -n install -d -m 700 -o root -g root /tmp/vortex-reimagined 2>/dev/null || true
+# Lo mismo para la página «Edición» (vortex-edicion.qml): /tmp/vortex-edicion/edicion, «completa» o «lite».
+sudo -n install -d -m 700 -o root -g root /tmp/vortex-edicion 2>/dev/null || true
 
 export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_WRITE=1
 exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG,QML_XHR_ALLOW_FILE_WRITE calamares

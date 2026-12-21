@@ -9,6 +9,8 @@
 #   vortex-post-instalacion grub            el menú de GRUB, solo en BIOS (lo llama «final»)
 #   vortex-post-instalacion gpu             drivers de la GPU con chwd (lo llama «final»)
 #   vortex-post-instalacion actualizar      espera a tener internet y actualiza todo (antes de los paquetes)
+#   vortex-post-instalacion edicion RAIZ            con «Lite» en el instalador, deja /etc/vortex/lite
+#   vortex-post-instalacion edicion-paquetes        la Completa instala Vortex Studio
 #   vortex-post-instalacion reimagined-clave RAIZ   pasa la clave de Reimagined del USB al disco nuevo
 #   vortex-post-instalacion reimagined USUARIO      activa Vortex Reimagined (o deja la marca para al entrar)
 #
@@ -437,6 +439,45 @@ paso_actualizar() {
   return 1
 }
 
+# Edición, paso 1 (fuera del chroot). La página «Edición» (branding/vortex/vortex-edicion.qml) deja
+# «completa» o «lite» en /tmp/vortex-edicion/edicion del USB. Con «lite» queda /etc/vortex/lite en el disco
+# nuevo: el mismo archivo que escribe install.sh --lite, y con él «vortex actualizar» no trae Vortex Studio
+# y vortex-android no instala Waydroid («vortex completa» lo quita). Sin archivo o con otra cosa: Completa.
+# VORTEX_EDICION_LIVE: otra carpeta, para las pruebas.
+paso_edicion() {
+  local raiz="${1:-}" origen="${VORTEX_EDICION_LIVE:-/tmp/vortex-edicion}" edicion=""
+  [[ -n "$raiz" && -d "$raiz" ]] || { log "edición: falta la raíz del sistema nuevo"; return 0; }
+  [[ -r "$origen/edicion" ]] && edicion="$(tr -d '[:space:]' <"$origen/edicion")"
+  if [[ "$edicion" == lite ]]; then
+    install -Dm644 /dev/null "$raiz/etc/vortex/lite" && log "edición: Lite (/etc/vortex/lite)"
+  else
+    rm -f "$raiz/etc/vortex/lite"
+    log "edición: Completa"
+  fi
+  rm -rf "$origen"
+  return 0
+}
+
+# Edición, paso 2 (en el disco nuevo): la Completa instala Vortex Studio (está en el repo [vortex] del USB,
+# como las apps de «Apps y juegos»). Si falla, no detiene la instalación: «vortex actualizar» lo trae
+# después, porque en una PC que no es Lite instala lo que falte. VORTEX_LITE_MARCA: otra marca, para las pruebas.
+paso_edicion_paquetes() {
+  if [[ -e "${VORTEX_LITE_MARCA:-/etc/vortex/lite}" ]]; then
+    log "edición: Lite, sin Vortex Studio"
+    return 0
+  fi
+  local i
+  for i in 1 2 3; do
+    if pacman -S --needed --noconfirm --noprogressbar vortex-studio; then
+      log "edición: Vortex Studio instalado"
+      return 0
+    fi
+    ((i < 3)) && sleep "${VORTEX_PAUSA:-10}"
+  done
+  log "edición: no se pudo instalar Vortex Studio; «vortex actualizar» lo trae después"
+  return 0
+}
+
 # Vortex Reimagined, paso 1 (fuera del chroot, desde el USB). La página «Reimagined» del instalador
 # (branding/vortex/vortex-reimagined.qml) deja la clave en /tmp/vortex-reimagined/clave y «la activo cuando
 # entre» en /tmp/vortex-reimagined/despues. Se pasan al disco nuevo, a /root/.vortex-reimagined (700/600),
@@ -501,8 +542,10 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     grub) paso_grub ;;
     gpu) paso_gpu ;;
     actualizar) paso_actualizar ;;
+    edicion) shift; paso_edicion "$@" ;;
+    edicion-paquetes) paso_edicion_paquetes ;;
     reimagined-clave) shift; paso_reimagined_clave "$@" ;;
     reimagined) shift; paso_reimagined "$@" ;;
-    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
+    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
   esac
 fi

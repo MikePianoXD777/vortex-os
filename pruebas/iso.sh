@@ -203,6 +203,20 @@ for paso in ("shellprocess@vortex-reimagined-clave", "shellprocess@vortex-reimag
 if cargar("modules/notesqml_vortex-reimagined.conf").get("qmlFilename") != "vortex-reimagined" or \
         not os.path.exists(cal + "/branding/vortex/vortex-reimagined.qml"):
     mal.append("notesqml_vortex-reimagined.conf: tiene que abrir branding/vortex/vortex-reimagined.qml")
+# Edición (Completa o Lite): la página va antes de «Apps y juegos», sus pasos después de packages, y
+# Vortex Studio ya no es casilla de netinstall (lo pone la Completa).
+if "notesqml@vortex-edicion" not in mostrar or mostrar.index("notesqml@vortex-edicion") > mostrar.index("netinstall@vortex"):
+    mal.append("settings.conf: falta la página notesqml@vortex-edicion antes de netinstall@vortex")
+for paso in ("shellprocess@vortex-edicion", "shellprocess@vortex-edicion-paquetes"):
+    if paso not in ejec or ejec.index(paso) < ejec.index("packages@vortex"):
+        mal.append(f"settings.conf: {paso} va después de packages@vortex")
+if ejec.index("shellprocess@vortex-edicion") > ejec.index("shellprocess@vortex-edicion-paquetes"):
+    mal.append("settings.conf: shellprocess@vortex-edicion va antes de vortex-edicion-paquetes")
+if cargar("modules/notesqml_vortex-edicion.conf").get("qmlFilename") != "vortex-edicion" or \
+        not os.path.exists(cal + "/branding/vortex/vortex-edicion.qml"):
+    mal.append("notesqml_vortex-edicion.conf: tiene que abrir branding/vortex/vortex-edicion.qml")
+if "vortex-studio" in open(cal + "/modules/netinstall_vortex.yaml").read():
+    mal.append("netinstall_vortex.yaml: Vortex Studio lo instala la Completa, no una casilla")
 # Programación: opcional y marcada; Rust y base-devel van siempre.
 prog = [g for g in grupos if g["name"] == "Programación"]
 if len(prog) != 1 or prog[0].get("selected") is not True:
@@ -397,6 +411,34 @@ probar "reimagined: «la activo cuando entre» → marca «despues», sin llamar
 reim_preparar "" ""; reim_activar 0
 probar "reimagined: sin elegir nada no deja marca" test ! -e "$RM_RAIZ/var/lib/vortex/reimagined-pendiente"
 
+# Edición: Completa o Lite.
+ed_n=0
+ed_preparar() { # ed_preparar CONTENIDO: lo que guardó la página (vacío = no se guardó nada)
+  ed_n=$((ed_n + 1))
+  ED_LIVE="$T/live-ed$ed_n" ED_RAIZ="$T/raiz-ed$ed_n"
+  mkdir -p "$ED_LIVE" "$ED_RAIZ/etc"
+  [[ -n "$1" ]] && printf '%s' "$1" >"$ED_LIVE/edicion"
+  VORTEX_EDICION_LIVE="$ED_LIVE" bash "$POST2" edicion "$ED_RAIZ" >/dev/null 2>&1
+}
+ed_preparar "lite"
+probar "edicion: Lite deja /etc/vortex/lite en el disco nuevo" test -f "$ED_RAIZ/etc/vortex/lite"
+probar "edicion: y borra lo elegido del USB" test ! -e "$ED_LIVE"
+ed_preparar "completa"
+probar "edicion: Completa no deja la marca" test ! -e "$ED_RAIZ/etc/vortex/lite"
+ed_preparar ""
+probar "edicion: sin nada guardado es la Completa" test ! -e "$ED_RAIZ/etc/vortex/lite"
+mkdir -p "$T/shim-ed"
+printf '#!/bin/bash\necho "$*" >>"%s"\nexit ${PACMAN_SALE:-0}\n' "$T/pacman-ed.log" >"$T/shim-ed/pacman"
+chmod +x "$T/shim-ed/pacman"
+: >"$T/pacman-ed.log"
+PATH="$T/shim-ed:$PATH" VORTEX_LITE_MARCA="$T/no-hay-lite" bash "$POST2" edicion-paquetes >/dev/null 2>&1
+probar "edicion-paquetes: la Completa instala vortex-studio" grep -q -- '-S --needed .*vortex-studio' "$T/pacman-ed.log"
+: >"$T/pacman-ed.log"; : >"$T/marca-lite"
+PATH="$T/shim-ed:$PATH" VORTEX_LITE_MARCA="$T/marca-lite" bash "$POST2" edicion-paquetes >/dev/null 2>&1
+probar "edicion-paquetes: la Lite no toca pacman" test ! -s "$T/pacman-ed.log"
+probar "edicion-paquetes: si Studio no se instala, no detiene la instalación" \
+  env PATH="$T/shim-ed:$PATH" PACMAN_SALE=1 VORTEX_PAUSA=0 VORTEX_LITE_MARCA="$T/no-hay-lite" bash "$POST2" edicion-paquetes
+
 # La página del instalador: se dibuja sin ventanas y guarda lo elegido (PUT de XMLHttpRequest).
 if command -v qml6 >/dev/null; then
   mkdir -p "$T/qml/datos"
@@ -421,6 +463,18 @@ EOF
   probar "página Reimagined: guarda «la activo cuando entre»" test "$(cat "$T/qml/datos/despues" 2>/dev/null)" = 1
 else
   salto "sin qml6: no dibujo la página de Reimagined"
+fi
+if command -v qml6 >/dev/null; then
+  mkdir -p "$T/qml-ed/datos"
+  cp "$AQUI/iso/airootfs/etc/calamares/branding/vortex/vortex-edicion.qml" "$T/qml-ed/"
+  sed 's/vortex-reimagined.qml/vortex-edicion.qml/; s/item.textoClave = "  CLAVE-qml-123 \\n"; item.activarDespues = true;/item.edicion = "lite";/' \
+    "$T/qml/probar.qml" >"$T/qml-ed/probar.qml"
+  (cd "$T/qml-ed" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml-ed.out" 2>&1)
+  probar "página Edición: se dibuja sin errores de QML" bash -c '[[ -s "$1/pagina.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-ed" "$T/qml-ed.out"
+  probar "página Edición: guarda «lite»" test "$(cat "$T/qml-ed/datos/edicion" 2>/dev/null)" = lite
+  if [[ -n "${VORTEX_PRUEBA_PNG:-}" ]]; then cp "$T/qml-ed/pagina.png" "$VORTEX_PRUEBA_PNG"; fi
+else
+  salto "sin qml6: no dibujo la página de Edición"
 fi
 
 # ---------------------------------------------------------------------------------------------
