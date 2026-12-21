@@ -67,6 +67,10 @@ bluez-utils
 pipewire
 pipewire-pulse
 pipewire-alsa
+# pipewire-jack va aquí y no en paquetes-red.txt: ffmpeg, cava y portaudio piden «jack» y, si no está, la
+# imagen se queda con jack2; luego pipewire-jack choca con él al instalar y pacman --noconfirm no lo quita
+# (así falló la primera ISO 5.1.8 en la VM, 21/12/2026).
+pipewire-jack
 wireplumber
 greetd
 greetd-tuigreet

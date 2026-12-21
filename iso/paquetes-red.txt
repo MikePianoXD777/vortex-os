@@ -17,8 +17,6 @@ pacman-contrib
 easyeffects
 lsp-plugins-lv2
 
-# --- Sonido ---
-pipewire-jack
 
 # --- Gráficos de 32 bits (juegos) y video por GPU (chwd pone el resto según la tarjeta) ---
 lib32-mesa

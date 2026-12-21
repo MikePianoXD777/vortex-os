@@ -328,6 +328,8 @@ probar "paquetes.txt y paquetes-red.txt no repiten paquetes" test -z "$(cat <(li
 probar "la imagen trae el driver abierto de NVIDIA (Mike, 19/12)" grep -qx 'linux-cachyos-nvidia-open' "$AQUI/iso/paquetes.txt"
 probar "la imagen trae NetworkManager y linux-firmware (Wi-Fi para poder instalar)" \
   bash -c 'grep -qx networkmanager "$1" && grep -qx linux-firmware "$1"' _ "$AQUI/iso/paquetes.txt"
+probar "pipewire-jack va en la imagen (si no, la imagen trae jack2 y la instalación choca con él)" \
+  bash -c 'grep -qx pipewire-jack "$1" && ! grep -qx pipewire-jack "$2"' _ "$AQUI/iso/paquetes.txt" "$AQUI/iso/paquetes-red.txt"
 # Que cada paquete exista en los repos (los de [vortex] salen de packaging/*/PKGBUILD). Con las bases de
 # pacman de este equipo; sin pacman se salta.
 if command -v pacman >/dev/null && [[ -d /var/lib/pacman/sync ]]; then
