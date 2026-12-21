@@ -639,6 +639,45 @@ probar "con Claude instalado: no instala nada" test ! -e "$H/instalaciones" -a !
 probar "con Claude instalado: no avisa de ninguna instalación" bash -c "! grep -q 'todavía no está instalado' '$T/a4.out'"
 
 # ---------------------------------------------------------------------------------------------
+echo "== vortex-sesion: la primera vez pone Vortexine's en la última versión"
+# kitty, vortex y start-hyprland falsos; el socket de Hyprland y la marca en carpetas temporales.
+AE="$T/al-entrar"
+mkdir -p "$AE/bin" "$AE/run/hypr/x" "$AE/casa/.config/vortex" "$AE/marca"
+: >"$AE/run/hypr/x/.socket.sock"
+: >"$AE/run/wayland-1"
+echo 5.1 >"$AE/casa/.config/vortex/version"   # ya configurado: no corre configurar-usuario
+: >"$AE/marca/actualizar-al-entrar"
+printf '#!/bin/bash\nexit 0\n' >"$AE/bin/start-hyprland"
+printf '#!/bin/bash\necho "$WAYLAND_DISPLAY $*" >>"%s/kitty.log"\nwhile [[ $# -gt 0 && "$1" != -e ]]; do shift; done\nshift\nexec "$@"\n' "$AE" >"$AE/bin/kitty"
+printf '#!/bin/bash\necho "$*" >>"%s/vortex.log"\nexit ${VORTEX_FALSO_SALE:-0}\n' "$AE" >"$AE/bin/vortex"
+chmod +x "$AE/bin/"*
+ae_sesion() { # ae_sesion SALIDA_DE_VORTEX: corre vortex-sesion y espera a su segundo plano
+  : >"$AE/vortex.log"; : >"$AE/kitty.log"
+  env -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u WAYLAND_DISPLAY HOME="$AE/casa" XDG_RUNTIME_DIR="$AE/run" \
+    PATH="$AE/bin:/usr/bin:/bin" VORTEX_ACTUALIZAR_MARCA="$AE/marca/actualizar-al-entrar" VORTEX_SESION_ESPERA=0 \
+    VORTEX_FALSO_SALE="$1" bash "$AQUI/bin/vortex-sesion" </dev/null >/dev/null 2>&1
+  local i
+  for i in $(seq 50); do
+    [[ -s "$AE/vortex.log" ]] && break
+    sleep 0.1
+  done
+  sleep 0.3
+}
+ae_sesion 1
+probar "al entrar: abre kitty en la pantalla de Hyprland con «vortex actualizar»" \
+  bash -c 'grep -q "^wayland-1 --title Actualizar" "$1/kitty.log" && grep -qx actualizar "$1/vortex.log"' _ "$AE"
+probar "al entrar: si falla, no se da por hecho (se repite en el próximo inicio)" test ! -e "$AE/casa/.local/state/vortex/actualizado-al-entrar"
+ae_sesion 0
+probar "al entrar: si termina bien, queda hecho" test -e "$AE/casa/.local/state/vortex/actualizado-al-entrar"
+ae_sesion 0
+probar "al entrar: ya hecho, no lo vuelve a abrir" test ! -s "$AE/vortex.log"
+rm -f "$AE/marca/actualizar-al-entrar" "$AE/casa/.local/state/vortex/actualizado-al-entrar"
+ae_sesion 0
+probar "al entrar: sin la marca de la ISO no hace nada" test ! -s "$AE/vortex.log"
+probar "vortex-post-instalacion final deja la marca para vortex-sesion" \
+  grep -q 'install -Dm644 /dev/null /var/lib/vortex/actualizar-al-entrar' "$POST2"
+
+# ---------------------------------------------------------------------------------------------
 echo "== vortex-sesion lanza Claude en segundo plano"
 # /etc se simula con un overlay en un user namespace: la marca /etc/vortex/claude solo existe ahí.
 cat >"$T/shim-sesion-vortex" <<'EOF'

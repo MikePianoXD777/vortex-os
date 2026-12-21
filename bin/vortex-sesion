@@ -27,4 +27,34 @@ if [[ -e /var/lib/vortex/reimagined-pendiente && ! -e "$estado/reimagined-ofreci
   : >"$estado/reimagined-ofrecido"
   (sleep 8; vortex reimagined abrir) >"$estado/reimagined.log" 2>&1 </dev/null &
 fi
+# ISO general (5.1.8): la ISO instala Vortex en la versión con la que se armó; /var/lib/vortex/actualizar-al-entrar
+# (la deja vortex-post-instalacion) pide ponerlo en la última. La primera vez que entra cada usuario se abre
+# una terminal con «vortex actualizar» (pide su contraseña); si no termina bien, se ofrece otra vez en el
+# próximo inicio. Lo que pasó queda en ~/.local/state/vortex/actualizar-al-entrar.log.
+marca_actualizar="${VORTEX_ACTUALIZAR_MARCA:-/var/lib/vortex/actualizar-al-entrar}"   # otra, para las pruebas
+if [[ -e "$marca_actualizar" && ! -e "$estado/actualizado-al-entrar" ]] && command -v vortex >/dev/null; then
+  (
+    # Lo mismo que vortex-instalador --al-entrar: esperar a Hyprland y tomar su pantalla y su bus.
+    runtime="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+    for _ in $(seq 120); do
+      compgen -G "$runtime/hypr/*/.socket.sock" >/dev/null && break
+      sleep 0.5
+    done
+    sleep "${VORTEX_SESION_ESPERA:-10}"   # que el shell termine de aparecer
+    [[ -S "$runtime/bus" ]] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus"
+    WAYLAND_DISPLAY="$(cd "$runtime" 2>/dev/null && compgen -G 'wayland-*' | grep -v '\.lock$' | head -n1)"
+    export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime"
+    command -v kitty >/dev/null || exit 0
+    kitty --title "Actualizar Vortexine's" -e bash -c '
+      echo "Bienvenido a Vortexine'"'"'s OS. Lo pongo en su última versión: es solo esta vez y tarda unos minutos."
+      echo "Te va a pedir tu contraseña (la que pusiste al instalar)."
+      echo
+      if vortex actualizar; then
+        : >"$1"
+        echo; read -rp "Listo: ya tienes la última versión. Presiona Enter para cerrar."
+      else
+        echo; read -rp "No se pudo terminar (arriba dice por qué). Lo intento otra vez la próxima vez que entres. Enter para cerrar."
+      fi' _ "$estado/actualizado-al-entrar"
+  ) >"$estado/actualizar-al-entrar.log" 2>&1 </dev/null &
+fi
 exec start-hyprland </dev/null

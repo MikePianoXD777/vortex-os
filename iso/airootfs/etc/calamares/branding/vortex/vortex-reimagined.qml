@@ -11,7 +11,7 @@
  * instalación (vortex-post-instalacion reimagined) y los borra.
  *
  * Solo QtQuick y QtQuick.Controls (nada de io.calamares): así también se puede ver fuera de Calamares
- * (pruebas/iso-reimagined.sh la dibuja a un PNG sin abrir ventanas). Los colores son los del tema del
+ * (pruebas/iso.sh la dibuja a un PNG sin abrir ventanas). Los colores son los del tema del
  * instalador (stylesheet.qss) y las ventajas, las de la tarjeta de Ajustes (GeneralReimaginedCard.qml).
  */
 import QtQuick

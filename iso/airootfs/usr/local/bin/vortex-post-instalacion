@@ -269,6 +269,13 @@ DESKTOP
 
   # --- Inicio de sesión automático, si marcó la casilla de la pantalla «Usuarios» ---
   paso_inicio_automatico "$usuario"
+
+  # --- La última versión de Vortexine's (Mike, 21/12/2026: «actualizará a la última versión por defecto») ---
+  # Arch y CachyOS ya quedaron al día (paso actualizar), pero Vortex (el shell, las apps, este repo) viene en
+  # la versión con la que se armó la ISO. «vortex actualizar» es de usuario (construye con makepkg y pide la
+  # contraseña con sudo), así que no se corre aquí: con esta marca, vortex-sesion lo abre en una terminal la
+  # primera vez que entra cada usuario, y se repite en cada inicio hasta que termine bien.
+  install -Dm644 /dev/null /var/lib/vortex/actualizar-al-entrar
   log "listo"
 }
 
