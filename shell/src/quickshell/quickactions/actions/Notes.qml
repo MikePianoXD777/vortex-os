@@ -131,6 +131,7 @@ Item {
 
     onExpandProgressChanged: {
         if (expandProgress <= 0.001 && isEditing && !isDraggingV) {
+            root.guardarEditor();
             isEditing = false;
             editingNoteId = "";
         }
@@ -158,6 +159,9 @@ Item {
         id: notesStore
         printErrors: false
         path: root.getStorageDir() + "/notes.json"
+        // Hay un panel por monitor: cada uno relee cuando otro guarda, o pisaba sus notas.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: root.restoreNotes(text())
         onLoadFailed: root.restoreNotes("")
     }
@@ -170,7 +174,12 @@ Item {
                 if (Array.isArray(data)) {
                     root.notesList = data;
                 }
-            } catch (e) {}
+            } catch (e) {
+                // Un archivo dañado no se pisa sin dejar copia.
+                let ruta = root.getStorageDir() + "/notes.json";
+                Quickshell.execDetached(["cp", "-n", "--", ruta, ruta + ".danado"]);
+                console.warn("notas: notes.json dañado, copia en notes.json.danado");
+            }
         }
         root.stateLoaded = true;
     }
@@ -257,18 +266,12 @@ Item {
         root.expandProgress = 1.0;
     }
 
-    function saveCurrentNote() {
-        if (!root.isEditing) return;
+    // Guarda lo que hay en el editor (sin cerrarlo). Una nota sin cambios no se toca.
+    function guardarEditor() {
         let t = nameInput.text.trim();
         let c = contentInput.text;
         let id = root.editingNoteId;
-
-        if (t === "" && c.trim() === "") {
-            root.notesList = root.notesList.filter(n => n.id !== id);
-            root.saveNotes();
-            root.expandProgress = 0.0;
-            return;
-        }
+        if (id === "" || (t === "" && c.trim() === "")) return;
 
         if (t === "") {
             let firstLine = c.trim().split("\n")[0];
@@ -287,6 +290,7 @@ Item {
 
         let now = Date.now();
         if (idx !== -1) {
+            if (list[idx].title === t && list[idx].content === c && Boolean(list[idx].pinned) === root.editingNotePinned) return;
             list[idx] = {
                 id: id,
                 title: t,
@@ -308,8 +312,40 @@ Item {
 
         root.notesList = list;
         root.saveNotes();
+    }
+
+    function saveCurrentNote() {
+        if (!root.isEditing) return;
+        borrador.stop();
+        if (nameInput.text.trim() === "" && contentInput.text.trim() === "") {
+            let id = root.editingNoteId;
+            root.notesList = root.notesList.filter(n => n.id !== id);
+            root.saveNotes();
+        } else {
+            root.guardarEditor();
+        }
         root.expandProgress = 0.0;
     }
+
+    // Lo escrito se guardaba solo al cerrar el editor: si el panel se descargaba o el shell se
+    // reiniciaba antes, se perdía. Ahora también se guarda solo al dejar de teclear.
+    Timer {
+        id: borrador
+        interval: 800
+        onTriggered: if (root.isEditing) root.guardarEditor()
+    }
+
+    Connections {
+        target: nameInput
+        function onTextChanged() { if (root.isEditing) borrador.restart(); }
+    }
+
+    Connections {
+        target: contentInput
+        function onTextChanged() { if (root.isEditing) borrador.restart(); }
+    }
+
+    Component.onDestruction: if (root.isEditing) root.guardarEditor()
 
     function markdownToHtml(md) {
         return NotesFormat.markdownToHtml(md);
