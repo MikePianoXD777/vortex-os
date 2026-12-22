@@ -5,6 +5,10 @@
 #   pruebas/disco.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# bin/vortex-disco solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-disco-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-juegos) || exit 1
 VD="$AQUI/bin/vortex-disco"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-disco.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
@@ -78,7 +82,7 @@ touch -d '25 hours ago' "$T/estado/vortex/aviso-disco-lleno"
 printf '96 4000\n' >"$T/df-despues"
 correr PRUEBA_ACCION=liberar
 probar "si sigue lleno, dice que lo demás es tuyo (no lo borra por ti)" "grep -q 'Lo que ocupa el resto es tuyo' '$T/aviso'"
-probar "nunca borra en tu carpeta" "! grep -qE 'rm -|Descargas/|Vídeos/' '$VD'"
+probar "nunca borra en tu carpeta" "! grep -qE 'remove_dir|rm -|Descargas/|Vídeos/' '$AQUI/rust/apps/vortex-juegos/src/disco.rs'"
 
 touch -d '25 hours ago' "$T/estado/vortex/aviso-disco-lleno"
 correr PATH="$T/nada:/usr/bin:/bin" PRUEBA_ACCION=

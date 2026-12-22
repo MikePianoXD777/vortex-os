@@ -19,6 +19,10 @@ path = "src/bin/partida.rs"
 name = "vortex-clips-rs"
 path = "src/bin/clips.rs"
 
+[[bin]]
+name = "vortex-disco-rs"
+path = "src/bin/disco.rs"
+
 [dependencies]
 vortex-core.workspace = true
 serde_json.workspace = true
