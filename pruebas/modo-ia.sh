@@ -92,7 +92,7 @@ vortex modo-ia on Ollama
 touch "$E/modo-juego" "$E/modo-juego.fondo"
 : >"$T/registro"
 vortex modo-juego off
-grep -q "hyprctl reload" "$T/registro" && grep -A99 "hyprctl reload" "$T/registro" | grep -q "animations = { enabled = false }" &&
+grep -q "hyprctl reload" "$T/registro" && grep -q "animations = { enabled = false }" <<<"$(grep -A99 "hyprctl reload" "$T/registro")" &&
   bien "modo-juego off con el modo IA: recarga y deja los efectos apagados" || mal "modo-juego off: $(cat "$T/registro")"
 ! grep -q "setPlayback all play" "$T/registro" && bien "y el fondo sigue en pausa" || mal "el modo juego reanudó el fondo"
 [[ -e "$E/modo-ia" && ! -e "$E/modo-juego" ]] && bien "y el modo IA sigue puesto" || mal "marcas tras modo-juego off"

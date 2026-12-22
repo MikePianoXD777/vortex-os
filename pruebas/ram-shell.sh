@@ -35,7 +35,7 @@ pid="$(pgrep -u "$(id -u)" -xo quickshell || true)"
 if [[ -n "$pid" ]]; then
   echo "Shell corriendo (pid $pid)"
   if [[ -r /proc/driver/nvidia/version ]]; then
-    if tr '\0' '\n' <"/proc/$pid/environ" | grep -qx '__NV_DISABLE_EXPLICIT_SYNC=1'; then
+    if grep -qzx '__NV_DISABLE_EXPLICIT_SYNC=1' "/proc/$pid/environ"; then
       bien "tiene el arreglo"
     else
       mal "es NVIDIA y el shell corre sin el arreglo (falta «vortex actualizar» o reiniciar el shell)"

@@ -38,7 +38,7 @@ else
   grep -q '^allow in on waydroid0 to any port 53 ' "$T/ufw.log" && bien "DNS (53) en waydroid0" || mal "sin DNS"
   grep -q '^route allow in on waydroid0' "$T/ufw.log" && grep -q '^route allow out on waydroid0' "$T/ufw.log" &&
     bien "salida a internet (route in y out)" || mal "sin route"
-  ! grep -v 'waydroid0' "$T/ufw.log" | grep -q . && bien "nada fuera de waydroid0" || mal "regla de más: $(cat "$T/ufw.log")"
+  ! grep -qv 'waydroid0' "$T/ufw.log" && bien "nada fuera de waydroid0" || mal "regla de más: $(cat "$T/ufw.log")"
 
   : >"$T/ufw-falla"
   salida="$(VORTEX_ANDROID_UFW="$T/bin/ufw" unshare -r bash "$AQUI/bin/vortex-android" firewall-root 2>&1)"

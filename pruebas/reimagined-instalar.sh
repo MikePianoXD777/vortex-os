@@ -36,6 +36,7 @@ probar "si todo sale bien no marca fallo" '[[ "$REIMAGINED_FALLO" == 0 ]]'
 : >"$T/falla"
 PATH="$T/bin:$PATH" reimagined_instalar
 probar "si pacman falla, avisa y marca el fallo" '[[ "$REIMAGINED_FALLO" == 1 && -s "$T/avisos" ]]'
+# shellcheck disable=SC2034  # las lee reimagined_instalar, que entra con eval
 REIMAGINED_BAJADO=0 REIMAGINED_FALLO=0; : >"$T/log"
 PATH="$T/bin:$PATH" reimagined_instalar
 probar "si no se bajó nada, no corre pacman" '[[ ! -s "$T/log" ]]'

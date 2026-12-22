@@ -86,7 +86,20 @@ choque_hyprland() {
   printf '%s (%s)\n' "${f##*/}" "$(date -r "$f" '+%Y-%m-%d %H:%M')"
   head -n 40 "$f"
 }
-export -f revision_legible paquetes_vortex tarjeta pantallas mas_memoria fallidos errores sin_memoria \
+# «vortex actualizar» falló: los errores de las dos últimas veces, sin colores ni barras de avance.
+ultima_actualizacion() {
+  local d="${XDG_STATE_HOME:-$HOME/.local/state}/vortex" f
+  [[ -e "$d/sistema-fallo" ]] && echo "La última vez no se actualizó el sistema."
+  [[ -e "$d/actualizando" ]] && echo "La última no terminó."
+  for f in "$d/actualizar.log" "$d/actualizar.log.1" "$d/reparar.log"; do
+    [[ -s "$f" ]] || continue
+    printf -- '-- %s (%s)\n' "${f##*/}" "$(date -r "$f" '+%Y-%m-%d %H:%M')"
+    tail -c 2000000 "$f" | tr '\r' '\n' | sed $'s/\x1b\\[[0-9;?]*[a-zA-Z]//g' |
+      grep -aE '^(vortex|error|aviso|warning|==> ERROR|  •|    Qué hacer)|no se pudo|error(\[E|:)|existe en el sistema' | tail -n 40
+  done
+  return 0
+}
+export -f ultima_actualizacion revision_legible paquetes_vortex tarjeta pantallas mas_memoria fallidos errores sin_memoria \
   oom_usuario tronaron juegos partidas ventanas ventanas_abiertas swap_presion sesion_antes arranques \
   trabado_antes choque_hyprland
 
@@ -102,6 +115,7 @@ armar() {
   seccion "Lo que más memoria usa" mas_memoria
   seccion "Disco" df -h "$HOME"
   seccion "Algo no funciona" revision_legible
+  seccion "Última actualización" ultima_actualizacion
   seccion "Servicios que fallaron" fallidos
   seccion "Falta de memoria (kernel)" sin_memoria
   seccion "Falta de memoria (sesión)" oom_usuario

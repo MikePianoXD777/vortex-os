@@ -227,5 +227,5 @@ EOF
 
 salida="$(env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen "$RUNNER" -import "$T/imports" -input "$T/tst_escritorio.qml" 2>&1)"
 echo "$salida" | grep -E "^(PASS|FAIL|Totals)|QWARN|qml:" | grep -v "^PASS   : Escritorio::(initTestCase|cleanupTestCase)"
-echo "$salida" | grep -q "^Totals: .* 0 failed" || { echo "$salida" | tail -20; exit 1; }
+grep -q "^Totals: .* 0 failed" <<<"$salida" || { echo "$salida" | tail -20; exit 1; }
 echo "Todo bien."

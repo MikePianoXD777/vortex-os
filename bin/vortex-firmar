@@ -65,15 +65,15 @@ poner_en_efi() {
     { rm -f -- "$2.vortex"; log "no cupo $2 en la partición EFI"; return 1; }
 }
 
-sb_activo() { mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; }
+sb_activo() { grep -qi 'SecureBoot enabled' <<<"$(mokutil --sb-state 2>/dev/null)"; }
 
 # ¿MokManager ya aceptó la llave de esta PC? Por «mokutil --test-key» y, por si acaso, buscando su
 # nombre (CN) en la lista de llaves aceptadas.
 llave_aceptada() {
-  mokutil --test-key "$LLAVE/MOK.cer" 2>&1 | grep -qi 'already enrolled' && return 0
+  grep -qi 'already enrolled' <<<"$(mokutil --test-key "$LLAVE/MOK.cer" 2>&1)" && return 0
   local cn
   cn="$(openssl x509 -in "$LLAVE/MOK.crt" -noout -subject -nameopt multiline 2>/dev/null | sed -n 's/^ *commonName *= *//p')"
-  [[ -n "$cn" ]] && mokutil --list-enrolled 2>/dev/null | grep -qF "$cn"
+  [[ -n "$cn" ]] && grep -qF "$cn" <<<"$(mokutil --list-enrolled 2>/dev/null)"
 }
 
 inscribir() {
@@ -134,7 +134,7 @@ preparar() {
     num="$(cat "/sys/dev/block/$mm/partition" 2>/dev/null)"
     disco="$(basename "$(readlink -f "/sys/dev/block/$mm/..")" 2>/dev/null)"
     if [[ -n "$disco" && -n "$num" ]]; then
-      if ! efibootmgr 2>/dev/null | grep -qi 'vortex-os\\shimx64.efi'; then
+      if ! grep -qi 'vortex-os\\shimx64.efi' <<<"$(efibootmgr 2>/dev/null)"; then
         efibootmgr -q --create --disk "/dev/$disco" --part "$num" --label "Vortexine's OS" \
           --loader '\EFI\vortex-os\shimx64.efi' || log "no pude crear la entrada de arranque (queda la de respaldo)"
       fi

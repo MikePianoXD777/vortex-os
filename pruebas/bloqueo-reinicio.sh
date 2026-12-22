@@ -59,8 +59,8 @@ inicio="$(sed -n '/Component.onCompleted: {/,/^    }/p' "$L")"
 ! grep -q '"rm"' <<<"$inicio" && bien "al arrancar ya no borra la marca" || mal "onCompleted todavía la borra"
 grep -q 'relockProbe.running = true' <<<"$inicio" && bien "al arrancar busca la marca" || mal "no la busca"
 ! grep -q 'Component.onDestruction' "$L" && bien "al cerrarse no borra la marca" || mal "onDestruction sigue"
-grep -A4 'id: relockProbe' "$L" | grep -q '"test", "-f"' && bien "revisa el archivo «locked»" || mal "relockProbe raro"
-grep -A6 'id: relockTimer' "$L" | grep -q 'root.lockStatic()' && bien "y bloquea (sin captura)" || mal "relockTimer no bloquea"
+grep -q '"test", "-f"' <<<"$(grep -A4 'id: relockProbe' "$L")" && bien "revisa el archivo «locked»" || mal "relockProbe raro"
+grep -q 'root.lockStatic()' <<<"$(grep -A6 'id: relockTimer' "$L")" && bien "y bloquea (sin captura)" || mal "relockTimer no bloquea"
 FMT=/usr/lib/qt6/bin/qmlformat   # el de Qt 6: /usr/bin/qmlformat puede ser el de Qt 5
 [[ -x "$FMT" ]] || FMT="$(command -v qmlformat6 || command -v qmlformat)"
 if [[ -x "$FMT" ]]; then

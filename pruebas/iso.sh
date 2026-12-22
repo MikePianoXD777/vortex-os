@@ -330,7 +330,7 @@ fi
 # sof-firmware (sonido de las laptops Intel con SOF) va en la imagen, como paquete de verdad (no comentado).
 probar "paquetes.txt: lleva sof-firmware" grep -qx 'sof-firmware' "$AQUI/iso/paquetes.txt"
 # fstrim.timer encendido en el preset que construir.sh deja en la imagen (y no solo en un comentario).
-preset_tiene() { sed -n '/10-vortex\.preset" <</,/^PRESET$/p' "$AQUI/iso/construir.sh" | grep -qx "$1"; }
+preset_tiene() { grep -qx "$1" <<<"$(sed -n '/10-vortex\.preset" <</,/^PRESET$/p' "$AQUI/iso/construir.sh")"; }
 probar "construir.sh: el preset de la imagen enciende fstrim.timer" preset_tiene 'enable fstrim.timer'
 probar "(y el preset sigue apagando networkd: se está leyendo el bloque correcto)" preset_tiene 'disable systemd-networkd.service'
 if ((${#python_yaml[@]})); then
@@ -727,8 +727,7 @@ ae_sesion() { # ae_sesion SALIDA_DE_VORTEX: corre vortex-sesion y espera a su se
   env -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u WAYLAND_DISPLAY HOME="$AE/casa" XDG_RUNTIME_DIR="$AE/run" \
     PATH="$AE/bin:/usr/bin:/bin" VORTEX_ACTUALIZAR_MARCA="$AE/marca/actualizar-al-entrar" VORTEX_SESION_ESPERA=0 \
     VORTEX_FALSO_SALE="$1" bash "$AQUI/bin/vortex-sesion" </dev/null >/dev/null 2>&1
-  local i
-  for i in $(seq 50); do
+  for _ in $(seq 50); do
     [[ -s "$AE/vortex.log" ]] && break
     sleep 0.1
   done
@@ -1025,7 +1024,7 @@ POST="$AQUI/iso/airootfs/usr/local/bin/vortex-post-instalacion"
 YO="$(id -un)"
 NEG=""
 for g in root nobody daemon bin; do
-  getent group "$g" >/dev/null && ! id -nG | tr ' ' '\n' | grep -qx "$g" && { NEG="$g"; break; }
+  getent group "$g" >/dev/null && [[ " $(id -nG) " != *" $g "* ]] && { NEG="$g"; break; }
 done
 if [[ ! "$YO" =~ ^[a-z_][a-z0-9_-]*$ || -z "$NEG" ]]; then
   salto "este usuario no sirve para la prueba ($YO)"
