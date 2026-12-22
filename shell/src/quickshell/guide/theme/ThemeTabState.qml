@@ -314,7 +314,7 @@ GuideTab {
 
     function saveCustomTheme(themeObj) {
         let userPath = Caching.stateDir ? (Caching.stateDir + "/themes") : (Caching.home + "/.local/state/serpantinum/themes");
-        let sanitizeName = themeObj.name.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
+        let sanitizeName = themeObj.name.replace(/[\/\\\x00-\x1f]/g, "").replace(/^\.+/, "").trim();
         if (sanitizeName === "") sanitizeName = "CustomTheme";
         themeObj.name = sanitizeName;
         themeObj.isCustom = true;
@@ -329,7 +329,7 @@ GuideTab {
 
     function deleteCustomTheme(themeName) {
         let userPath = Caching.stateDir ? (Caching.stateDir + "/themes") : (Caching.home + "/.local/state/serpantinum/themes");
-        let sanitizeName = themeName.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
+        let sanitizeName = themeName.replace(/[\/\\\x00-\x1f]/g, "").replace(/^\.+/, "").trim();
         let filePath = userPath + "/" + sanitizeName + ".json";
         let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
         let cmd = "rm -f \"" + escapeBash(filePath) + "\"";

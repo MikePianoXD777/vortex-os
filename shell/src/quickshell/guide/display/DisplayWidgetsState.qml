@@ -379,7 +379,7 @@ GuideTab {
     function deleteCustomPreset(presetName) {
         if (!presetName) return;
         let userPath = Caching.stateDir ? (Caching.stateDir + "/widgets/presets") : (Caching.home + "/.local/state/serpantinum/widgets/presets");
-        let sanitizeName = String(presetName).replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
+        let sanitizeName = String(presetName).replace(/[\/\\\x00-\x1f]/g, "").replace(/^\.+/, "").trim();
         let filePath = userPath + "/" + sanitizeName + ".json";
         let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
         let cmd = "rm -f \"" + escapeBash(filePath) + "\"";
@@ -397,7 +397,7 @@ GuideTab {
 
     function saveCustomPreset(presetName, monName, widgetsList) {
         let userPath = Caching.stateDir ? (Caching.stateDir + "/widgets/presets") : (Caching.home + "/.local/state/serpantinum/widgets/presets");
-        let sanitizeName = presetName.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
+        let sanitizeName = presetName.replace(/[\/\\\x00-\x1f]/g, "").replace(/^\.+/, "").trim();
         if (sanitizeName === "") sanitizeName = "CustomPreset";
 
         let cleanWidgets = [];
