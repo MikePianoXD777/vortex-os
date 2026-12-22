@@ -356,6 +356,48 @@ fn una_vuelta_cifra_y_avisa() {
     );
 }
 
+/// Una red que cambia de nombre cada vez que se pregunta por otra (`cambiar`).
+struct RedQueCambia(std::sync::Arc<std::sync::Mutex<Actual>>);
+
+impl Redes for RedQueCambia {
+    fn actual(&self) -> Actual {
+        self.0.lock().unwrap().clone()
+    }
+    fn lista(&self, _: bool) -> Result<Vec<Red>, ErrorRed> {
+        Ok(vec![])
+    }
+    fn hay_wifi(&self) -> bool {
+        true
+    }
+    fn conectar(&self, _: &str) -> Result<(), ErrorRed> {
+        Ok(())
+    }
+}
+
+#[test]
+fn al_llegar_a_otra_red_no_espera_los_cinco_minutos() {
+    let c = Casa::nueva();
+    let red = std::sync::Arc::new(std::sync::Mutex::new(Actual::wifi("Cafe", true)));
+    let connect = Connect::nuevo(
+        Box::new(RedQueCambia(red.clone())),
+        Box::new(WarpQueCifra(false)),
+        Box::new(|| (Conexion::Internet, String::new())),
+        Box::new(|_| {}),
+        viaje_prendido(),
+    )
+    .con_ruta_ajustes(c.ajustes());
+    connect.cambiar_ajustes(|_| {});
+    let mut v = Vigia::new(
+        connect,
+        Avisos::new(c.sistema.clone()),
+        Candado::en(c.p("connect.candado")),
+    );
+    assert!(matches!(v.una_vuelta(), Vuelta::Hecha(_)));
+    assert_eq!(v.una_vuelta(), Vuelta::Nada);
+    *red.lock().unwrap() = Actual::wifi("Aeropuerto", true);
+    assert!(matches!(v.una_vuelta(), Vuelta::Hecha(_)));
+}
+
 #[test]
 fn si_no_pudo_no_insiste_con_cada_cambio() {
     let c = Casa::nueva();
