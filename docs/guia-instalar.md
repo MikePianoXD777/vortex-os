@@ -131,6 +131,8 @@ Con la USB conectada:
       por el tamaño: la USB es la chica (8, 16, 32 o 64 GB).
    2. Elige **«Borrar disco»**.
    3. **No marques «Encriptar sistema»**, a menos que quieras escribir una contraseña extra cada vez que prendas.
+      En PCs viejas (de antes de 2012, sin UEFI) esa contraseña se escribe con el teclado **de Estados Unidos**: usa
+      solo letras sin ñ ni acentos y números.
    4. **Siguiente.**
 5. **Usuario:** tu nombre, un nombre de usuario (en minúsculas y sin espacios) y una **contraseña que no se te
    olvide**. Apúntala: la vas a usar para actualizar. Si quieres, marca «Iniciar sesión automáticamente».
@@ -140,7 +142,8 @@ Con la USB conectada:
 8. **Reimagined:** es la edición de paga y es opcional. Si no la tienes, dale **Siguiente**: Vortexine's OS es gratis
    y completo.
 9. **Resumen:** revisa que diga el disco correcto → **Instalar** → **Install Now**.
-10. Espera. Puede tardar de 10 a 40 minutos, según tu internet. No apagues la PC.
+10. Espera. Puede tardar de 10 a 40 minutos, según tu internet. No apagues la PC. Si se va el Wi-Fi, vuelve a
+    conectarte: el instalador espera 15 minutos y sigue donde se quedó.
 11. Cuando diga **Listo**, deja marcado «Reiniciar ahora» → **Hecho**. **Quita la USB** cuando la pantalla se
     ponga negra.
 
@@ -187,6 +190,11 @@ Desde ahí, cada vez que salga **«Hay actualizaciones»**, das clic en **Actual
   **Boot Priority**): que esté en **UEFI** (no Legacy) y con **Secure Boot** apagado. Si no aparece
   **vortex-os** ni **Linux Boot Manager**, usa **Add Boot Option** y elige el archivo
   `EFI\systemd\systemd-bootx64.efi` (o `EFI\BOOT\BOOTX64.EFI`), ponla primero y guarda.
+- **Sale una pantalla negra con letras: «Vortexine's OS no pudo abrir el escritorio»:** tus archivos están bien.
+  Escribe **1** y Enter para intentar otra vez. Si vuelve a salir, **2** (Reparar): baja lo que falte; si no tienes
+  internet, primero **5** para conectarte. **3** regresa a como estaba antes de un cambio.
+- **Pantalla negra sin nada:** espera 2 minutos. Vortexine's OS se da cuenta solo y te enseña el inicio de sesión de
+  letras o el menú de arriba.
 - **No te acuerdas de qué opción elegir en el instalador:** no le des a **Instalar**. Mientras no le des, no se
   ha borrado nada.
 

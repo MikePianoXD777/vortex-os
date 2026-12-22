@@ -138,6 +138,10 @@ Necesitas:
 - **Arranca directo a Windows y no sale Vortexine's:** usa el menú de arranque (F12, F8…) y elige
   «Vortexine's OS». Para que sea siempre el primero, en Vortexine's corre
   `sudo efibootmgr` y avísale a quien te ayudó.
+- **«Instalar junto a» dice que no va a caber:** la partición de arranque de Windows es muy chica. Usa
+  «Particionado manual», como en el paso 4.
+- **Sale «Vortexine's OS no pudo abrir el escritorio»:** no se borró nada, ni de Windows. Escribe **1** para
+  intentar otra vez o **2** para reparar.
 - **Quiero quitar Vortexine's:** en Windows, Administración de discos → borra las dos particiones
   de Vortexine's (la de 1 GB y la grande) y extiende C:. Windows sigue igual.
 
