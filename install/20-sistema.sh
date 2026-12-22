@@ -120,6 +120,8 @@ if ((VORTEX_AUTOLOGIN)); then
   printf -v greetd_conf '%s\n\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"' "$greetd_conf" "$USER"
 fi
 escribir_sistema /etc/greetd/config.toml <<<"$greetd_conf"
+# Antes de Plymouth: el teclado con el que se pide la contraseña del disco cifrado (si no, sale «us»).
+srun "$VORTEX_DIR/iso/airootfs/usr/local/bin/vortex-post-instalacion" teclado || true
 "$VORTEX_DIR/bin/vortex" inicio-sistema || aviso "no pude instalar la pantalla de inicio de la 4.0"
 # greetd se enciende al final de 30-escritorio.sh, cuando el escritorio ya está: si la instalación se corta antes,
 # la PC sigue arrancando como estaba (y no en un login que no lleva a ningún lado).

@@ -2,6 +2,7 @@
 # vortex-post-instalacion: lo corre Calamares dentro del sistema recién copiado al disco.
 #
 #   vortex-post-instalacion kernel          antes de generar el initramfs
+#   vortex-post-instalacion teclado         el teclado de la contraseña del disco (lo llama «kernel»)
 #   vortex-post-instalacion final USUARIO   al final, antes del gestor de arranque
 #   vortex-post-instalacion arranque        después del gestor de arranque (entradas «Vortexine's OS»)
 #   vortex-post-instalacion espejos RAIZ    antes de instalar las apps, desde el USB (RAIZ = el disco nuevo)
@@ -82,7 +83,40 @@ paso_imagen() {
   log "la imagen estaba en la RAM (copytoram): unpackfs la toma de $copia"
 }
 
+# El teclado de la pantalla que pide la contraseña del disco cifrado. Plymouth lo saca de XKBLAYOUT en
+# /etc/vconsole.conf; Calamares (y archinstall) solo escriben KEYMAP, que es el de la consola, y sin XKBLAYOUT
+# usa «us»: con teclado latinoamericano, una contraseña con ñ, @ o guion no entraba nunca. Se copia lo que se
+# eligió (el mismo 00-keyboard.conf de localed) o, si no hay, el que corresponde a KEYMAP en la tabla de systemd.
+# También lo llama install/20-sistema.sh. VORTEX_KBD_MAPA: otra tabla, para las pruebas.
+paso_teclado() {
+  local raiz="${VORTEX_RAIZ:-}" vc x11 mapa="${VORTEX_KBD_MAPA:-/usr/share/systemd/kbd-model-map}"
+  local layout="" modelo="" variante="" keymap
+  vc="$raiz/etc/vconsole.conf" x11="$raiz/etc/X11/xorg.conf.d/00-keyboard.conf"
+  grep -q '^XKBLAYOUT=.' "$vc" 2>/dev/null && return 0
+  if [[ -r "$x11" ]]; then
+    opcion() { sed -nE "s/^[[:space:]]*Option[[:space:]]+\"$1\"[[:space:]]+\"([^\"]*)\".*/\1/p" "$x11" | tail -n1; }
+    layout="$(opcion XkbLayout)" modelo="$(opcion XkbModel)" variante="$(opcion XkbVariant)"
+  fi
+  if [[ -z "$layout" ]]; then
+    keymap="$(sed -n 's/^KEYMAP=//p' "$vc" 2>/dev/null | tail -n1 | tr -d "\"'")"
+    read -r layout modelo variante < <(awk -v k="$keymap" 'k != "" && $1 == k { print $2, $3, $4; exit }' "$mapa" 2>/dev/null) || true
+    [[ "$modelo" == - ]] && modelo=""
+    [[ "$variante" == - ]] && variante=""
+  fi
+  # Solo lo que puede llevar un nombre de XKB: el archivo lo leen el arranque y localed.
+  [[ "$layout" =~ ^[A-Za-z0-9_,]+$ && "$modelo$variante" =~ ^[A-Za-z0-9_,-]*$ ]] || return 0
+  {
+    [[ ! -s "$vc" || -z "$(tail -c1 "$vc")" ]] || echo
+    echo "XKBLAYOUT=$layout"
+    [[ -z "$modelo" ]] || echo "XKBMODEL=$modelo"
+    [[ -z "$variante" ]] || echo "XKBVARIANT=$variante"
+  } >>"$vc"
+  log "teclado del arranque: $layout${variante:+ ($variante)}"
+}
+
 paso_kernel() {
+  # Antes de initcpio, que mete /etc/vconsole.conf en el arranque.
+  paso_teclado
   local raiz="${VORTEX_RAIZ:-}" boot
   boot="$raiz/boot"
   # Sin los hooks de archiso; los pasos initcpiocfg e initcpio de Calamares arman el normal.
@@ -101,6 +135,15 @@ paso_kernel() {
     [[ -n "${imagen[$pkgbase]:-}" ]] || bases+=("$pkgbase")
     imagen[$pkgbase]="$vmlinuz"
   done
+
+  # Otro Arch en la misma partición EFI ya tiene ahí su vmlinuz-linux e initramfs-linux.img: copiar el nuestro
+  # encima dejaría a ese otro sistema sin arrancar. Entonces el de respaldo no se instala. (Si es lo que quedó
+  # de un Vortexine's anterior, está su entrada vortex-os-arch.conf: ese sí se reemplaza.)
+  if [[ -e "$boot/vmlinuz-linux" && ! -e "$boot/loader/entries/vortex-os-arch.conf" && -n "${imagen[linux]:-}" && -n "${imagen[linux-cachyos]:-}" ]]; then
+    log "la partición EFI ya tiene el kernel de otro Linux: no lo toco (me quedo solo con linux-cachyos)"
+    quitar_kernel linux
+    bases=(linux-cachyos)
+  fi
 
   # Junto a Windows, la partición EFI que ya existe (100-260 MB) es también /boot: ahí caben los
   # kernels con sus initramfs, pero a veces no los dos. Si no caben, el de respaldo (el de Arch)
@@ -315,6 +358,18 @@ paso_inicio_automatico() {
   log "inicio de sesión automático para $usuario (greetd)"
 }
 
+# ¿El vmlinuz-KERNEL de /boot es de este sistema? (Puede ser de otro Linux con la misma partición EFI.)
+kernel_nuestro() {
+  local modulos="${VORTEX_RAIZ:-}/usr/lib/modules"
+  [[ -d "$modulos" ]] || return 0
+  grep -qxF -- "$1" "$modulos"/*/pkgbase 2>/dev/null
+}
+# ¿Está completo? Con /boot lleno puede faltar o quedar cortado; lsinitcpio lo lee entero.
+initramfs_bien() {
+  [[ -s "$1" ]] || return 1
+  ! command -v lsinitcpio >/dev/null || lsinitcpio "$1" >/dev/null 2>&1
+}
+
 paso_arranque() {
   # Calamares deja entradas de systemd-boot al estilo kernel-install: copias del kernel en
   # /boot/<machine-id>/<versión>/ que pacman no actualiza (al primer kernel nuevo no arrancaría),
@@ -339,6 +394,12 @@ paso_arranque() {
   fi
   [[ -d "$entradas" ]] || { log "no hay $entradas: no toco el arranque"; return 0; }
   opciones="$(cat "$raiz/etc/kernel/cmdline" 2>/dev/null || true)"
+  mid="$(cat "$raiz/etc/machine-id" 2>/dev/null || true)"
+  # Primero las entradas que acaba de crear Calamares (llevan el machine-id): si la partición EFI es
+  # compartida, la primera de la lista puede ser la de otro Linux.
+  if [[ -z "$opciones" && -n "$mid" ]]; then
+    opciones="$(sed -n 's/^options[[:space:]]*//p' "$entradas/$mid"*.conf 2>/dev/null | head -n1)"
+  fi
   if [[ -z "$opciones" ]]; then
     opciones="$(sed -n 's/^options[[:space:]]*//p' "$entradas"/*.conf 2>/dev/null | head -n1)"
   fi
@@ -346,12 +407,29 @@ paso_arranque() {
   opciones="$(tr ' ' '\n' <<<"$opciones" | awk 'NF && !visto[$0]++' | grep -vx 'splash' | paste -sd ' ')"
   [[ "$opciones" == *root=* ]] || { log "no encontré root= en las opciones del kernel: no toco el arranque"; return 0; }
   printf '%s\n' "$opciones" >"$raiz/etc/kernel/cmdline"
-  mid="$(cat "$raiz/etc/machine-id" 2>/dev/null || true)"
-  rm -f "$entradas"/*.conf
+  # Solo las entradas de este sistema (las de Calamares, las nuestras o las que usan la misma raíz): antes se
+  # borraban todas, y otro Linux que compartiera la partición EFI desaparecía del menú de arranque.
+  local entrada suya
+  suya="$(tr ' ' '\n' <<<"$opciones" | grep -m1 '^root=')"
+  for entrada in "$entradas"/*.conf; do
+    [[ -e "$entrada" ]] || continue
+    case "${entrada##*/}" in
+      vortex-os.conf | vortex-os-arch.conf | "${mid:-sin-id}"*) rm -f "$entrada" ;;
+      *) if grep '^options' "$entrada" | tr -s ' \t' '\n' | grep -qxF -- "$suya"; then rm -f "$entrada"; fi ;;
+    esac
+  done
   [[ -n "$mid" && -d "$boot/$mid" ]] && rm -rf "${boot:?}/$mid"
   local nombre kernel titulo
   for kernel in linux-cachyos linux; do
-    [[ -e "$boot/vmlinuz-$kernel" ]] || continue
+    [[ -e "$boot/vmlinuz-$kernel" ]] && kernel_nuestro "$kernel" || continue
+    if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
+      log "AVISO: falta initramfs-$kernel.img (o está cortado): lo rehago"
+      mkinitcpio -p "$kernel" || true
+      if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
+        log "AVISO: $kernel no puede arrancar sin su initramfs: no lo pongo en el menú (¿/boot lleno? $(df -Pm "$boot" 2>/dev/null | awk 'NR == 2 {print $4}') MB libres)"
+        continue
+      fi
+    fi
     if [[ "$kernel" == linux-cachyos ]]; then
       nombre=vortex-os titulo="Vortexine's OS"
     else
@@ -367,6 +445,10 @@ paso_arranque() {
     printf 'title   %s\nlinux   /vmlinuz-%s\ninitrd  /initramfs-%s.img\noptions %s\n' \
       "$titulo" "$kernel" "$kernel" "$opciones" >"$entradas/$nombre.conf"
   done
+  if [[ ! -e "$entradas/vortex-os.conf" && ! -e "$entradas/vortex-os-arch.conf" ]]; then
+    echo "Vortexine's OS quedó en el disco pero no puede arrancar: no cupo su arranque en la partición EFI. Tus otros sistemas no se tocaron. Vuelve a instalar con «Particionado manual» y una partición EFI propia de 1 GB montada en /boot." >&2
+    return 1
+  fi
   local defecto=vortex-os.conf
   [[ -e "$entradas/$defecto" ]] || defecto=vortex-os-arch.conf
   printf 'default %s\ntimeout 3\nconsole-mode keep\n' "$defecto" >"$boot/loader/loader.conf"
@@ -544,6 +626,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   case "${1:-}" in
     imagen) paso_imagen ;;
     kernel) paso_kernel ;;
+    teclado) paso_teclado ;;
     final) shift; paso_final "$@" ;;
     arranque) paso_arranque ;;
     espejos) shift; paso_espejos "$@" ;;
@@ -555,6 +638,6 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     edicion-paquetes) paso_edicion_paquetes ;;
     reimagined-clave) shift; paso_reimagined_clave "$@" ;;
     reimagined) shift; paso_reimagined "$@" ;;
-    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
+    *) echo "uso: vortex-post-instalacion imagen | kernel | teclado | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
   esac
 fi

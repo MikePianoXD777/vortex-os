@@ -328,6 +328,26 @@ probar "un solo kernel en la imagen (linux-cachyos): nunca lo quita aunque no qu
   test -f "$T/raiz/boot/vmlinuz-linux-cachyos" -a ! -s "$T/llamadas"
 
 # ---------------------------------------------------------------------------------------------
+hacer_kernels; echo otro >"$T/raiz/boot/vmlinuz-linux"; kernel 2000
+probar "otro Arch en la misma partición EFI: su kernel no se pisa" bash -c '[[ "$(cat "$1")" == otro ]]' _ "$T/raiz/boot/vmlinuz-linux"
+probar "y el de respaldo se quita (lo pisaría en la próxima actualización)" contiene "$T/llamadas" "-Rdd --noconfirm linux"
+hacer_kernels; echo viejo >"$T/raiz/boot/vmlinuz-linux"; mkdir -p "$T/raiz/boot/loader/entries"; : >"$T/raiz/boot/loader/entries/vortex-os-arch.conf"; kernel 2000
+probar "lo que quedó de un Vortexine's anterior sí se reemplaza" bash -c '[[ "$(head -c5 "$1" | tr -d "\0")" != viejo ]]' _ "$T/raiz/boot/vmlinuz-linux"
+
+echo "== vortex-post-instalacion teclado: la contraseña del disco se pide con el teclado elegido"
+teclado() { VORTEX_RAIZ="$T/raiz" en_shim bash "$POST" teclado >"$T/teclado.out" 2>&1; }
+V="$T/raiz/etc/vconsole.conf"
+rm -rf "$T/raiz"; mkdir -p "$T/raiz/etc/X11/xorg.conf.d"
+printf 'KEYMAP=la-latin1' >"$V"
+printf 'Section "InputClass"\n        Option "XkbLayout" "latam"\n        Option "XkbModel" "pc105"\n        Option "XkbVariant" "deadtilde"\nEndSection\n' >"$T/raiz/etc/X11/xorg.conf.d/00-keyboard.conf"
+teclado
+probar "copia lo elegido en Calamares (latam) para Plymouth" bash -c '[[ "$(paste -sd" " "$1")" == "KEYMAP=la-latin1 XKBLAYOUT=latam XKBMODEL=pc105 XKBVARIANT=deadtilde" ]]' _ "$V"
+teclado
+probar "una sola vez" bash -c '[[ $(grep -c XKBLAYOUT "$1") == 1 ]]' _ "$V"
+rm "$T/raiz/etc/X11/xorg.conf.d/00-keyboard.conf"; printf 'la-latin1 latam pc105 - x\nus us pc105+inet - x\n' >"$T/mapa"; echo KEYMAP=la-latin1 >"$V"
+VORTEX_KBD_MAPA="$T/mapa" teclado
+probar "sin 00-keyboard.conf lo saca del teclado de la consola" bash -c '[[ "$(paste -sd" " "$1")" == "KEYMAP=la-latin1 XKBLAYOUT=latam XKBMODEL=pc105" ]]' _ "$V"
+
 echo "== vortex-post-instalacion grub / arranque: BIOS con GRUB, UEFI con systemd-boot"
 hacer_boot() { # hacer_boot uefi|bios
   rm -rf "$T/raiz"
@@ -336,7 +356,12 @@ hacer_boot() { # hacer_boot uefi|bios
   mkdir -p "$T/raiz/sys/firmware"
   [[ "$1" == uefi ]] && mkdir -p "$T/raiz/sys/firmware/efi"
   touch "$T/raiz/boot/vmlinuz-linux-cachyos" "$T/raiz/boot/vmlinuz-linux"
+  echo bien | tee "$T/raiz/boot/initramfs-linux-cachyos.img" >"$T/raiz/boot/initramfs-linux.img"
 }
+# lsinitcpio falso: un initramfs que dice «cortado» está mal; mkinitcpio falso: lo arregla si puede.
+printf '#!/bin/sh\n! grep -q cortado "$1"\n' >"$T/shim/lsinitcpio"
+printf '#!/bin/sh\necho "mkinitcpio $*" >>"$T/llamadas"; [ -n "$FAKE_MKINITCPIO_FALLA" ] || echo bien >"$T/raiz/boot/initramfs-$2.img"\n' >"$T/shim/mkinitcpio"
+chmod +x "$T/shim/lsinitcpio" "$T/shim/mkinitcpio"
 grub() { VORTEX_RAIZ="$T/raiz" en_shim bash "$POST" grub >"$T/grub.out" 2>&1; }
 arranque() { limpia; VORTEX_RAIZ="$T/raiz" FAKE_NVIDIA="${1:-}" en_shim bash "$POST" arranque >"$T/arranque.out" 2>&1; }
 
@@ -384,6 +409,23 @@ probar "UEFI con NVIDIA: usa la misma consulta que chwd (clase 03xx)" contiene "
 hacer_uefi; rm "$T/raiz/boot/vmlinuz-linux"; arranque 1
 probar "UEFI sin kernel de Arch (se quitó por espacio): solo la entrada de Vortexine's OS" \
   test -f "$T/raiz/boot/loader/entries/vortex-os.conf" -a ! -e "$T/raiz/boot/loader/entries/vortex-os-arch.conf"
+
+hacer_uefi; echo cortado >"$T/raiz/boot/initramfs-linux-cachyos.img"; arranque
+probar "UEFI con un initramfs cortado: lo rehace" bash -c 'grep -qx "mkinitcpio -p linux-cachyos" "$1" && [[ -e "$2" ]]' _ "$T/llamadas" "$T/raiz/boot/loader/entries/vortex-os.conf"
+hacer_uefi; rm "$T/raiz/boot/initramfs-linux-cachyos.img"; FAKE_MKINITCPIO_FALLA=1 arranque
+probar "si no se puede, no lo pone en el menú y arranca el de Arch" \
+  bash -c '[[ ! -e "$1/entries/vortex-os.conf" ]] && grep -qx "default vortex-os-arch.conf" "$1/loader.conf"' _ "$T/raiz/boot/loader"
+hacer_uefi; rm "$T/raiz/boot/"initramfs-*; FAKE_MKINITCPIO_FALLA=1 arranque; rc=$?
+probar "sin ninguno que arranque, la instalación falla y dice qué hacer (no «listo» y pantalla negra)" \
+  bash -c '[[ $1 != 0 ]] && grep -q "Particionado manual" "$2"' _ "$rc" "$T/arranque.out"
+hacer_uefi
+printf 'title Fedora\nlinux /f\noptions root=UUID=9999 rw\n' >"$T/raiz/boot/loader/entries/aaa-fedora.conf"
+echo abc123 >"$T/raiz/etc/machine-id"
+printf 'title Arch Linux\nlinux /x\noptions root=UUID=1234 rw quiet\n' >"$T/raiz/boot/loader/entries/abc123-7.3.conf"
+arranque
+probar "otro Linux en la misma partición EFI: su entrada se queda" test -e "$T/raiz/boot/loader/entries/aaa-fedora.conf"
+probar "las de Calamares sí se quitan" test ! -e "$T/raiz/boot/loader/entries/abc123-7.3.conf" -a ! -e "$T/raiz/boot/loader/entries/arch.conf"
+probar "y no se toma la raíz del otro Linux" contiene "$T/raiz/boot/loader/entries/vortex-os.conf" "root=UUID=1234"
 
 hacer_boot bios; rmdir "$T/raiz/sys/firmware" "$T/raiz/sys"; grub
 probar "sin /sys montado no se supone BIOS (no toca GRUB)" test ! -e "$T/raiz/etc/default/grub.d"
