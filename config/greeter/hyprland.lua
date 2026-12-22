@@ -7,6 +7,7 @@ hl.config({
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
+        disable_watchdog_warning = true,   -- aquí Hyprland va sin start-hyprland a propósito
         background_color = 0x000000,
         font_family = "Sans",
     },

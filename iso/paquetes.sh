@@ -27,9 +27,10 @@ RAIZ="$(dirname "$AQUI")"
 # gráfico) se compila aquí porque los de CachyOS están enlazados a un boost viejo (no arrancan
 # con el de Arch).
 # 4.0: también las apps propias que hasta la 3.x llegaban solo con «vortex actualizar» (la misma lista que
-# él arma) y vortex-rust (las apps y servicios en Rust).
+# él arma), vortex-rust (las apps y servicios en Rust) y vortex-web (el navegador: sin él aquí, la primera
+# actualización lo compilaba en la PC de quien instala).
 PROPIOS=(serpantinum-core serpantinum-gamma vortex-shell vortex-studio vortex-flatpaks vortex-claude vortex-shop vortex-miku vortex-miku-internet
-         vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-local-ai vortex-rust)
+         vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-local-ai vortex-rust vortex-web)
 AUR=(calamares shim-signed)
 AUR_URL="${VORTEX_AUR_URL:-https://aur.archlinux.org}"
 
@@ -234,9 +235,9 @@ marca_de() { if solo_any "$1"; then echo "$PACKAGER_GENERICO"; else echo "$PACKA
 # Compila el PKGBUILD de la carpeta $1: lo que es «any» con makepkg_generico (no hay binarios, y
 # sus dependencias pueden ser de CachyOS), lo demás en el chroot de Arch.
 compilar() {
-  # vortex-rust lee el código de rust/ del repo ($startdir/../../rust): en el chroot no está. Se arma aquí
-  # con la config genérica (sin target-cpu=native) y revisar_isa comprueba al final que no pida AVX2.
-  if solo_any "$1" || [[ "$(basename "$1")" == vortex-rust ]]; then
+  # vortex-rust y vortex-web leen el código de rust/ del repo ($startdir/../../rust): en el chroot no está. Se
+  # arman aquí con la config genérica (sin target-cpu=native) y revisar_isa comprueba al final que no pidan AVX2.
+  if solo_any "$1" || [[ "$(basename "$1")" == vortex-@(rust|web) ]]; then
     (cd "$1" && makepkg_generico -s --noconfirm --needed -f)
   else
     chroot_listo || return 1

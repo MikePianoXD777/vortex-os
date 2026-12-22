@@ -1888,6 +1888,8 @@ pantalla_inicio() {
     cmp -s "$g/$f" "$r/usr/share/vortex/greeter/$f" || cambio=1
   done
   cmp -s "$g/vortex-greeter" "$r/usr/local/bin/vortex-greeter" || cambio=1
+  # Una ISO los dejó sin permiso de ejecución: el login aceptaba la contraseña y no entraba.
+  [[ -x "$r/usr/share/vortex/greeter/entrar" && -x "$r/usr/share/vortex/greeter/entrar-bloqueado" ]] || cambio=1
   if ((cambio)); then
     { sudo install -Dm644 -t "$r/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg" &&
       sudo install -Dm755 -t "$r/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado" &&

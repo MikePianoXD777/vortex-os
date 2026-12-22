@@ -236,7 +236,7 @@ prog = [g for g in grupos if g["name"] == "Programación"]
 if len(prog) != 1 or prog[0].get("selected") is not True:
     mal.append("netinstall_vortex.yaml: falta el grupo «Programación» marcado")
 red_txt = open(raiz + "/iso/paquetes-red.txt").read().split()
-for p in ("rust", "base-devel"):
+for p in ("rust", "base-devel", "vortex-web"):
     if p not in red_txt:
         mal.append(f"paquetes-red.txt: {p} tiene que ir siempre («vortex actualizar» compila)")
 
@@ -687,6 +687,17 @@ ae_sesion 0
 probar "al entrar: si termina bien, queda hecho" test -e "$AE/casa/.local/state/vortex/actualizado-al-entrar"
 ae_sesion 0
 probar "al entrar: ya hecho, no lo vuelve a abrir" test ! -s "$AE/vortex.log"
+rm -f "$AE/casa/.local/state/vortex/actualizado-al-entrar"; : >"$AE/marca/reimagined"
+export VORTEX_REIMAGINED_MARCA="$AE/marca/reimagined"
+ae_sesion 0
+probar "al entrar: Reimagined se ofrece después de actualizar" \
+  test "$(paste -sd, "$AE/vortex.log")" = "actualizar,reimagined abrir"
+rm -f "$AE/casa/.local/state/vortex/reimagined-ofrecido"
+ae_sesion 0
+probar "al entrar: sin nada que actualizar, Reimagined se ofrece igual" test "$(cat "$AE/vortex.log")" = "reimagined abrir"
+ae_sesion 0
+probar "al entrar: Reimagined se ofrece una sola vez" test ! -s "$AE/vortex.log"
+unset VORTEX_REIMAGINED_MARCA
 rm -f "$AE/marca/actualizar-al-entrar" "$AE/casa/.local/state/vortex/actualizado-al-entrar"
 ae_sesion 0
 probar "al entrar: sin la marca de la ISO no hace nada" test ! -s "$AE/vortex.log"
@@ -980,8 +991,8 @@ else
   auto "$(id -gn)" "$YO"
   probar "casilla marcada: agrega [initial_session] con vortex-sesion y el usuario" \
     toml x "assert d['initial_session'] == {'command': 'vortex-sesion', 'user': '$YO'}"
-  probar "casilla marcada: la sesión normal (tuigreet con vortex-sesion) sigue igual" \
-    toml x "assert d['default_session']['user'] == 'greeter' and 'tuigreet' in d['default_session']['command'] and d['terminal']['vt'] == 1"
+  probar "casilla marcada: la pantalla de inicio (vortex-greeter) sigue igual" \
+    toml x "assert d['default_session']['user'] == 'greeter' and 'vortex-greeter' in d['default_session']['command'] and d['terminal']['vt'] == 1"
   auto "$(id -gn)" "$YO"
   probar "repetirlo no duplica la sección" lineas "$T/raiz/etc/greetd/config.toml" '^\[initial_session\]' 1
   # Como lo deja vortex-live (liveuser) en el live: se reemplaza, no se suma.
