@@ -72,7 +72,10 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
     let datos: Value = serde_json::from_slice(&cuerpo).unwrap_or(Value::Null);
     let mut p = primera.split_whitespace();
     let linea = format!("{} {}", p.next().unwrap_or(""), p.next().unwrap_or(""));
-    pedidos.lock().unwrap().push((linea.clone(), encabezados.clone(), datos.clone()));
+    pedidos
+        .lock()
+        .unwrap()
+        .push((linea.clone(), encabezados.clone(), datos.clone()));
     let enc = |k: &str| {
         encabezados
             .iter()
@@ -97,11 +100,20 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
             enviar(&mut c, 200, &lista.to_string());
         }
         "POST /v1/chat/completions" if modelo == "no-existe" => {
-            enviar(&mut c, 404, r#"{"error": {"message": "The model does not exist"}}"#);
+            enviar(
+                &mut c,
+                404,
+                r#"{"error": {"message": "The model does not exist"}}"#,
+            );
         }
         "POST /v1/chat/completions" if modelo == "lento" => {
             let lineas: Vec<String> = (0..200)
-                .map(|i| format!("data: {}", json!({"choices": [{"delta": {"content": format!("t{i} ")}}]})))
+                .map(|i| {
+                    format!(
+                        "data: {}",
+                        json!({"choices": [{"delta": {"content": format!("t{i} ")}}]})
+                    )
+                })
                 .collect();
             sse(&mut c, &lineas, Duration::from_millis(30));
         }
@@ -113,7 +125,10 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
                 trozo(json!({"content": "<think>y repienso</think>"})),
                 trozo(json!({"content": "Hola, "})),
                 trozo(json!({"content": "Mike."})),
-                format!("data: {}", json!({"choices": [], "usage": {"completion_tokens": 7}})),
+                format!(
+                    "data: {}",
+                    json!({"choices": [], "usage": {"completion_tokens": 7}})
+                ),
                 "data: [DONE]".to_string(),
             ];
             sse(&mut c, &lineas, Duration::ZERO);
@@ -121,7 +136,10 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
         "POST /v1/messages" => {
             let ev = |tipo: &str, d: Value| format!("event: {tipo}\ndata: {d}");
             let lineas = vec![
-                ev("message_start", json!({"type": "message_start", "message": {"id": "m"}})),
+                ev(
+                    "message_start",
+                    json!({"type": "message_start", "message": {"id": "m"}}),
+                ),
                 ev(
                     "content_block_delta",
                     json!({"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "mmm"}}),
@@ -134,7 +152,10 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
                     "content_block_delta",
                     json!({"type": "content_block_delta", "delta": {"type": "text_delta", "text": ", wey."}}),
                 ),
-                ev("message_delta", json!({"type": "message_delta", "usage": {"output_tokens": 4}})),
+                ev(
+                    "message_delta",
+                    json!({"type": "message_delta", "usage": {"output_tokens": 4}}),
+                ),
                 ev("message_stop", json!({"type": "message_stop"})),
             ];
             sse(&mut c, &lineas, Duration::ZERO);
@@ -181,7 +202,10 @@ impl ApiFalsa {
 }
 
 fn encabezado<'a>(p: &'a Pedido, k: &str) -> &'a str {
-    p.1.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("")
+    p.1.iter()
+        .find(|(n, _)| n == k)
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("")
 }
 
 #[test]
@@ -197,7 +221,10 @@ fn guarda_las_llaves_aparte_y_con_permisos_600() {
     };
     n.guardar("", p, Some(&format!("  {LLAVE}\n"))).unwrap();
     let llaves = t.path().join("llaves.json");
-    assert_eq!(std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(
+        std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
     let publico = std::fs::read_to_string(t.path().join("nube.json")).unwrap();
     assert!(!publico.contains(LLAVE), "la llave no va en nube.json");
     assert!(std::fs::read_to_string(&llaves).unwrap().contains(LLAVE));
@@ -208,7 +235,10 @@ fn guarda_las_llaves_aparte_y_con_permisos_600() {
     assert_eq!(p.url, "https://openrouter.ai/api/v1");
     assert_eq!(p.modelos, vec!["a:free", "b"]);
     assert_eq!(n.llave("Open-Router"), Some(LLAVE));
-    assert_eq!(n.nombres_modelos(), vec!["Open-Router · a:free", "Open-Router · b"]);
+    assert_eq!(
+        n.nombres_modelos(),
+        vec!["Open-Router · a:free", "Open-Router · b"]
+    );
     let d = n.resolver("Open-Router · b").unwrap();
     assert_eq!((d.modelo.as_str(), d.llave.as_deref()), ("b", Some(LLAVE)));
     assert!(n.resolver("llama3.2:3b").is_none());
@@ -224,7 +254,10 @@ fn guarda_las_llaves_aparte_y_con_permisos_600() {
     // Si alguien abre los permisos, se cierran al leer.
     std::fs::set_permissions(&llaves, std::fs::Permissions::from_mode(0o644)).unwrap();
     let mut n = Nube::new(t.path());
-    assert_eq!(std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(
+        std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
 
     n.borrar("OR").unwrap();
     assert!(n.proveedores().is_empty() && !n.tiene_llave("OR"));
@@ -244,10 +277,19 @@ fn rechaza_lo_que_no_sirve() {
     assert!(n.guardar("", p("", "https://x"), None).is_err());
     assert!(n.guardar("", p("X", "ftp://x"), None).is_err());
     assert!(n.guardar("", p("X", "https://"), None).is_err());
-    assert!(n.guardar("", p("X", "https://usuario:sk-secreta@sitio.mx/v1"), None).is_err());
-    assert!(n.guardar("", p("X", "https://x"), Some("sk-1\nHost: otro")).is_err());
+    assert!(
+        n.guardar("", p("X", "https://usuario:sk-secreta@sitio.mx/v1"), None)
+            .is_err()
+    );
+    assert!(
+        n.guardar("", p("X", "https://x"), Some("sk-1\nHost: otro"))
+            .is_err()
+    );
     n.guardar("", p("X", "http://localhost:8080/v1"), None).unwrap();
-    assert!(n.guardar("", p("X", "https://y"), None).is_err(), "nombre repetido");
+    assert!(
+        n.guardar("", p("X", "https://y"), None).is_err(),
+        "nombre repetido"
+    );
     assert!(!n.tiene_llave("X"), "un servidor local puede no pedir llave");
     // Nada de esto dejó archivos a medias.
     assert!(!t.path().join("llaves.tmp").exists());
@@ -256,7 +298,15 @@ fn rechaza_lo_que_no_sirve() {
 #[test]
 fn una_llave_con_salto_de_linea_no_mete_encabezados() {
     let d = Destino::de_url_web("http://127.0.0.1:9/v1");
-    let r = Respuesta::enviar_con(&d, "GET", "/", &[("Authorization", "a\r\nX: y")], None, Duration::from_secs(1), None);
+    let r = Respuesta::enviar_con(
+        &d,
+        "GET",
+        "/",
+        &[("Authorization", "a\r\nX: y")],
+        None,
+        Duration::from_secs(1),
+        None,
+    );
     assert_eq!(r.err(), Some(ErrHttp::Raro));
 }
 
@@ -272,8 +322,15 @@ fn trae_los_modelos_de_chat() {
     let api = ApiFalsa::new();
     let p = api.proveedor("Falsa", Formato::OpenAI);
     let m = nube::modelos_disponibles(&p, Some(LLAVE)).unwrap();
-    assert_eq!(m, vec!["modelo-a", "modelo-b"], "sin embeddings ni voz, sin «models/»");
-    assert_eq!(encabezado(&api.ultimo(), "authorization"), format!("Bearer {LLAVE}"));
+    assert_eq!(
+        m,
+        vec!["modelo-a", "modelo-b"],
+        "sin embeddings ni voz, sin «models/»"
+    );
+    assert_eq!(
+        encabezado(&api.ultimo(), "authorization"),
+        format!("Bearer {LLAVE}")
+    );
     // Anthropic manda su llave y su versión en otros encabezados.
     let p = api.proveedor("Falsa", Formato::Anthropic);
     nube::modelos_disponibles(&p, Some(LLAVE)).unwrap();
@@ -291,7 +348,14 @@ fn una_llave_mala_se_explica_sin_ensenarla() {
     assert!(e.contains("no aceptó tu llave"), "{e}");
     assert!(!e.contains(mala), "el error enseñó la llave: {e}");
     let d = api.destinatario(Formato::OpenAI, "modelo-a", Some(mala));
-    let e = nube::chat(&d, &[json!({"role": "user", "content": "hola"})], None, None, None).unwrap_err();
+    let e = nube::chat(
+        &d,
+        &[json!({"role": "user", "content": "hola"})],
+        None,
+        None,
+        None,
+    )
+    .unwrap_err();
     assert!(e.contains("no aceptó tu llave") && !e.contains(mala), "{e}");
 }
 
@@ -299,8 +363,18 @@ fn una_llave_mala_se_explica_sin_ensenarla() {
 fn modelo_que_no_existe() {
     let api = ApiFalsa::new();
     let d = api.destinatario(Formato::OpenAI, "no-existe", Some(LLAVE));
-    let e = nube::chat(&d, &[json!({"role": "user", "content": "hola"})], None, None, None).unwrap_err();
-    assert!(e.contains("no tiene el modelo «no-existe»") && e.contains("does not exist"), "{e}");
+    let e = nube::chat(
+        &d,
+        &[json!({"role": "user", "content": "hola"})],
+        None,
+        None,
+        None,
+    )
+    .unwrap_err();
+    assert!(
+        e.contains("no tiene el modelo «no-existe»") && e.contains("does not exist"),
+        "{e}"
+    );
 }
 
 #[test]
@@ -390,7 +464,10 @@ fn cancelar_corta_y_regresa_lo_que_llevaba() {
     )
     .unwrap();
     assert_eq!(r, "t0 t1 t2");
-    assert!(inicio.elapsed() < Duration::from_secs(3), "no esperó a que terminara");
+    assert!(
+        inicio.elapsed() < Duration::from_secs(3),
+        "no esperó a que terminara"
+    );
 }
 
 #[test]

@@ -74,6 +74,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
+dependencies = [
+ "derive_arbitrary",
+]
+
+[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -513,6 +522,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "423e795284a7f7b3f843c956a5322c4bc497b60c2dd1a6339da10313cb18d575"
 dependencies = [
  "indexmap",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.9",
+]
+
+[[package]]
+name = "derive_arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
+dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
@@ -2347,6 +2367,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-bench"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "regex",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "vortex-bt-agente"
 version = "0.1.0"
 dependencies = [
@@ -2464,6 +2494,20 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "vortex-core",
+ "vortex-gestor",
+]
+
+[[package]]
+name = "vortex-extras"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+ "vortex-escritorio",
+ "vortex-gestor",
 ]
 
 [[package]]
@@ -2473,6 +2517,27 @@ dependencies = [
  "libc",
  "regex",
  "tempfile",
+]
+
+[[package]]
+name = "vortex-ia"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+]
+
+[[package]]
+name = "vortex-juegos"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "vortex-core",
 ]
 
 [[package]]
@@ -2529,6 +2594,18 @@ dependencies = [
  "tempfile",
  "wayland-client",
  "x11rb",
+]
+
+[[package]]
+name = "vortex-mcp"
+version = "0.3.1"
+dependencies = [
+ "flate2",
+ "libc",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
 ]
 
 [[package]]
@@ -2621,6 +2698,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-qr"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "regex",
+ "tempfile",
+ "vortex-core",
+ "zip",
+]
+
+[[package]]
+name = "vortex-qr-qt"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "tempfile",
+ "vortex-core",
+ "vortex-qr",
+]
+
+[[package]]
 name = "vortex-runner"
 version = "1.0.0"
 dependencies = [
@@ -2666,6 +2767,19 @@ dependencies = [
  "tempfile",
  "vortex-core",
  "vortex-shared",
+]
+
+[[package]]
+name = "vortex-shell-ayudantes"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "regex",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "vortex-core",
 ]
 
 [[package]]
@@ -3268,6 +3382,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "zip"
+version = "2.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1dcb24d0152526ae49b9b96c1dcf71850ca1e0b882e4e28ed898a93c41334744"
+dependencies = [
+ "arbitrary",
+ "crc32fast",
+ "crossbeam-utils",
+ "indexmap",
+ "memchr",
 ]
 
 [[package]]

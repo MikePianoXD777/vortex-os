@@ -43,7 +43,13 @@ pub mod qobject {
         fn borrar(self: Pin<&mut Nube>, nombre: &QString);
         /// Prueba la llave pidiendo la lista de modelos (en un hilo aparte; contesta con `probado`).
         #[qinvokable]
-        fn probar(self: Pin<&mut Nube>, anterior: &QString, formato: &QString, url: &QString, llave: &QString);
+        fn probar(
+            self: Pin<&mut Nube>,
+            anterior: &QString,
+            formato: &QString,
+            url: &QString,
+            llave: &QString,
+        );
     }
 
     impl cxx_qt::Initialize for Nube {}
@@ -194,7 +200,13 @@ impl qobject::Nube {
         }
     }
 
-    fn probar(mut self: Pin<&mut Self>, anterior: &QString, formato: &QString, url: &QString, llave: &QString) {
+    fn probar(
+        mut self: Pin<&mut Self>,
+        anterior: &QString,
+        formato: &QString,
+        url: &QString,
+        llave: &QString,
+    ) {
         if self.rust().probando {
             return;
         }
@@ -205,7 +217,9 @@ impl qobject::Nube {
                 n.llave(&anterior.to_string()).map(str::to_string)
             });
         let p = Proveedor {
-            nombre: Some(anterior.to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "La API".into()),
+            nombre: Some(anterior.to_string())
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| "La API".into()),
             formato: Formato::de_clave(&formato.to_string()),
             url: url.to_string().trim().trim_end_matches('/').to_string(),
             modelos: vec![],
@@ -228,7 +242,8 @@ impl qobject::Nube {
                     Ok(todos) => {
                         let sugeridos = nube::sugeridos(&todos);
                         let mensaje = if todos.is_empty() {
-                            "La llave funciona, pero la API no dice qué modelos tiene: escríbelos tú.".to_string()
+                            "La llave funciona, pero la API no dice qué modelos tiene: escríbelos tú."
+                                .to_string()
                         } else if sugeridos.len() < todos.len() {
                             format!(
                                 "¡Funciona! Tiene {} modelos; te puse {} (edita la lista si quieres otros).",
@@ -238,7 +253,11 @@ impl qobject::Nube {
                         } else {
                             format!("¡Funciona! Tiene {} modelos.", todos.len())
                         };
-                        n.probado(true, &QString::from(mensaje.as_str()), &QString::from(sugeridos.join(", ").as_str()));
+                        n.probado(
+                            true,
+                            &QString::from(mensaje.as_str()),
+                            &QString::from(sugeridos.join(", ").as_str()),
+                        );
                     }
                     Err(e) => n.probado(false, &QString::from(e.as_str()), &QString::default()),
                 }

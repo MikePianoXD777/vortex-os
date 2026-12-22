@@ -1,0 +1,26 @@
+[package]
+name = "vortex-qr-qt"
+description = "«Pasar al cel»: la ventana con el QR (cxx-qt) y el comando vortex-qr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vortex-qr.workspace = true
+vortex-core.workspace = true
+tempfile.workspace = true
+cxx.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true
+
+[[bin]]
+name = "vortex-qr-rs"
+path = "src/main.rs"
+
+[lints]
+workspace = true

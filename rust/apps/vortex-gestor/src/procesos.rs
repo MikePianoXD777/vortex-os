@@ -435,6 +435,13 @@ mod pruebas {
         // más de 2 GB disponibles nunca es poca, aunque sea menos del 15 %
         assert!(!f("MemTotal: 64000000 kB\nMemAvailable: 3000000 kB\n"));
         assert!(f("MemTotal: 64000000 kB\nMemAvailable: 2000000 kB\n"));
+        // Las de pruebas/memoria.sh contra el gestor de bash: 8 GB con 3 GB, 32 GB con 3 GB y con 1,5 GB.
+        assert!(!f("MemTotal: 8000000 kB\nMemAvailable: 3000000 kB\n"));
+        assert!(!f("MemTotal: 32000000 kB\nMemAvailable: 3000000 kB\n"));
+        assert!(f("MemTotal: 32000000 kB\nMemAvailable: 1500000 kB\n"));
+        // Sin /proc/meminfo no se rompe: no es poca.
+        std::fs::remove_file(r.path().join("meminfo")).unwrap();
+        assert!(!memoria_baja(r.path()));
     }
 
     #[test]

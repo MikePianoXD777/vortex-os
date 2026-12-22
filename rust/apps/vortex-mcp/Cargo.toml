@@ -1,0 +1,29 @@
+[package]
+name = "vortex-mcp"
+description = "El servidor MCP de Vortexine's OS en Rust (la versión de bin/vortex-mcp): deja a Claude ver la pantalla, manejar su navegador aparte y trabajar con su carpeta de archivos"
+version = "0.3.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "vortex_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vortex-mcp-rs"
+path = "src/main.rs"
+
+[dependencies]
+vortex-core.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+libc.workspace = true
+flate2 = "1"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

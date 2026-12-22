@@ -1,8 +1,8 @@
 //! Las apps propias de Vortexine's que no vienen de fábrica (Vortexine's Camera y Vortexine's Runner).
 //!
 //! No son de Flathub: las instala, quita y abre el comando `vortex` («vortex camara instalar»…), para tu
-//! usuario y sin contraseña. La tienda solo pregunta si están (su carpeta en `~/.local/share`) y llama al
-//! comando en un hilo.
+//! usuario y sin contraseña. La tienda solo pregunta si están (su lanzador en `~/.local/share/<app>/<app>`,
+//! el que deja «vortex camara instalar» o «vortex runner instalar») y llama al comando en un hilo.
 //!
 //! Para pruebas: `VORTEX_SHOP_VORTEX=/ruta/a/un/vortex` (falso) cambia el comando que se llama.
 
@@ -20,7 +20,8 @@ pub struct AppPropia {
     pub resumen: &'static str,
     pub subcomando: &'static str,
     pub carpeta: &'static str,
-    pub paquete: &'static str,
+    /// El lanzador que deja «vortex … instalar» dentro de `carpeta` (el programa es de Rust, de vortex-rust).
+    pub lanzador: &'static str,
     /// Dentro de la carpeta `qml/`.
     pub icono: &'static str,
 }
@@ -32,7 +33,7 @@ pub const APPS: [AppPropia; 2] = [
         resumen: "Tus cámaras Imou en mosaico, como Imou Life en la PC: en vivo, grabaciones de la microSD, fotos, video y las que giran. Sin nube y sin límites.",
         subcomando: "camara",
         carpeta: "vortex-camera",
-        paquete: "vortex_camera",
+        lanzador: "vortex-camera",
         icono: "propias/vortex-camera.svg",
     },
     AppPropia {
@@ -41,7 +42,7 @@ pub const APPS: [AppPropia; 2] = [
         resumen: "Juega y usa programas de Windows (.exe), como Heroic: cada uno en su propio espacio, con el Proton de CachyOS o GE-Proton. Arrastra un .exe y listo.",
         subcomando: "runner",
         carpeta: "vortex-runner",
-        paquete: "vortex_runner",
+        lanzador: "vortex-runner",
         icono: "propias/vortex-runner.svg",
     },
 ];
@@ -79,12 +80,7 @@ impl Propias {
 
     pub fn instalada(&self, app_id: &str) -> Resultado<bool> {
         let a = self.app(app_id)?;
-        Ok(self
-            .datos()
-            .join(a.carpeta)
-            .join(a.paquete)
-            .join("__init__.py")
-            .is_file())
+        Ok(self.datos().join(a.carpeta).join(a.lanzador).is_file())
     }
 
     /// Para QML: cada app con su ícono (URL de archivo) y si ya está.

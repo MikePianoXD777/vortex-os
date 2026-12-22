@@ -508,6 +508,18 @@ fn decir_a_un_wav_con_la_voz_falsa_y_sus_errores() {
             && llamada.trim_end().ends_with("hola mundo"),
         "{llamada}"
     );
+    // El nombre de ahora para el ayudante, junto a la voz forzada (un id, lo que siempre quiso decir en Python).
+    std::fs::remove_file(&anota).unwrap();
+    c.extra.retain(|(k, _)| k != "VORTEX_MIKU_VOZ");
+    c.env("VORTEX_MIKU_VOZ_BIN", rust.to_str().unwrap());
+    c.env("VORTEX_MIKU_VOZ", "supertonic-f1");
+    let (cod, _, err) = c.correr(&["decir", "hola", "-o", wav.to_str().unwrap()]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(
+        std::fs::read_to_string(&anota)
+            .unwrap()
+            .starts_with("--voz supertonic-f1 ")
+    );
     // «--voz ID»: otra voz solo esta vez (la compañera usa la rápida) y no se dice en voz alta.
     std::fs::remove_file(&anota).unwrap();
     let (cod, _, err) = c.correr(&[
@@ -580,6 +592,147 @@ fn natural_y_elevenlabs_se_pasan_a_python_con_su_codigo_de_salida() {
     let (cod, _, err) = sin.correr(&["natural"]);
     assert_eq!(cod, 1);
     assert!(err.contains("necesita la parte de Python de Miku"), "{err}");
+}
+
+/// La parte de Python de verdad (`apps/miku/vortex-miku-python`), llamada como siempre: «natural estado» y
+/// «elevenlabs» contestan, y al cambiar la voz con Miku abierta, Miku se vuelve a abrir.
+#[test]
+fn natural_y_elevenlabs_de_verdad_y_miku_se_reabre_con_la_voz_nueva() {
+    let mut c = Caja::nueva();
+    c.app_falsa();
+    let python = vortex_miku::sistema::cual("python3").expect("python3");
+    std::os::unix::fs::symlink(python, c.bin.join("python3")).unwrap();
+    c.env("PYTHONDONTWRITEBYTECODE", "1");
+    let (cod, sal, err) = c.correr(&["natural"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(
+        sal.starts_with("Voz natural de Miku: sin instalar.\n  GPU: no sirve: "),
+        "{sal}"
+    );
+    let (cod, _, err) = c.correr(&["natural", "volar"]);
+    assert_eq!(
+        (cod, err.as_str()),
+        (
+            2,
+            "vortex-miku: uso: vortex-miku natural [estado|instalar [--cpu|--cuda]|quitar]\n"
+        )
+    );
+    let (cod, sal, err) = c.correr(&["elevenlabs"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("Voice ID: (sin poner)"), "{sal}");
+    // Cerrada: cambia la voz y no abre nada.
+    c.escribir_config(r#"{"voz": "miku-natural", "otra": 1}"#);
+    let (cod, _, err) = c.correr(&["natural", "quitar"]);
+    assert_eq!(cod, 0, "{err}");
+    assert_eq!(
+        c.leer_config(),
+        json!({"voz": "supertonic-f1", "otra": 1, "voz_natural_auto": false})
+    );
+    assert!(c.aperturas().is_empty());
+    assert_eq!(c.correr(&["reabrir"]).0, 3, "estaba cerrada");
+    // Abierta: la cierra y la abre otra vez.
+    assert_eq!(c.correr(&["alternar"]).0, 0);
+    assert!(esperar(5.0, || c.aperturas().len() == 1));
+    let (cod, sal, err) = c.correr(&["elevenlabs", "quitar"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("vuelve a la voz local (F1)"), "{sal}");
+    assert!(esperar(5.0, || c.aperturas().len() == 2), "se volvió a abrir");
+    assert!(c.correr(&["estado"]).1.contains("abierta=si"));
+    c.correr(&["alternar"]);
+}
+
+// ---- El comando y la ventana, si falta algo ------------------------------------------------------------
+
+/// `/usr/bin/vortex-miku` solo ejecuta el programa de Rust: si falta, lo dice y sale con 1 (ya no hay ventana de Python).
+#[test]
+fn el_comando_abre_la_de_rust_y_si_falta_lo_dice() {
+    let c = Caja::nueva();
+    let correr = |carpeta: &Path, args: &[&str]| {
+        let o = Command::new("/bin/sh")
+            .arg(raiz_repo().join("vortex-miku"))
+            .args(args)
+            .env_clear()
+            .env("PATH", &c.bin)
+            .env("VORTEX_RUST_BIN", carpeta)
+            .env("VORTEX_MIKU_PYTHON", "1") // lo que antes la forzaba ya no hace nada
+            .output()
+            .unwrap();
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    let vacia = c.base.join("vacia");
+    let (cod, sal, err) = correr(&vacia, &["alternar"]);
+    assert_eq!((cod, sal.as_str()), (Some(1), ""));
+    assert_eq!(
+        err,
+        format!(
+            "vortex-miku: falta {}/vortex-miku-rs (paquete vortex-rust: corre «vortex actualizar»).\n",
+            vacia.display()
+        )
+    );
+    let con = c.base.join("con");
+    escribir_exe(
+        &con.join("vortex-miku-rs"),
+        "#!/bin/sh\necho \"$# $1 $2\"\nexit 7\n",
+    );
+    let (cod, sal, _) = correr(&con, &["voz", "una con espacios"]);
+    assert_eq!((cod, sal.as_str()), (Some(7), "2 voz una con espacios\n"));
+}
+
+#[test]
+fn sin_la_ventana_de_rust_lo_dice_y_sale_con_1() {
+    let mut c = Caja::nueva();
+    let vacia = c.base.join("vacia");
+    c.env("VORTEX_RUST_BIN", vacia.to_string_lossy());
+    let (cod, _, err) = c.correr(&[]);
+    assert_eq!(cod, 1);
+    assert_eq!(
+        err,
+        format!(
+            "vortex-miku: no pude abrir a Miku: falta {}/miku-rs, del paquete vortex-rust: corre «vortex actualizar».\n",
+            vacia.display()
+        )
+    );
+    // Y con ella la abre, con la carpeta de los datos.
+    escribir_exe(
+        &vacia.join("miku-rs"),
+        &format!(
+            "#!/bin/sh\necho \"$VORTEX_MIKU_RAIZ\" > {}/raiz.log\nexec sleep 30\n",
+            c.base.display()
+        ),
+    );
+    assert_eq!(c.correr(&[]).0, 0);
+    let log = c.base.join("raiz.log");
+    assert!(esperar(5.0, || std::fs::metadata(&log).is_ok_and(|m| m.len() > 1)));
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap().trim(),
+        raiz_repo().to_string_lossy()
+    );
+    vortex_miku::sistema::matar(
+        std::fs::read_to_string(c.runtime.join("vortex-miku.pid"))
+            .unwrap()
+            .parse()
+            .unwrap(),
+        15,
+    );
+}
+
+/// Al actualizar, la ventana vieja (Python, `miku/app.py`) puede seguir abierta: Super+O la cierra igual.
+#[test]
+fn una_ventana_de_python_que_quedo_abierta_se_cierra() {
+    let mut c = Caja::nueva();
+    c.app_falsa();
+    let vieja = c.base.join("miku/app.py");
+    escribir_exe(&vieja, "#!/bin/sh\nsleep 60\n");
+    let mut h = Command::new("/bin/sh").arg(&vieja).spawn().unwrap();
+    std::fs::write(c.runtime.join("vortex-miku.pid"), h.id().to_string()).unwrap();
+    assert!(c.correr(&["estado"]).1.contains("abierta=si"));
+    assert_eq!(c.correr(&["alternar"]).0, 0);
+    assert!(esperar(5.0, || matches!(h.try_wait(), Ok(Some(_)))));
+    assert!(c.aperturas().is_empty(), "solo la cerró");
 }
 
 // ---- ia -------------------------------------------------------------------------------------------
@@ -1158,4 +1311,153 @@ fn sentir_partida_y_jugando_con_sus_condiciones() {
     assert_eq!(c.correr(&["sentir", "preguntar", "¿Cómo te fue?", "0"]).0, 0);
     assert!(esperar(5.0, || c.aperturas().len() == 1));
     c.correr(&["alternar"]);
+}
+
+#[test]
+fn sentir_jugando_con_voz_natural_y_gpu_chica_abre_con_la_voz_ligera() {
+    // (memoria de la GPU en MiB, voz con la que se abre)
+    for (vram, voz) in [("4096", "supertonic-f1"), ("12288", "")] {
+        let mut c = Caja::nueva();
+        c.app_falsa();
+        c.falso("notify-send", "true");
+        c.falso("nvidia-smi", &format!("echo {vram}"));
+        c.escribir_config(r#"{"platicadora": true, "voz": "miku-natural"}"#);
+        assert_eq!(c.correr(&["sentir", "jugando", "Roblox", "350", "20", "40"]).0, 0);
+        assert!(esperar(5.0, || c.aperturas().len() == 1));
+        let abierta = &c.aperturas()[0];
+        assert!(abierta.contains("Roblox"), "{abierta}");
+        assert!(abierta.ends_with(&format!(" voz={voz}")), "{vram}: {abierta}");
+        c.correr(&["alternar"]);
+    }
+}
+
+// ---- Programas del sistema que se cuelgan, y notas que no se pueden guardar --------------------------
+
+/// Corre la orden y falla si tarda: los programas falsos de estas pruebas duermen 60 s.
+fn a_tiempo(c: &Caja, args: &[&str]) -> (i32, String, String) {
+    let t0 = Instant::now();
+    let r = c.correr(args);
+    assert!(
+        t0.elapsed() < Duration::from_secs(20),
+        "«{}» se quedó esperando {:?}",
+        args.join(" "),
+        t0.elapsed()
+    );
+    r
+}
+
+#[test]
+fn un_nvidia_smi_colgado_no_cuelga_la_visita() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.app_falsa();
+    c.falso("notify-send", "true");
+    c.falso("nvidia-smi", "exec sleep 60");
+    c.escribir_config(r#"{"platicadora": true, "voz": "miku-natural"}"#);
+    assert_eq!(
+        a_tiempo(&c, &["sentir", "jugando", "Roblox", "350", "20", "40"]).0,
+        0
+    );
+    assert!(esperar(5.0, || c.aperturas().len() == 1));
+    assert!(
+        c.aperturas()[0].ends_with(" voz=supertonic-f1"),
+        "sin saber la memoria de la GPU va con la ligera: {:?}",
+        c.aperturas()
+    );
+    c.correr(&["alternar"]);
+}
+
+#[test]
+fn un_llavero_colgado_no_cuelga_la_clave() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.falso("secret-tool", "exec sleep 60");
+    c.escribir_config(r#"{"ia": "gemini"}"#);
+    // Sin llavero, la clave se guarda en su archivo y de ahí se lee.
+    let (cod, sal, err) = a_tiempo(&c, &["ia", "clave", "sk-prueba"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("ia-gemini.clave"), "{sal}");
+    assert!(a_tiempo(&c, &["ia"]).1.contains("  clave: guardada\n"));
+}
+
+#[test]
+fn grabar_no_se_cuelga_con_hyprctl_ni_xdg_user_dir() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.env("VORTEX_MIKU_VIDEOS", "");
+    c.falso("hyprctl", "exec sleep 60");
+    c.falso("xdg-user-dir", "exec sleep 60");
+    c.falso("gpu-screen-recorder", "echo \"$@\"\necho no hay monitor\nexit 1");
+    let (cod, _, err) = a_tiempo(&c, &["grabar"]);
+    assert_eq!(
+        (cod, err.as_str()),
+        (
+            1,
+            "vortex-miku: No pude empezar a grabar (screen): no hay monitor\n"
+        )
+    );
+    assert!(c.home.join("Vídeos/Miku").is_dir());
+}
+
+#[test]
+fn si_no_puede_guardar_sus_notas_lo_dice_y_no_avisa() {
+    let mut c = Caja::nueva();
+    let avisos = c.base.join("avisos.log");
+    c.falso("notify-send", &format!("echo \"$@\" >> {}", avisos.display()));
+    c.app_falsa();
+    // Su carpeta cuelga de un archivo: ni root puede escribir ahí.
+    let archivo = c.base.join("no-es-carpeta");
+    std::fs::write(&archivo, "").unwrap();
+    c.env("VORTEX_MIKU_CORAZON", archivo.join("Miku").to_string_lossy());
+    for args in [
+        vec!["sentir", "partida", "Roblox", "45", "30", "60"],
+        vec!["sentir", "jugando", "Roblox", "350", "20", "40"],
+    ] {
+        let (cod, _, err) = c.correr(&args);
+        assert_eq!(cod, 1, "{args:?}: {err}");
+        assert_eq!(
+            err, "vortex-miku: no pude leer o guardar sus notas: Not a directory\n",
+            "{args:?}"
+        );
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        !avisos.exists(),
+        "sin poder anotar que ya avisó, avisaría cada vez"
+    );
+    assert!(c.aperturas().is_empty());
+}
+
+#[test]
+fn unas_notas_que_no_se_pueden_leer_no_se_pisan() {
+    let c = Caja::nueva();
+    let notas = c.home.join("Miku/Corazón.md");
+    std::fs::create_dir_all(notas.parent().unwrap()).unwrap();
+    let rotas = b"---\nafecto: 88.0\nanimo: feliz\n---\n\xff\xfe nota".to_vec();
+    std::fs::write(&notas, &rotas).unwrap();
+    let (cod, _, err) = c.correr(&["sentir", "partida", "Roblox", "45", "30", "60"]);
+    assert_eq!(cod, 1, "{err}");
+    assert!(err.contains("no pude leer o guardar sus notas"), "{err}");
+    assert_eq!(
+        std::fs::read(&notas).unwrap(),
+        rotas,
+        "sus notas siguen como estaban"
+    );
+    let (cod, _, err) = c.correr(&["sentimientos"]);
+    assert_eq!(cod, 1, "{err}");
+}
+
+#[test]
+fn los_errores_del_sistema_no_traen_su_numero() {
+    let mut c = Caja::nueva();
+    let archivo = c.base.join("no-es-carpeta");
+    std::fs::write(&archivo, "").unwrap();
+    c.env("VORTEX_MIKU_VIDEOS", archivo.join("v").to_string_lossy());
+    c.falso("gpu-screen-recorder", "exit 1");
+    let (cod, _, err) = c.correr(&["grabar"]);
+    assert_eq!(cod, 1);
+    assert!(
+        err.contains("No pude crear") && err.trim_end().ends_with(": Not a directory"),
+        "{err}"
+    );
 }

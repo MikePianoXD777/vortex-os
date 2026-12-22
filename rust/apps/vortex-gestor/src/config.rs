@@ -195,15 +195,15 @@ fn var(nombre: &str, defecto: &str) -> String {
         .unwrap_or_else(|| defecto.to_string())
 }
 
-/// El aviso de poca memoria: el binario de Rust si está instalado (sale justo cuando falta memoria, y así no
-/// arranca un Python solo para saltar a él), o `vortex-memoria` (el script) si no. `VORTEX_MEMORIA_PYTHON=1`
-/// fuerza el de Python; `VORTEX_RUST_BIN` cambia la carpeta, como en los lanzadores.
+/// El aviso de poca memoria: el binario de Rust si está instalado (sale justo cuando falta memoria, sin pasar
+/// por el lanzador), o `vortex-memoria` (el lanzador, que dice que falta) si no. `VORTEX_RUST_BIN` cambia la
+/// carpeta, como en los lanzadores.
 fn memoria_por_defecto() -> String {
     use std::os::unix::fs::PermissionsExt;
     let rust = PathBuf::from(var("VORTEX_RUST_BIN", "/usr/lib/vortex")).join("vortex-memoria-rs");
     let ejecutable =
         std::fs::metadata(&rust).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
-    if ejecutable && std::env::var_os("VORTEX_MEMORIA_PYTHON").is_none_or(|v| v.is_empty()) {
+    if ejecutable {
         rust.to_string_lossy().into_owned()
     } else {
         "vortex-memoria".to_string()

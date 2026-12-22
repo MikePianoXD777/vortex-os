@@ -13,7 +13,7 @@ oficial hasta que la de Rust la iguale: **no se le quita nada a nadie**.
 | **El tester** | Prueba todo en Vortexine's OS (en la VM) antes de cada unión | — |
 | **Mike** | Revisa, une a `main`, publica y hace las Releases. **Solo él.** | — |
 
-Miku y Vortex Studio no se reescriben por ahora.
+Vortex Studio no se reescribe por ahora.
 
 ## Qué instalar
 
@@ -103,8 +103,9 @@ Cada app tiene **dos partes**:
 
 ### Fósil prehistórico (Vortexine's Local AI)
 
-Mientras Cris cierra el paso 0, **porta el motor sin interfaz**, con sus pruebas. Te guías por
-`apps/vortex-local-ai/API.md` y `pruebas/test_motor.py`:
+(Ya hecho: Local AI es de Rust y su Python se retiró; queda como ejemplo del orden que se siguió.)
+Mientras Cris cierra el paso 0, **porta el motor sin interfaz**, con sus pruebas. Te guiabas por
+`apps/vortex-local-ai/API.md` y `pruebas/test_motor.py` (están en la historia de git):
 
 1. **Rutas** (con `vortex-core::rutas` y las carpetas de la app vieja, para leer sus chats).
 2. **Cliente de Ollama por HTTP** (estado, modelos, bajar con avance y chat en streaming), probado contra

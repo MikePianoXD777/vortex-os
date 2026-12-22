@@ -2,8 +2,9 @@
 //! bóveda de Obsidian temporal, la hora fija (`VORTEX_TAREAS_AHORA`) y programas falsos en un PATH temporal.
 //! HOME y XDG son temporales: nada toca tu Obsidian ni avisa en tu escritorio.
 //!
-//! La MISMA batería corre contra el nuevo (Rust) y contra el viejo (`bin/vortex-tareas` con
-//! `VORTEX_TAREAS_PYTHON=1`, si hay python3), y al final se compara la salida de uno y otro.
+//! El viejo (Python) ya se retiró del repo; para volver a comparar con él, saca una copia de la historia de git
+//! («git show 26cbba1:bin/vortex-tareas > viejo») y apunta `VORTEX_TAREAS_VIEJO` a ella: la MISMA batería corre
+//! contra los dos y al final se compara la salida de uno y otro.
 //! Nunca abre quickshell ni ventanas.
 
 use std::collections::BTreeMap;
@@ -19,24 +20,20 @@ enum Lanzador {
     Python,
 }
 
-fn raiz_repo() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
-}
-
-fn hay_python() -> bool {
-    Command::new("python3")
-        .arg("-c")
-        .arg("pass")
-        .status()
-        .is_ok_and(|s| s.success())
+/// El vortex-tareas de Python (VORTEX_TAREAS_VIEJO), si se quiere comparar con él.
+fn viejo() -> Option<PathBuf> {
+    std::env::var_os("VORTEX_TAREAS_VIEJO")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.exists())
 }
 
 fn lanzadores() -> Vec<Lanzador> {
     let mut v = vec![Lanzador::Rust];
-    if hay_python() && raiz_repo().join("bin/vortex-tareas").exists() {
+    if viejo().is_some() {
         v.push(Lanzador::Python);
     } else {
-        eprintln!("(sin python3: solo se prueba el de Rust)");
+        eprintln!("(sin VORTEX_TAREAS_VIEJO: solo se prueba el de Rust)");
     }
     v
 }
@@ -97,7 +94,7 @@ impl Banco {
         let mut c = match self.l {
             Lanzador::Rust => Command::new(env!("CARGO_BIN_EXE_vortex-tareas-rs")),
             Lanzador::Python => {
-                let mut c = Command::new(raiz_repo().join("bin/vortex-tareas"));
+                let mut c = Command::new(viejo().expect("VORTEX_TAREAS_VIEJO"));
                 c.env("VORTEX_TAREAS_PYTHON", "1").env("PYTHONUTF8", "1");
                 c
             }
@@ -471,7 +468,7 @@ fn con_rutas_neutras(s: &str, b: &Banco) -> String {
 fn listar_igual_que_el_viejo() {
     let ls = lanzadores();
     if ls.len() < 2 {
-        eprintln!("sin python3: no hay con qué comparar");
+        eprintln!("sin VORTEX_TAREAS_VIEJO: no hay con qué comparar");
         return;
     }
     let mut rust = Banco::nuevo(Lanzador::Rust);

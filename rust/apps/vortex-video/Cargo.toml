@@ -1,6 +1,6 @@
 [package]
 name = "vortex-video"
-description = "Vortexine Video en Rust (en prueba: la app oficial sigue siendo la de Python)"
+description = "Vortexine Video en Rust"
 version = "1.0.0"
 edition.workspace = true
 rust-version.workspace = true

@@ -1,7 +1,8 @@
 # Miku, la asistente de voz de Vortexine's OS (SUPER + O), empaquetada desde apps/miku/ de este repo:
-#   - el comando /usr/bin/vortex-miku (un lanzador mínimo: salta a vortex-miku-rs del paquete vortex-rust si está
-#     instalado) y la app (Python + PySide6) en /usr/share/vortex-miku, con vortex-miku-python (el comando de siempre, que
-#     atiende «natural» y «elevenlabs» y es el respaldo si no está vortex-rust);
+#   - el comando /usr/bin/vortex-miku, que solo ejecuta el de Rust: el programa y la ventana (vortex-miku-rs, miku-rs)
+#     son del paquete vortex-rust;
+#   - lo que usan, en /usr/share/vortex-miku: la persona, la página del avatar, las voces y, en Python (sin PySide6), la
+#     voz natural y ElevenLabs (miku/ y vortex-miku-python, que atiende «natural» y «elevenlabs»);
 #   - el 3D con three.js y @pixiv/three-vrm (MIT), que se bajan aquí con versión fija y sha256 y se
 #     dejan en /usr/share/vortex-miku/web/vendor (no van en git);
 #   - las licencias de todo en /usr/share/licenses/vortex-miku/.
@@ -15,18 +16,19 @@
 #   cd packaging/vortex-miku && makepkg -si
 pkgname=vortex-miku
 pkgver=2.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Miku, la asistente de voz de Vortexine's OS: 3D, voz y oído locales, y Claude como cerebro (SUPER + O)"
 arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
-# pyside6 es Python + Qt; qt6-webengine (+ qt6-webchannel) dibuja el 3D, y no lo trae pyside6 aunque tenga los
-# bindings; qt6-wayland, la ventana en Wayland; python-numpy y python-onnxruntime-cpu, la voz (Supertonic 3).
-# NO python-onnxruntime: también lo proveen las variantes cuda y rocm, de varios GB. whisper-cpp es el oído
+# vortex-rust trae el programa (la 45 es la primera con todo lo que hacía la ventana de Python, que se retiró: con una más
+# vieja, pacman no deja instalar este y sigue el que tenías). qt6-webengine (+ qt6-webchannel) dibuja el 3D;
+# qt6-wayland, la ventana en Wayland; python-onnxruntime-cpu trae la libonnxruntime.so que carga miku-voz (Supertonic 3);
+# python y python-numpy son de ElevenLabs y la voz natural. NO python-onnxruntime: también lo proveen las variantes cuda y rocm, de varios GB. whisper-cpp es el oído
 # (trae ffmpeg y ggml); pipewire trae pw-record (el micrófono) y pw-play (el altavoz). gpu-screen-recorder graba
 # las partidas y ffmpeg busca sus mejores momentos. ollama + ollama-vulkan son la IA local (sin cuenta): el
 # motor Vulkan sirve en NVIDIA, AMD e Intel y pesa ~5 MB (ollama-cuda y ollama-rocm, casi 1 GB cada uno).
-depends=('python' 'pyside6' 'qt6-webengine' 'qt6-webchannel' 'qt6-wayland' 'python-numpy' 'python-onnxruntime-cpu'
+depends=('vortex-rust>=0.1.0-45' 'python' 'qt6-webengine' 'qt6-webchannel' 'qt6-wayland' 'python-numpy' 'python-onnxruntime-cpu'
          'whisper-cpp' 'pipewire' 'gpu-screen-recorder' 'ffmpeg' 'ollama' 'ollama-vulkan'
          'wtype' 'ydotool' 'grim')   # 4.0: Miku escribe por ti (wtype) y hace clic (ydotool; grim, el recorte del permiso)
 optdepends=("claude-code: el cerebro de Miku (en Vortexine's se activa con «vortex claude activar»)"
@@ -74,8 +76,8 @@ package() {
     # recompilaría todo en cada arranque.
     python -m compileall -q -s "$pkgdir" -p / "$share/miku"
 
-    # El comando: un lanzador mínimo (salta a /usr/lib/vortex/vortex-miku-rs, de vortex-rust, si existe). El de Python
-    # va en /usr/share/vortex-miku, junto a miku/app.py: así sabe dónde está la app (RAIZ).
+    # El comando: solo ejecuta /usr/lib/vortex/vortex-miku-rs (de vortex-rust). La parte de Python va en
+    # /usr/share/vortex-miku, junto a miku/ (de ahí saca RAIZ); la llama el de Rust.
     install -Dm755 "$origen/vortex-miku" "$pkgdir/usr/bin/vortex-miku"
     install -Dm755 "$origen/vortex-miku-python" "$share/vortex-miku-python"
     # El ícono: la barra (íconos de los escritorios) lo busca por el app_id «vortex-miku».

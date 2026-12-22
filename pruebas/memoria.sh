@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Prueba del aviso antes de quedarte sin memoria (2.7, bin/vortex-memoria): con /proc, hyprctl y notify-send
-# falsos. No avisa ni cierra nada en tu escritorio. También prueba cuándo avisa el gestor (avisar_memoria).
+# falsos. No avisa ni cierra nada en tu escritorio. (Cuándo avisa el gestor lo prueba cargo test -p vortex-gestor.)
 #
 #   pruebas/memoria.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VM="${VM:-$AQUI/bin/vortex-memoria}"   # VM=… para probar otra versión (la de Rust)
-# Sin VM, se prueba el de Python aunque esté instalado el de Rust (bin/vortex-memoria saltaría a él).
-[[ "$VM" == "$AQUI/bin/vortex-memoria" ]] && export VORTEX_MEMORIA_PYTHON=1
+# El programa es el de Rust (vortex-rust): se prueba por el comando de siempre con el binario compilado del repo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-memoria-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-memoria) || exit 1
+VM="${VM:-$AQUI/bin/vortex-memoria}"   # VM=… para probar otro programa directo
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-memoria.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 FALLOS=0
@@ -67,9 +69,6 @@ probar "si solo lo ignoras, no cierra nada" "[[ ! -e '$T/ordenes' ]]"
 correr PRUEBA_ACCION=cerrar
 probar "Cerrar cierra sus dos ventanas, con amabilidad" "grep -q 'address:0xd1' '$T/ordenes' && grep -q 'address:0xd2' '$T/ordenes'"
 probar "no toca otra app" "! grep -q 0xk1 '$T/ordenes'"
-# Estas dos miran el código de Python; con otra versión (VM=…, la de Rust) no aplican.
-ES_PYTHON=0; head -1 "$VM" | grep -q python && ES_PYTHON=1
-((ES_PYTHON)) && probar "nada de matar procesos" "! grep -qE 'kill|SIG' '$VM'"
 correr PRUEBA_ACCION=cerrar PRUEBA_LUA_NO=1
 probar "también en el Hyprland sin config Lua" "grep -q '^closewindow address:0xd1' '$T/ordenes'"
 
@@ -139,35 +138,6 @@ printf 'MemTotal:       8000000 kB\nMemAvailable:   1000000 kB\n' >"$P/meminfo"
 juego PRUEBA_ACCION=cerrar "$VM" --juego steam_app_1 99999
 probar "juego: si el juego ya se cerró antes de medir, no avisa" "[[ ! -e '$T/aviso' ]]"
 
-# Cuándo avisa el gestor: sus dos funciones, solas, con un vortex-memoria falso.
-# shellcheck disable=SC2034  # JUEGOS, AVISO_* y MEMORIA las leen las funciones que carga el eval
-gestor_avisa() {  # disponible_kb total_kb juegos modo_juego ultimo_aviso → 0 si avisó
-  (
-    PROC="$T/pg"; mkdir -p "$PROC"
-    printf 'MemTotal: %s kB\nMemFree: 1 kB\nMemAvailable: %s kB\n' "$2" "$1" >"$PROC/meminfo"
-    eval "$(sed -n '/^memoria_baja() {/,/^}/p;/^avisar_memoria() {/,/^}/p' "$AQUI/bin/vortex-gestor")"
-    declare -A JUEGOS=(); (($3)) && JUEGOS[x]=y
-    EN_MODO=$4; modo_juego_activo() { ((EN_MODO)); }
-    log() { :; }
-    guardar_estado() { :; }
-    AVISO_ENFRIAR_S=600 AVISO_MEMORIA=$5 AVISOS_MEMORIA=0 MEMORIA=true
-    avisar_memoria
-    ((AVISOS_MEMORIA == 1))
-  )
-}
-AHORA=$(date +%s)
-probar "gestor: 8 GB con 600 MB libres: avisa" "gestor_avisa 600000 8000000 0 0 0"
-probar "gestor: 8 GB con 3 GB libres: no" "! gestor_avisa 3000000 8000000 0 0 0"
-probar "gestor: 32 GB con 3 GB libres: no (como mucho 2 GB)" "! gestor_avisa 3000000 32000000 0 0 0"
-probar "gestor: 32 GB con 1.5 GB libres: avisa" "gestor_avisa 1500000 32000000 0 0 0"
-probar "gestor: con un juego abierto no sale" "! gestor_avisa 600000 8000000 1 0 0"
-probar "gestor: en modo juego no sale" "! gestor_avisa 600000 8000000 0 1 0"
-probar "gestor: no repite antes de 10 minutos" "! gestor_avisa 600000 8000000 0 0 $((AHORA - 300))"
-probar "gestor: después de 10 minutos, sí" "gestor_avisa 600000 8000000 0 0 $((AHORA - 700))"
-PSIN="$(cd "$T" && (PROC="$T/no-existe"; eval "$(sed -n '/^memoria_baja() {/,/^}/p' "$AQUI/bin/vortex-gestor")"; memoria_baja && echo si || echo no))"
-probar "gestor: sin /proc/meminfo no se rompe" "[[ '$PSIN' == no ]]"
-
-((ES_PYTHON)) && probar "sintaxis de python" "python3 -c \"import ast;ast.parse(open('$VM').read())\""
 probar "se instala con los demás comandos" "grep -q 'vortex-memoria' '$AQUI/install/30-escritorio.sh' && grep -q 'COMANDOS_VORTEX=.*vortex-memoria' '$AQUI/bin/vortex'"
 
 echo

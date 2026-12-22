@@ -135,6 +135,32 @@ static QImage captura(QQuickWindow *v, const char *archivo)
     return img;
 }
 
+// Los botones bajo la respuesta: dónde cae cada uno dentro del cuerpo del panel (que recorta lo que se sale).
+static QJsonObject botones_a_la_vista(QQuickWindow *v)
+{
+    QJsonObject d;
+    auto *cuerpo = qobject_cast<QQuickItem *>(hijo(v, "cuerpo"));
+    if (!cuerpo)
+        return d;
+    // Las filas acomodan a sus hijos al pintar, y al cambiar el alto el panel baja solo: se pinta dos veces.
+    for (int i = 0; i < 2; i++) {
+        v->grabWindow();
+        QCoreApplication::processEvents();
+    }
+    d["ancho"] = cuerpo->width();
+    d["alto"] = cuerpo->height();
+    QJsonArray lista;
+    for (int i = 0; auto *b = qobject_cast<QQuickItem *>(hijo(v, qPrintable(QStringLiteral("boton%1").arg(i)))); i++) {
+        const QRectF r = b->mapRectToItem(cuerpo, QRectF(0, 0, b->width(), b->height()));
+        auto *t = b->property("contentItem").value<QQuickItem *>();
+        lista.append(QJsonObject{{"texto", b->property("texto").toString()},
+                                 {"x", r.x()}, {"y", r.y()}, {"ancho", r.width()}, {"alto", r.height()},
+                                 {"recortado", t && (t->implicitWidth() > t->width() + 1 || t->implicitHeight() > t->height() + 1)}});
+    }
+    d["botones"] = lista;
+    return d;
+}
+
 static void tecla(QQuickWindow *v, Qt::Key k)
 {
     QKeyEvent p(QEvent::KeyPress, k, Qt::NoModifier);
@@ -216,6 +242,17 @@ static void prueba_panel(QGuiApplication &app, QObject *mk, const QStringList &e
     esperar([&] { return !hijo(v, "boton0"); }, 3000);
     d["sin_botones"] = !visible(v, "botones");
 
+    // La bienvenida del modo compañera: tres botones, y el del «No» tiene que quedar a la vista y completo.
+    simular(mk, {"respuesta", "¿Activo el modo compañera?", true});
+    simular(mk, {"acciones", pares({{"companera_si", "Sí, activar el modo compañera"},
+                                    {"companera_sin_cuenta", "Dejar que Miku se asome sin avisarme antes"},
+                                    {"companera_no", "No"}})});
+    esperar([&] { return hijo(v, "boton2") != nullptr; }, 3000);
+    d["bienvenida"] = botones_a_la_vista(v);
+    captura(v, "panel-bienvenida.png");
+    simular(mk, {"acciones", pares({})});
+    esperar([&] { return !hijo(v, "boton0"); }, 3000);
+
     simular(mk, {"estado", "escuchando", "Escuchando..."});
     simular(mk, {"nivel", 0.7});
     d["escuchando_texto"] = texto(v, "estadoTexto");
@@ -236,6 +273,28 @@ static void prueba_panel(QGuiApplication &app, QObject *mk, const QStringList &e
 
     simular(mk, {"aviso", "No tengo internet, así que no puedo pensar ahora mismo."});
     d["aviso"] = texto(v, "respuesta");
+
+    // Un aviso largo se lee desde el principio; una respuesta larga, por el final (la sigue mientras llega).
+    auto donde = [&] {
+        for (int i = 0; i < 2; i++) {
+            v->grabWindow();
+            QCoreApplication::processEvents();
+        }
+        auto *c = hijo(v, "cuerpo");
+        return c ? QJsonObject{{"y", c->property("contentY").toDouble()},
+                               {"fondo", c->property("contentHeight").toDouble() - c->property("height").toDouble()}}
+                 : QJsonObject();
+    };
+    const QString largo = QStringLiteral("Una frase cualquiera para llenar el panel. ").repeated(30);
+    simular(mk, {"respuesta", largo, true});
+    d["respuesta_larga"] = donde();
+    simular(mk, {"aviso", "Lee esto primero. " + largo});
+    d["aviso_largo"] = donde();
+    simular(mk, {"acciones", pares({{"si", "Sí"}})});
+    d["aviso_largo_con_botones"] = donde();
+    simular(mk, {"acciones", pares({})});
+    simular(mk, {"respuesta", largo + "Fin.", true});
+    d["respuesta_tras_aviso"] = donde();
 
     simular(mk, {"camara", true});
     d["camara_visible"] = visible(v, "camara");

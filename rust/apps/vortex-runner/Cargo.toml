@@ -1,6 +1,6 @@
 [package]
 name = "vortex-runner"
-description = "Vortexine's Runner en Rust (en prueba: la app oficial sigue siendo la de Python)"
+description = "Vortexine's Runner en Rust"
 version = "1.0.0"
 edition.workspace = true
 rust-version.workspace = true

@@ -106,13 +106,32 @@ pub struct Arranque {
 }
 
 impl Arranque {
+    /// Lo lee sin quitarlo.
     pub fn del_entorno() -> Self {
-        let sacar = |k: &str| std::env::var(k).unwrap_or_default();
+        Self::con(|k| std::env::var(k).ok())
+    }
+
+    /// Lo lee y lo quita del entorno, para que no lo hereden los hijos (la voz, Claude y lo que él corra, las apps que
+    /// abre). Solo al empezar `main`, antes de que haya otros hilos.
+    pub fn sacar_del_entorno() -> Self {
+        // `VORTEX_MIKU_VOZ` con una ruta (lo de antes de `VORTEX_MIKU_VOZ_BIN`) no es un encargo: se queda.
+        let ruta = std::env::var("VORTEX_MIKU_VOZ").is_ok_and(|v| v.contains('/'));
+        Self::con(|k| {
+            if k == "VORTEX_MIKU_VOZ" && ruta {
+                std::env::var(k).ok()
+            } else {
+                sistema::sacar_del_entorno(k)
+            }
+        })
+    }
+
+    fn con(mut leer: impl FnMut(&str) -> Option<String>) -> Self {
+        let mut sacar = |k: &str| leer(k).unwrap_or_default();
         Self {
             visita: sacar("VORTEX_MIKU_VISITA"),
             pregunta_inicial: sacar("VORTEX_MIKU_PREGUNTA"),
             companera: sacar("VORTEX_MIKU_COMPANERA"),
-            voz_forzada: Some(sacar("VORTEX_MIKU_VOZ")).filter(|v| !v.is_empty()),
+            voz_forzada: Some(sacar("VORTEX_MIKU_VOZ")).filter(|v| voz::es_id(v)),
             chat: sacar("VORTEX_MIKU_CHAT") == "1",
         }
     }
@@ -1831,7 +1850,10 @@ impl Actor {
             return;
         }
         if let Err(e) = self.guardar_config(&[("camara", json!(true)), ("camara_aviso", json!(true))]) {
-            self.emitir(Senal::Aviso(format!("No pude guardar el ajuste ({e}).")));
+            self.emitir(Senal::Aviso(format!(
+                "No pude guardar el ajuste ({}).",
+                sistema::strerror(&e)
+            )));
             return;
         }
         self.cfg.camara = true;
@@ -1942,7 +1964,8 @@ impl Actor {
             .spawn()
         {
             self.emitir(Senal::Aviso(format!(
-                "No pude abrir Claude ({e}). Abre una terminal y escribe: vortex claude"
+                "No pude abrir Claude ({}). Abre una terminal y escribe: vortex claude",
+                sistema::strerror(&e)
             )));
             return;
         }
@@ -2114,7 +2137,10 @@ impl Actor {
                     })
                     .collect();
                 if let Err(e) = self.guardar_config(&m) {
-                    self.responder_local(dijo, &format!("No pude apagarlo ({e}). Prueba en Ajustes."));
+                    self.responder_local(
+                        dijo,
+                        &format!("No pude apagarlo ({}). Prueba en Ajustes.", sistema::strerror(&e)),
+                    );
                     return true;
                 }
                 self.env.companera.anotar("Modo compañera apagado (lo pediste)");
@@ -2182,7 +2208,10 @@ impl Actor {
             }
             "companera_si" => {
                 if let Err(e) = self.guardar_config(&todo) {
-                    self.emitir(Senal::Aviso(format!("No pude guardar el ajuste ({e}).")));
+                    self.emitir(Senal::Aviso(format!(
+                        "No pude guardar el ajuste ({}).",
+                        sistema::strerror(&e)
+                    )));
                     return;
                 }
                 self.cfg.companera = true;
@@ -2218,7 +2247,10 @@ impl Actor {
                 todo.push(("companera_sin_cuenta", json!(true)));
                 todo.push(("companera_mayor", json!(true)));
                 if let Err(e) = self.guardar_config(&todo) {
-                    self.emitir(Senal::Aviso(format!("No pude guardar el ajuste ({e}).")));
+                    self.emitir(Senal::Aviso(format!(
+                        "No pude guardar el ajuste ({}).",
+                        sistema::strerror(&e)
+                    )));
                     return;
                 }
                 self.cfg.companera = true;
@@ -2251,7 +2283,10 @@ impl Actor {
     /// Cambia a la IA local (queda guardado en miku.json) y, si falta el modelo, lo baja.
     fn usar_ia_local(&mut self) {
         if let Err(e) = self.guardar_config(&[("ia", json!("local"))]) {
-            self.emitir(Senal::Aviso(format!("No pude guardar el cambio ({e}).")));
+            self.emitir(Senal::Aviso(format!(
+                "No pude guardar el cambio ({}).",
+                sistema::strerror(&e)
+            )));
             return;
         }
         self.cfg.ia = "local".into();

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba de la IA local (3.1, bin/vortex-ia): motor, modelos y vigilar, con nvidia-smi, lspci, ollama,
+# Prueba de la IA local (3.1, bin/vortex-ia, que ejecuta vortex-ia-rs): motor, modelos y vigilar, con nvidia-smi, lspci, ollama,
 # pacman, sudo, pkexec, df, hyprctl y notify-send falsos, y /proc y /sys/class/drm de mentira. No instala nada, no
 # baja modelos ni avisa en tu escritorio.
 #
@@ -7,6 +7,10 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VI="$AQUI/bin/vortex-ia"
+# bin/vortex-ia solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-ia-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-ia) || exit 1
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-ia.XXXXXX")"
 trap 'jobs -p | xargs -r kill 2>/dev/null; rm -rf "$T"' EXIT
 FALLOS=0
@@ -178,7 +182,7 @@ probar "--medir da los tokens por segundo" "[[ '$SALIDA' == *'Qwen 3.5 4B: 87.5 
 limpiar
 "$VI" modelos --medir gemma2:27b 2>"$T/error"
 probar "--medir con uno que no tienes: no lo baja ni lo corre" "grep -q 'ollama pull gemma2:27b' '$T/error' && ! grep -qE '^(run|pull)' '$T/ollama-ordenes'"
-probar "nunca baja modelos" "! grep -qE '\"pull\"|ollama\", \"pull' '$VI'"
+probar "nunca baja modelos" "! grep -qE '\"pull\"' '$AQUI'/rust/apps/vortex-ia/src/*.rs"
 
 echo "motor"
 paquetes ollama ollama-vulkan
@@ -285,8 +289,7 @@ nvidia "NVIDIA GeForce RTX 3080" 10240 300 8.6; limpiar
 PRUEBA_ACCION='' timeout 5 "$VI" vigilar
 probar "con gráfica pero todo en el procesador: avisa" "grep -q 'Qwen 3.5 4B no cupo en tu gráfica y va todo en el procesador' '$T/aviso'"
 
-probar "sintaxis de python" "python3 -c \"import ast;ast.parse(open('$VI').read())\""
-probar "sin orden: dice cómo se usa" "! '$VI' 2>&1 | grep -q Traceback && ! '$VI' >/dev/null 2>&1"
+probar "sin orden: dice cómo se usa" "[[ \"\$('$VI' 2>&1)\" == 'uso: vortex-ia motor'* ]] && ! '$VI' >/dev/null 2>&1"
 
 echo
 if ((FALLOS)); then echo "Fallaron $FALLOS"; exit 1; fi

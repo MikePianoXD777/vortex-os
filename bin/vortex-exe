@@ -30,15 +30,11 @@ ICONO="$DATOS/icons/hicolor/scalable/apps/vortex-runner.svg"
 
 aviso() { printf 'vortex runner: %s\n' "$*" >&2; }
 
-version_de() { sed -n 's/^VERSION = "\(.*\)"$/\1/p' "$1/vortex_runner/__init__.py" 2>/dev/null; }
-instalada() { [[ -f "$DESTINO/vortex_runner/__init__.py" ]]; }
+RUST_BIN="${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-runner-rs"
 
-faltantes() {
-  local falta=()
-  command -v python3 >/dev/null || falta+=(python)
-  python3 -c 'import PySide6.QtQuickControls2, PySide6.QtNetwork' 2>/dev/null || falta+=(pyside6)
-  printf '%s\n' "${falta[@]}"
-}
+# La versión la dice el programa mismo: «Vortexine's Runner 1.0.0 (Rust)».
+version_de() { "$RUST_BIN" --version 2>/dev/null | sed -n "s/^Vortexine's Runner \(.*\) (Rust)\$/\1/p"; }
+instalada() { [[ -f "$DESTINO/vortex-runner" ]]; }
 
 # ¿Falta algo del motor? (el Proton de CachyOS vale en cualquiera de sus variantes)
 falta_motor() {
@@ -47,19 +43,13 @@ falta_motor() {
 }
 
 instalar() {
-  [[ -f "$ORIGEN/vortex_runner/__init__.py" ]] || { aviso "no encuentro el código en $ORIGEN"; exit 1; }
-  local falta
-  falta="$(faltantes)"
-  if [[ -n "$falta" ]]; then
-    aviso "le falta: $(tr '\n' ' ' <<<"$falta")— instálalo con: sudo pacman -S --needed $(tr '\n' ' ' <<<"$falta")"
-    exit 2
-  fi
+  [[ -f "$ORIGEN/vortex-runner" ]] || { aviso "no encuentro el código en $ORIGEN"; exit 1; }
+  [[ -x "$RUST_BIN" ]] || { aviso "falta el programa ($RUST_BIN, del paquete vortex-rust): corre «vortex actualizar»"; exit 2; }
   # Se copia a una carpeta nueva y se cambia de golpe: si algo falla, la que tenías sigue sirviendo.
   local nueva="$DESTINO.nueva"
   rm -rf "$nueva"
   mkdir -p "$nueva" "$(dirname "$BIN")" "$(dirname "$DESKTOP")" "$(dirname "$ICONO")"
-  cp -a "$ORIGEN/vortex_runner" "$ORIGEN/vortex-runner" "$nueva/"
-  find "$nueva" -name '__pycache__' -type d -prune -exec rm -rf {} +
+  cp -a "$ORIGEN/vortex-runner" "$nueva/"
   rm -rf "$DESTINO" && mv "$nueva" "$DESTINO"
   ln -sfn "$DESTINO/vortex-runner" "$BIN"
   sed "s|^Exec=vortex-runner|Exec=$DESTINO/vortex-runner|" \
@@ -68,7 +58,7 @@ instalar() {
 }
 
 quitar() {
-  pkill -f "python3 -m vortex_runner" 2>/dev/null || true
+  pkill -x vortex-runner-rs 2>/dev/null || true
   rm -rf "$DESTINO" "$DESTINO.nueva" "$DESKTOP" "$ICONO"
   # Los accesos de cada programa en el lanzador abren Runner: sin él no servirían.
   rm -f "$DATOS"/applications/vortex-runner-*.desktop
@@ -77,22 +67,21 @@ quitar() {
 
 case "${1:-estado}" in
   estado)
-    if instalada; then echo "Vortexine's Runner $(version_de "$DESTINO") instalada"; else echo "Vortexine's Runner no está instalada"; exit 1; fi
+    if instalada; then echo "Vortexine's Runner $(version_de) instalada"; else echo "Vortexine's Runner no está instalada"; exit 1; fi
     falta="$(falta_motor)"
     [[ -z "$falta" ]] || echo "Falta el motor ($(tr '\n' ' ' <<<"$falta" | sed 's/ $//')): «vortex runner motor»"
     ;;
   instalar)
     instalar
-    echo "Vortexine's Runner $(version_de "$DESTINO") instalada: búscala en el lanzador o ábrela con «vortex runner abrir»."
+    echo "Vortexine's Runner $(version_de) instalada: búscala en el lanzador o ábrela con «vortex runner abrir»."
     ;;
   actualizar)
     instalada || exit 0
-    [[ "$(version_de "$DESTINO")" == "$(version_de "$ORIGEN")" ]] &&
-      diff -rq -x __pycache__ "$ORIGEN/vortex_runner" "$DESTINO/vortex_runner" >/dev/null 2>&1 &&
+    cmp -s "$ORIGEN/vortex-runner" "$DESTINO/vortex-runner" &&
       cmp -s "$ORIGEN/share/applications/vortex-runner.desktop" <(sed "s|^Exec=$DESTINO/vortex-runner|Exec=vortex-runner|" "$DESKTOP" 2>/dev/null) &&
       exit 0
     instalar
-    echo "Vortexine's Runner al día ($(version_de "$DESTINO"))"
+    echo "Vortexine's Runner al día ($(version_de))"
     ;;
   quitar)
     quitar

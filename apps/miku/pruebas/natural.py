@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Pruebas de la voz natural: el respaldo a la F1, el modo lento en la CPU y cómo elige el modo la instalación.
+"""Pruebas de la voz natural: el proceso que habla y cómo elige el modo la instalación. Sin GPU, sin PyTorch y sin Qt.
 
-1. Sin GPU ni PyTorch: VORTEX_MIKU_NATURAL apunta a una carpeta con un «python» falso que (a) avisa un error
-   al cargar, (b) se muere sin decir nada o (c) arranca en modo CPU. En (a) y (b) Miku sigue con la F1 sin
-   perder la frase; en (c) habla con la natural y avisa una sola vez que va en modo lento.
+1. El proceso (voz_natural.py) con un modelo de mentira en lugar de Qwen3-TTS: habla el protocolo que espera la
+   ventana (listo, WAV con su boca, error), en modo CPU repite la frase que sale cortada y, si el modelo no
+   carga, lo dice.
 2. «vortex-miku natural instalar» con la GPU, el procesador, pip y la descarga de mentira: con una GPU que
    sirva instala lo de siempre; sin ella, con un procesador de 10.ª generación o más nuevo (o con --cpu), el
    modo CPU (PyTorch de CPU, la rueda de CPU de qwentts.cpp y el GGUF Q4_K_M); sin ninguno no instala; al
    cambiar de modo rehace el entorno; «natural estado» dice el modo. Qué procesadores cuentan. El modo
-   --auto (el que lanza la ventana de Miku) y que la ventana lo lance solo cuando toca.
+   --auto (el que lanza la ventana de Miku).
 3. Con una instalación CPU de verdad (VORTEX_MIKU_NATURAL_CPU, o si existe
    ~/.cache/vortex-miku-cpu-prueba/natural del usuario real): el proceso carga en la CPU y habla. Si no hay,
    se salta.
 
-Hace falta el modelo de Supertonic (la F1) en el HOME de prueba (como en las demás pruebas, con env.sh) y
-PySide6. Sin ventanas (QT_QPA_PLATFORM=offscreen).
+Que la ventana cambie a la F1 si la natural no carga, y que la instale sola, se prueba en Rust
+(rust/apps/miku/tests/asistente.rs). HOME y todo lo demás son temporales.
 
   python3 -I apps/miku/pruebas/natural.py
 """
@@ -24,9 +24,11 @@ import importlib
 import importlib.machinery
 import importlib.util
 import io
+import json
 import os
 import pwd
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -37,19 +39,37 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 FALLOS = 0
 
-# Un «python» de la voz natural que arranca en modo CPU y contesta cada frase con medio segundo de silencio.
-PYTHON_LENTO = '''#!/usr/bin/python3
-import json, os, sys, wave
-print(json.dumps({"listo": True, "voz": "miku-natural", "modo": "cpu"}), flush=True)
-for n, linea in enumerate(sys.stdin):
-    pedido = json.loads(linea)
-    if pedido.get("cmd") == "salir":
-        break
-    ruta = os.path.join(CARPETA, f"falsa-{os.getpid()}-{n}.wav")
-    with wave.open(ruta, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(bytes(24000))
-    print(json.dumps({"id": pedido.get("id"), "wav": ruta, "seg": 0.5, "visemas": []}), flush=True)
-'''
+CASA = Path(tempfile.mkdtemp(prefix="vortex-miku-natural-casa."))
+for v in [v for v in os.environ if v.startswith(("XDG_", "VORTEX_MIKU_")) and v != "VORTEX_MIKU_NATURAL_CPU"]:
+    del os.environ[v]
+(CASA / "rt").mkdir(mode=0o700)
+os.environ.update(HOME=str(CASA), XDG_RUNTIME_DIR=str(CASA / "rt"))
+
+# El «python» del entorno de la voz natural: el de aquí, con un faster_qwen3_tts de mentira (medio segundo de tono; en
+# modo CPU, la primera vez que dice cada frase sale cortada, como pasa con el modelo cuantizado).
+PYTHON_FALSO = """#!{python}
+import sys, types, runpy
+import numpy as np
+class Falso:
+    dichas = set()
+    @classmethod
+    def from_pretrained(cls, modelo, **op):
+        if {rompe}:
+            raise RuntimeError("no hay una GPU NVIDIA disponible")
+        print("un aviso de la librería por stdout")
+        return cls()
+    def generate_voice_clone(self, text, language, ref_audio, ref_text, **op):
+        assert language == "Spanish" and ref_audio.endswith("voces/miku-natural.wav")
+        corta = text not in self.dichas and "max_new_tokens" in op
+        self.dichas.add(text)
+        n = 240 if corta else 24000
+        return [np.sin(np.arange(n) * 0.05).astype(np.float32) * 0.3], 24000
+m = types.ModuleType("faster_qwen3_tts")
+m.FasterQwen3TTS = Falso
+sys.modules["faster_qwen3_tts"] = m
+sys.argv = [a for a in sys.argv[1:] if a != "-I"]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
 
 
 def probar(nombre: str, ok: bool) -> None:
@@ -64,80 +84,44 @@ def recargar(carpeta: Path):
     from miku import rutas, voces
     importlib.reload(rutas)
     importlib.reload(voces)
-    from miku import asistente
-    importlib.reload(asistente)
-    return rutas, voces, asistente
+    return rutas, voces
 
 
-def armar(caso: str) -> Path:
-    d = Path(tempfile.mkdtemp(prefix=f"vortex-miku-natural-{caso}."))
-    (d / "venv/bin").mkdir(parents=True)
-    py = d / "venv/bin/python"
-    if caso == "error":
-        py.write_text('#!/bin/sh\necho \'{"error": "RuntimeError: no hay una GPU NVIDIA disponible"}\'\nexit 1\n')
-    elif caso == "lenta":
-        from miku import rutas
-        py.write_text(PYTHON_LENTO.replace("CARPETA", repr(str(rutas.temporales())), 1))
-        (d / "modo").write_text("cpu\n")
-    else:
-        py.write_text("#!/bin/sh\nexit 3\n")
-    py.chmod(0o755)
-    (d / "listo").write_text("prueba\n")
-    return d
+def hablar(carpeta: Path, frases: list[str], limite: float = 30) -> list[dict]:
+    """El proceso de la voz natural, como lo lanza la ventana: le pide las frases y devuelve lo que contestó."""
+    env = dict(os.environ, VORTEX_MIKU_NATURAL=str(carpeta), HF_HUB_OFFLINE="1")
+    pedidos = "".join(json.dumps({"id": n, "texto": t}) + "\n" for n, t in enumerate(frases, 1))
+    r = subprocess.run([str(carpeta / "venv/bin/python"), "-I", str(RAIZ / "miku/voz_natural.py"), "--voz", "miku-natural"],
+                       input=pedidos + '{"cmd": "salir"}\n', capture_output=True, text=True, env=env, timeout=limite, check=False)
+    if r.returncode not in (0, 1):
+        print(r.stderr[-800:])
+    return [json.loads(l) for l in r.stdout.splitlines()]
 
 
-def hablar(app, asistente, voces, carpeta: Path, espera: float):
-    """Abre el asistente con la voz natural, le pide una frase y espera a que «suene» (o a que pase «espera»)."""
-    from PySide6.QtCore import QTimer
-    cfg = {"avatar": False, "voz": "miku-natural", "modelo": "", "seguir_escuchando": False, "silencio": 1.5}
-    salida = carpeta / "sono"                   # VORTEX_MIKU_SALIDA: lo que «suena» se copia aquí
-    os.environ["VORTEX_MIKU_SALIDA"] = str(salida)
-    a = asistente.Asistente(cfg, avatar=False)
-    avisos = []
-    a.aviso.connect(avisos.append)
-    t0 = time.monotonic()
-    marcas = {}
-    a._arrancar_voz()
-    a._decir("Hola, ¿cómo estás?")
-    limite = QTimer()                           # no singleShot: uno pendiente de un caso anterior cortaría este
-    limite.setSingleShot(True)
-    limite.timeout.connect(app.quit)
-    limite.start(int(espera * 1000))
-    reloj = QTimer()
-
-    def mirar():
-        if a._voz_lista and "lista" not in marcas:
-            marcas["lista"] = time.monotonic() - t0
-        if salida.is_dir() and any(salida.glob("*.wav")):
-            marcas["sono"] = time.monotonic() - t0
-            app.quit()
-    reloj.timeout.connect(mirar)
-    reloj.start(100)
-    app.exec()
-    reloj.stop()
-    limite.stop()
-    return a, avisos, salida, marcas
-
-
-def respaldo(app) -> None:
-    for caso in ("error", "muere", "lenta"):
-        carpeta = armar(caso)
-        rutas, voces, asistente = recargar(carpeta)
-        print({"error": "== La voz natural avisa un error al cargar", "muere": "== La voz natural se muere al cargar",
-               "lenta": "== La voz natural arranca en modo CPU (lenta)"}[caso])
-        probar("la voz natural cuenta como instalada", voces.disponible(voces.buscar("miku-natural")))
-        a, avisos, salida, _ = hablar(app, asistente, voces, carpeta, 15)
-        if caso == "lenta":
-            probar("sigue con la voz natural", getattr(a, "_voz_id", "") == "miku-natural" and a._voz_lista)
-            probar("avisa una vez que va en modo lento", sum("modo lento" in t for t in avisos) == 1)
-            probar("no cae a la voz de siempre", not any("voz de siempre" in t for t in avisos))
-        else:
-            probar("cambia a la F1", getattr(a, "_voz_id", "") == voces.VOZ_DEFECTO and a._voz_lista)
-            probar("avisa una vez que usa la voz de siempre", sum("voz de siempre" in t for t in avisos) == 1)
-            probar("no dice que va en modo lento", not any("modo lento" in t for t in avisos))
-        probar("la frase sale", salida.is_dir() and len(list(salida.glob("*.wav"))) == 1)
-        a.cerrar_todo()
-        shutil.rmtree(carpeta, ignore_errors=True)
+def proceso() -> None:
+    for rompe in (False, True):
+        carpeta = Path(tempfile.mkdtemp(prefix="vortex-miku-natural-proceso."))
+        try:
+            py = carpeta / "venv/bin/python"
+            py.parent.mkdir(parents=True)
+            py.write_text(PYTHON_FALSO.replace("{python}", sys.executable).replace("{rompe}", str(rompe)))
+            py.chmod(0o755)
+            (carpeta / "modo").write_text("cpu\n")
+            r = hablar(carpeta, ["Hola, ¿cómo estás?", "[sighs]"])
+            if rompe:
+                print("== El modelo no carga")
+                probar("lo dice y se va", len(r) == 1 and "no hay una GPU NVIDIA" in r[0].get("error", ""))
+                continue
+            print("== El proceso de la voz natural")
+            probar("avisa que está lista y en qué modo (los avisos de la librería no estorban)",
+                   r[0] == {"listo": True, "voz": "miku-natural", "modo": "cpu"})
+            probar("la frase sale entera (la que salió cortada se repite)", r[1]["id"] == 1 and r[1]["seg"] == 1.0
+                   and Path(r[1]["wav"]).read_bytes()[:4] == b"RIFF")
+            probar("con el movimiento de la boca, 30 por segundo", 28 <= len(r[1]["visemas"]) <= 31
+                   and max(max(c) for c in r[1]["visemas"]) > 0)
+            probar("una frase sin nada que decir da error y no tumba la voz", r[2]["id"] == 2 and "error" in r[2])
+        finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
 
 
 # ---- Instalación: cómo elige el modo ----------------------------------------------------------------
@@ -174,7 +158,7 @@ class SubprocesoFalso:
 def instalar(carpeta: Path, args: list[str], gpu_sirve: bool, cpu_sirve: bool = True, vieja: str = "",
              orden: str = "instalar", ram: float = 16.0):
     """Corre «vortex-miku natural instalar ARGS» de mentira. Devuelve (código, texto, subproceso, módulo)."""
-    rutas, voces, _ = recargar(carpeta)
+    recargar(carpeta)
     m = cargar_comando()
     falso = SubprocesoFalso()
     m.subprocess = falso
@@ -415,103 +399,26 @@ def instalacion_cpu() -> Path | None:
     return carpeta if listo else None
 
 
-def cpu_de_verdad(app) -> None:
+def cpu_de_verdad() -> None:
     print("== La voz natural de verdad en la CPU")
     carpeta = instalacion_cpu()
     if carpeta is None:
         print("  --  no hay una instalación CPU de prueba (VORTEX_MIKU_NATURAL_CPU): se salta")
         return
-    rutas, voces, asistente = recargar(carpeta)
-    salida = Path(tempfile.mkdtemp(prefix="vortex-miku-natural-cpu."))
-    a, avisos, sono, marcas = hablar(app, asistente, voces, salida, 180)
-    probar("carga en la CPU y queda lista (no cae a la F1)", getattr(a, "_voz_id", "") == "miku-natural" and a._voz_lista)
-    probar("avisa una vez que va en modo lento", sum("modo lento" in t for t in avisos) == 1)
-    wavs = list(sono.glob("*.wav")) if sono.is_dir() else []
-    if not probar("la frase suena", len(wavs) == 1 and wavs[0].stat().st_size > 24000):
-        print(f"      audios: {[(w.name, w.stat().st_size) for w in wavs]}")
-    if "lista" in marcas and "sono" in marcas:
-        print(f"      lista a los {marcas['lista']:.1f} s; la primera frase sonó a los {marcas['sono']:.1f} s")
-    else:
-        print(f"      tiempos: {marcas}; avisos: {avisos}")
-    a.cerrar_todo()
-    shutil.rmtree(salida, ignore_errors=True)
-
-
-def auto_desde_ventana() -> None:
-    """La ventana lanza «natural instalar --auto» aparte solo si toca (con VORTEX_MIKU_NATURAL_AUTO y un CLI falso)."""
-    print("== La ventana de Miku lanza la voz natural sola")
-    from miku import config
-    base = Path(tempfile.mkdtemp(prefix="vortex-miku-natural-auto."))
-    copia = None
-    try:
-        rutas, voces, asistente = recargar(base / "natural")
-        copia = rutas.CONFIG.read_bytes() if rutas.CONFIG.is_file() else None
-        anotado = base / "llamado"
-        cli = base / "vortex-miku"
-        cli.write_text(f'#!/bin/sh\necho "$@" >> {anotado}\n')
-        cli.chmod(0o755)
-        os.environ.update(VORTEX_MIKU_NATURAL_AUTO="1", VORTEX_MIKU_CLI=str(cli))
-        a = asistente.Asistente({"avatar": False, "voz": voces.VOZ_DEFECTO, "modelo": "", "seguir_escuchando": False,
-                                 "silencio": 1.5}, avatar=False)
-
-        def llamado() -> str:
-            for _ in range(30):
-                if anotado.is_file():
-                    break
-                time.sleep(0.1)
-            texto = anotado.read_text() if anotado.is_file() else ""
-            anotado.unlink(missing_ok=True)
-            return texto
-
-        config.guardar({"voz": voces.VOZ_DEFECTO, "voz_natural_auto": True})
-        a._natural_en_segundo_plano()
-        probar("con la voz de siempre y sin la natural: lanza «natural instalar --auto»",
-               llamado().strip() == "natural instalar --auto")
-        config.guardar({"voz_natural_auto": False})
-        a._natural_en_segundo_plano()
-        probar("con la natural quitada a propósito: no", llamado() == "")
-        config.guardar({"voz_natural_auto": True, "voz": "supertonic-f2"})
-        a._natural_en_segundo_plano()
-        probar("con otra voz elegida: no", llamado() == "")
-        # Ya instalada: en la CPU pide «natural mejorar» (por si ahora la GPU sirve); en la GPU, nada.
-        (base / "natural/venv/bin").mkdir(parents=True)
-        (base / "natural/venv/bin/python").write_text("")
-        (base / "natural/listo").write_text("")
-        (base / "natural/modo").write_text("cpu\n")
-        config.guardar({"voz": "miku-natural"})
-        a._natural_en_segundo_plano()
-        probar("instalada en la CPU: lanza «natural mejorar»", llamado().strip() == "natural mejorar")
-        (base / "natural/modo").write_text("cuda\n")
-        a._natural_en_segundo_plano()
-        probar("instalada en modo cuda: no", llamado() == "")
-        (base / "natural/listo").unlink()
-        config.guardar({"voz": voces.VOZ_DEFECTO})
-        os.environ["VORTEX_MIKU_NATURAL_AUTO"] = "0"
-        a._natural_en_segundo_plano()
-        probar("con VORTEX_MIKU_NATURAL_AUTO=0: no", llamado() == "")
-        del os.environ["VORTEX_MIKU_NATURAL_AUTO"]
-        a._natural_en_segundo_plano()
-        probar("desde el repo (no el paquete): no", llamado() == "")
-        a.cerrar_todo()
-    finally:
-        os.environ.pop("VORTEX_MIKU_NATURAL_AUTO", None)
-        os.environ.pop("VORTEX_MIKU_CLI", None)
-        from miku import rutas
-        if copia is None:
-            rutas.CONFIG.unlink(missing_ok=True)
-        else:
-            rutas.CONFIG.write_bytes(copia)
-        shutil.rmtree(base, ignore_errors=True)
+    t0 = time.monotonic()
+    r = hablar(carpeta, ["Hola, ¿cómo estás?"], 180)
+    probar("carga en la CPU y queda lista", bool(r) and r[0].get("listo") is True and r[0].get("modo") == "cpu")
+    probar("la frase sale", len(r) == 2 and Path(r[1].get("wav", "")).is_file() and r[1]["seg"] > 0.5)
+    print(f"      en {time.monotonic() - t0:.1f} s")
 
 
 def main() -> int:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QCoreApplication
-    app = QCoreApplication(sys.argv)
-    respaldo(app)
-    eleccion()
-    auto_desde_ventana()
-    cpu_de_verdad(app)
+    try:
+        proceso()
+        eleccion()
+        cpu_de_verdad()
+    finally:
+        shutil.rmtree(CASA, ignore_errors=True)
     print("\nTodo bien" if not FALLOS else f"\nFALLARON {FALLOS} pruebas")
     return 1 if FALLOS else 0
 

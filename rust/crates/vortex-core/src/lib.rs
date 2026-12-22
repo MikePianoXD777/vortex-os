@@ -3,11 +3,15 @@
 //!
 //! - [`rutas`]: dónde va cada cosa (XDG en Linux, AppData en Windows).
 //! - [`config`]: JSON con valores de fábrica que nunca truena y no pierde claves que no conoce.
+//! - [`json`]: el `json` de Python (mismo orden, mismos números) para lo que reemplazó a un programa de Python.
 //! - [`paleta`]: los colores del fondo de pantalla (matugen), los mismos que `colores.py`.
+//! - [`procesos`]: correr otros programas con límite de tiempo y buscarlos en el PATH.
 //! - [`registro`]: un archivo de registro por app, que se recorta solo.
 
 pub mod config;
+pub mod json;
 pub mod paleta;
+pub mod procesos;
 pub mod registro;
 pub mod rutas;
 

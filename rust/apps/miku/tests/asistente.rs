@@ -23,7 +23,7 @@ use vortex_miku::rutas::Rutas;
 const VOZ_FALSA: &str = r#"
 import json, sys
 carpeta = sys.argv[1]
-print(json.dumps({"listo": True, "voz": "supertonic-f1"}), flush=True)
+print(json.dumps({"listo": True, "voz": "supertonic-f1", "modo": (sys.argv + [""])[2]}), flush=True)
 n = 0
 for l in sys.stdin:
     p = json.loads(l)
@@ -90,6 +90,8 @@ struct Banco {
     companera: Arc<Companera>,
 }
 
+type Ajuste = Box<dyn FnOnce(&mut Entorno)>;
+
 struct Opciones {
     cfg: Config,
     guion: Vec<Evento>,
@@ -97,9 +99,13 @@ struct Opciones {
     arranque: Arranque,
     retener: bool,
     voz: bool,
+    /// La orden de verdad para la voz (`voz::comando_de_voz`) en vez de la de mentira.
+    voz_real: bool,
     ahora: &'static str,
     /// Qué tan rápido «suena» cada frase (50 = casi al instante, 0.005 = ~0,8 s).
     velocidad: f64,
+    /// Lo último que se le cambia al entorno antes de abrir.
+    ajustar: Option<Ajuste>,
 }
 
 impl Default for Opciones {
@@ -114,8 +120,10 @@ impl Default for Opciones {
             arranque: Arranque::default(),
             retener: false,
             voz: true,
+            voz_real: false,
             ahora: "2026-11-19T15:00",
             velocidad: 50.0,
+            ajustar: None,
         }
     }
 }
@@ -178,7 +186,7 @@ impl Banco {
         oido.fuente = Some(vec!["true".into()]); // sin micrófono: la fuente se acaba y «nadie habló»
         let mut ia = Ia::nueva(rutas.clone());
         ia.llavero = false;
-        let env = Entorno {
+        let mut env = Entorno {
             rutas: rutas.clone(),
             ia: Arc::new(ia),
             corazon: Arc::new(corazon),
@@ -188,25 +196,27 @@ impl Banco {
             salida_prueba: Some((dir.path().join("altavoz"), o.velocidad)),
             // Sin voz: una que no carga (como sin modelo). No se deja el comando de verdad: en un equipo con
             // miku-voz y el modelo bajados, la voz sí cargaría.
-            comando_voz: Some(if o.voz {
-                (
-                    which("python3"),
-                    vec![
-                        "-I".into(),
-                        guion.to_string_lossy().into(),
-                        rutas.temporales().to_string_lossy().into(),
-                    ],
-                    vec![],
-                )
-            } else {
-                (
-                    which("sh"),
-                    vec![
-                        "-c".into(),
-                        r#"echo '{"error": "La voz no está instalada."}'"#.into(),
-                    ],
-                    vec![],
-                )
+            comando_voz: (!o.voz_real).then(|| {
+                if o.voz {
+                    (
+                        which("python3"),
+                        vec![
+                            "-I".into(),
+                            guion.to_string_lossy().into(),
+                            rutas.temporales().to_string_lossy().into(),
+                        ],
+                        vec![],
+                    )
+                } else {
+                    (
+                        which("sh"),
+                        vec![
+                            "-c".into(),
+                            r#"echo '{"error": "La voz no está instalada."}'"#.into(),
+                        ],
+                        vec![],
+                    )
+                }
             }),
             reproductor: None,
             oido: Some(Arc::new(oido)),
@@ -216,6 +226,9 @@ impl Banco {
             cli: None,
             notificar: false,
         };
+        if let Some(f) = o.ajustar {
+            f(&mut env);
+        }
         let s = senales.clone();
         let asistente = Asistente::nuevo(
             o.cfg,
@@ -1014,5 +1027,222 @@ fn banco_con_oido(f: &Path, arranque: Arranque) -> Banco {
         olvidos,
         asistente,
         companera,
+    }
+}
+
+/// La visita mientras juegas, con la voz natural elegida y una GPU chica: «sentir jugando» abre a Miku con
+/// `VORTEX_MIKU_VOZ=supertonic-f1` (el id de la voz ligera) y así tiene que hablar. Sin GPU ni sonido: `miku-voz` es
+/// un guion que anota cómo lo llamaron y habla el mismo protocolo. Como el ayudante se busca junto al ejecutable y la
+/// orden llega por el entorno, esta prueba se copia a otra carpeta y se corre a sí misma ahí.
+#[test]
+fn la_visita_con_gpu_chica_habla_con_la_voz_ligera() {
+    const DENTRO: &str = "PRUEBA_VISITA_DENTRO";
+    let yo = std::env::current_exe().unwrap();
+    if std::env::var_os(DENTRO).is_none() {
+        let d = tempfile::tempdir().unwrap();
+        let copia = d.path().join("prueba");
+        std::fs::copy(&yo, &copia).unwrap();
+        let o = std::process::Command::new(&copia)
+            .args([
+                "--exact",
+                "la_visita_con_gpu_chica_habla_con_la_voz_ligera",
+                "--nocapture",
+            ])
+            .env(DENTRO, "1")
+            .env("VORTEX_MIKU_VISITA", "Llevas 2 horas. Suerte.")
+            .env("VORTEX_MIKU_VOZ", "supertonic-f1")
+            .env_remove("VORTEX_MIKU_VOZ_BIN")
+            .env_remove("VORTEX_MIKU_VOZ_PYTHON")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        return;
+    }
+    let mut cfg = Config {
+        seguir_escuchando: false,
+        ..Config::default()
+    };
+    cfg.voz = "miku-natural".into();
+    let b = Banco::nuevo(Opciones {
+        cfg,
+        arranque: Arranque::del_entorno(),
+        voz_real: true,
+        ..Default::default()
+    });
+    let catalogo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/miku/voces.json");
+    std::fs::create_dir_all(b.rutas.catalogo_voces.parent().unwrap()).unwrap();
+    std::fs::copy(catalogo, &b.rutas.catalogo_voces).unwrap();
+    let anota = b.dir.path().join("miku-voz.log");
+    let falsa = yo.with_file_name("miku-voz");
+    std::fs::write(
+        &falsa,
+        format!(
+            "#!/bin/sh\necho \"$@\" >> '{}'\nexec python3 -I '{}' '{}'\n",
+            anota.display(),
+            b.dir.path().join("voz.py").display(),
+            b.rutas.temporales().display()
+        ),
+    )
+    .unwrap();
+    vortex_miku::sistema::permisos(&falsa, 0o755).unwrap();
+    b.asistente.iniciar();
+    assert!(
+        b.esperar(|v| v.iter().any(|s| matches!(s, Senal::Boca(..))), 10),
+        "la visita no sonó: {:?}",
+        b.vistas()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&anota).unwrap(),
+        "--voz supertonic-f1 --estilo miku\n"
+    );
+    b.asistente.cerrar_todo();
+}
+
+fn catalogo_de_fabrica(rutas: &Rutas) {
+    let catalogo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/miku/voces.json");
+    std::fs::create_dir_all(rutas.catalogo_voces.parent().unwrap()).unwrap();
+    std::fs::copy(catalogo, &rutas.catalogo_voces).unwrap();
+}
+
+fn ejecutable(ruta: &Path, texto: &str) {
+    std::fs::create_dir_all(ruta.parent().unwrap()).unwrap();
+    std::fs::write(ruta, texto).unwrap();
+    vortex_miku::sistema::permisos(ruta, 0o755).unwrap();
+}
+
+/// La voz natural (Python) que no carga o se muere al arrancar: Miku sigue con la F1 sin perder la frase y lo dice una
+/// vez. Si arranca en la CPU, avisa que va en modo lento. `miku-voz` y el Python de la natural son de mentira; como
+/// la orden llega por el entorno, la prueba se corre a sí misma.
+#[test]
+fn si_la_voz_natural_no_carga_habla_con_la_de_siempre() {
+    const DENTRO: &str = "PRUEBA_NATURAL_DENTRO";
+    let Some(caso) = std::env::var_os(DENTRO) else {
+        for caso in ["error", "muere", "lenta"] {
+            let d = tempfile::tempdir().unwrap();
+            let o = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "si_la_voz_natural_no_carga_habla_con_la_de_siempre",
+                    "--nocapture",
+                ])
+                .env(DENTRO, caso)
+                .env("VORTEX_MIKU_VOZ_BIN", d.path().join("miku-voz"))
+                .env_remove("VORTEX_MIKU_VOZ")
+                .env_remove("VORTEX_MIKU_VOZ_PYTHON")
+                .output()
+                .unwrap();
+            assert!(
+                o.status.success(),
+                "{caso}: {}\n{}",
+                String::from_utf8_lossy(&o.stdout),
+                String::from_utf8_lossy(&o.stderr)
+            );
+        }
+        return;
+    };
+    let caso = caso.to_str().unwrap().to_string();
+    let b = Banco::nuevo(Opciones {
+        cfg: Config {
+            voz: "miku-natural".into(),
+            seguir_escuchando: false,
+            ..Config::default()
+        },
+        guion: guion_hola(),
+        voz_real: true,
+        ..Default::default()
+    });
+    catalogo_de_fabrica(&b.rutas);
+    let habla = |modo: &str| {
+        format!(
+            "exec python3 -I '{}' '{}' {modo}\n",
+            b.dir.path().join("voz.py").display(),
+            b.rutas.temporales().display()
+        )
+    };
+    ejecutable(
+        Path::new(&std::env::var_os("VORTEX_MIKU_VOZ_BIN").unwrap()),
+        &format!("#!/bin/sh\n{}", habla("")),
+    );
+    ejecutable(
+        &b.rutas.natural_python(),
+        &match caso.as_str() {
+            "error" => "#!/bin/sh\necho '{\"error\": \"no hay una GPU\"}'\nexit 1\n".to_string(),
+            "muere" => "#!/bin/sh\nexit 3\n".to_string(),
+            _ => format!("#!/bin/sh\n{}", habla("cpu")),
+        },
+    );
+    b.asistente.iniciar();
+    b.asistente.enviar("hola");
+    assert!(
+        b.esperar(|v| v.iter().any(|s| matches!(s, Senal::Boca(..))), 10),
+        "la frase no sonó: {:?}",
+        b.vistas()
+    );
+    let v = b.vistas();
+    let avisos = |t: &str| {
+        v.iter()
+            .filter(|s| matches!(s, Senal::Aviso(a) if a.contains(t)))
+            .count()
+    };
+    let lenta = caso == "lenta";
+    assert_eq!(
+        avisos("Hablo con la voz de siempre"),
+        usize::from(!lenta),
+        "{v:?}"
+    );
+    assert_eq!(avisos("modo lento"), usize::from(lenta), "{v:?}");
+    b.asistente.cerrar_todo();
+}
+
+/// Al abrir, Miku instala sola la voz natural (o la mejora si quedó en la CPU) solo cuando toca.
+#[test]
+fn instala_sola_la_voz_natural_solo_si_toca() {
+    // (voz, instalar sola, modo si ya está instalada, lo que tiene que pedir)
+    for (voz, sola, modo, pide) in [
+        ("supertonic-f1", true, None, "natural instalar --auto"),
+        ("supertonic-f1", false, None, ""),
+        ("supertonic-f2", true, None, ""),
+        ("miku-natural", true, Some("cpu"), "natural mejorar"),
+        ("miku-natural", true, Some("cuda"), ""),
+    ] {
+        let b = Banco::nuevo(Opciones {
+            ajustar: Some(Box::new(move |e| {
+                catalogo_de_fabrica(&e.rutas);
+                let mut m = serde_json::Map::new();
+                m.insert("voz".into(), json!(voz));
+                m.insert("voz_natural_auto".into(), json!(sola));
+                Config::guardar(&e.rutas.config, &m).unwrap();
+                if let Some(modo) = modo {
+                    ejecutable(&e.rutas.natural_python(), "#!/bin/sh\n");
+                    std::fs::write(e.rutas.natural_listo(), "").unwrap();
+                    std::fs::write(e.rutas.natural_modo(), modo).unwrap();
+                }
+                let cli = e.rutas.raiz.join("vortex-miku");
+                ejecutable(
+                    &cli,
+                    &format!(
+                        "#!/bin/sh\necho \"$@\" >> '{}'\n",
+                        cli.with_extension("log").display()
+                    ),
+                );
+                e.cli = Some(cli);
+                e.natural_auto = Some("1".into());
+            })),
+            ..Default::default()
+        });
+        b.asistente.iniciar();
+        let log = b.rutas.raiz.join("vortex-miku.log");
+        let hasta = Instant::now() + Duration::from_secs(if pide.is_empty() { 1 } else { 10 });
+        let leer = || std::fs::read_to_string(&log).unwrap_or_default();
+        while leer().is_empty() && Instant::now() < hasta {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(leer().trim(), pide, "{voz} {sola} {modo:?}");
+        b.asistente.cerrar_todo();
     }
 }

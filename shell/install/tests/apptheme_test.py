@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-import importlib.util
+"""Pruebas de los colores en las apps (vortex-shell-rs apptheme): corren el programa de verdad, con carpetas y
+programas de mentira. Hace falta matugen; el programa se compila si no está (o APPTHEME="programa args…")."""
 import json
 import os
 import plistlib
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -17,7 +19,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-ENGINE = REPO / "src" / "scripts" / "theming" / "apptheme.py"
+RUST = REPO.parent / "rust"
 BUILTIN = REPO / "src" / "assets" / "matugen" / "apps"
 MATUGEN_QML = REPO / "src" / "quickshell" / "singletons" / "theme" / "Matugen.qml"
 THEMES = REPO / "src" / "assets" / "themes"
@@ -26,10 +28,70 @@ REAL_BASH = shutil.which("bash")
 REAL_NODE = shutil.which("node")
 CORE_TOOLS = ["bash", "sh", "env", "cat", "mkdir", "basename", "dirname", "touch", "timeout", "sleep", "cp", "mv", "rm", "printf", "true"]
 
-spec = importlib.util.spec_from_file_location("apptheme", ENGINE)
-apptheme = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(apptheme)
-apptheme.EXTRA_BIN_DIRS = ()
+CATEGORIES = ("system", "terminals", "editors", "tools", "apps")
+
+
+def engine():
+    """El programa y sus primeros argumentos."""
+    if os.environ.get("APPTHEME"):
+        return shlex.split(os.environ["APPTHEME"])
+    folder = os.environ.get("VORTEX_RUST_BIN")
+    if not folder:
+        subprocess.run(["cargo", "build", "-q", "-p", "vortex-shell-ayudantes"], cwd=RUST, check=True)
+        folder = Path(os.environ.get("CARGO_TARGET_DIR", RUST / "target")) / "debug"
+    return [str(Path(folder).resolve() / "vortex-shell-rs"), "--src", str(REPO / "src"), "apptheme"]
+
+
+ENGINE = engine()
+
+
+class AppError(Exception):
+    pass
+
+
+def run(*args):
+    out = subprocess.run(ENGINE + list(args), capture_output=True, text=True)
+    if out.returncode not in (0, 1):
+        raise RuntimeError(out.stderr)
+    result = json.loads(out.stdout)
+    if out.returncode != (0 if result["ok"] else 1):
+        raise RuntimeError("el código de salida no va con el resultado")
+    return result
+
+
+def apply(enabled=None, mode=None, force=False, only=None, color_scheme=False):
+    args = ["apply"]
+    args += [] if enabled is None else ["--enabled=" + ",".join(enabled)]
+    args += ["--mode", mode] if mode else []
+    args += ["--force"] if force else []
+    args += ["--only", ",".join(sorted(only))] if only else []
+    args += ["--sync-color-scheme"] if color_scheme else []
+    return run(*args)
+
+
+def list_apps():
+    return run("list")
+
+
+def customize(app_id):
+    result = run("customize", app_id)
+    if not result["ok"]:
+        raise AppError(result["error"])
+    return result
+
+
+class Paths:
+    """Donde el programa guarda lo suyo, según el entorno."""
+
+    def __init__(self):
+        config = Path(os.environ["XDG_CONFIG_HOME"]) / "serpantinum"
+        state = os.environ.get("QS_STATE_DIR") or os.environ["XDG_STATE_HOME"] + "/serpantinum"
+        self.work = Path(state) / "matugen"
+        self.palette = self.work / "palette.json"
+        self.state_file = self.work / "apps-state.json"
+        self.settings = Path(os.environ.get("QS_SETTINGS") or config / "settings.json")
+        self.user_dir = config / "matugen" / "apps"
+
 
 ALL_BUILTIN = sorted(p.name for p in BUILTIN.iterdir() if (p / "app.json").is_file())
 FAKE_BINS = ["kitty", "cava", "qt6ct", "qt5ct", "dolphin", "alacritty", "foot", "ghostty", "wezterm", "konsole", "hx",
@@ -129,22 +191,20 @@ class Sandbox(unittest.TestCase):
             "STUB_STATE": str(self.stub_state),
             "QT_QPA_PLATFORMTHEME": "qt6ct",
             "LANG": "C.UTF-8",
+            "SERPANTINUM_APPTHEME_BIN_DIRS": "",
         })
-        apptheme._PATH_CACHE.clear()
-        self.ctx = apptheme.Context()
+        self.ctx = Paths()
         self.ctx.work.mkdir(parents=True, exist_ok=True)
         self.set_palette("dark")
 
     def tearDown(self):
         os.environ.clear()
         os.environ.update(self.saved_env)
-        apptheme._PATH_CACHE.clear()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def install(self, *names):
         for name in names:
             make_exec(self.stubs / name, "#!/bin/sh\nexit 0\n")
-        apptheme._PATH_CACHE.clear()
 
     def set_palette(self, mode, color="#6750a4"):
         self.ctx.palette.write_bytes(generate_palette(self.tmp, mode, color))
@@ -158,7 +218,7 @@ class Sandbox(unittest.TestCase):
         return path
 
     def apply(self, enabled, **kw):
-        return apptheme.apply(self.ctx, enabled, **kw)
+        return apply(enabled, **kw)
 
     def calls(self):
         f = self.stub_state / "calls.log"
@@ -180,13 +240,13 @@ class Sandbox(unittest.TestCase):
 
 class CatalogTests(Sandbox):
     def test_catalog_is_valid(self):
-        apps = apptheme.load_apps(self.ctx)
+        apps = {a["id"]: a for a in list_apps()["apps"]}
         self.assertEqual(sorted(apps), ALL_BUILTIN)
-        for app in apps.values():
-            self.assertIsNone(app.error, app.id)
-            self.assertIn(app.data.get("category"), apptheme.CATEGORIES, app.id)
-        defaults = sorted(a.id for a in apps.values() if a.data.get("default"))
-        self.assertEqual(defaults, ["cava", "gtk", "kitty", "qt"])
+        for app_id, app in apps.items():
+            self.assertEqual(app["error"], "", app_id)
+            data = json.loads((BUILTIN / app_id / "app.json").read_text())
+            self.assertIn(data.get("category"), CATEGORIES, app_id)
+        self.assertEqual(sorted(i for i, a in apps.items() if a["default"]), ["kitty"])
 
     def test_no_compositor_templates(self):
         for name in ALL_BUILTIN:
@@ -359,7 +419,7 @@ class IntegrationTests(Sandbox):
         self.assertIn("include themes/serpantinum.conf", conf)
         self.assertTrue(self.cfg("kitty/themes/serpantinum.conf").is_file())
         self.assertTrue(any(c.startswith("pkill -USR1 -x kitty") for c in self.calls()))
-        apptheme.apply(self.ctx, [])
+        apply([])
         self.assertFalse(self.cfg("kitty/kitty.conf").exists())
         self.assertFalse(self.cfg("kitty/themes/serpantinum.conf").exists())
 
@@ -552,12 +612,12 @@ class IntegrationTests(Sandbox):
         self.assertEqual(path.read_text(), "[Appearance]\nicon_theme=Papirus\n")
 
     def test_qt_listing_issues(self):
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         codes = [i["code"] for i in listing["qt"]["issues"]]
         self.assertIn("requires", codes)
         self.install("qt6ct")
         os.environ["QT_QPA_PLATFORMTHEME"] = ""
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         codes = [i["code"] for i in listing["qt"]["issues"]]
         self.assertEqual(codes, ["env"])
 
@@ -654,8 +714,6 @@ class IntegrationTests(Sandbox):
     def test_foot_version_selects_template(self):
         for version, header in (("1.20.2", "[colors]"), ("1.28.0", "[colors-dark]")):
             make_exec(self.stubs / "foot", "#!/bin/sh\necho 'foot version: " + version + " +pgo'\n")
-            apptheme._PATH_CACHE.clear()
-            apptheme._VERSION_CACHE.clear()
             self.apply(["foot"], force=True)
             lines = self.cfg("foot/themes/serpantinum").read_text().splitlines()
             self.assertEqual(lines[0], header)
@@ -769,7 +827,7 @@ class IntegrationTests(Sandbox):
             self.assertTrue((profile / "chrome/serpantinum.css").is_file())
             self.assertTrue((profile / "chrome/userChrome.css").read_text().startswith("/* >>> serpantinum theme >>> */"))
         self.assertIn("// serpantinum-disabled: user_pref", (self.home / ".zen/b.work/user.js").read_text())
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         self.assertEqual(len(listing["zen-browser"]["outputs"]), 2)
         self.apply([])
         self.assertFalse((self.home / ".zen/a.default/chrome/userChrome.css").exists())
@@ -859,18 +917,19 @@ class RobustnessTests(Sandbox):
         res = self.apply(["alacritty"])
         self.assertNotIn("alacritty", res["apps"])
         self.assertFalse(self.cfg("alacritty").exists())
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         self.assertFalse(listing["alacritty"]["installed"])
         self.assertTrue(listing["gtk"]["installed"])
 
     def test_defaults_when_settings_absent(self):
         self.install("kitty", "cava")
-        self.assertEqual(apptheme.enabled_ids(self.ctx, apptheme.load_apps(self.ctx)), {"kitty", "cava", "gtk", "qt"})
+        self.assertEqual({a["id"] for a in list_apps()["apps"] if a["enabled"]}, {"kitty"})
         self.write(self.ctx.settings, json.dumps({"theme": {"apps": ["alacritty"]}}))
-        self.assertEqual(apptheme.enabled_ids(self.ctx, apptheme.load_apps(self.ctx)), {"alacritty"})
-        res = apptheme.apply(self.ctx, None)
+        self.assertEqual({a["id"] for a in list_apps()["apps"] if a["enabled"]}, {"alacritty"})
+        res = apply(None)
         self.assertEqual(set(res["apps"]), set())
 
+    @unittest.skipIf(os.geteuid() == 0, "root escribe donde sea")
     def test_read_only_symlink_untouched(self):
         self.install("kitty")
         store = self.tmp / "store"
@@ -884,7 +943,7 @@ class RobustnessTests(Sandbox):
         try:
             res = self.apply(["kitty"])
             self.assertEqual(res["apps"]["kitty"]["issues"][0]["code"], "read_only")
-            listed = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}["kitty"]["issues"][0]
+            listed = {a["id"]: a for a in list_apps()["apps"]}["kitty"]["issues"][0]
             self.assertEqual(listed["display"], "~/.config/kitty/kitty.conf")
             self.assertTrue(listed["file"].startswith(str(self.home)))
             self.assertTrue(self.cfg("kitty/kitty.conf").is_symlink())
@@ -903,6 +962,7 @@ class RobustnessTests(Sandbox):
         self.apply([])
         self.assertEqual(dotfiles.read_text(), "font_size 10\n")
 
+    @unittest.skipIf(os.geteuid() == 0, "root escribe donde sea")
     def test_unwritable_output_dir_is_contained(self):
         self.install("kitty", "cava")
         self.write(self.cfg("kitty/kitty.conf"), "font_size 12\n")
@@ -915,7 +975,7 @@ class RobustnessTests(Sandbox):
             self.assertTrue(res["apps"]["cava"]["ok"])
             self.assertTrue(self.cfg("cava/themes/serpantinum").is_file())
             self.assertEqual(self.cfg("kitty/kitty.conf").read_text(), "font_size 12\n")
-            listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+            listing = {a["id"]: a for a in list_apps()["apps"]}
             self.assertIn("kitty/themes", listing["kitty"]["error"])
         finally:
             self.cfg("kitty").chmod(0o755)
@@ -970,7 +1030,7 @@ class RobustnessTests(Sandbox):
 
     def test_broken_user_template_is_isolated(self):
         self.install("kitty", "cava", "btop")
-        user_btop = Path(apptheme.customize(self.ctx, "btop")["dir"])
+        user_btop = Path(customize("btop")["dir"])
         (user_btop / "serpantinum.theme").write_text("{{colors.does_not_exist.default.hex}}\n")
         res = self.apply(["kitty", "cava", "btop"])
         self.assertTrue(res["apps"]["kitty"]["ok"])
@@ -980,10 +1040,10 @@ class RobustnessTests(Sandbox):
         self.assertTrue(res["apps"]["btop"]["detail"])
         self.assertFalse(self.cfg("btop/themes/serpantinum.theme").exists())
         self.assertFalse(self.cfg("btop/btop.conf").exists())
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         self.assertTrue(listing["btop"]["error"])
         self.apply(["kitty", "cava"])
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         self.assertEqual(listing["btop"]["error"], "")
 
     def test_invalid_user_overrides_never_applied(self):
@@ -1013,8 +1073,7 @@ class RobustnessTests(Sandbox):
         d.mkdir(parents=True)
         (d / "t").write_text("{{colors.primary.default.hex}}\n")
         (d / "app.json").write_text(json.dumps({"name": "Mine", "templates": [{"input": "t", "output": "$XDG_CONFIG_HOME/mine/colors"}]}))
-        self.assertNotIn("mine", apptheme.load_apps(self.ctx))
-        self.assertNotIn("mine", [a["id"] for a in apptheme.list_apps(self.ctx)["apps"]])
+        self.assertNotIn("mine", [a["id"] for a in list_apps()["apps"]])
         res = self.apply(["mine"])
         self.assertNotIn("mine", res["apps"])
         self.assertFalse(self.cfg("mine").exists())
@@ -1030,8 +1089,8 @@ class RobustnessTests(Sandbox):
     def test_missing_matugen_reports_error(self):
         self.install("kitty")
         os.environ["SERPANTINUM_MATUGEN"] = str(self.tmp / "nope" / "matugen")
-        ctx = apptheme.Context()
-        res = apptheme.apply(ctx, ["kitty"])
+        ctx = Paths()
+        res = apply(["kitty"])
         self.assertFalse(res["apps"]["kitty"]["ok"])
         self.assertIn("matugen", res["apps"]["kitty"]["detail"])
 
@@ -1039,20 +1098,20 @@ class RobustnessTests(Sandbox):
         catalog = self.tmp / "catalog"
         shutil.copytree(BUILTIN, catalog)
         os.environ["SERPANTINUM_APPTHEME_BUILTIN"] = str(catalog)
-        ctx = apptheme.Context()
+        ctx = Paths()
         self.install("kitty", "cava")
-        apptheme.apply(ctx, ["kitty", "cava"])
+        apply(["kitty", "cava"])
         self.assertTrue(self.cfg("kitty/themes/serpantinum.conf").exists())
         shutil.rmtree(catalog / "kitty")
-        apptheme.apply(ctx, ["kitty", "cava"])
+        apply(["kitty", "cava"])
         self.assertTrue(self.cfg("kitty/themes/serpantinum.conf").exists())
-        apptheme.apply(ctx, ["cava"])
+        apply(["cava"])
         self.assertFalse(self.cfg("kitty/themes/serpantinum.conf").exists())
         self.assertFalse(self.cfg("kitty/kitty.conf").exists())
         self.assertTrue(self.cfg("cava/themes/serpantinum").exists())
 
     def test_customize_and_reset(self):
-        out = apptheme.customize(self.ctx, "kitty")
+        out = customize("kitty")
         user_kitty = Path(out["dir"])
         self.assertTrue((user_kitty / "app.json").is_file())
         (user_kitty / "kitty.conf").write_text("foreground {{colors.primary.default.hex}}\n")
@@ -1060,23 +1119,23 @@ class RobustnessTests(Sandbox):
         self.apply(["kitty"])
         self.assertEqual(self.cfg("kitty/themes/serpantinum.conf").read_text().split()[0], "foreground")
         self.assertEqual(len(self.cfg("kitty/themes/serpantinum.conf").read_text().splitlines()), 1)
-        listing = {a["id"]: a for a in apptheme.list_apps(self.ctx)["apps"]}
+        listing = {a["id"]: a for a in list_apps()["apps"]}
         self.assertTrue(listing["kitty"]["custom"] and listing["kitty"]["builtin"])
-        self.assertEqual(apptheme.customize(self.ctx, "kitty")["dir"], str(user_kitty))
-        backup = apptheme.reset(self.ctx, "kitty")["backup"]
+        self.assertEqual(customize("kitty")["dir"], str(user_kitty))
+        backup = run("reset", "kitty")["backup"]
         self.assertTrue(Path(backup, "kitty.conf").is_file())
         self.assertFalse(user_kitty.exists())
         self.apply(["kitty"])
         self.assertGreater(len(self.cfg("kitty/themes/serpantinum.conf").read_text().splitlines()), 10)
-        with self.assertRaises(apptheme.AppError):
-            apptheme.customize(self.ctx, "../etc")
-        with self.assertRaises(apptheme.AppError):
-            apptheme.customize(self.ctx, "unknown-app")
+        with self.assertRaises(AppError):
+            customize("../etc")
+        with self.assertRaises(AppError):
+            customize("unknown-app")
 
     def test_only_filter_keeps_others(self):
         self.install("kitty", "cava")
         self.apply(["kitty", "cava"])
-        res = apptheme.apply(self.ctx, ["kitty"], only={"kitty"})
+        res = apply(["kitty"], only={"kitty"})
         self.assertIn("kitty", res["apps"])
         self.assertTrue(self.cfg("cava/themes/serpantinum").exists())
 
@@ -1092,7 +1151,7 @@ class RobustnessTests(Sandbox):
         self.install("kitty", "cava", "foot", "btop")
         self.write(self.cfg("kitty/kitty.conf"), "font_size 12\n")
         env = dict(os.environ, SERPANTINUM_APPTHEME_BUILTIN=str(BUILTIN))
-        procs = [subprocess.Popen([sys.executable, str(ENGINE), "apply", "--enabled=kitty,cava,foot,btop"] + (["--force"] if i % 2 else []),
+        procs = [subprocess.Popen(ENGINE + ["apply", "--enabled=kitty,cava,foot,btop"] + (["--force"] if i % 2 else []),
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(6)]
         for p in procs:
             out, err = p.communicate(timeout=120)
@@ -1104,14 +1163,14 @@ class RobustnessTests(Sandbox):
 
     def test_cli_roundtrip(self):
         env = dict(os.environ)
-        out = subprocess.run([sys.executable, str(ENGINE), "list"], env=env, capture_output=True, text=True, check=True)
+        out = subprocess.run(ENGINE + ["list"], env=env, capture_output=True, text=True, check=True)
         data = json.loads(out.stdout)
         self.assertTrue(data["ok"])
         self.assertEqual(sorted(a["id"] for a in data["apps"]), ALL_BUILTIN)
-        bad = subprocess.run([sys.executable, str(ENGINE), "customize", "nope"], env=env, capture_output=True, text=True)
+        bad = subprocess.run(ENGINE + ["customize", "nope"], env=env, capture_output=True, text=True)
         self.assertEqual(bad.returncode, 1)
         self.assertFalse(json.loads(bad.stdout)["ok"])
-        empty = subprocess.run([sys.executable, str(ENGINE), "apply", "--enabled="], env=env, capture_output=True, text=True)
+        empty = subprocess.run(ENGINE + ["apply", "--enabled="], env=env, capture_output=True, text=True)
         self.assertEqual(empty.returncode, 0, empty.stderr)
 
 

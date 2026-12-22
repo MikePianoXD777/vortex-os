@@ -18,7 +18,7 @@ fn uid_de(status: &str) -> Option<u32> {
         .and_then(|u| u.parse().ok())
 }
 
-fn pss_kb(smaps_rollup: &str) -> u64 {
+pub(crate) fn pss_kb(smaps_rollup: &str) -> u64 {
     smaps_rollup
         .lines()
         .find_map(|l| l.strip_prefix("Pss:"))

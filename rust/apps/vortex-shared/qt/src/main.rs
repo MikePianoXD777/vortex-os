@@ -1,4 +1,4 @@
-//! `vortex-shared-rs`: Vortexine Shared en Rust. Se instala aparte de `vortex-shared` mientras se prueba.
+//! `vortex-shared-rs`: Vortexine Shared. El lanzador `vortex-shared` (paquete vortex-shared) ejecuta este binario.
 //!
 //!     vortex-shared-rs                     la ventana
 //!     vortex-shared-rs ventana [ARCHIVOS]  la ventana, con esos archivos ya puestos (clic derecho de Thunar)
@@ -6,7 +6,7 @@
 //!     vortex-shared-rs --prueba-humo       carga la ventana y se cierra (para un paquete recién armado)
 //!
 //! Qt solo se carga para la ventana: las órdenes de arriba las atiende `vortex_shared::cli` antes (escuchar un
-//! aviso no necesita 100 MB). Una sola ventana por persona: si ya hay una abierta (de Rust o de Python), esta le
+//! aviso no necesita 100 MB). Una sola ventana por persona: si ya hay una abierta, esta le
 //! pasa los archivos y sale.
 
 mod arranque;

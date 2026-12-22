@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Pruebas de Vortexine's Shop (apps/shop/ y packaging/vortex-shop), sin tocar el sistema:
-#   1. sintaxis: py_compile del motor, bash -n del lanzador y de los scripts, el .desktop y el ícono;
-#   2. el motor (apps/shop/pruebas/test_motor.py): el catálogo contra un Flathub FALSO en 127.0.0.1 con
-#      respuestas reales guardadas (búsqueda, categorías, fichas, caché, sin red, timeouts, descripciones
-#      a texto, ids raros) y flatpak.py contra un «flatpak» FALSO (instalar con progreso, quitar, listar,
-#      actualizar, errores en español, apps del sistema) y contra una libflatpak falsa;
-#   3. la interfaz (Qt Quick sin pantalla): cola, instancia única, colores, capturas y una prueba de
-#      integración con el motor real contra el Flathub y el flatpak falsos (buscar, detalle, instalar,
-#      abrir y quitar con clics de verdad). VORTEX_TIENDA_SIN_UI=1 la salta;
-#   3b. el lanzador (apps/shop/vortex-shop): encuentra el código y pasa los argumentos;
+# Pruebas de Vortexine's Shop (rust/apps/vortex-shop, apps/shop y packaging/vortex-shop), sin tocar el sistema:
+#   1. sintaxis: bash -n del lanzador y de los scripts, el .desktop y el ícono;
+#   2. el motor (cargo test -p vortex-shop): el catálogo contra un Flathub FALSO en 127.0.0.1 con respuestas
+#      reales guardadas (búsqueda, categorías, fichas, caché, sin red, timeouts, descripciones a texto, ids
+#      raros), flatpak contra un «flatpak» FALSO (instalar con progreso, quitar, listar, actualizar, errores en
+#      español, apps del sistema), las apps propias, Android, la cola y una sola ventana;
+#   3. la interfaz (cargo test -p vortex-shop-qt, Qt Quick sin pantalla): recorre la tienda con el Flathub y
+#      el flatpak falsos, y sin red. VORTEX_TIENDA_SIN_UI=1 la salta;
+#   3b. el lanzador (apps/shop/vortex-shop): ejecuta vortex-shop-rs y le pasa los argumentos;
 #   4. el paquete: makepkg --verifysource, --nobuild y un paquete armado en una carpeta temporal (sin
 #      instalarlo ni usar sudo), con lo que debe llevar;
 #   5. una prueba REAL de solo lectura contra la API de Flathub (búsqueda «minecraft», la ficha de Prism
@@ -35,19 +34,14 @@ bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }
 probar() { if eval "$2"; then bien "$1"; else mal "$1"; fi; }
 
-command -v python3 >/dev/null || { echo "Falta python3 para las pruebas"; exit 1; }
-
 echo "== Sintaxis"
-probar "py_compile: el motor y las pruebas" \
-  "python3 -I -c 'import py_compile,sys; [py_compile.compile(f, cfile=\"$T/x.pyc\", doraise=True) for f in sys.argv[1:]]' \
-     '$TIENDA'/vortex_shop/*.py '$TIENDA'/pruebas/*.py"
-for f in apps/shop/vortex-shop apps/shop/pruebas/flatpak_falso pruebas/tienda.sh packaging/vortex-shop/PKGBUILD \
-  install/30-escritorio.sh iso/paquetes.sh; do
+for f in apps/shop/vortex-shop pruebas/tienda.sh packaging/vortex-shop/PKGBUILD install/30-escritorio.sh iso/paquetes.sh \
+  rust/apps/vortex-shop/tests/falsos/flatpak_falso; do
   probar "bash -n $f" "bash -n '$AQUI/$f'"
 done
 if command -v shellcheck >/dev/null; then
   probar "shellcheck del lanzador y de las pruebas" \
-    "shellcheck -x -S warning '$TIENDA/vortex-shop' '$TIENDA/pruebas/flatpak_falso' '$AQUI/pruebas/tienda.sh'"
+    "shellcheck -x -S warning '$TIENDA/vortex-shop' '$AQUI/rust/apps/vortex-shop/tests/falsos/flatpak_falso' '$AQUI/pruebas/tienda.sh'"
 else
   echo "  --  shellcheck no está instalado: se salta"
 fi
@@ -66,81 +60,46 @@ probar "el ícono es un SVG válido con los colores de Vortexine's" \
    grep -qi '#0b0d1a' '$TIENDA/share/icons/hicolor/scalable/apps/vortexines-shop.svg'"
 
 echo "== Motor (catálogo contra un Flathub falso, flatpak falso)"
-# Las pruebas no deben ver tu flatpak ni tu caché: HOME y PATH propios los pone test_motor.py.
-if python3 -I "$TIENDA/pruebas/test_motor.py" >"$T/motor.log" 2>&1; then
-  bien "test_motor.py: $(grep -E '^Ran ' "$T/motor.log")"
+# Las pruebas no ven tu flatpak ni tu caché: HOME y PATH propios los ponen las mismas pruebas.
+if (cd "$AQUI/rust" && cargo test -p vortex-shop) >"$T/motor.log" 2>&1; then
+  bien "cargo test -p vortex-shop: $(grep -E '^test result' "$T/motor.log" | awk '{s += $4} END {print s}') pruebas"
 else
-  mal "test_motor.py falló:"
-  grep -E '^(ERROR|FAIL):' "$T/motor.log" | sed 's/^/        /'
+  mal "cargo test -p vortex-shop falló:"
+  grep -E '^test .* FAILED|panicked' "$T/motor.log" | sed 's/^/        /'
   tail -n 40 "$T/motor.log" | sed 's/^/        /'
 fi
 
 echo "== Interfaz (Qt Quick sin pantalla: QT_QPA_PLATFORM=offscreen)"
-# Necesita PySide6. Si el sistema no lo trae, se usa (o se arma) un venv en ~/.cache/vortex-shop-pruebas.
-# VORTEX_TIENDA_SIN_UI=1 la salta.
-PY_UI=""
 if [[ -n "${VORTEX_TIENDA_SIN_UI:-}" ]]; then
   echo "  --  VORTEX_TIENDA_SIN_UI: se salta"
-elif python3 -c 'import PySide6.QtQuick' 2>/dev/null; then
-  PY_UI=python3
+elif (cd "$AQUI/rust" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+  cargo test -p vortex-shop-qt) >"$T/interfaz.log" 2>&1; then
+  bien "cargo test -p vortex-shop-qt: la ventana recorre la tienda sin errores de QML"
 else
-  VENV_UI="${XDG_CACHE_HOME:-$HOME/.cache}/vortex-shop-pruebas"
-  if [[ ! -x "$VENV_UI/bin/python" ]]; then
-    python3 -m venv "$VENV_UI" >/dev/null 2>&1 && "$VENV_UI/bin/pip" install -q PySide6-Essentials >/dev/null 2>&1
-  fi
-  [[ -x "$VENV_UI/bin/python" ]] && "$VENV_UI/bin/python" -c 'import PySide6.QtQuick' 2>/dev/null && PY_UI="$VENV_UI/bin/python"
-  [[ -n "$PY_UI" ]] || echo "  --  sin PySide6 (ni en el sistema ni en $VENV_UI): se salta la interfaz"
-fi
-if [[ -n "$PY_UI" ]]; then
-  export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
-  for prueba in ui_cola ui_instancia ui_tema ui_capturas ui_integracion; do
-    # ui_tema y ui_capturas guardan capturas: a la carpeta temporal, no a tu ~/Vídeos.
-    if "$PY_UI" "$TIENDA/pruebas/$prueba.py" "$T/capturas-$prueba" >"$T/$prueba.log" 2>&1; then
-      bien "$prueba.py: $(grep -c '^ok' "$T/$prueba.log") comprobaciones"
-    else
-      mal "$prueba.py falló (mira $T/$prueba.log):"
-      grep -E '^FALLA|Traceback|Error' "$T/$prueba.log" | head -n 8 | sed 's/^/        /'
-    fi
-  done
-  unset QT_QPA_PLATFORM QT_QUICK_BACKEND
+  mal "cargo test -p vortex-shop-qt falló (mira $T/interfaz.log):"
+  grep -E '^test .* FAILED|panicked|qml' "$T/interfaz.log" | head -n 8 | sed 's/^/        /'
 fi
 
 echo "== Lanzador"
 LAN="$T/lanzador"
-mkdir -p "$LAN/copia" "$LAN/codigo/vortex_shop" "$LAN/vacio"
-cp "$TIENDA/vortex-shop" "$LAN/copia/vortex-shop"
-cat >"$LAN/codigo/vortex_shop/__init__.py" <<'PY'
-PY
-cat >"$LAN/codigo/vortex_shop/__main__.py" <<'PY'
-import os, sys
-print("ARGS=" + "|".join(sys.argv[1:]))
-print("RAIZ=" + os.environ["PYTHONPATH"].split(os.pathsep)[0])
-print("RESTO=" + os.environ.get("PYTHONPATH", "").partition(os.pathsep)[2])
-PY
-salida="$(VORTEX_SHOP_DIR="$LAN/codigo" PYTHONPATH=/otra/ruta "$LAN/copia/vortex-shop" --uno "dos tres" 2>&1)"
-probar "VORTEX_SHOP_DIR: corre python -m vortex_shop con ese código" "grep -qx 'RAIZ=$LAN/codigo' <<<\"\$salida\""
-probar "pasa los argumentos tal cual (con espacios)" "grep -qx 'ARGS=--uno|dos tres' <<<\"\$salida\""
-probar "conserva el PYTHONPATH que ya había" "grep -qx 'RESTO=/otra/ruta' <<<\"\$salida\""
-# Desde el repo (sin variable): usa la carpeta del propio script.
-cp -r "$LAN/codigo/vortex_shop" "$LAN/copia/vortex_shop"
-salida="$("$LAN/copia/vortex-shop" a 2>&1)"
-probar "sin variable usa el código que está junto al lanzador (el repo)" "grep -qx 'RAIZ=$LAN/copia' <<<\"\$salida\""
-# Por un enlace simbólico (como /usr/bin/vortex-shop → el repo).
-ln -s "$LAN/copia/vortex-shop" "$LAN/enlace"
-salida="$("$LAN/enlace" b 2>&1)"
-probar "por un enlace simbólico también encuentra su carpeta" "grep -qx 'RAIZ=$LAN/copia' <<<\"\$salida\""
-# Sin código por ningún lado (y sin el paquete instalado): avisa en español y sale con 1.
-if [[ ! -f /usr/share/vortex-shop/vortex_shop/__init__.py ]]; then
-  mkdir -p "$LAN/solo"
-  cp "$TIENDA/vortex-shop" "$LAN/solo/vortex-shop"
-  # shellcheck disable=SC2034  # salida la lee probar (eval)
-  salida="$(VORTEX_SHOP_DIR="$LAN/vacio" "$LAN/solo/vortex-shop" 2>&1)"
-  rc=$?
-  probar "sin código: sale con 1" "[[ $rc == 1 ]]"
-  probar "sin código: lo dice en español" "grep -q 'no encuentro su código' <<<\"\$salida\""
-else
-  echo "  --  vortex-shop está instalada en /usr/share: se salta la prueba de «sin código»"
-fi
+mkdir -p "$LAN/lib" "$LAN/vacio"
+printf '#!/bin/sh\nfor a in "$@"; do printf "ARG=%%s\\n" "$a"; done\n' >"$LAN/lib/vortex-shop-rs"
+chmod +x "$LAN/lib/vortex-shop-rs"
+# shellcheck disable=SC2034  # salida la lee probar (eval)
+salida="$(VORTEX_RUST_BIN="$LAN/lib" "$TIENDA/vortex-shop" --uno "dos tres" 2>&1)"
+probar "ejecuta vortex-shop-rs y le pasa los argumentos tal cual (con espacios)" \
+  "[[ \"\$salida\" == \$'ARG=--uno\\nARG=dos tres' ]]"
+# Por un enlace simbólico (como /usr/bin/vortex-shop).
+ln -s "$TIENDA/vortex-shop" "$LAN/enlace"
+# shellcheck disable=SC2034
+salida="$(VORTEX_RUST_BIN="$LAN/lib" "$LAN/enlace" b 2>&1)"
+probar "por un enlace simbólico también" "[[ \"\$salida\" == 'ARG=b' ]]"
+# Sin el programa de Rust: avisa en español y sale con 1.
+# shellcheck disable=SC2034
+salida="$(VORTEX_RUST_BIN="$LAN/vacio" "$TIENDA/vortex-shop" 2>&1)"
+rc=$?
+probar "sin vortex-shop-rs: sale con 1" "[[ $rc == 1 ]]"
+probar "sin vortex-shop-rs: lo dice en español" "grep -q 'no está instalada del todo' <<<\"\$salida\""
 
 echo "== Paquete (packaging/vortex-shop)"
 if command -v makepkg >/dev/null && [[ $EUID -ne 0 ]]; then
@@ -154,22 +113,22 @@ if command -v makepkg >/dev/null && [[ $EUID -ne 0 ]]; then
     pkg="$(compgen -G "$PKGDEST/vortex-shop-*.pkg.tar.*" | head -n1)"
     # shellcheck disable=SC2034  # lista la lee probar (eval)
     lista="$(bsdtar -tf "$pkg")"
-    for archivo in usr/bin/vortex-shop usr/share/vortex-shop/vortex_shop/__init__.py \
-      usr/share/vortex-shop/vortex_shop/catalogo.py usr/share/vortex-shop/vortex_shop/flatpak.py \
-      usr/share/vortex-shop/vortex_shop/__main__.py usr/share/vortex-shop/vortex_shop/puente.py \
-      usr/share/vortex-shop/vortex_shop/colores.py usr/share/vortex-shop/vortex_shop/qml/Main.qml \
-      usr/share/vortex-shop/vortex_shop/qml/qmldir usr/share/vortex-shop/vortex_shop/qml/vortex-os.svg \
-      usr/share/applications/vortexines-shop.desktop usr/share/icons/hicolor/scalable/apps/vortexines-shop.svg \
-      usr/share/licenses/vortex-shop/LICENSE; do
+    for archivo in usr/bin/vortex-shop usr/share/applications/vortexines-shop.desktop \
+      usr/share/icons/hicolor/scalable/apps/vortexines-shop.svg usr/share/licenses/vortex-shop/LICENSE; do
       probar "el paquete lleva $archivo" "grep -qx '$archivo' <<<\"\$lista\""
     done
     probar "el paquete no lleva restos de pruebas ni de caché de otros" \
       "! grep -E 'pruebas/|\.tmp$|/pkg/|/src/' <<<\"\$lista\" >/dev/null"
+    probar "el paquete ya no lleva Python (el programa viene en vortex-rust)" \
+      "! grep -E '\.py$|usr/share/vortex-shop/' <<<\"\$lista\" >/dev/null"
     # shellcheck disable=SC2034  # info la lee probar (eval)
     info="$(bsdtar -xOf "$pkg" .PKGINFO)"
     probar "arch=any" "grep -qx 'arch = any' <<<\"\$info\""
-    for dependencia in python pyside6 qt6-declarative qt6-svg python-gobject flatpak; do
+    for dependencia in qt6-declarative qt6-svg flatpak; do
       probar "depende de $dependencia" "grep -qx 'depend = $dependencia' <<<\"\$info\""
+    done
+    for dependencia in python pyside6 python-gobject; do
+      probar "ya no depende de $dependencia" "! grep -qx 'depend = $dependencia' <<<\"\$info\""
     done
     probar "el lanzador instalado es el mismo del repo y ejecutable" \
       "[[ \"\$(bsdtar -xOf '$pkg' usr/bin/vortex-shop | sha256sum)\" == \"\$(sha256sum <'$TIENDA/vortex-shop')\" ]] && bsdtar -tvf '$pkg' usr/bin/vortex-shop | grep -q '^-rwxr-xr-x'"
@@ -183,8 +142,8 @@ else
 fi
 probar "iso/paquetes.sh arma vortex-shop con los demás paquetes propios" \
   "grep -E '^PROPIOS=.*\\bvortex-shop\\b' '$AQUI/iso/paquetes.sh' >/dev/null"
-probar "iso/paquetes.txt lleva vortex-shop (y pyside6 explícito)" \
-  "grep -qx 'vortex-shop' '$AQUI/iso/paquetes.txt' && grep -qx 'pyside6' '$AQUI/iso/paquetes.txt'"
+probar "la ISO lleva vortex-shop (iso/paquetes.txt o iso/paquetes-red.txt)" \
+  "grep -qx 'vortex-shop' '$AQUI/iso/paquetes.txt' '$AQUI/iso/paquetes-red.txt'"
 probar "install/30-escritorio.sh instala la tienda como el shell" \
   "grep -q 'packaging/vortex-shop' '$AQUI/install/30-escritorio.sh' && grep -q 'makepkg -sif --noconfirm' '$AQUI/install/30-escritorio.sh'"
 
@@ -192,12 +151,16 @@ echo "== Flathub de verdad (solo lectura)"
 if [[ -n "${VORTEX_TIENDA_SIN_RED:-}" ]]; then
   echo "  --  VORTEX_TIENDA_SIN_RED: se salta"
 else
-  python3 -I "$TIENDA/pruebas/real_flathub.py"
-  case $? in
-    0) bien "la API real de Flathub responde como espera la tienda" ;;
-    2) ;;
-    *) mal "la prueba real contra Flathub falló" ;;
-  esac
+  if (cd "$AQUI/rust" && cargo test -p vortex-shop --test flathub_real -- --ignored --nocapture) >"$T/real.log" 2>&1; then
+    if grep -q 'sin internet' "$T/real.log"; then
+      echo "  --  sin internet: se salta la prueba real"
+    else
+      bien "la API real de Flathub responde como espera la tienda"
+    fi
+  else
+    mal "la prueba real contra Flathub falló:"
+    grep -E '^  MAL|panicked' "$T/real.log" | sed 's/^/        /'
+  fi
 fi
 
 echo

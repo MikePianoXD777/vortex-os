@@ -11,7 +11,8 @@
 #      modelo o el crédito, y rechaza lo que no es un VRM; en git solo el de fábrica (con su crédito);
 #   4. install.sh: el paso install/65-miku.sh arma el paquete con makepkg -sif (en modo prueba solo
 #      lo muestra), se puede omitir (--sin-miku) y, si falla, avisa y sigue;
-#   5. el README habla del asistente, de Super+O y de los créditos del modelo.
+#   5. el paquete ya no pide PySide6 ni nada suyo lo importa, y /usr/bin/vortex-miku solo ejecuta el de Rust;
+#   6. el README habla del asistente, de Super+O y de los créditos del modelo.
 # El interruptor de Ajustes tiene su propia prueba (pruebas/miku-qml.sh) y las reglas de la ventana
 # y el atajo Super+O, las suyas (pruebas/atajos.sh).
 #
@@ -237,6 +238,28 @@ chmod +x "$T/bin-makepkg/sleep" "$T/bin-makepkg/sudo"
 salida="$(paso_miku VORTEX_MIKU=1 VORTEX_DRY_RUN=0)"
 rm -f "$T/falla"
 probar "si makepkg falla, avisa cómo reintentar y la instalación sigue (rc=0)" bash -c '[[ "$1" == *"No se pudo instalar a Miku"* && "$1" == *"makepkg -sif"* && "$1" == *"sigue: rc=0"* ]]' _ "$salida"
+
+# ---------------------------------------------------------------------------------------------
+echo "== Sin la ventana de Python"
+deps="$(bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${depends[@]}"' _ "$AQUI/packaging/vortex-miku/PKGBUILD")"
+probar "el paquete vortex-miku no pide pyside6" bash -c '! grep -qi pyside <<<"$1"' _ "$deps"
+probar "…y pide vortex-rust (trae el programa), qt6-webengine y python-onnxruntime-cpu" bash -c '
+  grep -q "^vortex-rust>=" <<<"$1" && grep -qx qt6-webengine <<<"$1" && grep -qx python-onnxruntime-cpu <<<"$1"' _ "$deps"
+probar "nada de apps/miku importa PySide6" bash -c '! grep -rqE "^[^#]*(import|from) +PySide" "$1/apps/miku" --include="*.py" --include=vortex-miku-python' _ "$AQUI"
+probar "todo lo que importa la parte de Python está (y solo con la biblioteca estándar)" \
+  env -i HOME="$T/home" PATH=/usr/bin:/bin python3 -I -B -c '
+import sys, runpy
+sys.path.insert(0, sys.argv[1])
+from miku import config, descargas, elevenlabs, rutas, voces
+runpy.run_path(sys.argv[1] + "/vortex-miku-python", run_name="prueba")' "$AQUI/apps/miku"
+mkdir -p "$T/rs"
+salida="$(VORTEX_RUST_BIN="$T/rs" sh "$AQUI/apps/miku/vortex-miku" estado 2>&1)"
+probar "sin el binario de Rust, vortex-miku lo dice y sale con 1" bash -c '[[ "$1" == 1 && "$2" == *"falta "*"/vortex-miku-rs"*"vortex actualizar"* ]]' _ $? "$salida"
+cp "$T/shim/vortex-miku" "$T/rs/vortex-miku-rs"
+: >"$T/vortex-miku.log"
+T_LOG="$T/vortex-miku.log" VORTEX_MIKU_PYTHON=1 VORTEX_RUST_BIN="$T/rs" sh "$AQUI/apps/miku/vortex-miku" voz "con espacios"
+probar "con él, solo lo ejecuta (aunque VORTEX_MIKU_PYTHON siga puesta)" contiene "$T/vortex-miku.log" "args(2): [voz] [con espacios]"
+probar "el .desktop y la barra abren vortex-miku" grep -qx "Exec=vortex-miku" "$AQUI/apps/miku/vortex-miku.desktop"
 
 # ---------------------------------------------------------------------------------------------
 echo "== README"

@@ -20,7 +20,6 @@ REPO="${VORTEX_REPO_LOCAL:-/var/tmp/vortex-repo}"
 
 [[ $EUID -eq 0 ]] || { echo "Corre esto como root (sudo)." >&2; exit 1; }
 command -v mkarchiso >/dev/null || pacman -S --needed --noconfirm archiso
-command -v cc >/dev/null || { echo "Falta un compilador de C (base-devel)." >&2; exit 1; }
 [[ -f "$REPO/vortex.db" ]] || { echo "No encuentro el repo local en $REPO: corre antes iso/paquetes.sh" >&2; exit 1; }
 grep -q '^\[cachyos\]' /etc/pacman.conf || { echo "Este equipo no tiene el repo [cachyos] en /etc/pacman.conf." >&2; exit 1; }
 # Ningún programa del repo [vortex] puede pedir más que x86-64 básico (nota «x86 ISA needed»): el
@@ -154,7 +153,6 @@ install -Dm644 "$RAIZ/config/systemd/vortex-flatpaks.service" "$raiz/etc/systemd
 for c in vortex vortex-bench vortex-mcp vortex-gestor vortex-flatpaks vortex-sesion vortex-otaku vortex-pantallas vortex-firmar vortex-os-release vortex-captura vortex-usb vortex-texto vortex-arreglar vortex-onedrive; do
   install -Dm755 "$RAIZ/bin/$c" "$raiz/usr/local/bin/$c"
 done
-cc -O2 -s -o "$raiz/usr/local/bin/vortex-eventos" "$RAIZ/src/vortex-eventos.c"
 
 # Servicios encendidos (en el live y en lo instalado): los mismos que deja install.sh. Van como
 # presets de systemd: al instalarse systemd en la imagen se aplican los presets («preset-all») y

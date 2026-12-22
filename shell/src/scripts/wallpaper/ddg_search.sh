@@ -15,7 +15,7 @@ PAUSE_TIMEOUT=600
 
 mkdir -p "$SEARCH_DIR"
 
-python3 -u "$SCRIPT_DIR/get_ddg_links.py" "$QUERY" | while IFS='|' read -r thumb_url full_url; do
+"${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shell-rs" ddg "$QUERY" | while IFS='|' read -r thumb_url full_url; do
     state=$(cat "$CONTROL_FILE" 2>/dev/null | tr -d '[:space:]')
     
     if [[ "$state" == "stop" ]]; then 

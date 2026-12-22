@@ -1177,3 +1177,36 @@ fn ubicacion_de_un_proceso() {
     );
     assert_eq!(vortex_task_manager::procesos::ubicacion_en(&raiz, 43), "");
 }
+
+#[test]
+fn temperatura_como_psutil_device_y_zonas_termicas() {
+    use vortex_task_manager::rendimiento::temperatura_cpu;
+    let raiz = carpeta_de_prueba("temperatura");
+    let sys = raiz.as_path();
+    // Sin hwmon ni zonas: no hay temperatura.
+    assert_eq!(temperatura_cpu(sys), None);
+    // Solo zonas térmicas (hwmon sin sensores de temperatura): se usan, por su «type».
+    let hw = sys.join("class/hwmon/hwmon0");
+    fs::create_dir_all(&hw).unwrap();
+    fs::write(hw.join("name"), "BAT0\n").unwrap();
+    fs::write(hw.join("in0_input"), "12000\n").unwrap();
+    for (i, tipo, temp) in [(0, "x86_pkg_temp", "61000"), (1, "acpitz", "47500")] {
+        let z = sys.join(format!("class/thermal/thermal_zone{i}"));
+        fs::create_dir_all(&z).unwrap();
+        fs::write(z.join("type"), format!("{tipo}\n")).unwrap();
+        fs::write(z.join("temp"), format!("{temp}\n")).unwrap();
+    }
+    assert_eq!(
+        temperatura_cpu(sys),
+        Some(47.5),
+        "acpitz, la que psutil también escogería"
+    );
+    // Un coretemp con los sensores en device/: cuenta y gana a las zonas.
+    let hw = sys.join("class/hwmon/hwmon3");
+    fs::create_dir_all(hw.join("device")).unwrap();
+    fs::write(hw.join("name"), "coretemp\n").unwrap();
+    fs::write(hw.join("device/temp1_input"), "70000\n").unwrap();
+    fs::write(hw.join("device/temp1_label"), "Package id 0\n").unwrap();
+    assert_eq!(temperatura_cpu(sys), Some(70.0));
+    let _ = fs::remove_dir_all(&raiz);
+}

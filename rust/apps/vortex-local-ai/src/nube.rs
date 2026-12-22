@@ -258,7 +258,11 @@ fn leer_json(ruta: &Path) -> Value {
 
 /// Quita espacios y lo que no puede ir en un nombre (el separador del chat).
 fn limpiar_nombre(nombre: &str) -> String {
-    nombre.replace('·', "-").split_whitespace().collect::<Vec<_>>().join(" ")
+    nombre
+        .replace('·', "-")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 impl Nube {
@@ -348,11 +352,15 @@ impl Nube {
         // «https://usuario:llave@sitio»: la llave va en su campo, no en la dirección (la dirección sale en los
         // errores y en nube.json, que no es secreto).
         if sin_esquema.split('/').next().is_some_and(|a| a.contains('@')) {
-            return Err("La dirección no lleva usuario ni llave: la llave se pega en su propio campo.".into());
+            return Err(
+                "La dirección no lleva usuario ni llave: la llave se pega en su propio campo.".into(),
+            );
         }
         let llave = llave.map(str::trim).filter(|l| !l.is_empty());
         if llave.is_some_and(|l| l.chars().any(char::is_control) || l.contains(' ')) {
-            return Err("La llave tiene espacios o saltos de línea: cópiala otra vez, completa y sola.".into());
+            return Err(
+                "La llave tiene espacios o saltos de línea: cópiala otra vez, completa y sola.".into(),
+            );
         }
         revisar_cifrado(&url, llave.is_some() || self.llaves.contains_key(anterior))?;
         let mut modelos: Vec<String> = Vec::new();
@@ -370,7 +378,10 @@ impl Nube {
         };
         let mut proveedores = self.proveedores.clone();
         let mut llaves = self.llaves.clone();
-        match proveedores.iter().position(|x| x.nombre == anterior && !anterior.is_empty()) {
+        match proveedores
+            .iter()
+            .position(|x| x.nombre == anterior && !anterior.is_empty())
+        {
             Some(i) => proveedores[i] = nuevo,
             None => proveedores.push(nuevo),
         }
@@ -403,7 +414,11 @@ impl Nube {
         Ok(())
     }
 
-    fn escribir_todo(&self, proveedores: &[Proveedor], llaves: &BTreeMap<String, String>) -> std::io::Result<()> {
+    fn escribir_todo(
+        &self,
+        proveedores: &[Proveedor],
+        llaves: &BTreeMap<String, String>,
+    ) -> std::io::Result<()> {
         let lista: Vec<Value> = proveedores.iter().map(Proveedor::a_json).collect();
         let llaves: Map<String, Value> = llaves.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
         // Primero las llaves: si falla, nube.json no apunta a una llave que no existe.
@@ -469,7 +484,9 @@ fn es_local(url: &str) -> bool {
 /// Por http:// a un sitio de internet la llave viajaría sin cifrar: no se manda.
 fn revisar_cifrado(url: &str, con_llave: bool) -> Result<(), String> {
     if con_llave && !url.starts_with("https://") && !es_local(url) {
-        return Err("Con http:// tu llave viajaría sin cifrar: usa https:// (http:// solo en tu PC o tu red).".into());
+        return Err(
+            "Con http:// tu llave viajaría sin cifrar: usa https:// (http:// solo en tu PC o tu red).".into(),
+        );
     }
     Ok(())
 }
@@ -504,7 +521,10 @@ fn error_http(p: &Proveedor, codigo: u16, cuerpo: &[u8], modelo: &str, llave: Op
         401 | 403 => format!("{n} no aceptó tu llave: revísala en Ajustes → Modelos en la nube."),
         402 => format!("Tu cuenta de {n} se quedó sin saldo."),
         404 if modelo.is_empty() => format!("No encontré la API en {} (¿la dirección está bien?).", p.url),
-        404 => format!("{n} no tiene el modelo «{modelo}» (o la dirección {} no es la correcta).", p.url),
+        404 => format!(
+            "{n} no tiene el modelo «{modelo}» (o la dirección {} no es la correcta).",
+            p.url
+        ),
         429 => format!(
             "{n} dice que vas muy rápido o que se acabó tu cuota (la gratis también tiene límite): \
              espera un poco y vuelve a intentar."
@@ -533,8 +553,20 @@ fn error_conexion(p: &Proveedor) -> String {
 fn es_de_chat(id: &str) -> bool {
     let id = id.to_lowercase();
     ![
-        "embed", "tts", "whisper", "dall-e", "moderation", "transcribe", "-audio", "audio-", "image",
-        "realtime", "rerank", "imagen", "veo-", "aqa",
+        "embed",
+        "tts",
+        "whisper",
+        "dall-e",
+        "moderation",
+        "transcribe",
+        "-audio",
+        "audio-",
+        "image",
+        "realtime",
+        "rerank",
+        "imagen",
+        "veo-",
+        "aqa",
     ]
     .iter()
     .any(|x| id.contains(x))
@@ -656,7 +688,10 @@ fn leer_evento(formato: Formato, e: &Value) -> (String, String, Option<i64>) {
         Formato::OpenAI => {
             let opcion = e.pointer("/choices/0").cloned().unwrap_or(Value::Null);
             // En streaming llega «delta»; un servidor que no hace streaming manda «message» completo.
-            let d = opcion.get("delta").or_else(|| opcion.get("message")).unwrap_or(&Value::Null);
+            let d = opcion
+                .get("delta")
+                .or_else(|| opcion.get("message"))
+                .unwrap_or(&Value::Null);
             let pensamiento = [texto_de(d, "reasoning_content"), texto_de(d, "reasoning")].concat();
             let tokens = numero(e.pointer("/usage/completion_tokens"));
             (texto_de(d, "content"), pensamiento, tokens)
@@ -666,7 +701,11 @@ fn leer_evento(formato: Formato, e: &Value) -> (String, String, Option<i64>) {
                 let d = e.get("delta").unwrap_or(&Value::Null);
                 (texto_de(d, "text"), texto_de(d, "thinking"), None)
             }
-            Some("message_delta") => (String::new(), String::new(), numero(e.pointer("/usage/output_tokens"))),
+            Some("message_delta") => (
+                String::new(),
+                String::new(),
+                numero(e.pointer("/usage/output_tokens")),
+            ),
             _ => (String::new(), String::new(), None),
         },
     }
@@ -688,11 +727,21 @@ pub fn chat(
         Formato::OpenAI => "/chat/completions",
         Formato::Anthropic => "/messages",
     };
-    let cuerpo = cuerpo_chat(p.formato, &d.modelo, mensajes).to_string().into_bytes();
+    let cuerpo = cuerpo_chat(p.formato, &d.modelo, mensajes)
+        .to_string()
+        .into_bytes();
     let enc = encabezados(p, llave);
     let enc: Vec<(&str, &str)> = enc.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let cancelado = || cancelar.is_some_and(Cancelar::is_set);
-    let mut r = match Respuesta::enviar_con(&p.destino(), "POST", ruta, &enc, Some(&cuerpo), ESPERA_CHAT, cancelar) {
+    let mut r = match Respuesta::enviar_con(
+        &p.destino(),
+        "POST",
+        ruta,
+        &enc,
+        Some(&cuerpo),
+        ESPERA_CHAT,
+        cancelar,
+    ) {
         Ok(r) => r,
         Err(_) if cancelado() => return Ok((String::new(), Estadisticas::default())),
         Err(ErrHttp::Raro) => return Err(format!("{} contestó algo que no entiendo.", p.nombre)),
@@ -752,7 +801,10 @@ pub fn chat(
         };
         if let Some(e) = evento.get("error").filter(|e| !e.is_null()) {
             let detalle = detalle_de(json!({"error": e}).to_string().as_bytes(), llave);
-            return Err(tapar(&format!("{} tuvo un error a medias: «{detalle}»", p.nombre), llave));
+            return Err(tapar(
+                &format!("{} tuvo un error a medias: «{detalle}»", p.nombre),
+                llave,
+            ));
         }
         let (texto, pensamiento, cuenta) = leer_evento(p.formato, &evento);
         if cuenta.is_some() {
@@ -795,7 +847,10 @@ mod pruebas {
 
     #[test]
     fn separar_nombres() {
-        assert_eq!(separar("OpenRouter · meta/llama:free"), Some(("OpenRouter", "meta/llama:free")));
+        assert_eq!(
+            separar("OpenRouter · meta/llama:free"),
+            Some(("OpenRouter", "meta/llama:free"))
+        );
         assert_eq!(separar("llama3.2:3b"), None);
         assert_eq!(separar("hf.co/x/y:Q4"), None);
         assert_eq!(id_modelo("Groq", "llama-3.3"), "Groq · llama-3.3");
@@ -834,7 +889,10 @@ mod pruebas {
 
     #[test]
     fn tapa_la_llave() {
-        assert_eq!(tapar("llave sk-123456 mala", Some("sk-123456")), "llave •••• mala");
+        assert_eq!(
+            tapar("llave sk-123456 mala", Some("sk-123456")),
+            "llave •••• mala"
+        );
         assert_eq!(tapar("nada", None), "nada");
         // El corte a 200 cae a la mitad de la llave: ni un pedazo.
         let largo = format!("{} sk-123456789", "x".repeat(192));
@@ -843,10 +901,23 @@ mod pruebas {
 
     #[test]
     fn la_llave_no_viaja_sin_cifrar() {
-        for u in ["http://localhost:8080/v1", "http://127.0.0.1/v1", "http://[::1]:80/v1", "http://192.168.1.5:1234", "http://100.100.1.2", "http://nas.local/v1", "https://api.mx/v1"] {
+        for u in [
+            "http://localhost:8080/v1",
+            "http://127.0.0.1/v1",
+            "http://[::1]:80/v1",
+            "http://192.168.1.5:1234",
+            "http://100.100.1.2",
+            "http://nas.local/v1",
+            "https://api.mx/v1",
+        ] {
             assert!(revisar_cifrado(u, true).is_ok(), "{u}");
         }
-        for u in ["http://api.mx/v1", "http://8.8.8.8/v1", "http://localhost.malo.mx/v1", "http://100.200.1.2"] {
+        for u in [
+            "http://api.mx/v1",
+            "http://8.8.8.8/v1",
+            "http://localhost.malo.mx/v1",
+            "http://100.200.1.2",
+        ] {
             assert!(revisar_cifrado(u, true).is_err(), "{u}");
             assert!(revisar_cifrado(u, false).is_ok(), "sin llave sí: {u}");
         }

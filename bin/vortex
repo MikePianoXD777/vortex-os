@@ -1169,9 +1169,9 @@ traer_vortex() {
 # Lo que solo lee va como tú aunque la carpeta sea de root: así «vortex cambios» no pide contraseña.
 git_leer() { GIT_TERMINAL_PROMPT=0 git -c safe.directory="$VORTEX_DIR" -C "$VORTEX_DIR" "$@"; }
 APARTADOS="${XDG_DATA_HOME:-$HOME/.local/share}/vortex/cambios-apartados"
-PAQUETES_PROPIOS=(serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player
-  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust
-  vortex-web)
+# vortex-rust va antes que vortex-shell: el shell depende de él (sus ayudantes, vortex-shell-rs).
+PAQUETES_PROPIOS=(serpantinum-core serpantinum-gamma vortex-rust vortex-shell vortex-shop vortex-app-installer vortex-player
+  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-web)
 
 # Una línea «tipo<TAB>ruta» por cambio del código: modificado, borrado o nuevo (suelto, no es del repo).
 # Lo suelto en packaging/ es lo que baja makepkg (fuentes, tarballs): solo cuenta si choca con un archivo
@@ -1611,7 +1611,7 @@ apps_mezcla() {
   fi
   [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/icons/Vortex" ]] \
     && gsettings set org.gnome.desktop.interface icon-theme Vortex 2>/dev/null
-  python3 /usr/share/serpantinum/src/scripts/theming/apptheme.py apply >/dev/null 2>&1 || true
+  "${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shell-rs" apptheme apply >/dev/null 2>&1 || true
   fondo_mezcla
 }
 
@@ -1740,9 +1740,9 @@ PAQUETES_NUEVOS=(
   gpu-screen-recorder # 1.10: vortex-clips (los últimos 30 s con Alt+F10)
   yt-dlp ffmpeg deno # 2.5: vortex-enlace (bajar con copiar el enlace; deno lo pide YouTube)
   imagemagick # 2.5: vortex-pdf (fotos de la tarea a PDF)
-  qrencode pyside6 # 2.7: vortex-qr (pasar un archivo al cel con un QR)
+  qrencode # 2.7: vortex-qr (pasar un archivo al cel con un QR)
   wtype whisper-cpp # 2.7: vortex-dictar (dictar en cualquier app)
-  python-gobject # 2.8.1: vortex-bt-agente (emparejar por Bluetooth)
+  python-gobject # 2.8.1: lo usaba vortex-bt-agente (hoy es de Rust); powerprofilesctl también lo necesita
   cachyos-rate-mirrors # 2.9.2: espejos cercanos (espejos_cercanos)
   smartmontools # 4.0: vortex-disco salud (avisa si un disco empieza a fallar)
   ydotool grim # 4.0: Miku hace clic por ti (con tu permiso) y enseña el punto en un recorte
@@ -2960,7 +2960,7 @@ avisos_pendientes() {
     [[ "$remoto" == "$local_" ]] || echo "vortex $remoto"
   fi
   # El código ya está al día pero falta reconstruir algún paquete propio (shell, tienda, Miku, Studio).
-  for pkg in serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust vortex-web; do
+  for pkg in serpantinum-core serpantinum-gamma vortex-rust vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-web; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""

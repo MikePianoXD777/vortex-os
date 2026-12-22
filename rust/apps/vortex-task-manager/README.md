@@ -1,15 +1,16 @@
 # Vortexine Task Manager (Rust)
 
-La reescritura en Rust de [`apps/vortex-task-manager`](../../../apps/vortex-task-manager) (Python + PySide6/QML),
-el administrador de tareas de Vortexine's. **La app oficial sigue siendo la de Python** hasta que Mike diga.
-La interfaz no se rehizo: son los mismos QML, copiados en [`qml/`](qml), con **un solo cambio**:
+El administrador de tareas de Vortexine's. **Es la app oficial**: el comando `vortex-task-manager`
+([`apps/vortex-task-manager`](../../../apps/vortex-task-manager), paquete vortex-task-manager) ejecuta
+`/usr/lib/vortex/vortex-task-manager-rs` (paquete vortex-rust). La de Python (PySide6 + psutil) se retiró: ya no
+queda código de Python. La interfaz no se rehizo: son los mismos QML que tenía, en [`qml/`](qml), con **un solo cambio**:
 `PaginaProcesos.qml` lee la lista de `filasModelo` (una propiedad del contexto) en vez de `tm.filas`.
 
 ```
 vortex-task-manager/
   src/        el motor (lib `vortex_task_manager`, sin Qt): /proc, grupos, rendimiento, VRAM, servicios…
   tests/      pruebas del motor, con un /proc y un /sys falsos
-  qml/        los QML de Python
+  qml/        los QML (los de la de Python, con el cambio de arriba)
   qt/         la ventana (bin `vortex-task-manager-rs`): cxx-qt 0.10.0 + un poco de C++ (arranque y modelo)
 ```
 
@@ -27,8 +28,8 @@ Todo lo que hacía la de Python, con los mismos nombres de propiedades y slots (
   historia de 60 muestras.
 - **Servicios:** `systemctl` de usuario y del sistema, «Al iniciar», iniciar/detener/reiniciar.
 - **Ritmo:** cada 1 s (cada 3 s sin foco), procesos solo si se ven (o cada 5 s); las acciones van en otro hilo.
-- **Una sola ventana** por persona: mismo socket que la de Python (`$TMPDIR/vortex-task-manager-<uid>`), así que
-  Rust y Python tampoco se abren dos veces; Ctrl+Shift+Esc sigue encontrando la clase `vortex-task-manager`.
+- **Una sola ventana** por persona: el mismo socket que tenía la de Python (`$TMPDIR/vortex-task-manager-<uid>`);
+  Ctrl+Shift+Esc sigue encontrando la clase `vortex-task-manager`.
 - **Colores:** `Colores.paleta` de `vortex-core` (idéntica a `colores.py`); `VORTEX_TASK_MANAGER_COLORES` la cambia.
 
 ## Qué cambia por dentro
@@ -41,13 +42,13 @@ Todo lo que hacía la de Python, con los mismos nombres de propiedades y slots (
 
 ## Qué falta o se ve distinto
 
-- **No está instalada ni empaquetada:** no hay `.desktop`, ícono ni PKGBUILD de la de Rust; se corre desde el repo.
-  Los QML se buscan en `$VORTEX_TASK_MANAGER_DIR/qml`, `qml/` del repo o `/usr/share/vortex-task-manager/qml`.
 - **Sin probar en pantalla de verdad** (solo offscreen), ni con `pkexec` real, ni con procesos ajenos.
 - Los procesos zombi salen (psutil los trataba igual salvo en algunas lecturas); `/proc/PID/io` de otros
   usuarios sigue sin leerse (igual que en Python).
 - El temporizador del muestreo es un hilo propio (50 ms de resolución para despertar) y no un `QTimer`.
-- La temperatura solo se lee de `hwmon` (psutil también miraba `/sys/class/thermal`).
+- La temperatura se lee como psutil: hwmon (también `hwmon*/device/`) y, si no hay sensores ahí, las zonas de
+  `/sys/class/thermal`. Los QML se buscan en `$VORTEX_TASK_MANAGER_DIR/qml`, `qml/` del repo o
+  `/usr/share/vortex-task-manager/qml`.
 
 ## Cómo se prueba
 
@@ -55,14 +56,15 @@ Todo con límite de memoria y sin abrir ventanas (`rust/pruebas.sh` lo hace: fmt
 
 ```sh
 rust/pruebas.sh
-# o solo esta app:
+pruebas/vortex-task-manager.sh   # solo esta app
+# o a mano:
 cd rust
 CARGO_BUILD_JOBS=4 QMAKE=qmake6 systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- \
   env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
   timeout 1200 cargo test -p vortex-task-manager -p vortex-task-manager-qt
 ```
 
-- `tests/motor.rs` (36 pruebas): las de `test_motor.py` y las de lo que antes hacía psutil, con `/proc` y `/sys`
+- `tests/motor.rs` (37 pruebas): las 20 de `test_motor.py` y las de lo que antes hacía psutil, con `/proc` y `/sys`
   falsos; **solo se mata un `sleep` propio**, nunca un proceso de la persona.
 - `qt/tests/interfaz.rs`: `test_interfaz.py` portada. Lanza la ventana offscreen con `VORTEX_TASK_MANAGER_PRUEBA=1`
   (recorre lista, búsqueda, finalizar un `sleep` propio con nombre único, abrir una app, ordenar por VRAM y las

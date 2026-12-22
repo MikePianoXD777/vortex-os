@@ -2,41 +2,60 @@
 # Se COMPILA aquí mismo desde rust/ de este repo; no se baja ningún binario ya hecho.
 #
 # Por ahora trae:
-#   - vortex-bt-agente: el agente de Bluetooth (~4,6 MB de RAM contra ~33 MB del de Python). El script de
-#     /usr/local/bin/vortex-bt-agente salta a este binario si existe, así el servicio no cambia.
+#   - vortex-bt-agente: el agente de Bluetooth (~4,6 MB de RAM contra ~33 MB del de Python, ya retirado). El
+#     script de /usr/local/bin/vortex-bt-agente solo ejecuta este binario, así el servicio no cambia.
 #   - vortex-tareas-rs y vortex-usb-rs: los ayudantes que siempre corren (las tareas de la barra, ~1 MB en vez de
-#     ~22; el montador de memorias USB, ~1 MB en vez de ~12). Sin Qt. bin/vortex-tareas (Python) y bin/vortex-usb (bash)
-#     saltan a estos binarios si existen; con VORTEX_TAREAS_PYTHON=1 / VORTEX_USB_BASH=1 se fuerzan los viejos.
-#   - vortex-enlace-rs (lo escribió Mike): «bajar con copiar el enlace». wl-paste lo corre en cada copia; bin/vortex-enlace
-#     salta a este si existe (VORTEX_ENLACE_PYTHON=1 fuerza el de Python).
-#   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf lo usa si existe; VORTEX_PDF_PYTHON=1 fuerza Python.
+#     ~22; el montador de memorias USB, ~1 MB en vez de ~12). Sin Qt. bin/vortex-tareas y bin/vortex-usb solo
+#     ejecutan estos binarios (el Python y el bash viejos se retiraron).
+#   - vortex-enlace-rs (lo escribió Mike): «bajar con copiar el enlace». wl-paste lo corre en cada copia por
+#     bin/vortex-enlace, que solo ejecuta este.
+#   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf solo ejecuta este.
 #   - vortex-memoria-rs (también de Mike): el aviso de poca memoria. El gestor lo llama directo; bin/vortex-memoria
-#     salta a este si existe (VORTEX_MEMORIA_PYTHON=1 fuerza el de Python).
-#   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs,
-#     vortex-connect-rs y vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos
-#     QML). Su lanzador de Python (/usr/bin/vortex-…) salta al de Rust si existe; con
-#     VORTEX_<APP>_PYTHON=1 se fuerza el de Python. Video usa los QML del paquete vortex-video.
+#     solo ejecuta este.
+#   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs y
+#     vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos QML, que
+#     viajan aquí en /usr/share/vortex-<app>-rs/qml). Su lanzador (/usr/bin/vortex-…, de cada paquete vortex-<app>)
+#     solo ejecuta el de Rust: su Python se retiró.
+#   - vortex-connect-rs: Vortexine Connect (cxx-qt). Su lanzador salta a este si existe; VORTEX_CONNECT_PYTHON=1
+#     fuerza la de Python, que sigue en el repo porque de ella sale la versión de Windows.
 #   - vortex-gestor-rs: el gestor de recursos (foco, scopes, modo juego, modo IA, presión de memoria), sin Qt, en un
-#     solo proceso: reemplaza al bash bin/vortex-gestor y a su ayudante en C vortex-eventos. El script
-#     /usr/bin/vortex-gestor salta a este binario si existe; con VORTEX_GESTOR_BASH=1 se fuerza el bash.
-#   - vortex-camera-rs: Vortexine's Camera (cxx-qt, los mismos QML). Su lanzador (el que deja «vortex camara
-#     instalar») salta a este si existe; VORTEX_CAMERA_PYTHON=1 fuerza la de Python.
+#     solo proceso: reemplazó al bash de bin/vortex-gestor y a su ayudante en C vortex-eventos (ya retirados). El
+#     script /usr/local/bin/vortex-gestor solo ejecuta este binario (y sale con 3 si falta).
+#   - vortex-camera-rs: Vortexine's Camera (cxx-qt). Su lanzador (el que deja «vortex camara instalar») ejecuta este.
 #   - vortex-player-rs: Vortex Player (cxx-qt, los mismos QML del paquete vortex-player). Su lanzador
 #     (/usr/bin/vortex-player) salta a este si existe; VORTEX_PLAYER_PYTHON=1 fuerza la de Python.
-#   - vortex-local-ai-rs: Vortexine's Local AI (cxx-qt, los mismos QML: chat con Ollama, modelos, vault y memoria). Su
-#     lanzador (/usr/bin/vortex-local-ai) salta a este si existe; VORTEX_LOCAL_AI_PYTHON=1 fuerza la de Python.
+#   - vortex-local-ai-rs: Vortexine's Local AI (cxx-qt: chat con Ollama, modelos, vault y memoria). Su lanzador
+#     (/usr/bin/vortex-local-ai, del paquete vortex-local-ai) ejecuta este; ya no queda Python.
 #   - vortex-miku-rs (miku-rs) y miku-aux: Miku (cxx-qt: el panel de voz y el avatar en QtWebEngine, con los mismos
 #     colores) y sus ayudantes (el servidor MCP de las acciones, el hook de internet y los mejores momentos). La
-#     persona, la página web (web/), el catálogo de voces y la voz en Python (Supertonic, voz natural, ElevenLabs)
-#     siguen en el paquete vortex-miku: el lanzador (/usr/bin/vortex-miku) salta a este binario si existe y le pasa
-#     VORTEX_MIKU_RAIZ; con VORTEX_MIKU_PYTHON=1 se fuerza la de Python.
+#     persona, la página web (web/), el catálogo de voces, la voz natural y ElevenLabs (en Python) siguen en el paquete
+#     vortex-miku. La ventana de Python se retiró.
 #   - vortex-miku-rs: el comando «vortex-miku» en Rust (avatar, estado, modelo, voz, ia, cámara, compañera, habla-sola,
-#     grabar, sentir…), con los mismos textos, códigos y archivos que el de Python. El lanzador /usr/bin/vortex-miku
-#     (paquete vortex-miku) salta a este si existe. Solo «natural» y «elevenlabs» (instalar la voz con pip, la clave en
+#     grabar, sentir…), con los mismos textos, códigos y archivos que tenía el de Python. /usr/bin/vortex-miku
+#     (paquete vortex-miku) solo ejecuta este. Solo «natural» y «elevenlabs» (instalar la voz con pip, la clave en
 #     el llavero) se le pasan a vortex-miku-python.
 #   - miku-voz (vortex-miku-voz): la voz de fábrica de Miku (Supertonic 3) en Rust, con el protocolo de voz_worker.py;
 #     onnxruntime se carga al arrancar (la libonnxruntime.so de python-onnxruntime-cpu), no se baja al compilar.
 #     ElevenLabs y la voz natural siguen en Python; VORTEX_MIKU_VOZ_PYTHON=1 fuerza la de Python.
+#   - vortex-mcp-rs: el servidor MCP que conecta a Claude con el sistema (pantalla, ventanas, el navegador aparte de
+#     Claude y su carpeta de archivos), con las mismas herramientas y textos que tenía el de Python. El script
+#     /usr/local/bin/vortex-mcp (el que registra Claude Code) solo ejecuta este binario.
+#   - vortex-bench-rs: el medidor de ligereza («vortex bench»), con las mismas medidas y el mismo JSON que el de
+#     Python. bin/vortex-bench solo ejecuta este.
+#   - vortex-ia-rs: la IA local (qué modelo te cabe, el motor CUDA y el aviso de que va lenta), con los mismos textos
+#     y el mismo JSON que el de Python. bin/vortex-ia solo ejecuta este.
+#   - vortex-partida-rs, vortex-clips-rs, vortex-disco-rs y vortex-guardados-rs (el crate vortex-juegos): el resumen de
+#     la partida, los últimos 30 s con Alt+F10, el aviso de disco lleno y la salud de los discos, y las copias de tus
+#     partidas guardadas. Eran de bash; bin/vortex-partida, -clips, -disco y -guardados solo ejecutan estos.
+#   - vortex-qr-rs: «Pasar al cel» (un QR para bajar un archivo por tu wifi; cxx-qt, con su QML dentro del binario).
+#     bin/vortex-qr solo ejecuta este.
+#   - vortex-dictar-rs: dictar en cualquier app, con el oído de Miku (del mismo crate). bin/vortex-dictar solo ejecuta este.
+#   - vortex-pantallas-rs, vortex-cerrar-app-rs y vortex-sesiones-rs (del crate vortex-escritorio): los monitores a su
+#     frecuencia más alta, «Cerrar por completo» y las sesiones de trabajo. bin/vortex-X solo ejecuta estos.
+#   - vortex-mods-rs, vortex-onedrive-rs y vortex-otaku-rs (del crate vortex-extras): los mods de Minecraft, OneDrive
+#     como carpeta y el modo otaku. bin/vortex-X solo ejecuta estos.
+#   - vortex-shell-rs: los ayudantes del shell que eran scripts de Python (versión nueva, metrónomo y afinador, colores
+#     en las apps, orden de los temas y búsqueda de fondos). Lo pide vortex-shell, que depende de este paquete.
 #   - vortex-tirones (nuevo en la 4.0, solo en Rust): el detector de tirones de los juegos. Lo arranca el gestor al
 #     abrir un juego y vortex-partida pone lo que encontró en el resumen del final; «vortex tirones» da el detalle.
 #   - vortex-traducir (4.0, solo en Rust): Super+Alt+T traduce lo seleccionado con la IA local (Ollama).
@@ -64,8 +83,8 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=45
-pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
+pkgrel=46
+pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, servidor MCP de Claude, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
@@ -73,7 +92,7 @@ depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6
 optdepends=('libheif: fotos HEIC con vortex-pdf-rs'
             'plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
             'gnome-shell: el escritorio Windows 11 con el de Zorin OS (vortex escritorio instalar gnome)'
-            'vortex-video: los QML y el reproductor de Vortex Video (qt6-multimedia)'
+            'vortex-video: el lanzador y el .desktop de Vortex Video (y qt6-multimedia, que lee la cámara)'
             'vortex-player: los QML de Vortex Player (y mpv, ffmpeg, yt-dlp)'
             'vortex-miku: la persona, la página del avatar y la voz de Miku (python, supertonic)')
 makedepends=('cargo' 'qt6-base' 'qt6-declarative' 'qt6-webengine' 'gettext')
@@ -94,7 +113,7 @@ _fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-pdf vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
-         vex vortex-codify-qt)
+         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia vortex-shell-ayudantes vortex-qr-qt vortex-juegos vortex-extras)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -125,7 +144,7 @@ check() {
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     cargo test --release --frozen -p vortex-pdf || return
     command -v dbus-daemon >/dev/null || return 0
-    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify
+    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia -p vortex-shell-ayudantes -p vortex-qr -p vortex-juegos -p vortex-escritorio -p vortex-extras
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
     if command -v ffmpeg >/dev/null && command -v python3 >/dev/null; then
         cargo test --release --frozen -p vortex-camera
@@ -151,6 +170,21 @@ package() {
     install -Dm755 "$b/vortex-memoria-rs" "$pkgdir/usr/lib/vortex/vortex-memoria-rs"
     install -Dm755 "$b/vortex-shared-motor" "$pkgdir/usr/lib/vortex/vortex-shared-motor"
     install -Dm755 "$b/vortex-gestor-rs" "$pkgdir/usr/lib/vortex/vortex-gestor-rs"
+    install -Dm755 "$b/vortex-mcp-rs" "$pkgdir/usr/lib/vortex/vortex-mcp-rs"
+    install -Dm755 "$b/vortex-bench-rs" "$pkgdir/usr/lib/vortex/vortex-bench-rs"
+    install -Dm755 "$b/vortex-ia-rs" "$pkgdir/usr/lib/vortex/vortex-ia-rs"
+    install -Dm755 "$b/vortex-partida-rs" "$pkgdir/usr/lib/vortex/vortex-partida-rs"
+    install -Dm755 "$b/vortex-clips-rs" "$pkgdir/usr/lib/vortex/vortex-clips-rs"
+    install -Dm755 "$b/vortex-disco-rs" "$pkgdir/usr/lib/vortex/vortex-disco-rs"
+    install -Dm755 "$b/vortex-guardados-rs" "$pkgdir/usr/lib/vortex/vortex-guardados-rs"
+    install -Dm755 "$b/vortex-qr-rs" "$pkgdir/usr/lib/vortex/vortex-qr-rs"
+    install -Dm755 "$b/vortex-pantallas-rs" "$pkgdir/usr/lib/vortex/vortex-pantallas-rs"
+    install -Dm755 "$b/vortex-cerrar-app-rs" "$pkgdir/usr/lib/vortex/vortex-cerrar-app-rs"
+    install -Dm755 "$b/vortex-sesiones-rs" "$pkgdir/usr/lib/vortex/vortex-sesiones-rs"
+    install -Dm755 "$b/vortex-mods-rs" "$pkgdir/usr/lib/vortex/vortex-mods-rs"
+    install -Dm755 "$b/vortex-onedrive-rs" "$pkgdir/usr/lib/vortex/vortex-onedrive-rs"
+    install -Dm755 "$b/vortex-otaku-rs" "$pkgdir/usr/lib/vortex/vortex-otaku-rs"
+    install -Dm755 "$b/vortex-shell-rs" "$pkgdir/usr/lib/vortex/vortex-shell-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"
     install -Dm755 "$b/vortex-traducir" "$pkgdir/usr/bin/vortex-traducir"
     install -Dm755 "$b/vortex-limpieza" "$pkgdir/usr/bin/vortex-limpieza"
@@ -220,25 +254,20 @@ package() {
     install -Dm755 "$b/miku-rs" "$pkgdir/usr/lib/vortex/miku-rs"
     install -Dm755 "$b/miku-aux" "$pkgdir/usr/lib/vortex/miku-aux"
     install -Dm755 "$b/vortex-miku-rs" "$pkgdir/usr/lib/vortex/vortex-miku-rs"
+    install -Dm755 "$b/vortex-dictar-rs" "$pkgdir/usr/lib/vortex/vortex-dictar-rs"
     # La voz Supertonic en Rust (carga la libonnxruntime.so de python-onnxruntime-cpu, que trae vortex-miku).
     install -Dm755 "$b/miku-voz" "$pkgdir/usr/lib/vortex/miku-voz"
     install -d "$pkgdir/usr/share/vortex-miku-rs/qml"
     cp -r "$r/apps/miku/qt/qml/." "$pkgdir/usr/share/vortex-miku-rs/qml/"
-    # Los QML que cambian respecto a los de Python (Video usa los del paquete vortex-video).
+    # Los QML de cada app (cada una trae los suyos en rust/apps/<app>/qt/qml).
     install -d "$pkgdir/usr/share/vortex-task-manager/qml" "$pkgdir/usr/share/vortex-runner-rs/qml"
     cp -r "$r/apps/vortex-task-manager/qml/." "$pkgdir/usr/share/vortex-task-manager/qml/"
     cp -r "$r/apps/vortex-runner/qt/qml/." "$pkgdir/usr/share/vortex-runner-rs/qml/"
-    for a in shop app-installer connect shared; do
+    for a in shop app-installer connect shared video camera local-ai; do
         install -d "$pkgdir/usr/share/vortex-$a-rs/qml"
         cp -r "$r/apps/vortex-$a/qt/qml/." "$pkgdir/usr/share/vortex-$a-rs/qml/"
     done
-    # Camera no viene de fábrica («vortex camara instalar»): su lanzador le pasa sus propios QML; esta copia
-    # es por si se abre el binario solo.
-    install -d "$pkgdir/usr/share/vortex-camera-rs/qml"
-    cp -r "$r/../apps/vortex-camera/vortex_camera/qml/." "$pkgdir/usr/share/vortex-camera-rs/qml/"
-    # Local AI trae sus QML en el paquete vortex-local-ai; su lanzador le pasa los suyos, y esta copia es por si
-    # se abre el binario solo.
-    install -d "$pkgdir/usr/share/vortex-local-ai-rs/qml"
-    cp -r "$r/../apps/vortex-local-ai/vortex_local_ai/qml/." "$pkgdir/usr/share/vortex-local-ai-rs/qml/"
+    # Camera no viene de fábrica («vortex camara instalar»): su lanzador (apps/vortex-camera/vortex-camera) solo
+    # ejecuta el binario; sus QML viajan aquí con el resto.
     find "$pkgdir/usr/share" -type f -exec chmod 644 {} +
 }

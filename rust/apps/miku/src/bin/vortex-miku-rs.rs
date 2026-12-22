@@ -1,6 +1,5 @@
-//! `vortex-miku-rs`: el comando `vortex-miku` en Rust (avatar, estado, modelo, voz, ia, cámara, compañera,
-//! habla-sola, grabar, sentir…). El lanzador `/usr/bin/vortex-miku` salta a este binario si existe; con
-//! `VORTEX_MIKU_PYTHON=1` se fuerza el de Python. Solo `natural` y `elevenlabs` se le pasan a Python.
+//! `vortex-miku-rs`: el comando `vortex-miku` (avatar, estado, modelo, voz, ia, cámara, compañera, habla-sola,
+//! grabar, sentir…). `/usr/bin/vortex-miku` solo ejecuta este binario. `natural` y `elevenlabs` se le pasan a Python.
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

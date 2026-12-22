@@ -15,7 +15,11 @@ fn la_llave_no_va_en_los_argumentos_de_openssl() {
     let falso = t.path().join("openssl");
     std::fs::write(
         &falso,
-        format!("#!/bin/sh\necho \"$@\" > {}\ntimeout 1 cat > {}\n", args.display(), entrada.display()),
+        format!(
+            "#!/bin/sh\necho \"$@\" > {}\ntimeout 1 cat > {}\n",
+            args.display(),
+            entrada.display()
+        ),
     )
     .unwrap();
     std::fs::set_permissions(&falso, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -32,11 +36,21 @@ fn la_llave_no_va_en_los_argumentos_de_openssl() {
         modelo: "m".into(),
     };
     // openssl falso cierra sin contestar: la conexión falla, y el error tampoco trae la llave.
-    let e = nube::chat(&d, &[json!({"role": "user", "content": "hola"})], None, None, None).unwrap_err();
+    let e = nube::chat(
+        &d,
+        &[json!({"role": "user", "content": "hola"})],
+        None,
+        None,
+        None,
+    )
+    .unwrap_err();
     assert!(!e.contains(llave), "{e}");
     let argumentos = std::fs::read_to_string(&args).unwrap();
     assert!(argumentos.contains("api.ejemplo.mx"), "{argumentos}");
-    assert!(!argumentos.contains(llave), "la llave salió en los argumentos: {argumentos}");
+    assert!(
+        !argumentos.contains(llave),
+        "la llave salió en los argumentos: {argumentos}"
+    );
     // En cambio sí viaja por la entrada (dentro del pedido cifrado).
     assert!(std::fs::read_to_string(&entrada).unwrap().contains(llave));
 }

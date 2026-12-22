@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::OnceLock;
+use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 
 pub const AFECTO_INICIAL: f64 = 25.0;
 pub const SUBIDA_MAXIMA_DIA: f64 = 6.0;
@@ -194,6 +194,8 @@ pub struct Corazon {
     pub ventana: FnVentana,
     pub musica: FnMusica,
     pub persona: String,
+    /// El primer fallo al leer o guardar sus notas (ver `fallo()`).
+    fallo: Mutex<Option<String>>,
 }
 
 fn documentos() -> PathBuf {
@@ -225,33 +227,10 @@ fn documentos() -> PathBuf {
 
 fn salida_de(programa: &str, args: &[&str]) -> Option<String> {
     sistema::cual(programa)?;
-    let mut hijo = Command::new(programa)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut fuera = hijo.stdout.take()?;
-    let limite = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut s = String::new();
-        let _ = std::io::Read::read_to_string(&mut fuera, &mut s);
-        let _ = tx.send(s);
-    });
-    loop {
-        if let Ok(s) = rx.try_recv() {
-            let ok = hijo.wait().map(|e| e.success()).unwrap_or(false);
-            return ok.then_some(s);
-        }
-        if std::time::Instant::now() > limite {
-            let _ = hijo.kill();
-            let _ = hijo.wait();
-            return None;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+    let o = sistema::correr(Command::new(programa).args(args), None, sistema::limite(2)).ok()?;
+    o.status
+        .success()
+        .then(|| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
 fn ventana_real() -> Value {
@@ -310,6 +289,7 @@ impl Corazon {
             ventana: Box::new(ventana_real),
             musica: Box::new(musica_real),
             persona: sistema::nombre_persona(),
+            fallo: Default::default(),
         }
     }
 
@@ -322,6 +302,7 @@ impl Corazon {
             ventana: Box::new(|| Value::Object(Default::default())),
             musica: Box::new(String::new),
             persona: String::new(),
+            fallo: Default::default(),
         }
     }
 
@@ -329,28 +310,67 @@ impl Corazon {
         self.ahora_fija.unwrap_or_else(fecha::ahora)
     }
 
+    /// Lo primero que falló al leer o guardar sus notas (el mensaje del sistema), o `None`.
+    pub fn fallo(&self) -> Option<String> {
+        self.fallo.lock().unwrap().clone()
+    }
+
+    /// Anota el fallo (se queda el primero) y dice si salió bien.
+    fn revisar_io<T>(&self, r: std::io::Result<T>) -> Option<T> {
+        match r {
+            Ok(v) => Some(v),
+            Err(e) => {
+                self.fallo
+                    .lock()
+                    .unwrap()
+                    .get_or_insert_with(|| sistema::strerror(&e));
+                None
+            }
+        }
+    }
+
+    /// Una de sus notas. `Ok(None)` = todavía no existe; `Err` = está, pero no se puede leer.
+    fn leer(ruta: &Path) -> std::io::Result<Option<String>> {
+        match fs::read_to_string(ruta) {
+            Ok(t) => Ok(Some(t)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     fn preparar(&self) -> &Path {
-        let _ = fs::create_dir_all(self.carpeta.join("Diario"));
+        self.revisar_io(fs::create_dir_all(self.carpeta.join("Diario")));
         let _ = sistema::permisos(&self.carpeta, 0o700);
         &self.carpeta
     }
 
-    fn escribir(ruta: &Path, texto: &str) {
+    fn escribir(ruta: &Path, texto: &str) -> std::io::Result<()> {
         let nombre = ruta
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let tmp = ruta.with_file_name(format!(".{nombre}.{}.tmp", std::process::id()));
-        if fs::write(&tmp, texto).is_ok() {
-            let _ = fs::rename(&tmp, ruta);
+        fs::write(&tmp, texto)
+            .and_then(|()| fs::rename(&tmp, ruta))
+            .inspect_err(|_| {
+                let _ = fs::remove_file(&tmp);
+            })
+    }
+
+    /// Una línea al final de una nota (la crea con `principio` si no está).
+    fn agregar(ruta: &Path, principio: &str, linea: &str) -> std::io::Result<()> {
+        if !ruta.exists() {
+            Self::escribir(ruta, principio)?;
         }
+        let mut f = fs::OpenOptions::new().append(true).open(ruta)?;
+        writeln!(f, "{linea}")
     }
 
     // ---- El estado ---------------------------------------------------------------------------
 
     pub fn cargar(&self) -> Estado {
         let mut e = Estado::default();
-        let Ok(texto) = fs::read_to_string(self.carpeta.join("Corazón.md")) else {
+        let Some(Some(texto)) = self.revisar_io(Self::leer(&self.carpeta.join("Corazón.md"))) else {
             return e;
         };
         let Some(resto) = texto.strip_prefix("---\n") else {
@@ -401,6 +421,10 @@ impl Corazon {
 
     pub fn guardar(&self, e: &Estado) {
         let c = self.preparar().to_path_buf();
+        // Si sus notas están pero no se pueden leer, `e` no salió de ellas: guardar borraría lo que sabe de ti.
+        if self.revisar_io(Self::leer(&c.join("Corazón.md"))).is_none() {
+            return;
+        }
         let (corto, _) = nivel(e);
         let animo = animo_info(&e.animo).1;
         let corazon = "♥".repeat(1 + (e.afecto / 20.0).floor() as usize);
@@ -433,7 +457,7 @@ impl Corazon {
         }
         cuerpo += "\nLo que sé de ti está en [[Recuerdos]] y lo que pasa cada día, en la carpeta Diario.\n\
                    Puedes leerlo todo, y también corregir los recuerdos: lo que escribas ahí, lo sé.\n";
-        Self::escribir(&c.join("Corazón.md"), &cuerpo);
+        self.revisar_io(Self::escribir(&c.join("Corazón.md"), &cuerpo));
     }
 
     fn nuevo_dia(e: &mut Estado, ahora: &FechaHora) {
@@ -477,35 +501,25 @@ impl Corazon {
             return false;
         }
         let c = self.preparar().to_path_buf();
-        let ruta = c.join("Recuerdos.md");
-        if !ruta.exists() {
-            Self::escribir(
-                &ruta,
-                "---\ntags: [miku]\n---\n# Lo que sé de ti\n\nVuelve a [[Corazón]]. Puedes corregir o borrar lo que quieras.\n\n",
-            );
-        }
-        if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&ruta) {
-            let _ = writeln!(f, "- {texto} *({})*", self.ahora().dmy());
-        }
-        true
+        self.revisar_io(Self::agregar(
+            &c.join("Recuerdos.md"),
+            "---\ntags: [miku]\n---\n# Lo que sé de ti\n\nVuelve a [[Corazón]]. Puedes corregir o borrar lo que quieras.\n\n",
+            &format!("- {texto} *({})*", self.ahora().dmy()),
+        ))
+        .is_some()
     }
 
     pub fn anotar(&self, texto: &str) {
         let ahora = self.ahora();
         let c = self.preparar().to_path_buf();
-        let ruta = c.join("Diario").join(format!("{}.md", ahora.fecha_iso()));
-        if !ruta.exists() {
-            Self::escribir(
-                &ruta,
-                &format!(
-                    "---\ntags: [miku, diario]\n---\n# {}\n\nVuelve a [[Corazón]].\n\n",
-                    ahora.dmy()
-                ),
-            );
-        }
-        if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&ruta) {
-            let _ = writeln!(f, "- {} {texto}", ahora.hm());
-        }
+        self.revisar_io(Self::agregar(
+            &c.join("Diario").join(format!("{}.md", ahora.fecha_iso())),
+            &format!(
+                "---\ntags: [miku, diario]\n---\n# {}\n\nVuelve a [[Corazón]].\n\n",
+                ahora.dmy()
+            ),
+            &format!("- {} {texto}", ahora.hm()),
+        ));
     }
 
     pub fn diario_de_hoy(&self) -> Vec<String> {

@@ -375,3 +375,320 @@ fn respuesta_entera_para_momentos() {
         .unwrap();
     assert!(t.contains("La remontada"));
 }
+
+/// Cómo se corta (o no) la respuesta después de que ya llegó «La capital de ».
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Fin {
+    /// La conexión se cae a la mitad de una respuesta en trozos (chunked).
+    TrozoAMedias,
+    /// Se cierra sin el trozo final.
+    SinTrozoFinal,
+    /// Promete más bytes de los que manda.
+    FaltanBytes,
+    /// Cierre limpio, sin «[DONE]» ni `finish_reason`: para HTTP está entera.
+    CierreLimpio,
+    /// Se corta cuando la IA estaba pidiendo una herramienta.
+    HerramientaAMedias,
+    ConDone,
+    ConFinishReason,
+}
+
+/// Un servidor que habla HTTP a mano (el de `comun` siempre cierra limpio) y contesta también lo de Ollama.
+fn servidor_que_corta(fin: Fin) -> String {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in l.incoming().flatten() {
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let (mut primera, mut largo) = (String::new(), 0usize);
+            r.read_line(&mut primera).unwrap();
+            loop {
+                let mut c = String::new();
+                if r.read_line(&mut c).unwrap_or(0) == 0 || c.trim().is_empty() {
+                    break;
+                }
+                if let Some(n) = c.to_lowercase().strip_prefix("content-length:") {
+                    largo = n.trim().parse().unwrap();
+                }
+            }
+            r.read_exact(&mut vec![0u8; largo]).unwrap();
+            let linea = |v: Value| format!("data: {}\n\n", json!({"choices": [v]}));
+            let texto = linea(json!({"delta": {"content": "La capital de "}}));
+            let resto = linea(json!({"delta": {"content": "Japón es Tokio."}}));
+            let trozos = "Transfer-Encoding: chunked";
+            let trozo = |t: &str| format!("{:x}\r\n{t}\r\n", t.len());
+            let (cabecera, cuerpo) = if !primera.contains("/chat/completions") {
+                ("Connection: close", "{}".to_string())
+            } else {
+                match fin {
+                    Fin::TrozoAMedias => (trozos, trozo(&texto) + "ff\r\ndata: {\"cho"),
+                    Fin::SinTrozoFinal => (trozos, trozo(&texto)),
+                    Fin::FaltanBytes => ("Content-Length: 9999", texto),
+                    Fin::CierreLimpio => ("Connection: close", texto),
+                    Fin::HerramientaAMedias => (
+                        trozos,
+                        trozo(&linea(
+                            json!({"delta": {"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "prueba__eco", "arguments": "{}"}}]}}),
+                        )),
+                    ),
+                    Fin::ConDone => ("Connection: close", texto + &resto + "data: [DONE]\n\n"),
+                    Fin::ConFinishReason => (
+                        "Connection: close",
+                        texto + &resto + &linea(json!({"delta": {}, "finish_reason": "stop"})),
+                    ),
+                }
+            };
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n{cabecera}\r\n\r\n{cuerpo}"
+            );
+        }
+    });
+    url
+}
+
+/// Una respuesta cortada se dice («Se cortó la respuesta de…») y no se guarda como si estuviera entera, con cada
+/// proveedor que no es Claude. Se corre a sí misma con una clave y un `ollama` de mentira en el entorno.
+#[test]
+fn una_respuesta_cortada_no_pasa_por_completa() {
+    if std::env::var_os("PRUEBA_CORTE_DENTRO").is_none() {
+        let d = tempfile::tempdir().unwrap();
+        let ollama = d.path().join("ollama");
+        std::fs::write(&ollama, "#!/bin/sh\nexit 0\n").unwrap();
+        vortex_miku::sistema::permisos(&ollama, 0o755).unwrap();
+        let path = format!("{}:{}", d.path().display(), std::env::var("PATH").unwrap());
+        let o = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "una_respuesta_cortada_no_pasa_por_completa",
+                "--nocapture",
+            ])
+            .env("PRUEBA_CORTE_DENTRO", "1")
+            .env("VORTEX_MIKU_IA_CLAVE", "de-mentira")
+            .env("PATH", path)
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        return;
+    }
+    let mut mal = vec![];
+    for (id, nombre) in [
+        ("local", "IA local"),
+        ("gemini", "Gemini"),
+        ("openai", "ChatGPT"),
+        ("otra", "tu IA"),
+    ] {
+        for fin in [
+            Fin::TrozoAMedias,
+            Fin::SinTrozoFinal,
+            Fin::FaltanBytes,
+            Fin::CierreLimpio,
+            Fin::HerramientaAMedias,
+            Fin::ConDone,
+            Fin::ConFinishReason,
+        ] {
+            let mut m = mundo();
+            m.srv.url = servidor_que_corta(fin);
+            let (mut c, r) = cerebro(&m, &cfg(&m, id, "falso"));
+            c.proveedor.url = format!("{}/v1", m.srv.url); // Gemini y ChatGPT traen la suya fija
+            c.preguntar("¿cuál es la capital de Japón?", 1);
+            let ev = r.eventos();
+            let ultimo = ev.last().unwrap().1.clone();
+            let entera = matches!(fin, Fin::ConDone | Fin::ConFinishReason);
+            // Con «otra» no se sabe si su servidor manda «[DONE]»: un cierre limpio se da por bueno, como en Python.
+            let esperado = if entera {
+                Evento::Listo("La capital de Japón es Tokio.".into())
+            } else if id == "otra" && fin == Fin::CierreLimpio {
+                Evento::Listo("La capital de ".into())
+            } else {
+                Evento::Error {
+                    clave: "internet".into(),
+                    mensaje: format!("Se cortó la respuesta de {nombre}."),
+                }
+            };
+            let guardada = !c.historial.lock().unwrap().is_empty();
+            let corrio = ev.iter().any(|(_, e)| matches!(e, Evento::Herramienta(_)));
+            if ultimo != esperado || guardada != matches!(esperado, Evento::Listo(_)) || corrio {
+                mal.push(format!(
+                    "{id} {fin:?}: {ultimo:?}, guardada={guardada}, herramienta={corrio}"
+                ));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Si la IA se queda callada a media respuesta, curl se rinde a los segundos pedidos y eso cuenta como corte.
+#[test]
+fn quedarse_callada_a_media_respuesta_es_un_corte() {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut s, _) = l.accept().unwrap();
+        let _ = std::io::Write::write_all(
+            &mut s,
+            b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\ndata: hola\n",
+        );
+        std::thread::sleep(std::time::Duration::from_secs(20));
+    });
+    let mut r = vortex_miku::http::pedir("GET", &url, &[], None, 1).unwrap();
+    assert_eq!(r.linea().as_deref(), Some(&b"data: hola"[..]));
+    assert_eq!(r.linea(), None);
+    assert_eq!(r.fallo(), Some(28), "tiempo sin recibir nada");
+}
+
+/// Algo que no es Ollama en su puerto (una página, otro servicio) no cuenta como Ollama ni como modelo bajado.
+#[test]
+fn una_respuesta_de_ollama_que_no_es_json_no_vale() {
+    let mut m = mundo();
+    m.srv = servidor(|_| (200, "text/html", b"<html>hola</html>".to_vec()));
+    let ia = nueva_ia(&m);
+    assert!(!ia.ollama_corriendo());
+    assert!(!ia.modelo_local_listo("falso"));
+}
+
+/// Se cae la conexión a media descarga: es el internet, no Ollama. Un cierre limpio sin «success» sí es «a medias».
+#[test]
+fn la_descarga_cortada_dice_que_fue_el_internet() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    for (cabecera, clave, dice) in [
+        (
+            "Content-Length: 9999",
+            "internet",
+            "Se cortó la descarga de la IA local (",
+        ),
+        (
+            "Connection: close",
+            "otro",
+            "La descarga de la IA local terminó a medias.",
+        ),
+    ] {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for mut s in l.incoming().flatten() {
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut largo = 0usize;
+                loop {
+                    let mut c = String::new();
+                    if r.read_line(&mut c).unwrap_or(0) == 0 || c.trim().is_empty() {
+                        break;
+                    }
+                    if let Some(n) = c.to_lowercase().strip_prefix("content-length:") {
+                        largo = n.trim().parse().unwrap();
+                    }
+                }
+                let mut b = vec![0u8; largo];
+                r.read_exact(&mut b).unwrap();
+                let _ = if largo == 0 {
+                    write!(s, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{{}}")
+                } else {
+                    write!(
+                        s,
+                        "HTTP/1.1 200 OK\r\n{cabecera}\r\n\r\n{{\"status\":\"pulling\"}}\n"
+                    )
+                };
+            }
+        });
+        let mut m = mundo();
+        m.srv.url = url;
+        let e = nueva_ia(&m)
+            .bajar_modelo("falso", &|_, _| {}, &AtomicBool::new(false))
+            .unwrap_err();
+        assert_eq!(e.clave, clave, "{e}");
+        assert!(e.mensaje.starts_with(dice), "{e}");
+        if clave == "internet" {
+            assert!(e.mensaje.contains("Mira tu internet"), "{e}");
+        }
+    }
+}
+
+#[test]
+fn la_clave_pegada_pierde_lo_que_no_se_ve() {
+    assert_eq!(
+        ia::limpiar_clave("\u{feff}\x1b[200~sk-\u{200b}ab\u{2060}c\u{ad} 1\n\x1b[201~"),
+        "sk-abc1"
+    );
+}
+
+/// Con systemctl colgado, Miku levanta su propio `ollama serve`, en su sesión aparte, y al cerrar lo despide con
+/// SIGTERM (así Ollama suelta la GPU); si no hace caso, a la fuerza.
+#[test]
+fn el_ollama_propio_se_cierra_con_calma_y_luego_a_la_fuerza() {
+    const DENTRO: &str = "PRUEBA_OLLAMA_DENTRO";
+    let Some(d) = std::env::var_os(DENTRO).map(std::path::PathBuf::from) else {
+        for terco in [false, true] {
+            let d = tempfile::tempdir().unwrap();
+            let poner = |n: &str, cuerpo: String| {
+                std::fs::write(d.path().join(n), format!("#!/bin/sh\n{cuerpo}\n")).unwrap();
+                vortex_miku::sistema::permisos(&d.path().join(n), 0o755).unwrap();
+            };
+            poner("systemctl", "exec sleep 60".into());
+            let al_term = if terco {
+                "true".to_string()
+            } else {
+                format!("touch '{}/despedido'; exit 0", d.path().display())
+            };
+            poner(
+                "ollama",
+                format!(
+                    "trap \"{al_term}\" TERM\necho $$ > '{}/pid'\nwhile :; do sleep 0.1; done",
+                    d.path().display()
+                ),
+            );
+            let o = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "el_ollama_propio_se_cierra_con_calma_y_luego_a_la_fuerza",
+                    "--nocapture",
+                ])
+                .env(DENTRO, d.path())
+                .env("VORTEX_MIKU_LIMITE_MAX", "1")
+                .env(
+                    "PATH",
+                    format!("{}:{}", d.path().display(), std::env::var("PATH").unwrap()),
+                )
+                .output()
+                .unwrap();
+            assert!(
+                o.status.success(),
+                "terco={terco}: {}\n{}",
+                String::from_utf8_lossy(&o.stdout),
+                String::from_utf8_lossy(&o.stderr)
+            );
+            assert_eq!(d.path().join("despedido").exists(), !terco, "SIGTERM primero");
+        }
+        return;
+    };
+    let mut m = mundo();
+    m.srv.url = "http://127.0.0.1:9".into();
+    let ia = nueva_ia(&m);
+    let t0 = std::time::Instant::now();
+    assert!(
+        !ia.arrancar_ollama(std::time::Duration::from_secs(2)),
+        "el falso no contesta"
+    );
+    assert!(t0.elapsed().as_secs() < 20, "systemctl colgó a Miku");
+    let pid: u32 = std::fs::read_to_string(d.join("pid"))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    let sesion = stat
+        .rsplit(')')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .nth(3)
+        .unwrap();
+    assert_eq!(sesion, pid.to_string(), "va en su propia sesión");
+    ia.parar_ollama_propio();
+    assert!(!vortex_miku::sistema::existe(pid), "no queda corriendo");
+}

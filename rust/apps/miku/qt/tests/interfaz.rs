@@ -98,6 +98,17 @@ fn el_panel_de_voz() {
         r["respuesta"].as_str().unwrap().contains("Tokio") && r["tu"].as_str().unwrap().starts_with("Tú:")
     );
     assert!(r["aviso"].as_str().unwrap().contains("internet"));
+    // Un aviso largo se queda arriba; las respuestas largas siguen por el final.
+    let y = |k: &str| (r[k]["y"].as_f64().unwrap(), r[k]["fondo"].as_f64().unwrap());
+    for k in ["respuesta_larga", "respuesta_tras_aviso"] {
+        let (y, fondo) = y(k);
+        assert!(fondo > 100.0 && (y - fondo).abs() < 1.0, "{k}: {}", r[k]);
+    }
+    // Con botones también: es lo que Miku pide permiso de hacer, y se lee antes de decidir.
+    for k in ["aviso_largo", "aviso_largo_con_botones"] {
+        let (y, fondo) = y(k);
+        assert!(fondo > 100.0 && y == 0.0, "{k}: {}", r[k]);
+    }
     assert_eq!(
         (r["camara_visible"].as_bool(), r["camara_oculta"].as_bool()),
         (Some(true), Some(true))
@@ -118,6 +129,47 @@ fn el_panel_de_voz() {
         );
     }
     assert!(d.path().join("panel-respuesta.png").is_file());
+}
+
+/// Con la letra del sistema y con la escala que sea, los tres botones se ven completos (el cuerpo del panel recorta
+/// lo que se sale, y no se desplaza a los lados).
+#[test]
+fn los_tres_botones_de_la_bienvenida_caben() {
+    for escala in ["1.0", "0.85", "1.5"] {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("config/serpantinum")).unwrap();
+        std::fs::write(
+            d.path().join("config/serpantinum/settings.json"),
+            format!(r#"{{"general": {{"uiScale": {escala}}}}}"#),
+        )
+        .unwrap();
+        let r = ventana(d.path(), &[], 120);
+        let b = &r["bienvenida"];
+        eprintln!("escala {escala}: {b}");
+        let (ancho, alto) = (b["ancho"].as_f64().unwrap(), b["alto"].as_f64().unwrap());
+        let botones = b["botones"].as_array().unwrap();
+        assert_eq!(botones.len(), 3, "{b}");
+        for x in botones {
+            let n = |k: &str| x[k].as_f64().unwrap();
+            assert!(
+                n("x") >= -0.5 && n("x") + n("ancho") <= ancho + 0.5,
+                "escala {escala}: se sale a lo ancho ({ancho}): {x}"
+            );
+            assert!(
+                n("y") >= -0.5 && n("y") + n("alto") <= alto + 0.5,
+                "escala {escala}: no queda a la vista ({alto}): {x}"
+            );
+            assert_eq!(x["recortado"], false, "escala {escala}: {x}");
+        }
+        // Ninguno encima de otro (sin acomodar, todos caen en 0,0 y «caben»).
+        for par in botones.windows(2) {
+            let n = |i: usize, k: &str| par[i][k].as_f64().unwrap();
+            assert!(
+                n(1, "x") >= n(0, "x") + n(0, "ancho") || n(1, "y") >= n(0, "y") + n(0, "alto"),
+                "escala {escala}: {par:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -188,5 +240,105 @@ fn el_avatar_en_qtwebengine() {
     assert_eq!(
         r["puente_ok"], true,
         "la página le habló al asistente por el puente: {r}"
+    );
+}
+
+#[test]
+fn la_version_es_la_del_paquete() {
+    let o = Command::new(env!("CARGO_BIN_EXE_miku-rs"))
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&o.stdout),
+        format!("Miku {} (Rust)\n", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+/// Lo que el comando le dice a la ventana por el entorno (la visita, la pregunta, la compañera, la voz, el chat) es
+/// solo para ella: sus hijos (la voz, Claude y lo que Claude corra, las apps que abre) no lo heredan. Aquí sí hay
+/// asistente (no es el modo de pruebas), con los modelos y la voz de mentira.
+#[test]
+fn los_hijos_no_heredan_los_encargos_del_comando() {
+    let d = tempfile::tempdir().unwrap();
+    let b = d.path();
+    let raiz = b.join("raiz");
+    std::fs::create_dir_all(raiz.join("web")).unwrap();
+    std::fs::create_dir_all(b.join("run")).unwrap();
+    std::fs::create_dir_all(b.join("config/vortex")).unwrap();
+    std::fs::write(
+        b.join("config/vortex/miku.json"),
+        r#"{"avatar": false, "ia": "otra", "ia_url": "http://127.0.0.1:9", "ia_modelo": "x"}"#,
+    )
+    .unwrap();
+    std::fs::write(raiz.join("voces.json"), r#"{"base_url": "", "paquetes": {}, "voces": [{"id": "supertonic-f1", "nombre": "F1", "motor": "supertonic", "estilo_voz": "F1"}]}"#).unwrap();
+    let manifiesto = b.join("manifiesto.json");
+    std::fs::write(
+        &manifiesto,
+        r#"{"paquetes": {"oido": {"archivos": []}, "voz": {"archivos": []}}}"#,
+    )
+    .unwrap(); // nada que bajar
+    let estilos = b.join("datos/vortex/miku/voz/voice_styles");
+    std::fs::create_dir_all(&estilos).unwrap();
+    std::fs::write(estilos.join("F1.json"), "{}").unwrap();
+    let voz = b.join("miku-voz");
+    let anota = b.join("entorno");
+    std::fs::write(
+        &voz,
+        format!(
+            "#!/bin/sh\nenv > '{0}.tmp'\nmv '{0}.tmp' '{0}'\nsleep 5\n",
+            anota.display()
+        ),
+    )
+    .unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&voz, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_miku-rs"));
+    c.env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", b)
+        .env("XDG_CONFIG_HOME", b.join("config"))
+        .env("XDG_RUNTIME_DIR", b.join("run"))
+        .env("XDG_STATE_HOME", b.join("estado"))
+        .env("XDG_DATA_HOME", b.join("datos"))
+        .env("TMPDIR", b)
+        .env("QT_QPA_PLATFORM", "offscreen")
+        .env("VORTEX_MIKU_COLORES", b.join("no-hay.json"))
+        .env("VORTEX_MIKU_RAIZ", &raiz)
+        .env("VORTEX_MIKU_MANIFIESTO", &manifiesto)
+        .env("VORTEX_MIKU_CORAZON", b.join("Miku"))
+        .env("VORTEX_MIKU_SALIDA", b.join("sonidos"))
+        .env("VORTEX_MIKU_VOZ_BIN", &voz)
+        .env("VORTEX_MIKU_VISITA", "Llevas 2 horas.")
+        .env("VORTEX_MIKU_PREGUNTA", "")
+        .env("VORTEX_MIKU_COMPANERA", "")
+        .env("VORTEX_MIKU_CHAT", "0")
+        .env("VORTEX_MIKU_VOZ", "supertonic-f1")
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    let mut h = c.spawn().unwrap();
+    let fin = Instant::now() + Duration::from_secs(20);
+    while !anota.exists() && Instant::now() < fin && matches!(h.try_wait(), Ok(None)) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = Command::new("kill").arg(h.id().to_string()).status();
+    let fin = Instant::now() + Duration::from_secs(15);
+    while matches!(h.try_wait(), Ok(None)) && Instant::now() < fin {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = h.kill();
+    let o = h.wait_with_output().unwrap();
+    let entorno = std::fs::read_to_string(&anota)
+        .unwrap_or_else(|_| panic!("la voz no arrancó: {}", String::from_utf8_lossy(&o.stderr)));
+    for k in ["VISITA", "PREGUNTA", "COMPANERA", "CHAT", "VOZ"] {
+        let k = format!("VORTEX_MIKU_{k}=");
+        assert!(
+            !entorno.lines().any(|l| l.starts_with(&k)),
+            "la voz heredó {k}\n{entorno}"
+        );
+    }
+    assert!(
+        entorno.contains("VORTEX_MIKU_VOZ_BIN="),
+        "lo demás sí pasa:\n{entorno}"
     );
 }

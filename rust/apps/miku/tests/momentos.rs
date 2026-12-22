@@ -296,3 +296,142 @@ fn sin_video_o_sin_argumento_falla_con_codigo() {
         .unwrap();
     assert_eq!(r.status.code(), Some(2));
 }
+
+/// Con avisos, como corre de verdad (las demás pruebas los apagan): avisar no puede tumbar el trabajo. El video es
+/// de mentira (ffprobe y ffmpeg falsos); notify-send anota y, en el último, «pulsa» Abrir en Vortex Studio.
+#[test]
+fn con_avisos_termina_y_avisa_al_empezar_y_al_final() {
+    let dir = tempfile::tempdir().unwrap();
+    let b = Mundo {
+        video: dir.path().join("videos/partida.mp4"),
+        dir,
+    };
+    let d = b.dir.path().to_path_buf();
+    let bin = d.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::create_dir_all(b.videos()).unwrap();
+    let poner = |nombre: &str, cuerpo: String| {
+        std::fs::write(bin.join(nombre), format!("#!/bin/sh\n{cuerpo}\n")).unwrap();
+        vortex_miku::sistema::permisos(&bin.join(nombre), 0o755).unwrap();
+    };
+    let info = json!({"streams": [{"codec_type": "video", "width": 1920, "height": 1080, "avg_frame_rate": "60/1"}], "format": {"duration": "12.0"}});
+    poner("ffprobe", format!("echo '{info}'"));
+    poner("ffmpeg", "exit 0".into());
+    poner(
+        "notify-send",
+        format!(
+            "echo \"$@\" >> '{}/avisos'\ncase \"$*\" in *-A*) echo abrir;; esac",
+            d.display()
+        ),
+    );
+    poner("vortex-studio", format!("echo \"$@\" > '{}/studio'", d.display()));
+    let video = b.video.clone();
+    std::fs::write(&video, "").unwrap();
+    let correr = |video: &Path| {
+        Command::new(env!("CARGO_BIN_EXE_miku-aux"))
+            .arg("momentos")
+            .arg(video)
+            .env_clear()
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .env("HOME", b.home())
+            .env("XDG_RUNTIME_DIR", d.join("run"))
+            .env("VORTEX_MIKU_VIDEOS", b.videos())
+            .env("VORTEX_MIKU_TAREAS", d.join("tareas"))
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    };
+    let o = correr(&video);
+    assert!(o.status.success(), "{o:?}");
+    assert_eq!(nombres(&b.proyecto("partida")), ["La partida"]);
+    let avisos = std::fs::read_to_string(d.join("avisos")).unwrap();
+    assert_eq!(
+        avisos.lines().collect::<Vec<_>>(),
+        [
+            "-a Miku Miku Busco los mejores momentos de «partida.mp4». Te aviso cuando estén.",
+            "-A abrir=Abrir en Vortex Studio -a Miku Miku Listo: 1 momento de «partida.mp4» en «partida - mejores momentos.vortex»."
+        ]
+    );
+    let studio = d.join("studio");
+    for _ in 0..100 {
+        if std::fs::metadata(&studio).is_ok_and(|m| m.len() > 0) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(
+        std::fs::read_to_string(&studio)
+            .unwrap()
+            .trim()
+            .ends_with("partida - mejores momentos.vortex")
+    );
+
+    // Si falla, también lo dice (antes se caía en este aviso y salía 101).
+    std::fs::remove_file(d.join("avisos")).unwrap();
+    poner("ffprobe", "echo '{}'".into());
+    let o = correr(&video);
+    assert_eq!(o.status.code(), Some(1), "{o:?}");
+    let avisos = std::fs::read_to_string(d.join("avisos")).unwrap();
+    assert!(
+        avisos.contains("No pude armar los mejores momentos de «partida.mp4»: no tiene imagen"),
+        "{avisos}"
+    );
+}
+
+/// ffprobe colgado: el trabajo falla con su mensaje. La miniatura colgada: se sigue sin ella.
+#[test]
+fn ffprobe_o_la_miniatura_colgados_no_cuelgan_el_trabajo() {
+    let d = tempfile::tempdir().unwrap();
+    let bin = d.path().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::create_dir_all(d.path().join("run")).unwrap();
+    let poner = |nombre: &str, cuerpo: &str| {
+        std::fs::write(bin.join(nombre), format!("#!/bin/sh\n{cuerpo}\n")).unwrap();
+        vortex_miku::sistema::permisos(&bin.join(nombre), 0o755).unwrap();
+    };
+    let video = d.path().join("partida.mp4");
+    std::fs::write(&video, "").unwrap();
+    let correr = || {
+        let t0 = std::time::Instant::now();
+        let o = Command::new(env!("CARGO_BIN_EXE_miku-aux"))
+            .arg("momentos")
+            .arg(&video)
+            .env_clear()
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .env("HOME", d.path().join("home"))
+            .env("XDG_RUNTIME_DIR", d.path().join("run"))
+            .env("VORTEX_MIKU_VIDEOS", d.path().join("videos"))
+            .env("VORTEX_MIKU_TAREAS", d.path().join("tareas"))
+            .env("VORTEX_MIKU_SIN_AVISOS", "1")
+            .env("VORTEX_MIKU_LIMITE_MAX", "1")
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(t0.elapsed().as_secs() < 25, "se colgó {:?}: {o:?}", t0.elapsed());
+        o
+    };
+    poner("ffmpeg", "exit 0");
+    poner("ffprobe", "exec sleep 60");
+    let o = correr();
+    assert_eq!(o.status.code(), Some(1), "{o:?}");
+    assert!(
+        String::from_utf8_lossy(&o.stderr).contains("tardó demasiado"),
+        "{o:?}"
+    );
+    let info = json!({"streams": [{"codec_type": "video", "width": 1920, "height": 1080, "avg_frame_rate": "60/1"}], "format": {"duration": "120.0"}});
+    poner("ffprobe", &format!("echo '{info}'"));
+    poner(
+        "ffmpeg",
+        "case \"$*\" in *filter_complex*) exec sleep 60;; *scene_score*) printf 'frame:1 pts_time:60\\nlavfi.scene_score=0.9\\n';; esac",
+    );
+    let o = correr();
+    assert!(o.status.success(), "{o:?}");
+    // Un video largo en el que no pasa nada (pantalla quieta y sin sonido): lo dice, no se cae.
+    poner("ffmpeg", "exit 0");
+    let o = correr();
+    assert_eq!(o.status.code(), Some(1), "{o:?}");
+    assert!(
+        String::from_utf8_lossy(&o.stderr).contains("no encontré ningún momento que destaque"),
+        "{o:?}"
+    );
+}

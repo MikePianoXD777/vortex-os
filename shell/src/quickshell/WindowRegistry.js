@@ -86,7 +86,7 @@ function getWidgetLauncherEntries(i18n) {
             fontIcon: "󰏊"
         },
         {
-            // Vortex 1.10: metrónomo y afinador (musica/musica.py). La descripción lleva las palabras
+            // Vortex 1.10: metrónomo y afinador (musica/MusicaPopup.qml). La descripción lleva las palabras
             // con las que se buscaría: tempo, compás, afinar, guitarra, solfeo.
             id: "musica",
             name: tr("widgets.musica.name", "Metronome and tuner"),

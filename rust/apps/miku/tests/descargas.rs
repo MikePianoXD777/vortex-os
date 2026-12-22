@@ -279,3 +279,23 @@ fn se_puede_cancelar() {
     assert_eq!(d.correr().unwrap_err().0, "Se canceló la descarga.");
     assert!(!b.destino().exists());
 }
+
+#[test]
+fn una_redireccion_a_http_no_se_sigue_y_lo_dice() {
+    use std::io::{Read, Write};
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in l.incoming().flatten() {
+            let _ = s.read(&mut [0u8; 4096]);
+            let _ = s.write_all(
+                b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:9/otro\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+        }
+    });
+    let b = banco(Some(&url));
+    let mut d = b.descarga(Default::default(), Default::default());
+    let e = d.correr().unwrap_err();
+    assert!(e.0.contains("(redirección no permitida)"), "{e}");
+    assert!(!b.destino().exists());
+}

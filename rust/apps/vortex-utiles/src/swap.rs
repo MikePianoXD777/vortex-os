@@ -140,16 +140,16 @@ pub fn decidir(e: &Estado) -> Decision {
         return Decision::Nada(format!("ya hay swap en el disco ({})", e.en_disco.join(", ")));
     }
     if e.ram == 0 || e.ram > RAM_MAX {
-        return Decision::Nada(format!(
-            "con {} GB de RAM no hace falta",
-            e.ram.div_ceil(GIB)
-        ));
+        return Decision::Nada(format!("con {} GB de RAM no hace falta", e.ram.div_ceil(GIB)));
     }
     if e.archivo {
         return Decision::Activar;
     }
     if !SISTEMAS.contains(&e.sistema.as_str()) {
-        return Decision::Nada(format!("el sistema de archivos de / ({}) no sirve para esto", e.sistema));
+        return Decision::Nada(format!(
+            "el sistema de archivos de / ({}) no sirve para esto",
+            e.sistema
+        ));
     }
     match tamano(e.ram, e.libre, e.disco) {
         Some(gb) => Decision::Crear(gb),
@@ -176,7 +176,12 @@ pub fn unidad() -> String {
 
 fn leer() -> Estado {
     let df = salida("df", &["--output=avail,size", "-B1", "/"]).unwrap_or_default();
-    let mut c = df.lines().nth(1).unwrap_or("").split_whitespace().map(|v| v.parse().unwrap_or(0));
+    let mut c = df
+        .lines()
+        .nth(1)
+        .unwrap_or("")
+        .split_whitespace()
+        .map(|v| v.parse().unwrap_or(0));
     let (libre, disco) = (c.next().unwrap_or(0), c.next().unwrap_or(0));
     Estado {
         apagado: Path::new(APAGADO).exists(),
@@ -203,9 +208,7 @@ fn es_subvolumen(p: &Path) -> bool {
 
 /// `/swap` ya existe con algo que no es nuestro: no se toca.
 fn carpeta_ajena() -> bool {
-    fs::read_dir(CARPETA).is_ok_and(|mut d| {
-        d.any(|x| x.is_ok_and(|x| x.file_name() != "swapfile"))
-    })
+    fs::read_dir(CARPETA).is_ok_and(|mut d| d.any(|x| x.is_ok_and(|x| x.file_name() != "swapfile")))
 }
 
 fn crear(gb: u64, btrfs: bool) -> Result<(), String> {
@@ -222,7 +225,15 @@ fn crear(gb: u64, btrfs: bool) -> Result<(), String> {
         let tam = format!("{gb}g");
         if !correr(
             "btrfs",
-            &["filesystem", "mkswapfile", "--size", &tam, "--uuid", "clear", ARCHIVO],
+            &[
+                "filesystem",
+                "mkswapfile",
+                "--size",
+                &tam,
+                "--uuid",
+                "clear",
+                ARCHIVO,
+            ],
         ) {
             return Err("btrfs no pudo crear el archivo (¿el sistema está en varios discos?)".into());
         }
@@ -257,7 +268,9 @@ fn quitar() -> Result<(), String> {
         .any(|r| r == ARCHIVO)
         && !correr("swapoff", &[ARCHIVO])
     {
-        return Err("no se pudo apagar: lo que está en el disco no cabe ahora en la RAM; cierra algo y repite".into());
+        return Err(
+            "no se pudo apagar: lo que está en el disco no cabe ahora en la RAM; cierra algo y repite".into(),
+        );
     }
     correr("systemctl", &["disable", NOMBRE_UNIDAD]);
     borrar(UNIDAD);
@@ -285,7 +298,8 @@ fn poner() -> i32 {
             return 0;
         }
         Decision::Crear(gb) => crear(gb, e.sistema == "btrfs").and_then(|()| {
-            activar().map(|()| println!("Memoria de respaldo en disco: {gb} GB en {ARCHIVO} (después de zram)."))
+            activar()
+                .map(|()| println!("Memoria de respaldo en disco: {gb} GB en {ARCHIVO} (después de zram)."))
         }),
     };
     match r {
@@ -359,7 +373,10 @@ mod pruebas {
 
     #[test]
     fn lee_ram_y_swaps() {
-        assert_eq!(ram("MemTotal:       8000000 kB\nMemFree: 1 kB\n"), 8_000_000 * 1024);
+        assert_eq!(
+            ram("MemTotal:       8000000 kB\nMemFree: 1 kB\n"),
+            8_000_000 * 1024
+        );
         let swaps = "Filename\tType\tSize\tUsed\tPriority\n/dev/zram0 partition 8G 0 100\n/swap/swapfile file 8G 0 10\n";
         assert_eq!(en_disco(swaps), vec![ARCHIVO.to_string()]);
         let swaps = "Filename\tType\tSize\tUsed\tPriority\n/swap/swapfile file 4194300 0 10\n";

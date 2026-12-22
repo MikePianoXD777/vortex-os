@@ -1,0 +1,27 @@
+[package]
+name = "vortex-ia"
+description = "La IA local (Ollama) sin adivinar: qué modelo te cabe, el motor CUDA y el aviso de que va lenta (la versión en Rust de bin/vortex-ia)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vortex-ia-rs"
+path = "src/main.rs"
+
+[lib]
+name = "vortex_ia"
+path = "src/lib.rs"
+
+[dependencies]
+vortex-core.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -6,7 +6,7 @@ import "../"
 import "../reusables"
 
 // Vortex 1.10: panel «Metrónomo y afinador» (lanzador → «Metrónomo»). El metrónomo es un proceso
-// aparte (musica.py metronomo): sigue sonando con el panel cerrado y el panel solo le cambia el tempo
+// aparte (vortex-shell-rs musica): sigue sonando con el panel cerrado y el panel solo le cambia el tempo
 // y lee el pulso de metronomo.json. El afinador escucha el micrófono solo mientras su pestaña está a la
 // vista y da la nota en do-re-mi con los cents.
 // Teclas: Espacio suena/para, ↑↓ ±1, ←→ ±5, T marca el tempo, F cambia la figura, Tab cambia de pestaña.
@@ -25,7 +25,6 @@ Item {
         return I18n.t("musica." + clave, porDefecto);
     }
 
-    readonly property string script: Caching.qsDir + "/musica/musica.py"
     readonly property string carpeta: Caching.getRunDir("musica")
 
     property int pestana: 0 // 0 metrónomo, 1 afinador
@@ -81,12 +80,12 @@ Item {
     }
 
     function sonar() {
-        Quickshell.execDetached(["python3", script, carpeta, "metronomo", String(bpm), String(compas), figura]);
+        Quickshell.execDetached([Caching.ayudantes, "musica", carpeta, "metronomo", String(bpm), String(compas), figura]);
     }
 
     function alternar() {
         if (sonando) {
-            Quickshell.execDetached(["python3", script, carpeta, "parar"]);
+            Quickshell.execDetached([Caching.ayudantes, "musica", carpeta, "parar"]);
             est = Object.assign({}, est, { sonando: false });
         } else {
             sonar();
@@ -149,7 +148,7 @@ Item {
     Process {
         id: afinadorProc
         running: window.visible && window.pestana === 1
-        command: ["python3", window.script, "afinador"]
+        command: [Caching.ayudantes, "musica", "afinador"]
         stdout: SplitParser {
             onRead: data => {
                 try {

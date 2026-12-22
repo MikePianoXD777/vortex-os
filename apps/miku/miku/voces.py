@@ -1,9 +1,9 @@
 """Catálogo de voces (voces.json): las de Supertonic 3 (F1 a F5, locales), la natural (Qwen3-TTS en la GPU o
 la CPU) y ElevenLabs (nube).
 
-La F1 es la de fábrica y se baja junto con el modelo la primera vez que se abre a Miku (descargas.py);
+La F1 es la de fábrica y se baja junto con el modelo la primera vez que se abre a Miku;
 las otras cuatro son un archivito de ~290 KB que se baja al elegirlas con «vortex-miku voz ID».
-Solo biblioteca estándar: lo usan el comando «vortex-miku voz» (sin PySide ni numpy) y la app.
+Solo biblioteca estándar. Las lista, las elige y las baja el comando de Rust; aquí las leen la voz natural y ElevenLabs.
 """
 
 import json
@@ -77,10 +77,3 @@ def cuantizacion_natural() -> str:
     except OSError:
         return "Q4_K_M"
     return cuant if cuant in ("Q8_0", "Q4_K_M") else "Q4_K_M"
-
-
-def descargar_estilo(voz: dict, progreso=None) -> None:
-    """Baja el archivito de una voz opcional (con su sha256). Las de fábrica no necesitan nada más."""
-    a = voz.get("archivo")
-    if a and not archivo_estilo(voz).is_file():
-        descargas.bajar_archivo(rutas.VOZ, a, progreso)

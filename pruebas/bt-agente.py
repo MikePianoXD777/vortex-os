@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba de bin/vortex-bt-agente, sin tocar tu Bluetooth ni tu escritorio: un bus de D-Bus propio, un BlueZ falso en
+"""Prueba de bin/vortex-bt-agente (el agente de Rust, por su comando), sin tocar tu Bluetooth ni tu escritorio: un bus de D-Bus propio, un BlueZ falso en
 él y un notify-send falso que contesta lo que le pida cada prueba.
 
     python3 -I pruebas/bt-agente.py
@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,13 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-AGENTE = Path(__file__).resolve().parent.parent / "bin" / "vortex-bt-agente"
+RAIZ = Path(__file__).resolve().parent.parent
+AGENTE = RAIZ / "bin" / "vortex-bt-agente"
+# El agente es el de Rust (vortex-rust): se prueba por el comando de siempre, con el binario compilado del repo
+# (VORTEX_RUST_BIN=… para otro). Si falta, se compila.
+RUST_BIN = os.environ.get("VORTEX_RUST_BIN") or str(Path(os.environ.get("CARGO_TARGET_DIR") or RAIZ / "rust" / "target") / "debug")
+if not os.access(Path(RUST_BIN) / "vortex-bt-agente", os.X_OK):
+    subprocess.run(["cargo", "build", "-q", "-p", "vortex-bt-agente"], cwd=RAIZ / "rust", check=True)
 RUTA = "/org/vortexine/bt_agente"
 DISPOSITIVO = "/org/bluez/hci0/dev_98_80_BB_41_01_D5"
 XML = Gio.DBusNodeInfo.new_for_xml("""
@@ -104,8 +111,10 @@ case "$*" in *"-A"*) printf '%s\\n' "$respuesta";; esac
         self.esperar(lambda: len(self.bluez.llamadas) >= 2)
 
     def arrancar_agente(self, path=None):
-        env = dict(os.environ, VORTEX_BT_AGENTE_PYTHON="1", DBUS_SYSTEM_BUS_ADDRESS=self.direccion, PATH=path or f"{self.t}/bin:{os.environ['PATH']}")
-        return subprocess.Popen([sys.executable, "-I", str(AGENTE)], env=env, stderr=subprocess.DEVNULL)
+        env = dict(os.environ, VORTEX_RUST_BIN=RUST_BIN, DBUS_SYSTEM_BUS_ADDRESS=self.direccion,
+                   PATH=path or f"{self.t}/bin:{os.environ['PATH']}")
+        # bash por su ruta: SinAvisos deja el PATH vacío (sin notify-send).
+        return subprocess.Popen([shutil.which("bash") or "/bin/bash", str(AGENTE)], env=env, stderr=subprocess.DEVNULL)
 
     def parar_agente(self):
         self.agente.terminate()

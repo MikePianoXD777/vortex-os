@@ -77,7 +77,9 @@ fn limpiar_nombre_cpu(n: &str) -> String {
     n.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Temperatura del CPU de los sensores de hwmon, escogiendo el chip como el de Python.
+/// Temperatura del CPU de los sensores de hwmon, escogiendo el chip como el de Python. Como psutil, lee también
+/// `hwmon*/device/temp*` y, si hwmon no tiene ningún sensor de temperatura, las zonas de `/sys/class/thermal`
+/// (el chip es su `type`, p. ej. `acpitz` o `cpu_thermal`).
 pub fn temperatura_cpu(sys: &Path) -> Option<f64> {
     let mut chips: HashMap<String, Vec<(String, f64)>> = HashMap::new();
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(sys.join("class/hwmon"))
@@ -90,24 +92,50 @@ pub fn temperatura_cpu(sys: &Path) -> Option<f64> {
     for d in dirs {
         let nombre = leer(&d.join("name"));
         let mut entradas: Vec<(String, f64)> = Vec::new();
-        let mut sensores: Vec<String> = std::fs::read_dir(&d)
+        for carpeta in [d.clone(), d.join("device")] {
+            let mut sensores: Vec<String> = std::fs::read_dir(&carpeta)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| {
+                    let f = e.file_name().to_string_lossy().into_owned();
+                    f.strip_suffix("_input")
+                        .filter(|b| b.starts_with("temp"))
+                        .map(String::from)
+                })
+                .collect();
+            sensores.sort();
+            for s in sensores {
+                if let Ok(v) = leer(&carpeta.join(format!("{s}_input"))).parse::<f64>() {
+                    entradas.push((leer(&carpeta.join(format!("{s}_label"))), v / 1000.0));
+                }
+            }
+        }
+        if !entradas.is_empty() {
+            chips.entry(nombre).or_default().extend(entradas);
+        }
+    }
+    if chips.is_empty() {
+        // Sin sensores en hwmon: las zonas térmicas, como psutil.
+        let mut zonas: Vec<PathBuf> = std::fs::read_dir(sys.join("class/thermal"))
             .into_iter()
             .flatten()
             .flatten()
-            .filter_map(|e| {
-                let f = e.file_name().to_string_lossy().into_owned();
-                f.strip_suffix("_input")
-                    .filter(|b| b.starts_with("temp"))
-                    .map(String::from)
+            .map(|e| e.path())
+            .filter(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("thermal_zone"))
             })
             .collect();
-        sensores.sort();
-        for s in sensores {
-            if let Ok(v) = leer(&d.join(format!("{s}_input"))).parse::<f64>() {
-                entradas.push((leer(&d.join(format!("{s}_label"))), v / 1000.0));
+        zonas.sort();
+        for z in zonas {
+            if let Ok(v) = leer(&z.join("temp")).parse::<f64>() {
+                chips
+                    .entry(leer(&z.join("type")))
+                    .or_default()
+                    .push((String::new(), v / 1000.0));
             }
         }
-        chips.entry(nombre).or_default().extend(entradas);
     }
     let candidatos: [(&str, &[&str]); 5] = [
         ("k10temp", &["Tctl", "Tdie"]),

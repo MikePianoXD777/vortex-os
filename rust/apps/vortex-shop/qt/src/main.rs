@@ -1,9 +1,9 @@
-//! `vortex-shop-rs`: Vortexine's Shop en Rust. Se instala aparte de `vortex-shop` mientras se prueba.
+//! `vortex-shop-rs`: Vortexine's Shop. El lanzador `vortex-shop` (paquete vortex-shop) ejecuta este binario.
 //!
 //!     vortex-shop-rs            abre la tienda
 //!     vortex-shop-rs --version
 //!
-//! Una sola ventana por persona: si ya hay una abierta (de Rust o de Python), esta le pide que se muestre
+//! Una sola ventana por persona: si ya hay una abierta, esta le pide que se muestre
 //! y sale.
 
 mod arranque;

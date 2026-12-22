@@ -1,13 +1,13 @@
-//! `vortex-app-installer-rs`: Vortexine's App Installer en Rust. Se instala aparte de `vortex-app-installer`
-//! (el de Python) mientras se prueba.
+//! `vortex-app-installer-rs`: Vortexine's App Installer. El lanzador `vortex-app-installer` (paquete
+//! vortex-app-installer) ejecuta este binario.
 //!
 //!     vortex-app-installer-rs [ARCHIVO]     abre la ventana (con el archivo, si se da)
 //!     vortex-app-installer-rs --version
 //!     vortex-app-installer-rs --capturas CARPETA ARCHIVO[::ACCION]… [--accion ID] [--contrasena X]
 //!                             [--ancho 760] [--alto 720]
-//!         saca capturas de la ventana como `pruebas/capturas.py` (úsalo con QT_QPA_PLATFORM=offscreen)
+//!         saca capturas de la ventana como el viejo `pruebas/capturas.py` (úsalo con QT_QPA_PLATFORM=offscreen)
 //!
-//! Una sola ventana por persona: si ya hay una abierta (de Rust o de Python), esta le pasa el archivo y sale.
+//! Una sola ventana por persona: si ya hay una abierta, esta le pasa el archivo y sale.
 
 mod arranque;
 mod colores;

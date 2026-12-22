@@ -5,6 +5,10 @@
 #   pruebas/disco.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# bin/vortex-disco solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-disco-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-juegos) || exit 1
 VD="$AQUI/bin/vortex-disco"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-disco.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
@@ -78,7 +82,7 @@ touch -d '25 hours ago' "$T/estado/vortex/aviso-disco-lleno"
 printf '96 4000\n' >"$T/df-despues"
 correr PRUEBA_ACCION=liberar
 probar "si sigue lleno, dice que lo demás es tuyo (no lo borra por ti)" "grep -q 'Lo que ocupa el resto es tuyo' '$T/aviso'"
-probar "nunca borra en tu carpeta" "! grep -qE 'rm -|Descargas/|Vídeos/' '$VD'"
+probar "nunca borra en tu carpeta" "! grep -qE 'remove_dir|rm -|Descargas/|Vídeos/' '$AQUI/rust/apps/vortex-juegos/src/disco.rs'"
 
 touch -d '25 hours ago' "$T/estado/vortex/aviso-disco-lleno"
 correr PATH="$T/nada:/usr/bin:/bin" PRUEBA_ACCION=
@@ -87,27 +91,11 @@ echo basura >"$T/df"
 correr PRUEBA_ACCION=
 probar "con df raro no avisa ni se rompe" "[[ ! -e '$T/aviso' ]]"
 
-# Cuándo lo llama el gestor: su función, sola.
-# shellcheck disable=SC2034  # JUEGOS, DISCO_* y EN_MODO las lee la función que carga el eval
-gestor_revisa() {  # juegos modo_juego ultimo → 0 si lo llamó
-  (
-    eval "$(sed -n '/^revisar_disco() {/,/^}/p' "$AQUI/bin/vortex-gestor")"
-    declare -A JUEGOS=(); (($1)) && JUEGOS[x]=y
-    EN_MODO=$2; modo_juego_activo() { ((EN_MODO)); }
-    DISCO_REVISAR_S=600 DISCO_ULTIMO=$3 DISCO="$T/gestor-disco"
-    printf '#!/bin/sh\n: >"%s/llamado"\n' "$T" >"$DISCO"; chmod +x "$DISCO"
-    rm -f "$T/llamado"
-    revisar_disco
-    wait
-    [[ -e "$T/llamado" ]]
-  )
-}
-AHORA=$(date +%s)
-probar "gestor: lo revisa" "gestor_revisa 0 0 0"
-probar "gestor: con un juego abierto, no" "! gestor_revisa 1 0 0"
-probar "gestor: en modo juego, no" "! gestor_revisa 0 1 0"
-probar "gestor: no antes de 10 minutos" "! gestor_revisa 0 0 $((AHORA - 300))"
-probar "gestor: lo llama con su ruta de siempre" "grep -q 'DISCO=\"\${VORTEX_GESTOR_DISCO:-vortex-disco}\"' '$AQUI/bin/vortex-gestor'"
+# Cuándo lo llama el gestor (cada 10 min, nunca con un juego ni en modo juego) lo prueba cargo test -p vortex-gestor.
+probar "gestor: lo llama con su ruta de siempre" \
+  "grep -q 'var(\"VORTEX_GESTOR_DISCO\", \"vortex-disco\")' '$AQUI/rust/apps/vortex-gestor/src/config.rs'"
+probar "gestor: nunca con un juego ni en modo juego" \
+  "grep -A2 'fn revisar_disco' '$AQUI/rust/apps/vortex-gestor/src/gestor.rs' | grep -q 'self.juegos.is_empty() || self.modo_juego_activo()'"
 
 probar "se instala con los demás comandos" "grep -q 'vortex-disco' '$AQUI/install/30-escritorio.sh' && grep -q 'COMANDOS_VORTEX=.*vortex-disco' '$AQUI/bin/vortex'"
 

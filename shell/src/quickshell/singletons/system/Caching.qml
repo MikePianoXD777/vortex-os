@@ -8,6 +8,10 @@ QtObject {
     readonly property string serpantinumDir: Quickshell.env("SERPANTINUM_DIR")
     readonly property string qsDir: Quickshell.env("QS_DIR")
 
+    // Vortex: los ayudantes que eran scripts de Python (versión nueva, metrónomo y afinador, colores en las apps,
+    // orden de los temas), ahora en Rust: rust/apps/vortex-shell, del paquete vortex-rust.
+    readonly property string ayudantes: (Quickshell.env("VORTEX_RUST_BIN") || "/usr/lib/vortex") + "/vortex-shell-rs"
+
     readonly property string home: Quickshell.env("HOME")
     readonly property string xdgRuntimeDir: Quickshell.env("XDG_RUNTIME_DIR")
 

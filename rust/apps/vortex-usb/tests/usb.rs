@@ -2,7 +2,8 @@
 //! (udisksctl, notify-send, findmnt, lsblk, xdg-open) en un PATH temporal y eventos de udev escritos a mano.
 //! Nunca monta, desmonta ni avisa en tu escritorio.
 //!
-//! La MISMA batería corre contra el nuevo (Rust) y contra el viejo (`bin/vortex-usb` con `VORTEX_USB_BASH=1`).
+//! El viejo (bash) ya se retiró del repo; para volver a correr la MISMA batería contra él, saca una copia de la
+//! historia de git («git show 26cbba1:bin/vortex-usb > viejo») y apunta `VORTEX_USB_VIEJO` a ella.
 
 use std::fs;
 use std::io::Write;
@@ -16,13 +17,17 @@ enum Lanzador {
     Bash,
 }
 
-fn raiz_repo() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+/// El vortex-usb de bash (VORTEX_USB_VIEJO), si se quiere comparar con él.
+fn viejo() -> Option<PathBuf> {
+    std::env::var_os("VORTEX_USB_VIEJO")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.exists())
 }
 
 fn lanzadores() -> Vec<Lanzador> {
     let mut v = vec![Lanzador::Rust];
-    if raiz_repo().join("bin/vortex-usb").exists() {
+    if viejo().is_some() {
         v.push(Lanzador::Bash);
     }
     v
@@ -77,7 +82,8 @@ impl Banco {
         let mut c = match self.l {
             Lanzador::Rust => Command::new(env!("CARGO_BIN_EXE_vortex-usb-rs")),
             Lanzador::Bash => {
-                let mut c = Command::new(raiz_repo().join("bin/vortex-usb"));
+                let mut c = Command::new("bash");
+                c.arg(viejo().expect("VORTEX_USB_VIEJO"));
                 c.env("VORTEX_USB_BASH", "1");
                 c
             }

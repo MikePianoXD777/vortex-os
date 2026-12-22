@@ -108,7 +108,7 @@ piezas de la ISO se prueban sin construirla: `pruebas/iso.sh`.
 | Drivers | `chwd` | detecta NVIDIA, AMD, Intel e híbridas |
 | Escritorio | Hyprland + Vortex Shell (Serpantinum con los parches de Vortex, `shell/`) | barra arriba, calendario y clima, panel de red, centro de control, música con ecualizador, carrusel de fondos, app de Ajustes |
 | Ventanas | mosaico (como qtile) o KDE: flotantes con barra de título (plugin hyprbars) y barra de tareas abajo (el dock, se esconde y sale al bajar el mouse) | se elige en Ajustes → Pantalla o con `vortex ventanas mosaico\|kde`, sin cerrar sesión |
-| Cámara | Vortexine Video (`apps/vortex-video`) | fotos y videos con tu webcam, parecida a la Cámara de Windows; se prueba con `pruebas/vortex-video.sh` y, con cámara, `pruebas/vortex-video-camara.py` |
+| Cámara | Vortexine Video (`apps/vortex-video`) | fotos y videos con tu webcam, parecida a la Cámara de Windows; en Rust (`rust/apps/vortex-video`); se prueba con `pruebas/vortex-video.sh` |
 | Pasar archivos | Vortexine Shared (`apps/vortex-shared`) + `sendme` | a otra compu, cerca o lejos, con IP o nombre en Tailscale + usuario, o con un código; cifrado, hay que aceptar y no ocupa nada en reposo |
 | Internet de viaje | Vortexine Connect (`apps/vortex-connect`) + Cloudflare WARP | entra a redes abiertas, te lleva por el portal y cifra lo que mandas; también para Windows y el cel |
 | Colores | matugen | toda la interfaz (y kitty) toma los colores del fondo que pongas |
@@ -136,11 +136,11 @@ Discord, Firefox, OBS...).
   `sudo` ni polkit; ve el progreso real de la descarga y puede quitar y actualizar lo que instaló. Las apps
   que ya vienen con el sistema (las que se eligieron en el instalador) aparecen como instaladas, pero solo
   un administrador las quita.
-- **No ocupan lugar en la ISO:** la ISO solo trae la tienda (`vortex-shop` y PySide6, unos 55 MB en total);
+- **No ocupan lugar en la ISO:** la ISO solo trae la tienda (`vortex-shop`, en Rust);
   cada app se descarga de Flathub cuando la eliges. Flathub se agrega solo la primera vez.
 - Todo viene de la API pública de Flathub y se guarda en `~/.cache/vortexines-shop/` (listas 1 h, fichas
   24 h): sin internet muestra lo último que vio.
-- Su código está en `apps/shop/` (motor en Python, interfaz en QML) y su paquete en `packaging/vortex-shop`;
+- Su código está en `rust/apps/vortex-shop` (motor en Rust, interfaz en QML; el lanzador y el .desktop en `apps/shop/`) y su paquete en `packaging/vortex-shop`;
   las pruebas, que no instalan nada, son `pruebas/tienda.sh`.
 
 ### Atajos de teclado
@@ -373,11 +373,11 @@ Claude), así que no gasta RAM cuando no la usas.
 Las pruebas corren sin VM ni pantalla: `pruebas/miku.sh` (el comando, la ISO y el instalador),
 `pruebas/miku-qml.sh` (el interruptor de Ajustes, con el quickshell de verdad) y `pruebas/atajos.sh` (Super+O y
 las reglas de su ventana). Falta probar la ventana transparente sobre una sesión real de Hyprland.
-Las acciones (con la grabadora falsa) y los mejores momentos (con un video hecho por ffmpeg y un Claude
-falso) se prueban con `apps/miku/pruebas/acciones.py` y `apps/miku/pruebas/momentos.py`, y la otra IA y la
-local (con una IA, un Ollama y un servidor MCP falsos) con `apps/miku/pruebas/ia.py`; en GitHub corren
-solas en cada push, junto con shellcheck, las claves de idioma y `Hyprland --verify-config`
-(`.github/workflows/pruebas.yml`).
+Miku es de Rust (`rust/apps/miku`): su ventana, las acciones, los mejores momentos y las IAs (con una grabadora, un
+video, un Claude, un Ollama y un servidor MCP falsos) se prueban con `cargo test -p vortex-miku -p vortex-miku-voz
+-p vortex-miku-qt`; la voz natural y ElevenLabs, que siguen en Python, con `apps/miku/pruebas/natural.py` y
+`elevenlabs.py`. En GitHub corren solas (`.github/workflows/rust-linux.yml` y `pruebas.yml`), junto con shellcheck, las
+claves de idioma y `Hyprland --verify-config`.
 
 ## ¿Cuánto más ligero?
 
@@ -415,14 +415,15 @@ install/             pasos: revisar, restauración, repos, sistema, escritorio, 
 packages/            listas de paquetes por grupo
 shell/               Serpantinum (git subtree del tag v2.2.14) con los parches de Vortex
 packaging/           PKGBUILD del shell (vortex-shell) y de la tienda (vortex-shop)
-apps/shop/           Vortexine's Shop: la tienda de apps de Flathub (motor Python + interfaz QML); sus pruebas: pruebas/tienda.sh
+apps/shop/           Vortexine's Shop: el lanzador y el .desktop (el programa, en rust/apps/vortex-shop); sus pruebas: pruebas/tienda.sh
 config/              Hyprland, ajustes iniciales del shell, fondos, gamemode y ajustes del sistema
 bin/vortex           comando principal (fondo, java, modo-juego, gestor, claude, bench, actualizar)
-bin/vortex-gestor    gestor de recursos automático (con src/vortex-eventos.c, su ayudante en C)
+bin/vortex-gestor    gestor de recursos automático (ejecuta vortex-gestor-rs, de rust/apps/vortex-gestor)
 bin/vortex-bench     medidor de ligereza
 bin/vortex-otaku     modo otaku (easter egg): fondo de Wallhaven + toque de personalización
 bin/vortex-mcp       servidor MCP para Claude
-apps/miku/           Miku, el asistente de voz (app de Qt con el modelo 3D; la empaqueta packaging/vortex-miku)
+apps/miku/           los datos de Miku, el asistente de voz (persona, 3D, voces) y sus voces en Python (packaging/vortex-miku);
+                     el programa está en rust/apps/miku
 iso/                 la ISO: perfil de archiso, instalador gráfico (Calamares) y repo local [vortex]; sus pruebas: pruebas/iso.sh
 vm/                  VM de pruebas con QEMU, mediciones y previews
 pruebas/             pruebas que corren sin VM (gestor de recursos, atajos, modo otaku y Miku)

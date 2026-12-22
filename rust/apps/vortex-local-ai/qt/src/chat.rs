@@ -456,7 +456,10 @@ impl qobject::Chat {
         // Las notas del vault nunca se mandan a un proveedor de la nube: ese modelo contesta sin ellas.
         let usar_vault = self.rust().usar_vault && !en_la_nube;
         if en_la_nube && self.rust().usar_vault {
-            avisar("Ese modelo está en la nube: no le mando tus notas. Contesta sin tu vault.", "info");
+            avisar(
+                "Ese modelo está en la nube: no le mando tus notas. Contesta sin tu vault.",
+                "info",
+            );
         }
         let cancelar = Cancelar::new();
         let trozos = self.rust().trozos.clone();

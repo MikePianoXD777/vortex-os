@@ -2,7 +2,7 @@
 # shellcheck disable=SC2015
 # Prueba de cómo «vortex actualizar» y el primer inicio ponen Vortex App Installer (1.10) de app por
 # defecto, con xdg-mime falso en un HOME temporal: no toca tus asociaciones. Las pruebas de la app
-# misma están en apps/app-installer/pruebas (pytest).
+# misma son de Rust: cd rust && cargo test -p vortex-app-installer -p vortex-app-installer-qt.
 #
 #   pruebas/app-installer.sh
 set -uo pipefail

@@ -1,0 +1,30 @@
+[package]
+name = "vortex-shell-ayudantes"
+description = "Los ayudantes del shell (packaging/vortex-shell) que eran scripts de Python: versión nueva, metrónomo y afinador, colores en las apps, orden de los temas y búsqueda de fondos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vortex-shell-rs"
+path = "src/main.rs"
+
+[lib]
+name = "vortex_shell"
+path = "src/lib.rs"
+
+[dependencies]
+vortex-core.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+libc.workspace = true
+sha1 = "0.10"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

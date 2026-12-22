@@ -1,6 +1,6 @@
-//! `vortex-video-rs`: Vortexine Video en Rust. Se instala aparte de `vortex-video` mientras se prueba.
+//! `vortex-video-rs`: Vortexine Video (la cámara de Vortexine's OS). El lanzador `vortex-video` salta a este binario.
 //!
-//! Usa los mismos QML que la de Python (no se copian): los busca como el lanzador `vortex-video`.
+//! Sus QML viven en `qt/qml` y el paquete los instala en `/usr/share/vortex-video-rs/qml`.
 
 mod arranque;
 mod colores;
@@ -9,17 +9,14 @@ mod puente;
 use std::path::PathBuf;
 use vortex_video::instancia;
 
-/// Donde están los QML: VORTEX_VIDEO_DIR, el repo (al compilar desde aquí) o /usr/share/vortex-video.
+/// Los QML: VORTEX_VIDEO_QML, los que trae el repo (al compilar desde aquí) o /usr/share/vortex-video-rs/qml.
 fn carpeta_qml() -> Option<PathBuf> {
-    let repo = PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../apps/vortex-video"
-    ));
-    std::env::var_os("VORTEX_VIDEO_DIR")
+    let repo = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/qml"));
+    std::env::var_os("VORTEX_VIDEO_QML")
+        .filter(|d| !d.is_empty())
         .map(PathBuf::from)
         .into_iter()
-        .chain([repo, PathBuf::from("/usr/share/vortex-video")])
-        .map(|c| c.join("vortex_video").join("qml"))
+        .chain([repo, PathBuf::from("/usr/share/vortex-video-rs/qml")])
         .find(|q| q.join("Main.qml").is_file())
 }
 
@@ -29,7 +26,7 @@ fn main() {
         println!("{} {} (Rust)", vortex_video::NOMBRE, vortex_video::VERSION);
         return;
     }
-    // Si ya hay una abierta (de Rust o de Python), que se muestre esa y salir.
+    // Si ya hay una abierta, que se muestre esa y salir.
     if instancia::avisar_a_la_abierta(&instancia::ruta(&instancia::nombre())) {
         return;
     }

@@ -1,0 +1,19 @@
+vortex-mods (1.10): mods de Minecraft desde el calendario (botones Modrinth y CurseForge) o desde la
+terminal. Primero eliges a qué Minecraft van, porque cada launcher tiene sus instancias (Prism,
+TLauncher, MultiMC, la app de Modrinth…) y cualquier otra carpeta se agrega a mano.
+
+  vortex mods instancias                     los Minecraft que encontró, en JSON (con versión y loader)
+  vortex mods buscar [opciones] [TEXTO]      busca en Modrinth (sin texto: los más bajados), en JSON
+  vortex mods categorias [--tipo T]          los filtros de Modrinth para ese tipo, con su ícono (JSON)
+  vortex mods instalar PROYECTO CARPETA [opciones]   baja la versión compatible y sus dependencias
+  vortex mods instalados CARPETA [--tipo T]  los proyectos de Modrinth que ya están en esa carpeta (JSON)
+  vortex mods descargas                      los .jar y .zip recién bajados (lo de CurseForge), en JSON
+  vortex mods mover ARCHIVO CARPETA [--tipo T]   pasa un archivo bajado a esa instancia
+  vortex mods agregar [CARPETA]              agrega otra carpeta de Minecraft (sin CARPETA: la eliges)
+  vortex mods quitar CARPETA                 la quita de la lista (no borra nada)
+
+  opciones: --version 1.21.1   --loader fabric|neoforge|forge|quilt   --tipo mod|resourcepack|shader
+            --categoria optimization (se puede repetir: tiene que cumplir todas)
+
+Modrinth tiene una API abierta, así que se busca e instala desde el panel. La de CurseForge pide una
+llave de desarrollador: su botón abre la página y lo que bajes de ahí se pasa con «mover».

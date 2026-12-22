@@ -6,6 +6,9 @@
 #   pruebas/jugando.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# bin/vortex-disco solo ejecuta el binario de Rust: el de la compilación de desarrollo (VORTEX_RUST_BIN=… prueba otro)
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-disco-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-juegos) || exit 1
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-jugando.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 FALLOS=0

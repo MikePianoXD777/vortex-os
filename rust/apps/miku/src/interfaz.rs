@@ -14,7 +14,6 @@ pub const ALTO_PANEL: f64 = 240.0;
 pub const ANCHO_AVATAR: f64 = 460.0;
 pub const ALTO_AVATAR: f64 = 760.0;
 pub const APP_ID: &str = "vortex-miku"; // la clase de Wayland: lo que casan las reglas de Hyprland
-pub const VERSION: &str = "1.3.0";
 
 /// (¿con avatar?, nota si hubo que bajar a solo voz). Sin las bibliotecas 3D: solo voz.
 pub fn elegir_modo(avatar_en_config: bool, vendor: &Path) -> (bool, String) {

@@ -1,4 +1,4 @@
-//! Las pruebas de `apps/vortex-local-ai/pruebas/test_interfaz.py`, contra la ventana de Rust: sin pantalla
+//! Las pruebas de la ventana de Rust: sin pantalla
 //! (offscreen) y con un Ollama falso por HTTP (`../../tests/falso`). Cada una corre un guion de JavaScript
 //! dentro de la app (`VORTEX_LOCAL_AI_PRUEBA`, `cpp/prueba.h`) con `ia`, `chat`, `modelos`, `boveda` y
 //! `ventana` a la mano, y el guion devuelve sus datos como «DATOS{json}».
@@ -24,13 +24,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-
-fn raiz_app() -> PathBuf {
-    PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../apps/vortex-local-ai"
-    ))
-}
 
 fn script(dir: &Path, nombre: &str, cuerpo: &str) {
     let p = dir.join(nombre);
@@ -86,7 +79,6 @@ fn correr(t: &Path, e: &Entorno, cuerpo: &str) -> Corrida {
         .env("VORTEX_LOCAL_AI_COLORES", "/no/existe")
         .env("VORTEX_LOCAL_AI_OLLAMA", &e.falso.url)
         .env("VORTEX_LOCAL_AI_VRAM_MB", "10240")
-        .env("VORTEX_LOCAL_AI_DIR", raiz_app())
         .env("TMPDIR", t)
         .env("XDG_RUNTIME_DIR", t)
         .env("XDG_CONFIG_HOME", t.join("config"))
@@ -786,15 +778,25 @@ fn modelos_en_la_nube() {
         "probar: {} (la llave es la buena)",
         d["probado"]
     );
-    assert!(d["probado"][1].as_str().unwrap().contains("Funciona"), "{}", d["probado"]);
+    assert!(
+        d["probado"][1].as_str().unwrap().contains("Funciona"),
+        "{}",
+        d["probado"]
+    );
     assert_eq!(d["probado"][2], "grande, mini");
     assert_eq!(d["guardo"], true);
     // La lista que ve QML nunca trae la llave entera.
     let fila = &d["lista"][0];
     assert_eq!(fila["nombre"], "Falsa");
     assert_eq!(fila["llave"], "••••7890");
-    assert!(!d.to_string().contains("sk-ventana-1234567890"), "la llave salió a QML: {d}");
-    assert_eq!(d["nombres"], serde_json::json!(["qwen3:8b", "Falsa · mini", "Falsa · grande"]));
+    assert!(
+        !d.to_string().contains("sk-ventana-1234567890"),
+        "la llave salió a QML: {d}"
+    );
+    assert_eq!(
+        d["nombres"],
+        serde_json::json!(["qwen3:8b", "Falsa · mini", "Falsa · grande"])
+    );
     assert_eq!(
         d["respuesta"],
         serde_json::json!(["assistant", "Hola desde la nube.", false, ""]),
@@ -803,19 +805,40 @@ fn modelos_en_la_nube() {
     assert_eq!(d["citas"], 0, "con un modelo de la nube no se citan notas");
     assert_eq!(d["generando"], false);
     let avisos = textos(&serde_json::json!(
-        d["avisos_chat"].as_array().unwrap().iter().filter(|a| a.is_string()).collect::<Vec<_>>()
+        d["avisos_chat"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a.is_string())
+            .collect::<Vec<_>>()
     ));
-    assert!(avisos.iter().any(|a| a.contains("no le mando tus notas")), "{avisos:?}");
+    assert!(
+        avisos.iter().any(|a| a.contains("no le mando tus notas")),
+        "{avisos:?}"
+    );
     assert_eq!(d["nombres_tras_borrar"], serde_json::json!(["qwen3:8b"]));
-    assert_eq!(d["modelo_tras_borrar"], "qwen3:8b", "el chat vuelve a un modelo que sí existe");
+    assert_eq!(
+        d["modelo_tras_borrar"], "qwen3:8b",
+        "el chat vuelve a un modelo que sí existe"
+    );
     // La API nunca vio el vault.
     let vistos = cuerpos.lock().unwrap().join("\n");
-    assert!(vistos.contains("\"Falsa\"") || vistos.contains("\"mini\""), "{vistos}");
-    assert!(!vistos.contains("secreta"), "las notas llegaron a la nube: {vistos}");
+    assert!(
+        vistos.contains("\"Falsa\"") || vistos.contains("\"mini\""),
+        "{vistos}"
+    );
+    assert!(
+        !vistos.contains("secreta"),
+        "las notas llegaron a la nube: {vistos}"
+    );
     // La llave quedó solo en llaves.json, con permisos 600, y se borró con el proveedor.
     let casa = t.path().join("casa");
     let llaves = casa.join("datos/llaves.json");
-    assert!(!fs::read_to_string(casa.join("datos/nube.json")).unwrap().contains("sk-ventana"));
+    assert!(
+        !fs::read_to_string(casa.join("datos/nube.json"))
+            .unwrap()
+            .contains("sk-ventana")
+    );
     assert_eq!(fs::metadata(&llaves).unwrap().permissions().mode() & 0o777, 0o600);
     assert!(!fs::read_to_string(&llaves).unwrap().contains("sk-ventana"));
 }

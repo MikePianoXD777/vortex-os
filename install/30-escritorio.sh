@@ -8,19 +8,7 @@ for comando in vortex vortex-bench vortex-mcp vortex-gestor vortex-otaku vortex-
 done
 
 # Gestor de recursos automático: prioridad a la ventana enfocada, modo juego solo al abrir
-# un juego y respuesta a la presión de memoria. Su ayudante en C (escucha a Hyprland y al
-# kernel sin despertar la CPU) se compila aquí; el compilador viene en base-devel (paso 10).
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run cc -O2 -s -o /usr/local/bin/vortex-eventos "$VORTEX_DIR/src/vortex-eventos.c"
-else
-  tmp_eventos="$(mktemp -d)"
-  if cc -O2 -s -o "$tmp_eventos/vortex-eventos" "$VORTEX_DIR/src/vortex-eventos.c"; then
-    srun install -Dm755 "$tmp_eventos/vortex-eventos" /usr/local/bin/vortex-eventos
-  else
-    aviso "No se pudo compilar vortex-eventos: el gestor de recursos automático no funcionará"
-  fi
-  rm -rf "$tmp_eventos"
-fi
+# un juego y respuesta a la presión de memoria. El programa (vortex-gestor-rs) viene en vortex-rust.
 escribir_sistema /etc/systemd/user/vortex-gestor.service <"$VORTEX_DIR/config/systemd/vortex-gestor.service"
 if [[ "$VORTEX_DRY_RUN" != 1 ]]; then
   # Si ya estaba corriendo (reinstalación), que tome la versión nueva.
@@ -57,8 +45,10 @@ instalar_pacman "${pkgs[@]}"
 # El shell: Serpantinum con los parches de Vortex, empaquetado desde shell/ de este repo.
 # Antes van serpantinum-core (el demonio y la CLI en Rust que el shell 2.5 necesita para casi todo) y
 # serpantinum-gamma (la luz azul): se COMPILAN desde su código fuente, sin binarios ya hechos.
+# También antes, vortex-rust (4.0): los programas ya reescritos en Rust. Sin él no hay shell (usa vortex-shell-rs) y
+# la tienda y las demás apps no abren: sus lanzadores solo ejecutan el binario de Rust.
 # makepkg instala solo las dependencias (todas de los repos oficiales).
-for paquete in serpantinum-core serpantinum-gamma vortex-shell; do
+for paquete in serpantinum-core serpantinum-gamma vortex-rust vortex-shell; do
   if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
     run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/$paquete)"
   else
@@ -67,10 +57,11 @@ for paquete in serpantinum-core serpantinum-gamma vortex-shell; do
     rm -rf "$VORTEX_DIR/packaging/$paquete/"{pkg,src} "$VORTEX_DIR/packaging/$paquete/"*.pkg.tar.*
   fi
 done
-bien "Shell de Vortex instalado"
+bien "Shell de Vortex y programas en Rust instalados"
 
 # Vortexine's Shop: la tienda de apps (Flathub, se instalan para tu usuario sin contraseña).
-# Igual que el shell: empaquetada desde apps/shop de este repo; sus dependencias son de los repos.
+# Igual que el shell: empaquetada desde apps/shop de este repo (el programa, en Rust, lo trae vortex-rust);
+# sus dependencias son de los repos.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-shop)"
 else
@@ -114,18 +105,6 @@ else
     aviso "No se pudo instalar Vortexine Task Manager (packaging/vortex-task-manager)"
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-task-manager/"{pkg,src} "$VORTEX_DIR/packaging/vortex-task-manager/"*.pkg.tar.*
-fi
-# 4.0: los programas ya reescritos en Rust (por ahora, el agente de Bluetooth). Si no compila, se queda
-# el de Python: nada se pierde.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-rust)"
-else
-  if (cd "$VORTEX_DIR/packaging/vortex-rust" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Programas en Rust instalados (vortex-rust)"
-  else
-    aviso "No se pudieron compilar los programas en Rust (packaging/vortex-rust): se usan los de Python"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-rust/"{pkg,src} "$VORTEX_DIR/packaging/vortex-rust/"*.pkg.tar.*
 fi
 # 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos: que no se congelen sin RAM.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then

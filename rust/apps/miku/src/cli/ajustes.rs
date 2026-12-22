@@ -139,7 +139,12 @@ fn verdadero(v: &serde_json::Value) -> bool {
 pub fn sentimientos(cx: &Ctx, args: &[String]) -> i32 {
     if args.is_empty() || args[0] == "estado" {
         println!("sentimientos={}", onoff(cx.cfg().sentimientos));
-        println!("{}", Corazon::real().resumen());
+        let corazon = Corazon::real();
+        let resumen = corazon.resumen();
+        if let Some(e) = corazon.fallo() {
+            return error(&format!("no pude leer o guardar sus notas: {e}"), 1);
+        }
+        println!("{resumen}");
         return 0;
     }
     let Some(nuevo) = (args.len() == 1).then(|| si_no(&args[0])).flatten() else {

@@ -1,7 +1,7 @@
-//! `vortex-camera-rs`: Vortexine's Camera en Rust. El lanzador de siempre (`vortex-camera`) salta a este
-//! binario si existe (`VORTEX_CAMERA_PYTHON=1` fuerza la de Python).
+//! `vortex-camera-rs`: Vortexine's Camera. El lanzador `vortex-camera` (que deja «vortex camara instalar»)
+//! ejecuta este binario.
 //!
-//! Usa los mismos QML que la de Python (no se copian al repo): los busca donde los deja ella.
+//! Sus QML viven en `qt/qml` y el paquete vortex-rust los instala en `/usr/share/vortex-camera-rs/qml`.
 
 mod arranque;
 mod colores;
@@ -10,24 +10,14 @@ mod puente;
 use std::path::PathBuf;
 use vortex_camera::instancia;
 
-/// Donde están los QML: VORTEX_CAMERA_DIR (el lanzador la pone), el repo (al compilar desde aquí), donde
-/// la deja «vortex camara instalar» y la copia del paquete vortex-rust.
+/// Los QML: VORTEX_CAMERA_QML, los que trae el repo (al compilar desde aquí) o /usr/share/vortex-camera-rs/qml.
 fn carpeta_qml() -> Option<PathBuf> {
-    let repo = PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../apps/vortex-camera"
-    ));
-    let instalada = vortex_core::rutas::datos()
-        .parent()
-        .map(|d| d.join("vortex-camera"))
-        .unwrap_or_default();
-    std::env::var_os("VORTEX_CAMERA_DIR")
+    let repo = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/qml"));
+    std::env::var_os("VORTEX_CAMERA_QML")
         .filter(|d| !d.is_empty())
         .map(PathBuf::from)
         .into_iter()
-        .chain([repo, instalada])
-        .map(|c| c.join("vortex_camera").join("qml"))
-        .chain([PathBuf::from("/usr/share/vortex-camera-rs/qml")])
+        .chain([repo, PathBuf::from("/usr/share/vortex-camera-rs/qml")])
         .find(|q| q.join("Main.qml").is_file())
 }
 
@@ -37,7 +27,7 @@ fn main() {
         println!("{} {} (Rust)", vortex_camera::NOMBRE, vortex_camera::VERSION);
         return;
     }
-    // Si ya hay una abierta (de Rust o de Python), que se muestre esa y salir: dos ventanas abrirían dos
+    // Si ya hay una abierta que se muestre esa y salir: dos ventanas abrirían dos
     // veces cada cámara.
     if instancia::avisar_a_la_abierta(&instancia::ruta(&instancia::nombre())) {
         return;

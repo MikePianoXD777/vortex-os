@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015
-# Prueba de «Pasar al cel» (2.7, bin/vortex-qr): el servidor de verdad en 127.0.0.1, con curl en el lugar
+# Prueba de «Pasar al cel» (2.7, bin/vortex-qr, que ejecuta vortex-qr-rs): el servidor de verdad en 127.0.0.1, con curl en el lugar
 # del cel y la ventana sin pantalla (offscreen). HOME y XDG_* temporales; notify-send y systemctl falsos.
 # No toca el cortafuegos.
 #
@@ -8,15 +8,19 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VQ="$AQUI/bin/vortex-qr"
+# bin/vortex-qr solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila (necesita Qt 6).
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }
 probar() { if eval "$2"; then bien "$1"; else mal "$1"; fi; }
 
-if ! command -v qrencode >/dev/null || ! python3 -c 'import PySide6' 2>/dev/null; then
-  echo "  --  falta qrencode o PySide6: se salta"
+if ! command -v qrencode >/dev/null; then
+  echo "  --  falta qrencode: se salta"
   exit 0
 fi
+[[ -x "$VORTEX_RUST_BIN/vortex-qr-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-qr-qt) || exit 1
 
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-qr.XXXXXX")"
 PID=""
@@ -26,6 +30,7 @@ printf '#!/bin/sh\nexit 0\n' >"$T/bin/notify-send"
 printf '#!/bin/sh\nexit 1\n' >"$T/bin/systemctl"
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH" HOME="$T/home" XDG_CONFIG_HOME="$T/config" QT_QPA_PLATFORM=offscreen
+export LC_ALL=C.UTF-8
 export VORTEX_QR_IP=127.0.0.1 VORTEX_QR_SALIDA="$T/url"
 
 head -c 300000 /dev/urandom >"$T/datos/Foto de mañana.jpg"
@@ -40,10 +45,13 @@ arrancar() { # ARCHIVOS...: deja el enlace en $URL
   for _ in {1..50}; do [[ -s "$T/url" ]] && break; sleep 0.1; done
   URL="$(cat "$T/url" 2>/dev/null)"
 }
+probar_ventana() { probar "la ventana abre sin errores de QML" "[[ ! -s '$T/error' ]] && kill -0 $PID"; }
 parar() { kill "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; PID=""; }
 
 arrancar "$T/datos/Foto de mañana.jpg"
 probar "da un enlace con clave, en los puertos de la regla" "[[ \$URL =~ ^http://127\.0\.0\.1:176[0-4]/[A-Za-z0-9_-]{16}\$ ]]"
+sleep 1
+probar_ventana
 base="${URL%/*}"
 probar "sin la clave no da nada" "[[ \$(curl -s -o /dev/null -w '%{http_code}' '$base/') == 404 ]]"
 probar "con otra clave tampoco" "[[ \$(curl -s -o /dev/null -w '%{http_code}' '$base/otra') == 404 ]]"

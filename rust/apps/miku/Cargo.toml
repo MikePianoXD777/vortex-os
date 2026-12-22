@@ -19,6 +19,10 @@ path = "src/bin/miku-aux.rs"
 name = "vortex-miku-rs"
 path = "src/bin/vortex-miku-rs.rs"
 
+[[bin]]
+name = "vortex-dictar-rs"
+path = "src/bin/vortex-dictar-rs.rs"
+
 [dependencies]
 vortex-core.workspace = true
 serde_json.workspace = true

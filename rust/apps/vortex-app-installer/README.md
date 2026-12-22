@@ -1,9 +1,11 @@
 # Vortexine's App Installer, en Rust
 
-Reescritura de `apps/app-installer` (Python + PySide6/QML). **La app de Python sigue siendo la oficial**
-hasta que Mike una esta a `main`: este crate se instala aparte (`vortex-app-installer-rs`) y no le quita nada
-a nadie. La interfaz **no se rehizo**: la ventana usa con cxx-qt los mismos 14 QML (copiados en `qt/qml/`,
-sin cambios). Lo único nuevo es el objeto `instalador` (en Rust) y la señal `cambio`, que el QML ya esperaba.
+Instala o descomprime lo que bajaste de internet, sin terminal. **Es la app oficial**: el comando
+`vortex-app-installer` (`apps/app-installer/vortex-app-installer`, paquete vortex-app-installer) ejecuta
+`/usr/lib/vortex/vortex-app-installer-rs` (paquete vortex-rust). La de Python (Python + PySide6/QML) se retiró:
+ya no queda código de Python. La interfaz **no se rehizo**: la ventana usa con cxx-qt los mismos 14 QML (en
+`qt/qml/`, idénticos a los de Python al retirarla). Lo único nuevo es el objeto `instalador` (en Rust) y la señal
+`cambio`, que el QML ya esperaba.
 
 ## Qué hay
 
@@ -33,7 +35,7 @@ vortex-app-installer-motor --instalados     # lo ya instalado
 ```
 
 Los QML se buscan en `VORTEX_APP_INSTALLER_QML`, en `qt/qml/` (al compilar desde el repo) o en
-`/usr/share/vortex-app-installer-rs/qml`. Variables que también entiende la de Python:
+`/usr/share/vortex-app-installer-rs/qml`. Variables (las mismas que entendía la de Python):
 `VORTEX_APP_INSTALLER_IDIOMA` (`es` o `en`), `VORTEX_APP_INSTALLER_COLORES` (otro `qs_colors.json`) y
 `VORTEX_APP_INSTALLER_FLATHUB`.
 
@@ -45,8 +47,8 @@ rust/pruebas.sh
 systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- timeout 1800 cargo test
 ```
 
-- **`tests/comprimidos.rs`, `detectar.rs`, `instalar.rs`, `motor.rs`** son las pruebas de Python
-  (`test_comprimidos.py`, `test_detectar.py`, `test_instalar.py`, `test_motor.py`) portadas. Cada una corre en una
+- **`tests/comprimidos.rs`, `detectar.rs`, `instalar.rs`, `motor.rs`** son las pruebas que tenía la de Python
+  (`test_comprimidos.py`, `test_detectar.py`, `test_instalar.py`, `test_motor.py`: 49 casos) portadas. Cada una corre en una
   casa temporal con programas falsos (`flatpak`, `curl`, `vortex`, `kitty`, `wine`…) en un `PATH` propio:
   **nunca** instala nada de verdad ni toca la carpeta personal, el lanzador, Flatpak, Minecraft ni la red.
   Los archivos de muestra (tar, zip, .deb, AppImage, mods) se generan en la prueba (`tests/comun/mod.rs`).
@@ -75,6 +77,5 @@ script, desconocido e «Instalado»).
 
 ## Qué falta
 
-- Instalar el binario, el `.desktop`, los íconos y los QML en un paquete (`packaging/`) y la prueba en la VM con
-  Hyprland de verdad (enfocar la ventana, arrastrar y soltar, el selector de archivos). Aquí solo se probó offscreen.
-- Compararlo con la de Python en pantalla real, con una paleta de matugen y con la ventana del Runner/Shop.
+- La prueba en la VM con Hyprland de verdad (enfocar la ventana, arrastrar y soltar, el selector de archivos):
+  aquí solo se probó offscreen.

@@ -1,0 +1,27 @@
+[package]
+name = "vortex-bench"
+description = "El medidor de ligereza de Vortexine's OS (la versión en Rust de bin/vortex-bench)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vortex-bench-rs"
+path = "src/main.rs"
+
+[lib]
+name = "vortex_bench"
+path = "src/lib.rs"
+
+[dependencies]
+serde_json.workspace = true
+regex.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

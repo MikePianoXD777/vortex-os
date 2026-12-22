@@ -14,9 +14,25 @@ path = "src/lib.rs"
 name = "vortex-escritorio"
 path = "src/main.rs"
 
+# Los comandos del escritorio que eran bash: bin/vortex-X solo ejecuta vortex-X-rs.
+[[bin]]
+name = "vortex-pantallas-rs"
+path = "src/bin/vortex-pantallas-rs.rs"
+
+[[bin]]
+name = "vortex-cerrar-app-rs"
+path = "src/bin/vortex-cerrar-app-rs.rs"
+
+[[bin]]
+name = "vortex-sesiones-rs"
+path = "src/bin/vortex-sesiones-rs.rs"
+
 [dependencies]
+vortex-core.workspace = true
+vortex-gestor = { path = "../vortex-gestor" }
 serde.workspace = true
-serde_json.workspace = true
+# raw_value: vortex-pantallas escribe la escala tal como la da Hyprland («1.00»).
+serde_json = { workspace = true, features = ["raw_value"] }
 
 [dev-dependencies]
 tempfile.workspace = true

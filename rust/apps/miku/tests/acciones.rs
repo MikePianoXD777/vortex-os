@@ -445,3 +445,28 @@ fn grabar_pide_permiso_y_valida_la_accion() {
     assert_eq!(t, "No estoy grabando.");
     assert!(m.pedidos().is_empty());
 }
+
+/// Al parar (y en «estado») contesta la ruta completa del video, para que la IA pueda decir dónde quedó o abrirlo.
+#[test]
+fn al_parar_una_grabacion_dice_donde_quedo() {
+    let mut m = Mcp::nuevo();
+    // Una grabadora de mentira: escribe el archivo de «-o» y espera el SIGINT.
+    programa(
+        m.dir.path(),
+        "gpu-screen-recorder",
+        "while [ \"$1\" != -o ]; do shift; done\necho video > \"$2\"\ntrap 'exit 0' INT\nwhile :; do sleep 0.1; done",
+    );
+    let (t, e) = m.herramienta("grabar", json!({"accion": "empezar"}));
+    assert!(!e && t.starts_with("Empecé a grabar en «Partida "), "{t}");
+    let (t, _) = m.herramienta("grabar", json!({"accion": "estado"}));
+    assert!(
+        t.starts_with("Grabando en «/tmp/miku-carpeta-falsa/Miku/Partida "),
+        "{t}"
+    );
+    let (t, e) = m.herramienta("grabar", json!({"accion": "parar"}));
+    assert!(
+        !e && t.starts_with("Listo: grabé ") && t.contains("en «/tmp/miku-carpeta-falsa/Miku/Partida "),
+        "{t}"
+    );
+    let _ = std::fs::remove_dir_all("/tmp/miku-carpeta-falsa");
+}

@@ -1,11 +1,10 @@
-//! Las pruebas de `apps/vortex-camera/pruebas/test_motor.py`, contra el motor de Rust: el almacén, una
-//! cámara falsa por RTSP (la misma `camara_falsa.py`, con ffmpeg), fotos y grabaciones, y un servidor
+//! Las pruebas del motor de Rust: el almacén, una
+//! cámara falsa por RTSP (`camara_falsa.py`, con ffmpeg: solo es el ayudante de la prueba), fotos y grabaciones, y un servidor
 //! ONVIF/CGI de mentiras en 127.0.0.1 para el PTZ. Todo en carpetas temporales: no toca tus cámaras ni tus fotos.
 
 use serde_json::{Map, Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
-use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,10 +16,6 @@ use vortex_camera::{grabar, ptz};
 
 fn mapa(v: Value) -> Map<String, Value> {
     v.as_object().cloned().unwrap()
-}
-
-fn raiz_repo() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.."))
 }
 
 // --- el almacén ---
@@ -171,31 +166,31 @@ fn ventanas() {
     assert_eq!(al.ventanas.len(), 1);
 }
 
-/// El archivo que escribe la de Rust lo lee la de Python, y al revés: las dos ven las mismas cámaras.
+/// Lo que escribe un almacén lo lee otro (los mismos archivos de siempre), y con las mismas cámaras.
 #[test]
-fn mismo_archivo_que_la_de_python() {
+fn el_archivo_se_relee_igual() {
     let d = tempfile::tempdir().unwrap();
     let mut al = Almacen::new(Some(d.path()));
     let c = al.agregar(&mapa(
         json!({"nombre": "Patio ñ", "codigo": "C@d:1", "ip": "10.0.0.9", "serie": "9a0-b"}),
     ));
     al.poner_division(0, 9);
-    let guion = format!(
-        "import sys, json; sys.path.insert(0, {:?}); from vortex_camera.camaras import Almacen\n\
-         a = Almacen({:?}); c = a.camaras[0]\n\
-         print(json.dumps([c.id, c.nombre, c.codigo, c.serie, c.url_vivo(), a.ventanas[0]['division']]))\n\
-         a.agregar({{'nombre': 'Calle', 'codigo': 'z', 'ip': '10.0.0.10'}})",
-        raiz_repo().join("apps/vortex-camera").to_string_lossy(),
-        d.path().to_string_lossy()
-    );
-    let o = Command::new("python3").args(["-c", &guion]).output().unwrap();
-    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-    let visto: Value = serde_json::from_slice(&o.stdout).unwrap();
+    al.agregar(&mapa(
+        json!({"nombre": "Calle", "codigo": "z", "ip": "10.0.0.10"}),
+    ));
+    let otra = Almacen::new(Some(d.path()));
+    let primera = &otra.camaras[0];
     assert_eq!(
-        visto,
+        json!([
+            primera.id,
+            primera.nombre,
+            primera.codigo,
+            primera.serie,
+            primera.url_vivo(false),
+            otra.ventanas[0].division
+        ]),
         json!([c.id, "Patio ñ", "C@d:1", "9A0B", c.url_vivo(false), 9])
     );
-    let otra = Almacen::new(Some(d.path()));
     let nombres: Vec<&str> = otra.camaras.iter().map(|c| c.nombre.as_str()).collect();
     assert_eq!(nombres, ["Patio ñ", "Calle"]);
     assert_eq!(otra.ventanas[0].celdas[1], otra.camaras[1].id);
@@ -203,7 +198,7 @@ fn mismo_archivo_que_la_de_python() {
 
 // --- con la cámara falsa (RTSP de verdad, con ffmpeg) ---
 
-/// La `CamaraFalsa` de las pruebas de Python, en su propio proceso.
+/// La `CamaraFalsa` (tests/camara_falsa.py), en su propio proceso.
 struct Falsa {
     proceso: Child,
     puerto: u16,
@@ -216,7 +211,7 @@ impl Falsa {
             "import sys; sys.path.insert(0, {:?}); from camara_falsa import CamaraFalsa\n\
              c = CamaraFalsa(0, 'admin', {codigo:?}, digest={})\n\
              print(c.puerto, flush=True); sys.stdin.read(); c.cerrar()",
-            raiz_repo().join("apps/vortex-camera/pruebas").to_string_lossy(),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests"),
             if digest { "True" } else { "False" }
         );
         let mut proceso = Command::new("python3")
