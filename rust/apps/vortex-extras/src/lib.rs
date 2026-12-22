@@ -3,11 +3,11 @@
 //!
 //! - [`mods`]: mods de Minecraft desde Modrinth (`bin/vortex-mods`).
 //! - [`onedrive`]: OneDrive como una carpeta más, con rclone (`bin/vortex-onedrive`).
+//! - [`otaku`]: el modo otaku (`bin/vortex-otaku`).
 
 pub mod mods;
 pub mod onedrive;
-
-use std::io::Write;
+pub mod otaku;
 
 /// Los argumentos del programa, como texto.
 pub fn argumentos() -> Vec<String> {
@@ -17,8 +17,4 @@ pub fn argumentos() -> Vec<String> {
         .collect()
 }
 
-/// Escribe en la salida de una sola vez; si quien lee ya cerró (`| head`), no pasa nada.
-pub fn decir(texto: &str) {
-    let mut s = std::io::stdout().lock();
-    let _ = s.write_all(texto.as_bytes()).and_then(|()| s.flush());
-}
+pub use vortex_escritorio::decir;

@@ -2506,6 +2506,8 @@ dependencies = [
  "serde_json",
  "tempfile",
  "vortex-core",
+ "vortex-escritorio",
+ "vortex-gestor",
 ]
 
 [[package]]

@@ -19,8 +19,15 @@ path = "src/bin/vortex-mods-rs.rs"
 name = "vortex-onedrive-rs"
 path = "src/bin/vortex-onedrive-rs.rs"
 
+[[bin]]
+name = "vortex-otaku-rs"
+path = "src/bin/vortex-otaku-rs.rs"
+
 [dependencies]
 vortex-core.workspace = true
+# Hablar con hyprctl, y encontrar el shell que de verdad corre.
+vortex-escritorio = { path = "../vortex-escritorio" }
+vortex-gestor = { path = "../vortex-gestor" }
 regex.workspace = true
 serde_json.workspace = true
 

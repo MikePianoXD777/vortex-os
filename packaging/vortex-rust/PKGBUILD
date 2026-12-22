@@ -177,6 +177,7 @@ package() {
     install -Dm755 "$b/vortex-sesiones-rs" "$pkgdir/usr/lib/vortex/vortex-sesiones-rs"
     install -Dm755 "$b/vortex-mods-rs" "$pkgdir/usr/lib/vortex/vortex-mods-rs"
     install -Dm755 "$b/vortex-onedrive-rs" "$pkgdir/usr/lib/vortex/vortex-onedrive-rs"
+    install -Dm755 "$b/vortex-otaku-rs" "$pkgdir/usr/lib/vortex/vortex-otaku-rs"
     install -Dm755 "$b/vortex-shell-rs" "$pkgdir/usr/lib/vortex/vortex-shell-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"
     install -Dm755 "$b/vortex-traducir" "$pkgdir/usr/bin/vortex-traducir"
