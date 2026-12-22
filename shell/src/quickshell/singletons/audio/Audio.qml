@@ -101,6 +101,9 @@ Singleton {
                 if (!p || p["media.class"] !== "Stream/Output/Audio") continue;
                 let corked = p["pulse.corked"];
                 if (corked === "true" || corked === true) continue;
+                // La salida del ecualizador (media/equalizer.sh, o la de EasyEffects) está siempre abierta aunque
+                // no suene nada: contarla dejaba a cava y a los visualizadores trabajando en silencio para siempre.
+                if (p["node.name"] === "vortex_eq_salida" || p["application.id"] === "com.github.wwmm.easyeffects") continue;
                 if (n.audio.muted || (n.audio.volume !== undefined && n.audio.volume <= 0.001)) continue;
                 return true;
             }

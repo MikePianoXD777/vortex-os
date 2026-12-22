@@ -190,7 +190,7 @@ Item {
 
                     Row {
                         spacing: widget ? widget.s(2) : 2
-                        Text {
+                        TextoReloj {
                             text: parsedTime.minutes
                             font.family: materialFaceRoot.clockFont
                             font.pixelSize: widget ? widget.s(widget.isCompact ? 11 : 12) : 12
@@ -213,7 +213,7 @@ Item {
                         }
                     }
 
-                    Text {
+                    TextoReloj {
                         x: widget ? widget.s(2) : 2
                         text: parsedTime.seconds
                         font.family: materialFaceRoot.clockFont

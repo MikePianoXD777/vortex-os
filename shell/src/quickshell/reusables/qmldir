@@ -26,6 +26,7 @@ FocusStopwatchPanel 1.0 display/focustimer/FocusStopwatchPanel.qml
 FocusPomodoroPanel 1.0 display/focustimer/FocusPomodoroPanel.qml
 LiquidFill 1.0 display/LiquidFill.qml
 MarqueeText 1.0 display/MarqueeText.qml
+TextoReloj 1.0 display/TextoReloj.qml
 WallpaperBlur 1.0 display/WallpaperBlur.qml
 LiquidGlass 1.0 display/LiquidGlass.qml
 AttachedSurface 1.0 display/AttachedSurface.qml
