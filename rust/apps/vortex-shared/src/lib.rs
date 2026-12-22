@@ -4,7 +4,7 @@
 //! aceptar. El archivo va cifrado de punta a punta con `sendme` (iroh). Sin Tailscale ni misma red, se crea
 //! un código y se pega en la otra.
 //!
-//! Es lo mismo que el paquete `vortex_shared` de Python (`motor.py`, `servicio.py`, `thunar.py`), sin la
+//! Es lo mismo que hacía el paquete de Python, ya retirado (`motor.py`, `servicio.py`, `thunar.py`), sin la
 //! ventana: esa vive en el crate `qt/`. `servicio` escucha los avisos (lo arranca un socket de systemd, así
 //! que en reposo no ocupa nada): es un binario chico, sin Qt ni intérprete.
 

@@ -1,12 +1,14 @@
 # Vortexine Shared en Rust
 
-Reescritura de `apps/vortex-shared` (Python + PySide6). La app oficial sigue siendo la de Python hasta que esta
-la iguale; aquí todo se instala aparte (`vortex-shared-rs`, `vortex-shared-motor`).
+Pasa archivos a otra compu con Vortexine's OS. **Es la app oficial**: el comando `vortex-shared`
+(`apps/vortex-shared/vortex-shared`, paquete vortex-shared) ejecuta `vortex-shared-rs` (la ventana) o
+`vortex-shared-motor` (las órdenes sin ventana y el servicio del socket), del paquete vortex-rust. La de Python se
+retiró: ya no queda código de Python.
 
 | Crate | Qué es |
 |---|---|
 | `vortex-shared` (este) | El motor sin Qt: protocolo del aviso, mandar y recibir con `sendme`, el servicio `escuchar`, Thunar, ufw y la CLI. Binario `vortex-shared-motor` (lo que arranca `vortex-shared.socket`). |
-| `vortex-shared-qt` (`qt/`) | La ventana: cxx-qt con **los mismos QML** que la de Python (copiados sin cambios), `Puente` («vs») y `Colores` en Rust y un arranque corto en C++. Binario `vortex-shared-rs`. |
+| `vortex-shared-qt` (`qt/`) | La ventana: cxx-qt con **los mismos QML** que tenía la de Python (`qt/qml`, idénticos al retirarla), `Puente` («vs») y `Colores` en Rust y un arranque corto en C++. Binario `vortex-shared-rs`. |
 
 ## Lo que se portó
 
@@ -16,8 +18,7 @@ la iguale; aquí todo se instala aparte (`vortex-shared-rs`, `vortex-shared-moto
 - `servicio.py` → `src/servicio.rs`: escucha el socket de systemd (`LISTEN_FDS`), aviso con Aceptar/Rechazar, uno
   a la vez, no molesta jugando, se apaga solo a los 45 s sin nadie.
 - `thunar.py` → `src/thunar.rs`, `__main__.py` → `src/cli.rs`.
-- Una sola ventana por persona (`src/instancia.rs`): mismo socket y mismo mensaje que la de Python, así que las
-  dos tampoco se abren a la vez.
+- Una sola ventana por persona (`src/instancia.rs`): mismo socket y mismo mensaje que tenía la de Python.
 
 ## Pruebas
 
@@ -27,7 +28,8 @@ cargo test -p vortex-shared          # el motor: 28 pruebas (sendme, notify-send
 cargo test -p vortex-shared-qt       # la ventana offscreen: 3 pruebas
 ```
 
-Las pruebas del motor son las de `pruebas/test_motor.py`, portadas, con programas falsos en un `PATH` temporal.
+Las pruebas del motor son las 26 de `pruebas/test_motor.py` (y la de la ventana, `test_interfaz.py`), portadas,
+con programas falsos en un `PATH` temporal. `pruebas/vortex-shared.sh` las corre.
 No tocan la red, el HOME, el cortafuegos ni los avisos del escritorio. La ventana siempre va con
 `QT_QPA_PLATFORM=offscreen`. Con `VORTEX_SHARED_CAPTURAS=/carpeta` el recorrido guarda capturas (`con-archivos`,
 `codigo`, `mac`).
@@ -43,6 +45,4 @@ El servicio, que es lo que está siempre disponible, queda en un binario de 0,8 
 
 ## Qué falta
 
-- Instalarlo: PKGBUILD y los archivos de `share/` (socket y servicio de systemd, `.desktop`, ícono) se copian
-  de la app de Python cuando se decida reemplazarla. Hoy `vortex-shared.socket` sigue arrancando la de Python.
 - `abrir-puerto` (pkexec + ufw) y el aviso real con `notify-send` solo se probaron con falsos.
