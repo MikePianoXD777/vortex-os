@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Proceso de la voz de Miku: carga el modelo una vez y convierte frases en audio.
+"""La voz de ElevenLabs (y Supertonic como respaldo de ella; la de fábrica la dice miku-voz, de Rust, con el mismo
+protocolo; con VORTEX_MIKU_VOZ_PYTHON=1, este). Carga el modelo una vez y convierte frases en audio.
 
 Habla con la app por líneas de JSON:
   entra   {"id": 1, "texto": "Hola."}                 (o {"cmd": "salir"})

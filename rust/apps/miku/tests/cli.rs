@@ -594,6 +594,147 @@ fn natural_y_elevenlabs_se_pasan_a_python_con_su_codigo_de_salida() {
     assert!(err.contains("necesita la parte de Python de Miku"), "{err}");
 }
 
+/// La parte de Python de verdad (`apps/miku/vortex-miku-python`), llamada como siempre: «natural estado» y
+/// «elevenlabs» contestan, y al cambiar la voz con Miku abierta, Miku se vuelve a abrir.
+#[test]
+fn natural_y_elevenlabs_de_verdad_y_miku_se_reabre_con_la_voz_nueva() {
+    let mut c = Caja::nueva();
+    c.app_falsa();
+    let python = vortex_miku::sistema::cual("python3").expect("python3");
+    std::os::unix::fs::symlink(python, c.bin.join("python3")).unwrap();
+    c.env("PYTHONDONTWRITEBYTECODE", "1");
+    let (cod, sal, err) = c.correr(&["natural"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(
+        sal.starts_with("Voz natural de Miku: sin instalar.\n  GPU: no sirve: "),
+        "{sal}"
+    );
+    let (cod, _, err) = c.correr(&["natural", "volar"]);
+    assert_eq!(
+        (cod, err.as_str()),
+        (
+            2,
+            "vortex-miku: uso: vortex-miku natural [estado|instalar [--cpu|--cuda]|quitar]\n"
+        )
+    );
+    let (cod, sal, err) = c.correr(&["elevenlabs"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("Voice ID: (sin poner)"), "{sal}");
+    // Cerrada: cambia la voz y no abre nada.
+    c.escribir_config(r#"{"voz": "miku-natural", "otra": 1}"#);
+    let (cod, _, err) = c.correr(&["natural", "quitar"]);
+    assert_eq!(cod, 0, "{err}");
+    assert_eq!(
+        c.leer_config(),
+        json!({"voz": "supertonic-f1", "otra": 1, "voz_natural_auto": false})
+    );
+    assert!(c.aperturas().is_empty());
+    assert_eq!(c.correr(&["reabrir"]).0, 3, "estaba cerrada");
+    // Abierta: la cierra y la abre otra vez.
+    assert_eq!(c.correr(&["alternar"]).0, 0);
+    assert!(esperar(5.0, || c.aperturas().len() == 1));
+    let (cod, sal, err) = c.correr(&["elevenlabs", "quitar"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("vuelve a la voz local (F1)"), "{sal}");
+    assert!(esperar(5.0, || c.aperturas().len() == 2), "se volvió a abrir");
+    assert!(c.correr(&["estado"]).1.contains("abierta=si"));
+    c.correr(&["alternar"]);
+}
+
+// ---- El comando y la ventana, si falta algo ------------------------------------------------------------
+
+/// `/usr/bin/vortex-miku` solo ejecuta el programa de Rust: si falta, lo dice y sale con 1 (ya no hay ventana de Python).
+#[test]
+fn el_comando_abre_la_de_rust_y_si_falta_lo_dice() {
+    let c = Caja::nueva();
+    let correr = |carpeta: &Path, args: &[&str]| {
+        let o = Command::new("/bin/sh")
+            .arg(raiz_repo().join("vortex-miku"))
+            .args(args)
+            .env_clear()
+            .env("PATH", &c.bin)
+            .env("VORTEX_RUST_BIN", carpeta)
+            .env("VORTEX_MIKU_PYTHON", "1") // lo que antes la forzaba ya no hace nada
+            .output()
+            .unwrap();
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    let vacia = c.base.join("vacia");
+    let (cod, sal, err) = correr(&vacia, &["alternar"]);
+    assert_eq!((cod, sal.as_str()), (Some(1), ""));
+    assert_eq!(
+        err,
+        format!(
+            "vortex-miku: falta {}/vortex-miku-rs (paquete vortex-rust: corre «vortex actualizar»).\n",
+            vacia.display()
+        )
+    );
+    let con = c.base.join("con");
+    escribir_exe(
+        &con.join("vortex-miku-rs"),
+        "#!/bin/sh\necho \"$# $1 $2\"\nexit 7\n",
+    );
+    let (cod, sal, _) = correr(&con, &["voz", "una con espacios"]);
+    assert_eq!((cod, sal.as_str()), (Some(7), "2 voz una con espacios\n"));
+}
+
+#[test]
+fn sin_la_ventana_de_rust_lo_dice_y_sale_con_1() {
+    let mut c = Caja::nueva();
+    let vacia = c.base.join("vacia");
+    c.env("VORTEX_RUST_BIN", vacia.to_string_lossy());
+    let (cod, _, err) = c.correr(&[]);
+    assert_eq!(cod, 1);
+    assert_eq!(
+        err,
+        format!(
+            "vortex-miku: no pude abrir a Miku: falta {}/miku-rs, del paquete vortex-rust: corre «vortex actualizar».\n",
+            vacia.display()
+        )
+    );
+    // Y con ella la abre, con la carpeta de los datos.
+    escribir_exe(
+        &vacia.join("miku-rs"),
+        &format!(
+            "#!/bin/sh\necho \"$VORTEX_MIKU_RAIZ\" > {}/raiz.log\nexec sleep 30\n",
+            c.base.display()
+        ),
+    );
+    assert_eq!(c.correr(&[]).0, 0);
+    let log = c.base.join("raiz.log");
+    assert!(esperar(5.0, || std::fs::metadata(&log).is_ok_and(|m| m.len() > 1)));
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap().trim(),
+        raiz_repo().to_string_lossy()
+    );
+    vortex_miku::sistema::matar(
+        std::fs::read_to_string(c.runtime.join("vortex-miku.pid"))
+            .unwrap()
+            .parse()
+            .unwrap(),
+        15,
+    );
+}
+
+/// Al actualizar, la ventana vieja (Python, `miku/app.py`) puede seguir abierta: Super+O la cierra igual.
+#[test]
+fn una_ventana_de_python_que_quedo_abierta_se_cierra() {
+    let mut c = Caja::nueva();
+    c.app_falsa();
+    let vieja = c.base.join("miku/app.py");
+    escribir_exe(&vieja, "#!/bin/sh\nsleep 60\n");
+    let mut h = Command::new("/bin/sh").arg(&vieja).spawn().unwrap();
+    std::fs::write(c.runtime.join("vortex-miku.pid"), h.id().to_string()).unwrap();
+    assert!(c.correr(&["estado"]).1.contains("abierta=si"));
+    assert_eq!(c.correr(&["alternar"]).0, 0);
+    assert!(esperar(5.0, || matches!(h.try_wait(), Ok(Some(_)))));
+    assert!(c.aperturas().is_empty(), "solo la cerró");
+}
+
 // ---- ia -------------------------------------------------------------------------------------------
 
 #[test]

@@ -1,12 +1,10 @@
 #!/bin/sh
-# vortex-miku: el lanzador mínimo. El comando de verdad es vortex-miku-rs (Rust, paquete vortex-rust); si no está
-# instalado, o con VORTEX_MIKU_PYTHON=1, corre el de Python (vortex-miku-python, junto a este en el repo o en
-# /usr/share/vortex-miku). Las órdenes natural y elevenlabs las atiende Python en los dos casos.
+# vortex-miku: el comando de Miku. El programa es de Rust (paquete vortex-rust): /usr/lib/vortex/vortex-miku-rs, que
+# abre la ventana (miku-rs, junto a él). VORTEX_RUST_BIN cambia la carpeta. Las órdenes natural y elevenlabs se las
+# pasa él a vortex-miku-python (/usr/share/vortex-miku).
 rs="${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-miku-rs"
-if [ -z "$VORTEX_MIKU_PYTHON" ] && [ -x "$rs" ]; then
-    exec "$rs" "$@"
+if [ ! -x "$rs" ]; then
+    echo "vortex-miku: falta $rs (paquete vortex-rust: corre «vortex actualizar»)." >&2
+    exit 1
 fi
-aqui=$(dirname "$(readlink -f "$0")")
-py="$aqui/vortex-miku-python"
-[ -f "$py" ] || py=/usr/share/vortex-miku/vortex-miku-python
-exec /usr/bin/python3 "$py" "$@"
+exec "$rs" "$@"

@@ -1,6 +1,5 @@
-//! El comando `vortex-miku` en Rust: los mismos subcomandos, textos, códigos de salida y archivos que el
-//! lanzador de Python (`apps/miku/vortex-miku-python`). Lo que hay que ver con la voz natural y con ElevenLabs
-//! (instalar PyTorch, guardar la clave en el llavero) se queda en Python: aquí solo se le pasa.
+//! El comando `vortex-miku`. Lo que hay que ver con la voz natural y con ElevenLabs (instalar PyTorch, guardar la
+//! clave en el llavero) se queda en Python (`apps/miku/vortex-miku-python`): aquí solo se le pasa.
 //!
 //!   proc      abrir, cerrar y reconocer la app (PID, candado, cerrar todo lo que lanzó)
 //!   ajustes   avatar, internet, estado, modelo, cámara, compañera, platicadora, habla-sola, sentimientos
@@ -105,6 +104,7 @@ pub fn principal(argv: &[String]) -> i32 {
         "habla-sola" | "habla_sola" => ajustes::habla_sola(&cx, args),
         "sentir" => sentir::sentir(&cx, args),
         "mostrar" => proc::mostrar(&cx),
+        "reabrir" => proc::reabrir(&cx),
         "chat" | "mini" => proc::chat(&cx),
         otra => error(&format!("no conozco «{otra}». Mira: vortex-miku ayuda"), 2),
     }

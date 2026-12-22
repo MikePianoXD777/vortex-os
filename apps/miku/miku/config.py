@@ -2,6 +2,8 @@
 
 Lo que falte toma su valor por defecto y un JSON inválido no truena: se usan los valores por defecto
 (y al guardar no se pierden las claves que no conocemos).
+
+La misma tabla que config.rs: aquí la leen y la escriben «natural» y «elevenlabs».
 """
 
 import json
@@ -19,16 +21,16 @@ DEFECTOS = {
     "internet": False,              # buscar en la web y leer páginas (cada vez con tu permiso)
     "elevenlabs_voz": "",           # Voice ID de ElevenLabs (con la voz «elevenlabs»); la clave va en el llavero
     "elevenlabs_modelo": "",        # vacío = eleven_v4_turbo
-    "ia": "claude",                 # con qué piensa: claude, local, gemini, openai u otra (ia.py)
+    "ia": "claude",                 # con qué piensa: claude, local, gemini, openai u otra (ia.rs)
     "ia_url": "",                   # con «otra»: la dirección compatible con OpenAI (…/v1)
     "ia_modelo": "",                # vacío = el modelo por defecto de esa IA; la clave va en el llavero
     "voz_natural_auto": True,       # Miku instala sola la voz natural si la PC aguanta («natural quitar» lo apaga)
-    "sentimientos": True,           # ánimo, cariño, recuerdos y sonrojo (corazon.py, en Documentos/Miku)
+    "sentimientos": True,           # ánimo, cariño, recuerdos y sonrojo (corazon.rs, en Documentos/Miku)
     "habla_sola": True,             # a veces te dice algo sola (tras una partida, si te desvelas); nunca mientras juegas
     "camara": False,                # 2.2: Miku puede tomar UNA foto con la webcam cuando se lo pides (apagada de fábrica)
     "camara_aviso": False,          # ya vio el aviso de qué pasa con la foto (se dice la primera vez)
-    "companera": False,             # 2.2: modo compañera, se asoma sola con cuenta atrás (companera.py); apagado de fábrica
-    "companera_tono": "carinosa",   # carinosa (contenta de verte, juguetona) o suave; nunca celos (companera.py)
+    "companera": False,             # 2.2: modo compañera, se asoma sola con cuenta atrás (companera.rs); apagado de fábrica
+    "companera_tono": "carinosa",   # carinosa (contenta de verte, juguetona) o suave; nunca celos (companera.rs)
     "companera_consentimiento": False,
     "companera_sin_cuenta": False,  # la casilla «asomarse sin avisarme antes» (solo quita la cuenta atrás)
     "companera_mayor": False,       # confirmó «Soy mayor de 18 años» al marcar esa casilla  # aceptó la pantalla de bienvenida del modo compañera

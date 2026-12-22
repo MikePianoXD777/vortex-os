@@ -1,6 +1,5 @@
-//! `miku-rs`: Miku en Rust. El lanzador de siempre (`vortex-miku`) salta a este binario si existe
-//! (`VORTEX_MIKU_PYTHON=1` fuerza la de Python). Una sola Miku por usuario: si otra ya tiene el candado, esta
-//! sale sin hacer nada.
+//! `miku-rs`: la ventana de Miku. La abre el comando `vortex-miku`. Una sola Miku por usuario: si otra ya tiene el
+//! candado, esta sale sin hacer nada.
 //!
 //! Los QML van en `qml/` (se instalan en `/usr/share/vortex-miku-rs/qml`); la página del avatar y la persona
 //! son las de siempre (`web/`, `persona/`).
