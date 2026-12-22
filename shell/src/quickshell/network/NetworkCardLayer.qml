@@ -276,7 +276,13 @@ Item {
                         }
                     }
 
-                    if (window.activeMode === "wifi" && isSecure && !isSaved) {
+                    if (window.activeMode === "wifi" && !isSaved && sec.indexOf("enterprise") !== -1) {
+                        // Las redes de escuela u oficina piden usuario además de contraseña.
+                        Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", "network-wireless",
+                            currentSsid,
+                            I18n.t("network.status.enterprise", "Esta red pide usuario y contraseña. Configúrala una vez con «nmtui» en la terminal y después conéctate desde aquí.")]);
+                    } else if (window.activeMode === "wifi" && isSecure && !isSaved) {
+                        window.wifiPassFailed = false;
                         window.pendingWifiSsid = currentSsid;
                         window.pendingWifiId = itemId;
                     } else {
