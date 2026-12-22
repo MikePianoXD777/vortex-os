@@ -164,6 +164,8 @@ impl Mundo {
         let c = Command::new("mkfifo").arg(&inyecta).status().unwrap();
         assert!(c.success());
         let hypr = FalsoHypr::nuevo(&hd);
+        // Lo que usan los falsos; del resto de la PC, nada.
+        herramientas(&p.join("base"), &["bash", "sh", "cat", "mkdir", "touch", "rm", "awk", "mv"]);
         // Los programas falsos, enlazados en una carpeta.
         let bin = p.join("bin");
         for (o, n) in [
@@ -219,7 +221,7 @@ impl Mundo {
         let log = std::fs::File::create(p.join("gestor.log")).unwrap();
         let mut c = Command::new(env!("CARGO_BIN_EXE_vortex-gestor-rs"));
         c.env_clear()
-            .env("PATH", std::env::var("PATH").unwrap_or_default())
+            .env("PATH", format!("{}:{}", bin.display(), p.join("base").display()))
             .env("HOME", p.join("home"))
             .env("XDG_RUNTIME_DIR", &self.run)
             .env("XDG_STATE_HOME", p.join("estado"))
@@ -394,5 +396,19 @@ impl Drop for Mundo {
             let _ = g.kill();
             let _ = g.wait();
         }
+    }
+}
+
+/// Una carpeta con enlaces a las pocas herramientas que de verdad hacen falta: así ninguna prueba alcanza un
+/// programa de la PC (un aviso, una ventana, nvidia-smi…) y dan igual en cualquier equipo.
+fn herramientas(base: &Path, cuales: &[&str]) {
+    std::fs::create_dir_all(base).unwrap();
+    for n in cuales {
+        let real = ["/usr/bin", "/bin"]
+            .iter()
+            .map(|d| Path::new(d).join(n))
+            .find(|r| r.exists())
+            .unwrap_or_else(|| panic!("falta {n}"));
+        std::os::unix::fs::symlink(real, base.join(n)).unwrap();
     }
 }

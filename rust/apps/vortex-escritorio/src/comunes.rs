@@ -113,7 +113,7 @@ pub fn guardar(config: &Path, c: &Comunes) -> io::Result<()> {
         fs::create_dir_all(d)?;
     }
     let texto = serde_json::to_string_pretty(c).map_err(io::Error::other)?;
-    fs::write(f, texto + "\n")
+    vortex_core::config::escribir_seguro(&f, texto + "\n")
 }
 
 /// Redondeo para que no salgan cosas como -0.30000001.
@@ -802,7 +802,7 @@ pub fn aplicar_antes(base: &str, config: &Path, devices: &str) {
     match base {
         HYPRLAND => {
             let _ = fs::create_dir_all(config.join("vortex"));
-            if fs::write(config.join("vortex/hypr-comunes.lua"), lua_hyprland(&c)).is_err() {
+            if vortex_core::config::escribir_seguro(&config.join("vortex/hypr-comunes.lua"), lua_hyprland(&c)).is_err() {
                 return;
             }
             let mio = config.join("vortex/hypr-mio.lua");
@@ -811,14 +811,15 @@ pub fn aplicar_antes(base: &str, config: &Path, devices: &str) {
                 .and_then(|t| hypr_mio_sin_choques(&t, &c))
             {
                 let _ = fs::copy(&mio, config.join("vortex/hypr-mio.lua.antes"));
-                let _ = fs::write(&mio, nuevo);
+                let _ = vortex_core::config::escribir_seguro(&mio, nuevo);
             }
         }
         PLASMA => {
             if let Some(m) = &c.mouse {
                 let f = config.join("kcminputrc");
-                let texto = fs::read_to_string(&f).unwrap_or_default();
-                let _ = fs::write(&f, kcminput(&texto, &ratones(devices), m));
+                if let Ok(texto) = vortex_core::config::leer_para_editar(&f) {
+                    let _ = vortex_core::config::escribir_seguro(&f, kcminput(&texto, &ratones(devices), m));
+                }
             }
         }
         GNOME => {
@@ -880,9 +881,10 @@ pub fn aplicar_al_entrar(base: &str, config: &Path) {
                 if let Some(ms) = &puestos {
                     let specs = de_gdctl(&modos).1;
                     let f = config.join("monitors.xml");
-                    let previo = fs::read_to_string(&f).unwrap_or_default();
-                    if let Some(nuevo) = monitors_xml(&previo, ms, &specs, modo) {
-                        let _ = fs::write(&f, nuevo);
+                    if let Ok(previo) = vortex_core::config::leer_para_editar(&f)
+                        && let Some(nuevo) = monitors_xml(&previo, ms, &specs, modo)
+                    {
+                        let _ = vortex_core::config::escribir_seguro(&f, nuevo);
                     }
                 }
                 puestos.is_some()

@@ -31,7 +31,12 @@ Item {
     function agregar() {
         if (nueva.text.trim() === "") return;
         Tareas.agregar(nueva.text, dentroDe < 0 ? "" : Tareas.fechaEn(dentroDe));
-        nueva.text = "";
+    }
+
+    // El campo se vacía solo cuando la tarea ya está guardada: si falla, lo escrito no se pierde.
+    Connections {
+        target: Tareas
+        function onAgregada(texto) { if (nueva.text.trim() === texto) nueva.text = ""; }
     }
 
     function colorDe(tarea) {
@@ -405,11 +410,12 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: Tareas.boveda !== "" ? window.t("saved_obsidian", "Saved in your Obsidian (Tareas.md)")
+                    text: Tareas.error !== "" ? Tareas.error
+                        : Tareas.boveda !== "" ? window.t("saved_obsidian", "Saved in your Obsidian (Tareas.md)")
                                                : window.t("saved_file", "Saved in Documents/Tareas.md")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
-                    color: ThemeBackend.subtext0
+                    color: Tareas.error !== "" ? ThemeBackend.red : ThemeBackend.subtext0
                 }
                 Boton {
                     visible: Tareas.archivo !== ""

@@ -86,6 +86,57 @@ pub fn escribir_atomico(ruta: &Path, texto: &str) -> io::Result<()> {
     fs::rename(&tmp, ruta)
 }
 
+/// Para los archivos de la persona (notas, su configuración): se escribe entero en un temporal de la misma
+/// carpeta, se baja al disco y se renombra encima. Con el disco lleno o un corte, queda el de antes, nunca uno a
+/// medias. Conserva los permisos y, si es un enlace simbólico, escribe en su destino y el enlace se queda.
+pub fn escribir_seguro(ruta: &Path, datos: impl AsRef<[u8]>) -> io::Result<()> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static VUELTA: AtomicU32 = AtomicU32::new(0);
+    let mut destino = ruta.to_path_buf();
+    // Se siguen los enlaces a mano: `canonicalize` falla si el destino todavía no existe.
+    for _ in 0..16 {
+        let Ok(a) = fs::read_link(&destino) else { break };
+        destino = destino.parent().unwrap_or(Path::new(".")).join(a);
+    }
+    let previo = fs::metadata(&destino).ok();
+    // Uno marcado de solo lectura no se reemplaza por la puerta de atrás.
+    if previo.as_ref().is_some_and(|m| m.permissions().readonly()) {
+        return Err(io::Error::from(io::ErrorKind::PermissionDenied));
+    }
+    let carpeta = destino.parent().filter(|c| !c.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let tmp = carpeta.join(format!(
+        ".vortex-{}-{}.tmp",
+        std::process::id(),
+        VUELTA.fetch_add(1, Ordering::Relaxed)
+    ));
+    let hecho = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+        .and_then(|mut f| {
+            if let Some(m) = &previo {
+                f.set_permissions(m.permissions())?;
+            }
+            f.write_all(datos.as_ref())?;
+            f.sync_all()
+        })
+        .and_then(|()| fs::rename(&tmp, &destino));
+    if hecho.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    hecho
+}
+
+/// Para leer, cambiar y volver a escribir un archivo de la persona: vacío solo si no existe. Si existe y no se
+/// puede leer (o no es UTF-8) es un error, para no reemplazarlo por uno nuevo.
+pub fn leer_para_editar(ruta: &Path) -> io::Result<String> {
+    match fs::read_to_string(ruta) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        r => r,
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -111,6 +162,27 @@ mod pruebas {
 
     fn carpeta() -> PathBuf {
         crate::carpeta_de_prueba("config")
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn seguro_conserva_enlaces_y_permisos_y_no_deja_a_medias() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let c = carpeta().join("seguro");
+        let _ = fs::remove_dir_all(&c);
+        fs::create_dir_all(c.join("real")).unwrap();
+        let real = c.join("real/nota.md");
+        fs::write(&real, "antes").unwrap();
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o640)).unwrap();
+        symlink("real/nota.md", c.join("enlace.md")).unwrap();
+        escribir_seguro(&c.join("enlace.md"), "después").unwrap();
+        assert!(c.join("enlace.md").symlink_metadata().unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(&real).unwrap(), "después");
+        assert_eq!(fs::metadata(&real).unwrap().permissions().mode() & 0o777, 0o640);
+        assert_eq!(fs::read_dir(c.join("real")).unwrap().count(), 1, "sin temporales");
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o440)).unwrap();
+        assert!(escribir_seguro(&real, "no").is_err());
+        assert_eq!(fs::read_to_string(&real).unwrap(), "después");
     }
 
     #[test]

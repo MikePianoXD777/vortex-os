@@ -96,7 +96,7 @@ pub fn reponer(config: &Path, mut escribir: impl FnMut(&str, Option<&str>)) -> b
             if let Some(p) = f.parent() {
                 let _ = fs::create_dir_all(p);
             }
-            let _ = fs::copy(&guardado, &f);
+            let _ = fs::read(&guardado).and_then(|t| vortex_core::config::escribir_seguro(&f, t));
         } else if d.join(copia(a) + NO_HABIA).exists() {
             let _ = fs::remove_file(&f);
         }

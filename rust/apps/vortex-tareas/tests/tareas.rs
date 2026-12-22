@@ -66,6 +66,7 @@ impl Banco {
         // Enlaces, no copias: un archivo recién escrito da «Text file busy» al ejecutarlo si otro hilo hace fork.
         symlink(falsos.join("notify-send"), p.join("bin/notify-send")).unwrap();
         symlink(falsos.join("xdg-open"), p.join("bin/xdg-open")).unwrap();
+        herramientas(&p.join("base"), &["bash", "sh"]);
         symlink(falsos.join("qs_manager.sh"), p.join("serp/scripts/qs_manager.sh")).unwrap();
         let mut env = BTreeMap::new();
         let s = |x: &str| p.join(x).to_string_lossy().into_owned();
@@ -105,7 +106,11 @@ impl Banco {
             format!(
                 "{}:{}",
                 self.ruta("bin").display(),
-                std::env::var("PATH").unwrap_or_default()
+                match self.l {
+                    // El script viejo necesita Python y lo demás del sistema.
+                    Lanzador::Python => std::env::var("PATH").unwrap_or_default(),
+                    Lanzador::Rust => self.ruta("base").display().to_string(),
+                }
             ),
         );
         for (k, v) in &self.env {
@@ -592,4 +597,18 @@ fn rutas_con_barras_repetidas_salen_normalizadas() {
         "@/b/Tareas.md"
     );
     let _: &Path = b.t.path();
+}
+
+/// Una carpeta con enlaces a las pocas herramientas que de verdad hacen falta: así ninguna prueba alcanza un
+/// programa de la PC (un aviso, una ventana, nvidia-smi…) y dan igual en cualquier equipo.
+fn herramientas(base: &Path, cuales: &[&str]) {
+    std::fs::create_dir_all(base).unwrap();
+    for n in cuales {
+        let real = ["/usr/bin", "/bin"]
+            .iter()
+            .map(|d| Path::new(d).join(n))
+            .find(|r| r.exists())
+            .unwrap_or_else(|| panic!("falta {n}"));
+        std::os::unix::fs::symlink(real, base.join(n)).unwrap();
+    }
 }

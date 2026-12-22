@@ -329,7 +329,7 @@ pub fn guardar_guardadas(archivo: &Path, lista: &[PathBuf]) {
         let _ = fs::create_dir_all(d);
     }
     let t: String = lista.iter().map(|p| format!("{}\n", p.display())).collect();
-    let _ = fs::write(archivo, t);
+    let _ = vortex_core::config::escribir_seguro(archivo, t);
 }
 
 /// A la papelera con `gio trash` (la misma de Thunar: de ahí se recuperan). Devuelve cuánto se fue.

@@ -10,7 +10,9 @@ pub struct Pc(tempfile::TempDir);
 
 impl Pc {
     pub fn nueva() -> Self {
-        Self(tempfile::tempdir().unwrap())
+        let t = tempfile::tempdir().unwrap();
+        herramientas(&t.path().join("base"), &["sh", "cat", "sleep", "truncate", "tar", "gzip"]);
+        Self(t)
     }
 
     pub fn ruta(&self, r: impl AsRef<Path>) -> PathBuf {
@@ -43,7 +45,7 @@ impl Pc {
         c.args(args)
             .env_clear()
             .env("HOME", self.ruta("home"))
-            .env("PATH", format!("{}:/usr/bin:/bin", self.ruta("bin").display()))
+            .env("PATH", format!("{}:{}", self.ruta("bin").display(), self.ruta("base").display()))
             .env("XDG_RUNTIME_DIR", self.ruta("run"))
             .env("TZ", "UTC")
             .stdin(Stdio::null());
@@ -75,4 +77,18 @@ pub fn ahora() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs()
+}
+
+/// Una carpeta con enlaces a las pocas herramientas que de verdad hacen falta: así ninguna prueba alcanza un
+/// programa de la PC (un aviso, una ventana, nvidia-smi…) y dan igual en cualquier equipo.
+fn herramientas(base: &Path, cuales: &[&str]) {
+    std::fs::create_dir_all(base).unwrap();
+    for n in cuales {
+        let real = ["/usr/bin", "/bin"]
+            .iter()
+            .map(|d| Path::new(d).join(n))
+            .find(|r| r.exists())
+            .unwrap_or_else(|| panic!("falta {n}"));
+        std::os::unix::fs::symlink(real, base.join(n)).unwrap();
+    }
 }

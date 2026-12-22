@@ -377,18 +377,23 @@ fn listar() -> Result<(), String> {
 
 // ====================================================================== escribir
 
+/// Las notas son de la persona: nunca quedan a medias (ver `escribir_seguro`).
+fn guardar(archivo: &str, texto: &str) -> Result<(), String> {
+    vortex_core::config::escribir_seguro(Path::new(archivo), texto)
+        .map_err(|e| format!("No pude guardar en {archivo}: {e}. La nota quedó como estaba."))
+}
+
 fn crear_archivo() -> Result<String, String> {
     let a = archivo_tareas();
     if let Some(padre) = Path::new(&a).parent() {
         fs::create_dir_all(padre).map_err(|e| format!("{}: {e}", padre.display()))?;
     }
     if !Path::new(&a).exists() {
-        fs::write(
+        guardar(
             &a,
             "---\ntags:\n  - tareas\n---\n# Tareas\n\nLas que agregas desde la barra de Vortexine's. \
              Las de otras notas también salen si llevan fecha (📅 AAAA-MM-DD).\n\n",
-        )
-        .map_err(|e| format!("{a}: {e}"))?;
+        )?;
     }
     Ok(a)
 }
@@ -413,7 +418,7 @@ fn agregar(texto: &str, fecha: &str) -> Result<(), String> {
     }
     previo.push_str(&linea);
     previo.push('\n');
-    fs::write(&a, previo).map_err(|e| format!("{a}: {e}"))
+    guardar(&a, &previo)
 }
 
 fn hecha(archivo: &str, linea: i64, original: &str) -> Result<(), String> {
@@ -427,7 +432,7 @@ fn hecha(archivo: &str, linea: i64, original: &str) -> Result<(), String> {
     };
     let hoy = ahora()?.fecha.iso();
     lineas[linea as usize - 1] = format!("{}x{}{} ✅ {hoy}", &m[1], &m[3], &m[4]);
-    fs::write(archivo, lineas.join("\n")).map_err(|e| format!("{archivo}: {e}"))
+    guardar(archivo, &lineas.join("\n"))
 }
 
 /// `urllib.parse.quote(s, safe="")`
@@ -516,7 +521,7 @@ fn avisar() -> Result<(), String> {
         json::cadena(c, &mut s);
     }
     s.push_str("]}");
-    fs::write(&archivo, s).map_err(|e| format!("{}: {e}", archivo.display()))?;
+    vortex_core::config::escribir_seguro(&archivo, s).map_err(|e| format!("{}: {e}", archivo.display()))?;
 
     let hay_manana = avisar_de.iter().any(|(_, d)| *d == 1);
     let hay_hoy = avisar_de.iter().any(|(_, d)| *d <= 0);

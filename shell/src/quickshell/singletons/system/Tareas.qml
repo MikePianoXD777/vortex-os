@@ -33,16 +33,22 @@ QtObject {
         lector.running = true;
     }
 
-    function correr(args) {
-        let p = accion.createObject(root);
+    property string error: "" // por qué no se pudo guardar lo último
+    property bool agregando: false
+    signal agregada(string texto) // ya quedó en la nota: el panel puede vaciar su campo
+
+    function correr(args, alGuardar) {
+        root.error = "";
+        let p = accion.createObject(root, { alGuardar: alGuardar || null });
         p.command = ["vortex-tareas"].concat(args);
         p.running = true;
     }
 
     function agregar(texto, fecha) {
         texto = texto.trim();
-        if (texto === "") return;
-        correr(["agregar", texto, fecha || ""]);
+        if (texto === "" || agregando) return;
+        agregando = true;
+        correr(["agregar", texto, fecha || ""], () => root.agregada(texto));
     }
 
     function hecha(tarea) {
@@ -103,7 +109,15 @@ QtObject {
     property Component accion: Component {
         Process {
             id: p
-            onExited: { root.refrescar(); p.destroy(); }
+            property var alGuardar: null
+            stderr: StdioCollector { id: fallo }
+            onExited: code => {
+                if (p.command[1] === "agregar") root.agregando = false;
+                if (code !== 0) root.error = fallo.text.trim() || root.t("save_failed", "Could not save");
+                else if (p.alGuardar) p.alGuardar();
+                root.refrescar();
+                p.destroy();
+            }
         }
     }
 

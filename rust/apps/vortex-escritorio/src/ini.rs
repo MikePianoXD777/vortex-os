@@ -126,11 +126,11 @@ pub fn aplicar(config: &Path, cambios: &[Cambio]) -> io::Result<()> {
             continue;
         }
         let ruta = config.join(a);
-        let mut texto = fs::read_to_string(&ruta).unwrap_or_default();
+        let mut texto = vortex_core::config::leer_para_editar(&ruta)?;
         for c in cambios.iter().filter(|c| c.archivo == a) {
             texto = poner(&texto, &c.grupo, &c.clave, &c.valor);
         }
-        fs::write(&ruta, texto)?;
+        vortex_core::config::escribir_seguro(&ruta, texto)?;
     }
     Ok(())
 }
