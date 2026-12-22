@@ -17,7 +17,7 @@ printf '#!/bin/sh\necho "python $*"\n' >"$tmp/bin/python3"
 chmod +x "$tmp/bin/python3"
 
 # Ya sin Python: el lanzador solo ejecuta el binario de Rust.
-RETIRADAS=(runner video camera local-ai shop app-installer shared)
+RETIRADAS=(runner video camera local-ai shop app-installer shared task-manager)
 for a in "${RETIRADAS[@]}"; do
   echo "vortex-$a (solo Rust)"
   lanzador="apps/vortex-$a/vortex-$a"
@@ -36,7 +36,7 @@ for a in "${RETIRADAS[@]}"; do
     bien "sin el binario de Rust, lo dice y sale con error" || mal "sin Rust no avisó: ($codigo) $r"
 done
 
-for a in task-manager connect player tareas enlace memoria pdf; do
+for a in connect player tareas enlace memoria pdf; do
   echo "vortex-$a"
   lanzador="apps/vortex-$a/vortex-$a"
   [[ -f "$lanzador" ]] || lanzador="apps/$a/vortex-$a"

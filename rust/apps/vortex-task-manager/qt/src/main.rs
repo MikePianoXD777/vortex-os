@@ -1,5 +1,6 @@
-//! `vortex-task-manager-rs`: Vortexine Task Manager en Rust. Se instala aparte de `vortex-task-manager`
-//! mientras se prueba. Usa los mismos QML que la de Python (copiados en `../qml`).
+//! `vortex-task-manager-rs`: Vortexine Task Manager. El lanzador `vortex-task-manager` (paquete
+//! vortex-task-manager) ejecuta este binario. Sus QML están en `../qml` (vortex-rust los instala en
+//! `/usr/share/vortex-task-manager/qml`).
 
 mod arranque;
 mod colores;
