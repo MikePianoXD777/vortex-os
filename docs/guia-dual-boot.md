@@ -16,13 +16,13 @@ Necesitas:
 
 - Una USB de 8 GB o más (se borra).
 - La ISO de Vortexine's OS y la USB ya hecha: pasos 2 y 3 de [la guía fácil](guia-instalar.md#paso-2-baja-vortexines-os).
-- Internet por cable o Wi-Fi durante la instalación (para las apps que elijas).
+- Internet por cable o Wi-Fi durante la instalación: **es obligatorio**, casi todo el sistema se baja al instalar.
 - Una hora más o menos.
 
 ---
 
-> **Apagar Secure Boot: obligatorio con la ISO 4.5.2** (no viene firmada). Con la 1.6.3 es opcional:
-> también funciona, y así no sale ninguna pantalla azul (MokManager): sáltate esos pasos. Antes de apagarlo:
+> **Secure Boot no hace falta apagarlo:** la ISO viene firmada (sale una pantalla azul, MokManager, una sola
+> vez: paso 3). Solo si tu PC no muestra esa pantalla o prefieres no verla, apágalo así. Antes de apagarlo:
 >
 > 1. Si Windows tiene **BitLocker**, ve a «Administrar BitLocker» → **«Suspender la protección»**.
 >    Si no, al apagar Secure Boot Windows pedirá la clave de recuperación.
@@ -71,17 +71,16 @@ Necesitas:
    - Si no sale esa opción: apaga la PC y al prenderla presiona varias veces la tecla del **menú
      de arranque**. Suele ser **F12** (Lenovo, Dell, Acer), **F8** (ASUS), **F11** (MSI) o **Esc**
      (HP, y luego F9). Ahí eliges la USB.
-3. **Secure Boot.** **Con la ISO 4.5.2 tienes que apagarlo** (no viene firmada): haz lo del recuadro
-   «¿Prefieres apagar Secure Boot?» de arriba, con lo de BitLocker primero. **Con la 1.6.3**, si tu PC lo
-   tiene activo (con Windows 11 casi siempre), la primera vez sale una **pantalla azul en inglés
-   (MokManager)**. Es normal y es una sola vez:
+3. **Secure Boot.** Si tu PC lo tiene activo (con Windows 11 casi siempre), la primera vez sale una
+   **pantalla azul en inglés (MokManager)**. Es normal y es una sola vez:
    1. Si dice «Verification failed», presiona **Enter**.
    2. Elige **Enroll key from disk** (con las flechas y Enter).
    3. Elige el disco que dice **ARCHISO_EFI**, luego la carpeta **EFI** y luego **vortexines.cer**.
    4. **Continue** → **Yes** → **Reboot**.
    5. Vuelve a elegir la USB en el menú de arranque (paso 2).
-   Con la 1.6.3 no hace falta entrar a la BIOS ni apagar Secure Boot.
-4. Entra el escritorio de Vortexine's OS y se abre solo el **instalador**.
+   No hace falta entrar a la BIOS ni apagar Secure Boot.
+4. Entra el escritorio de Vortexine's OS y se abre solo el **instalador**. Si no hay internet, te avisa y
+   abre el panel de Wi-Fi: conéctate antes de seguir.
 
 ## 4. El instalador
 
@@ -108,11 +107,17 @@ Necesitas:
       suya.
 5. **Usuario:** tu nombre, el nombre de usuario (minúsculas, sin espacios) y una contraseña que no
    olvides. Puedes marcar «Iniciar sesión automáticamente».
-6. **Apps:** marca las que quieras (Steam, Prism Launcher, Sober…). Claude viene apagado; se
-   activa después desde Ajustes si lo quieres.
-7. **Resumen:** revisa que en las particiones solo se creen las dos nuevas (1 GB y ~179 GB) y que
-   ninguna de Windows diga «Formatear» o «Eliminar». → **Instalar**.
-8. Cuando diga **Listo**, marca «Reiniciar ahora» y quita la USB cuando se apague la pantalla.
+6. **¿Cuál instalo?** **Completa** o **Lite** (la Lite va sin Vortex Studio ni Android, unos 4 GB
+   menos). Si no sabes, deja **Completa**.
+7. **Apps:** marca las que quieras (Steam, Prism Launcher, Sober…; si programas, **Programación**).
+   Claude viene apagado; se activa después desde Ajustes si lo quieres.
+8. **Vortex Reimagined:** la edición de pago, opcional. Si no la quieres, da **Siguiente**.
+9. **Resumen:** revisa que en las particiones solo se creen las dos nuevas (1 GB y ~179 GB) y que
+   ninguna de Windows diga «Formatear» o «Eliminar». → **Instalar**. Casi todo se baja de internet en
+   este paso: no lo desconectes.
+10. Cuando diga **Listo**, marca «Reiniciar ahora» y quita la USB cuando se apague la pantalla. La
+    primera vez que entres se abre sola una ventana negra que lo pone en la versión más nueva: dale tu
+    contraseña.
 
 ## 5. El primer arranque
 
