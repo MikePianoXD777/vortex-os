@@ -266,7 +266,7 @@ fn crear() -> Result<String, String> {
     if hecho {
         let fstab = destino.join("etc/fstab");
         if let Ok(t) = fs::read_to_string(&fstab) {
-            let _ = fs::write(&fstab, fstab_con_subvol(&t, SUBVOL));
+            let _ = vortex_core::config::escribir_seguro(&fstab, fstab_con_subvol(&t, SUBVOL));
         }
     }
     desmontar();
@@ -330,7 +330,7 @@ fn quedarme() -> Result<(), String> {
     if hecho {
         let fstab = nuevo.join("etc/fstab");
         if let Ok(t) = fs::read_to_string(&fstab) {
-            let _ = fs::write(&fstab, fstab_con_subvol(&t, &principal));
+            let _ = vortex_core::config::escribir_seguro(&fstab, fstab_con_subvol(&t, &principal));
         }
     } else if movido {
         let _ = fs::rename(arriba.join(ROTO), &nuevo);

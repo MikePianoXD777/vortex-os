@@ -199,7 +199,7 @@ impl OneDrive {
                 .split_inclusive('\n')
                 .filter(|l| l.trim_end_matches('\n') != linea)
                 .collect();
-            let _ = fs::write(&self.marcadores, queda);
+            let _ = vortex_core::config::escribir_seguro(&self.marcadores, queda);
         }
     }
 

@@ -203,14 +203,18 @@ pub fn poner_acciones() -> i32 {
         .parent()
         .map(|c| c.join("Thunar/uca.xml"))
         .unwrap_or_default();
-    let xml = fs::read_to_string(&uca).unwrap_or_else(|_| {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<actions>\n</actions>\n".to_string()
-    });
+    // Si no se entiende no se toca: reemplazarlo borraría las acciones que la persona puso en Thunar.
+    let Ok(mut xml) = vortex_core::config::leer_para_editar(&uca) else {
+        return 1;
+    };
+    if xml.is_empty() {
+        xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<actions>\n</actions>\n".to_string();
+    }
     if let Some(nuevo) = con_acciones(&xml) {
         if let Some(d) = uca.parent() {
             let _ = fs::create_dir_all(d);
         }
-        if fs::write(&uca, nuevo).is_err() {
+        if vortex_core::config::escribir_seguro(&uca, nuevo).is_err() {
             return 1;
         }
     }

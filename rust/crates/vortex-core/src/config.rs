@@ -128,6 +128,15 @@ pub fn escribir_seguro(ruta: &Path, datos: impl AsRef<[u8]>) -> io::Result<()> {
     hecho
 }
 
+/// Para leer, cambiar y volver a escribir un archivo de la persona: vacío solo si no existe. Si existe y no se
+/// puede leer (o no es UTF-8) es un error, para no reemplazarlo por uno nuevo.
+pub fn leer_para_editar(ruta: &Path) -> io::Result<String> {
+    match fs::read_to_string(ruta) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        r => r,
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;

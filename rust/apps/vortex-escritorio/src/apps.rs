@@ -367,8 +367,8 @@ pub fn guardar(r: &Rutas, apps: &[App]) -> std::io::Result<()> {
     if let Some(d) = f.parent() {
         fs::create_dir_all(d)?;
     }
-    fs::write(
-        f,
+    vortex_core::config::escribir_seguro(
+        &f,
         serde_json::to_string_pretty(apps).unwrap_or_else(|_| "[]".into()),
     )
 }
