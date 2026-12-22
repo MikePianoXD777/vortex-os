@@ -86,6 +86,20 @@ else:
         mal.append("Claude viene apagado: debe ir desmarcado por defecto (selected: false)")
     if c.get("packages") != ["vortex-claude"]:
         mal.append("Claude debe instalar vortex-claude: %r" % c.get("packages"))
+# Controles de Xbox: cada driver en su casilla, sin marcar y con los headers del kernel (DKMS compila con ellos).
+# xone-dkms apaga xpad (Xbox 360 y genéricos por cable): no puede ir con xpadneo ni venir marcado.
+for driver, otro in (("xpadneo-dkms", "xone-dkms"), ("xone-dkms", "xpadneo-dkms")):
+    casillas = [s for s in subs if driver in s.get("packages", [])]
+    if len(casillas) != 1:
+        mal.append(f"{driver}: tiene que estar en una sola casilla de netinstall_vortex.yaml")
+        continue
+    c = casillas[0]
+    if c.get("selected") is not False:
+        mal.append(f"{driver}: su casilla va sin marcar (selected: false)")
+    if "linux-cachyos-headers" not in c["packages"]:
+        mal.append(f"{driver}: sin linux-cachyos-headers DKMS no lo compila")
+    if otro in c["packages"]:
+        mal.append(f"{driver} y {otro} van en casillas distintas (xone apaga xpad)")
 # Los paquetes vortex-* de la lista salen de algún PKGBUILD de packaging/.
 nombres = set()
 for pkgbuild in glob.glob(raiz + "/packaging/*/PKGBUILD"):
