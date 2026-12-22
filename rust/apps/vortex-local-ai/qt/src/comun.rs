@@ -1,5 +1,5 @@
-//! Lo que comparten los cuatro objetos de QML (`ia`, `modelos`, `chat`, `boveda`): el `Puente` de
-//! `puente.py`. Un solo Ollama, la configuración, y un directorio de «hilos de Qt» para que cualquiera (también
+//! Lo que comparten los objetos de QML (`ia`, `modelos`, `chat`, `boveda` y `nube`): el `Puente` de
+//! `puente.py`. Un solo Ollama, la configuración, los proveedores en la nube, y un directorio de «hilos de Qt» para que cualquiera (también
 //! un hilo de trabajo) pueda pedirle algo a otro objeto: la petición se encola y corre en el hilo de la
 //! interfaz, en orden.
 
@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use vortex_local_ai::config::Config;
 use vortex_local_ai::memoria::Memoria;
+use vortex_local_ai::nube::Nube;
 use vortex_local_ai::ollama::{ErrorOllama, Ollama};
 use vortex_local_ai::rutas::Rutas;
 use vortex_local_ai::vault::{ErrorVault, Vault};
@@ -20,7 +21,7 @@ use vortex_local_ai::vault::{ErrorVault, Vault};
 /// Lo que un objeto necesita saber de otro sin esperarlo en el hilo de Qt.
 #[derive(Default)]
 pub struct Compartido {
-    /// Los modelos de chat instalados (`Modelos.nombres_chat`).
+    /// Los modelos de chat (`Modelos.nombres_chat`): los instalados y los de la nube.
     pub nombres_chat: Vec<String>,
     /// El id del modelo recomendado (`Modelos._recomendado`).
     pub recomendado: String,
@@ -32,6 +33,8 @@ pub struct Comun {
     pub ollama: Arc<Ollama>,
     pub rutas: Rutas,
     pub config: Mutex<Config>,
+    /// Los proveedores en la nube y sus llaves.
+    pub nube: Mutex<Nube>,
     pub compartido: Mutex<Compartido>,
 }
 
@@ -42,6 +45,7 @@ pub fn comun() -> &'static Comun {
         Comun {
             ollama: Arc::new(Ollama::new(None, None)),
             config: Mutex::new(Config::new(rutas.config())),
+            nube: Mutex::new(Nube::new(&rutas.datos)),
             compartido: Mutex::new(Compartido {
                 raiz: rutas.vault_por_defecto.clone(),
                 ..Compartido::default()

@@ -11,6 +11,7 @@ mod comun;
 mod general;
 mod lista;
 mod modelos;
+mod nube;
 
 use std::path::PathBuf;
 use vortex_local_ai::instancia;

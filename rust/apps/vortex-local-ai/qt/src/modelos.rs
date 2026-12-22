@@ -306,7 +306,9 @@ impl qobject::Modelos {
                 self.avisar_instalados();
             }
             Err(_) => {
-                if !self.rust().nombres.is_empty() {
+                // Sin Ollama, los de la nube siguen sirviendo: el chat se entera de ellos.
+                let hay_nube = !comun().nube.lock().unwrap().nombres_modelos().is_empty();
+                if !self.rust().nombres.is_empty() || (hay_nube && !self.rust().hay_instalados) {
                     self.rust().instalados.poner(vec![]);
                     self.as_mut().rust_mut().nombres.clear();
                     self.as_mut().llenar_catalogo();
@@ -316,8 +318,9 @@ impl qobject::Modelos {
         }
     }
 
-    /// Los modelos instalados cambiaron: se actualizan las propiedades y se avisa (a QML y al chat).
-    fn avisar_instalados(mut self: Pin<&mut Self>) {
+    /// Los modelos instalados (o los de la nube) cambiaron: se actualizan las propiedades y se avisa (a QML y
+    /// al chat). Los de la nube van después de los locales.
+    pub fn avisar_instalados(mut self: Pin<&mut Self>) {
         let filas = self.rust().instalados.filas();
         let nombres = |emb: bool| -> Vec<String> {
             filas
@@ -326,7 +329,8 @@ impl qobject::Modelos {
                 .map(|f| f.get("nombre").and_then(Value::as_str).unwrap_or("").to_string())
                 .collect()
         };
-        let (chat, emb) = (nombres(false), nombres(true));
+        let (mut chat, emb) = (nombres(false), nombres(true));
+        chat.extend(comun().nube.lock().unwrap().nombres_modelos());
         comun().compartido.lock().unwrap().nombres_chat = chat.clone();
         {
             let mut r = self.as_mut().rust_mut();

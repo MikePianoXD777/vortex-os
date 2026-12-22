@@ -1,5 +1,5 @@
 // El arranque de vortex-local-ai-rs: lo de `__main__.py` que cxx-qt-lib no trae (setContextProperty, el
-// estilo, la fuente) y las listas de los QML. Los QObject `General` (ia), `Modelos`, `Chat`, `Boveda` y
+// estilo, la fuente) y las listas de los QML. Los QObject `General` (ia), `Modelos`, `Chat`, `Boveda`, `Nube` y
 // `Colores` son de Rust (src/*.rs).
 #include "arranque.h"
 
@@ -29,6 +29,7 @@
 #include "vortex-local-ai-qt/src/colores.cxxqt.h"
 #include "vortex-local-ai-qt/src/general.cxxqt.h"
 #include "vortex-local-ai-qt/src/modelos.cxxqt.h"
+#include "vortex-local-ai-qt/src/nube.cxxqt.h"
 
 QVariant json_a_variante(rust::Str texto)
 {
@@ -147,12 +148,15 @@ int vortex_local_ai_correr(rust::Str qml, rust::Str guion)
     boveda->setParent(&app);
     auto *colores = new Colores();
     colores->setParent(&app);
+    auto *nube = new Nube();
+    nube->setParent(&app);
     auto *contexto = motor.rootContext();
     contexto->setContextProperty(QStringLiteral("ia"), ia);
     contexto->setContextProperty(QStringLiteral("chat"), chat);
     contexto->setContextProperty(QStringLiteral("modelos"), modelos);
     contexto->setContextProperty(QStringLiteral("boveda"), boveda);
     contexto->setContextProperty(QStringLiteral("colores"), colores);
+    contexto->setContextProperty(QStringLiteral("nube"), nube);
     // Como Puente.arrancar(): la bóveda, los modelos, el chat y lo general, en ese orden.
     QMetaObject::invokeMethod(ia, "iniciar", Qt::DirectConnection);
     motor.load(QUrl::fromLocalFile(ruta));
@@ -175,6 +179,7 @@ int vortex_local_ai_correr(rust::Str qml, rust::Str guion)
         global.setProperty(QStringLiteral("chat"), motor.newQObject(chat));
         global.setProperty(QStringLiteral("modelos"), motor.newQObject(modelos));
         global.setProperty(QStringLiteral("boveda"), motor.newQObject(boveda));
+        global.setProperty(QStringLiteral("nube"), motor.newQObject(nube));
         global.setProperty(QStringLiteral("ventana"), motor.newQObject(ventana));
         global.setProperty(QStringLiteral("prueba"), motor.newQObject(prueba));
         const QString archivo = QString::fromUtf8(guion.data(), static_cast<qsizetype>(guion.size()));

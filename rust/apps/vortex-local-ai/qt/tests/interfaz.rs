@@ -648,3 +648,173 @@ fn pregunta_del_motor_al_abrir() {
     );
     let _ = c.err;
 }
+
+/// Una API en la nube de mentira (formato OpenAI): `/v1/models` y `/v1/chat/completions` en streaming, solo con
+/// la llave buena. Guarda lo que le llegó para ver que nunca reciba las notas del vault.
+fn api_nube() -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://127.0.0.1:{}/v1", l.local_addr().unwrap().port());
+    let cuerpos: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+    let guardados = cuerpos.clone();
+    std::thread::spawn(move || {
+        for mut c in l.incoming().flatten() {
+            let guardados = guardados.clone();
+            std::thread::spawn(move || {
+                let mut r = BufReader::new(c.try_clone().unwrap());
+                let mut primera = String::new();
+                let _ = r.read_line(&mut primera);
+                let (mut largo, mut bien) = (0, false);
+                loop {
+                    let mut h = String::new();
+                    if r.read_line(&mut h).unwrap_or(0) == 0 || h.trim().is_empty() {
+                        break;
+                    }
+                    let h = h.to_lowercase();
+                    if let Some(v) = h.strip_prefix("content-length:") {
+                        largo = v.trim().parse().unwrap_or(0);
+                    }
+                    bien |= h.trim() == "authorization: bearer sk-ventana-1234567890";
+                }
+                let mut cuerpo = vec![0; largo];
+                let _ = r.read_exact(&mut cuerpo);
+                let cuerpo = String::from_utf8_lossy(&cuerpo).to_string();
+                let json = |c: &mut std::net::TcpStream, codigo: u16, t: &str| {
+                    let _ = write!(
+                        c,
+                        "HTTP/1.1 {codigo} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{t}",
+                        t.len()
+                    );
+                };
+                if !bien {
+                    return json(&mut c, 401, r#"{"error": {"message": "llave mala"}}"#);
+                }
+                if primera.starts_with("GET /v1/models") {
+                    return json(&mut c, 200, r#"{"data": [{"id": "mini"}, {"id": "grande"}]}"#);
+                }
+                guardados.lock().unwrap().push(cuerpo);
+                let _ = write!(c, "HTTP/1.0 200 OK\r\nContent-Type: text/event-stream\r\n\r\n");
+                for t in ["Hola ", "desde ", "la nube."] {
+                    let e = serde_json::json!({"choices": [{"delta": {"content": t}}]});
+                    let _ = write!(c, "data: {e}\n\n");
+                    let _ = c.flush();
+                    std::thread::sleep(Duration::from_millis(40));
+                }
+                let _ = write!(c, "data: [DONE]\n\n");
+            });
+        }
+    });
+    (url, cuerpos)
+}
+
+#[test]
+fn modelos_en_la_nube() {
+    let (t, bin) = preparar();
+    let falso = ServidorFalso::para_ventana();
+    let (url, cuerpos) = api_nube();
+    let c = correr(
+        t.path(),
+        &Entorno {
+            falso: &falso,
+            arranca: false,
+            bin: &bin,
+        },
+        &format!(
+            r#"
+        var API = {url:?};
+        var LLAVE = "sk-ventana-1234567890";
+        var m = chat.listaMensajes;
+        function ultima() {{ return m.obtener(m.count - 1); }}
+        function inicio() {{
+            datos.plantillas = nube.plantillas.length;
+            datos.guardo_mala = nube.guardar("", "Falsa", "openai", API, "sk-otra", "mini");
+            datos.lista_mala = filas(nube.lista).length;
+            nube.borrar("Falsa");
+            nube.probar("", "openai", API, LLAVE);
+            datos.probado = [];
+            nube.probado.connect(function (ok, mensaje, modelos) {{ datos.probado = [ok, mensaje, modelos]; }});
+        }}
+        function guardar() {{
+            datos.guardo = nube.guardar("", "Falsa", "openai", API, LLAVE, "mini, grande");
+            datos.lista = filas(nube.lista);
+            ventana.pagina = "ajustes";
+            prueba.procesar();
+            prueba.capturar("ajustes-nube");
+        }}
+        function mandar() {{
+            // El chat se entera de los modelos nuevos un instante después de guardar.
+            datos.nombres = lista(modelos.nombresChat);
+            datos.hay_instalados = modelos.hayInstalados;
+            ventana.pagina = "chat";
+            chat.modelo = "Falsa · mini";
+            chat.usarVault = true;
+            boveda.guardarEn("Secreta.md", "Mi nota secreta sobre el piano.\n");
+            boveda.recargar();
+            chat.enviar("Hola");
+        }}
+        function mirar() {{ prueba.capturar("chat-nube"); }}
+        function termino() {{
+            var f = ultima();
+            datos.respuesta = [f.rol, f.contenido, f.escribiendo, f.error];
+            datos.citas = f.citas.length;
+            datos.generando = chat.generando;
+            datos.avisos_chat = avisos.map(function (a) {{ return a[0]; }});
+            nube.borrar("Falsa");
+        }}
+        function borrado() {{
+            datos.nombres_tras_borrar = lista(modelos.nombresChat);
+            datos.modelo_tras_borrar = chat.modelo;
+            fin();
+        }}
+        paso(700, inicio);
+        paso(900, guardar);
+        paso(300, mandar);
+        paso(250, mirar);
+        paso(1200, termino);
+        paso(300, borrado);
+        "#
+        ),
+    );
+    let d = &c.d;
+    assert_eq!(d["plantillas"], 8);
+    // Con una llave mala no se guarda nada raro: el proveedor se guarda (la prueba es aparte) y se quita.
+    assert_eq!(d["guardo_mala"], true, "{d}");
+    assert_eq!(d["lista_mala"], 1);
+    assert_eq!(
+        d["probado"][0], true,
+        "probar: {} (la llave es la buena)",
+        d["probado"]
+    );
+    assert!(d["probado"][1].as_str().unwrap().contains("Funciona"), "{}", d["probado"]);
+    assert_eq!(d["probado"][2], "grande, mini");
+    assert_eq!(d["guardo"], true);
+    // La lista que ve QML nunca trae la llave entera.
+    let fila = &d["lista"][0];
+    assert_eq!(fila["nombre"], "Falsa");
+    assert_eq!(fila["llave"], "••••7890");
+    assert!(!d.to_string().contains("sk-ventana-1234567890"), "la llave salió a QML: {d}");
+    assert_eq!(d["nombres"], serde_json::json!(["qwen3:8b", "Falsa · mini", "Falsa · grande"]));
+    assert_eq!(
+        d["respuesta"],
+        serde_json::json!(["assistant", "Hola desde la nube.", false, ""]),
+        "{d}"
+    );
+    assert_eq!(d["citas"], 0, "con un modelo de la nube no se citan notas");
+    assert_eq!(d["generando"], false);
+    let avisos = textos(&serde_json::json!(
+        d["avisos_chat"].as_array().unwrap().iter().filter(|a| a.is_string()).collect::<Vec<_>>()
+    ));
+    assert!(avisos.iter().any(|a| a.contains("no le mando tus notas")), "{avisos:?}");
+    assert_eq!(d["nombres_tras_borrar"], serde_json::json!(["qwen3:8b"]));
+    assert_eq!(d["modelo_tras_borrar"], "qwen3:8b", "el chat vuelve a un modelo que sí existe");
+    // La API nunca vio el vault.
+    let vistos = cuerpos.lock().unwrap().join("\n");
+    assert!(vistos.contains("\"Falsa\"") || vistos.contains("\"mini\""), "{vistos}");
+    assert!(!vistos.contains("secreta"), "las notas llegaron a la nube: {vistos}");
+    // La llave quedó solo en llaves.json, con permisos 600, y se borró con el proveedor.
+    let casa = t.path().join("casa");
+    let llaves = casa.join("datos/llaves.json");
+    assert!(!fs::read_to_string(casa.join("datos/nube.json")).unwrap().contains("sk-ventana"));
+    assert_eq!(fs::metadata(&llaves).unwrap().permissions().mode() & 0o777, 0o600);
+    assert!(!fs::read_to_string(&llaves).unwrap().contains("sk-ventana"));
+}

@@ -84,6 +84,7 @@ use std::time::Duration;
 use vortex_local_ai::conversaciones;
 use vortex_local_ai::http::Cancelar;
 use vortex_local_ai::memoria::Fragmento;
+use vortex_local_ai::nube;
 use vortex_local_ai::ollama::Estadisticas;
 use vortex_local_ai::texto;
 use vortex_local_ai::tiempo;
@@ -451,7 +452,12 @@ impl qobject::Chat {
 
     fn generar(mut self: Pin<&mut Self>, historial: Vec<Value>, pregunta: String) {
         let modelo = self.rust().modelo.to_string();
-        let usar_vault = self.rust().usar_vault;
+        let en_la_nube = nube::es_de_la_nube(&modelo);
+        // Las notas del vault nunca se mandan a un proveedor de la nube: ese modelo contesta sin ellas.
+        let usar_vault = self.rust().usar_vault && !en_la_nube;
+        if en_la_nube && self.rust().usar_vault {
+            avisar("Ese modelo está en la nube: no le mando tus notas. Contesta sin tu vault.", "info");
+        }
         let cancelar = Cancelar::new();
         let trozos = self.rust().trozos.clone();
         {
@@ -501,6 +507,20 @@ impl qobject::Chat {
                 let (t1, t2) = (trozos.clone(), trozos.clone());
                 let mut al_trozo = move |t: &str| t1.lock().unwrap().0.push_str(t);
                 let mut al_pensar = move |t: &str| t2.lock().unwrap().1.push_str(t);
+                // Un modelo de la nube («Proveedor · modelo») va a su API con tu llave.
+                if nube::es_de_la_nube(&modelo) {
+                    let destinatario = comun().nube.lock().unwrap().resolver(&modelo).ok_or_else(|| {
+                        "Ese modelo de la nube ya no está: elige otro o revisa Ajustes → Modelos en la nube."
+                            .to_string()
+                    })?;
+                    return nube::chat(
+                        &destinatario,
+                        &mensajes,
+                        Some(&mut al_trozo),
+                        Some(&cancelar),
+                        Some(&mut al_pensar),
+                    );
+                }
                 let mut res = o.chat(
                     &modelo,
                     &mensajes,

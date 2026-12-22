@@ -44,7 +44,17 @@ pub struct Destino {
 }
 
 impl Destino {
+    /// La de Ollama: sin puerto, `http://` va al 11434.
     pub fn de_url(url: &str) -> Destino {
+        Destino::de_url_con(url, 11434)
+    }
+
+    /// La de un sitio web (una API en la nube): sin puerto, `http://` va al 80.
+    pub fn de_url_web(url: &str) -> Destino {
+        Destino::de_url_con(url, 80)
+    }
+
+    fn de_url_con(url: &str, puerto_http: u16) -> Destino {
         let (https, resto) = match url.split_once("://") {
             Some(("https", r)) => (true, r),
             Some((_, r)) => (false, r),
@@ -70,7 +80,7 @@ impl Destino {
         Destino {
             https,
             host: if host.is_empty() { "127.0.0.1".into() } else { host },
-            puerto: puerto.unwrap_or(if https { 443 } else { 11434 }),
+            puerto: puerto.unwrap_or(if https { 443 } else { puerto_http }),
             base: camino.trim_end_matches('/').to_string(),
         }
     }
@@ -251,6 +261,26 @@ impl Respuesta {
         inactividad: Duration,
         cancelar: Option<&Cancelar>,
     ) -> Result<Respuesta, ErrHttp> {
+        Respuesta::enviar_con(d, metodo, ruta, &[], cuerpo, inactividad, cancelar)
+    }
+
+    /// Como `enviar`, con encabezados de más (la llave de una API). Un encabezado con un salto de línea
+    /// se rechaza: así una llave mal pegada no puede meter otros encabezados.
+    pub fn enviar_con(
+        d: &Destino,
+        metodo: &str,
+        ruta: &str,
+        encabezados: &[(&str, &str)],
+        cuerpo: Option<&[u8]>,
+        inactividad: Duration,
+        cancelar: Option<&Cancelar>,
+    ) -> Result<Respuesta, ErrHttp> {
+        if encabezados
+            .iter()
+            .any(|(k, v)| k.chars().chain(v.chars()).any(|c| c == '\r' || c == '\n'))
+        {
+            return Err(ErrHttp::Raro);
+        }
         let mut s = conectar(d, inactividad)?;
         let host = if d.host.contains(':') {
             format!("[{}]:{}", d.host, d.puerto)
@@ -261,6 +291,9 @@ impl Respuesta {
             "{metodo} {}{ruta} HTTP/1.1\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n",
             d.base
         );
+        for (k, v) in encabezados {
+            pedido += &format!("{k}: {v}\r\n");
+        }
         if let Some(c) = cuerpo {
             pedido += &format!(
                 "Content-Type: application/json\r\nContent-Length: {}\r\n",
@@ -458,7 +491,19 @@ pub fn pedir(
     cuerpo: Option<&[u8]>,
     espera: Duration,
 ) -> Result<(u16, Vec<u8>), ErrHttp> {
-    let r = Respuesta::enviar(d, metodo, ruta, cuerpo, espera, None)?;
+    pedir_con(d, metodo, ruta, &[], cuerpo, espera)
+}
+
+/// `pedir` con encabezados de más.
+pub fn pedir_con(
+    d: &Destino,
+    metodo: &str,
+    ruta: &str,
+    encabezados: &[(&str, &str)],
+    cuerpo: Option<&[u8]>,
+    espera: Duration,
+) -> Result<(u16, Vec<u8>), ErrHttp> {
+    let r = Respuesta::enviar_con(d, metodo, ruta, encabezados, cuerpo, espera, None)?;
     let estado = r.estado;
     Ok((estado, r.todo(None)?))
 }
