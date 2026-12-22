@@ -1,36 +1,13 @@
 #!/usr/bin/env bash
-# Vortexine's Runner: juega y usa programas de Windows (.exe) con Proton.
-#   vortex-runner [ARCHIVO.exe]
-#   vortex-runner --correr ID
-# Corre «python -m vortex_runner» con el código donde esté:
-#   1. VORTEX_RUNNER_DIR, si la defines (para probar otra copia);
-#   2. la carpeta de este mismo archivo (el repo, o ~/.local/share/vortex-runner, donde lo deja
-#      «vortex runner instalar»).
+# Vortexine's Runner: juegos y programas de Windows (.exe y .msi) con Proton. La deja «vortex runner instalar».
+#   vortex-runner [ARCHIVO]
+# El programa es de Rust (paquete vortex-rust): /usr/lib/vortex/vortex-runner-rs. VORTEX_RUST_BIN cambia la carpeta.
 set -euo pipefail
 
-# 4.0: si está la versión en Rust (paquete vortex-rust), se usa esa: misma ventana, menos memoria.
-# VORTEX_RUNNER_PYTHON=1 obliga a usar la de Python.
 rust_bin="${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-runner-rs"
-if [[ -z "${VORTEX_RUNNER_PYTHON:-}" && -x "$rust_bin" ]]; then
-  export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}" MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
-  exec "$rust_bin" "$@"
-fi
-
-aqui="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-raiz=""
-for candidato in "${VORTEX_RUNNER_DIR:-}" "$aqui"; do
-  if [[ -n "$candidato" && -f "$candidato/vortex_runner/__init__.py" ]]; then
-    raiz="$candidato"
-    break
-  fi
-done
-if [[ -z "$raiz" ]]; then
-  echo "Vortexine's Runner no está instalado del todo: instálalo desde Vortexine's Shop o con «vortex runner instalar»." >&2
+if [[ ! -x "$rust_bin" ]]; then
+  echo "Vortexine's Runner no está instalado del todo: falta $rust_bin (paquete vortex-rust: corre «vortex actualizar»)." >&2
   exit 1
 fi
-
-export PYTHONPATH="$raiz${PYTHONPATH:+:$PYTHONPATH}"
-# Vortex 4.0: que la memoria que la app suelta vuelva al sistema al momento (glibc guarda una
-# arena por hilo y casi nunca las devuelve). Solo en las apps propias, nunca para toda la sesión.
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}" MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
-exec python3 -m vortex_runner "$@"
+exec "$rust_bin" "$@"

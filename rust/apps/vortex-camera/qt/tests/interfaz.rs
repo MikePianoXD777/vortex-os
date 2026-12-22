@@ -1,4 +1,4 @@
-//! La prueba de `apps/vortex-camera/pruebas/test_interfaz.py`, contra la ventana de Rust: sin pantalla
+//! La prueba de la ventana de Rust: sin pantalla
 //! (offscreen) y con la cámara falsa (RTSP de verdad, con ffmpeg). Carga los QML sin errores, el mosaico
 //! recibe video, la cámara con el código malo dice «código», la vista grande y las grabaciones reciben
 //! video, y el código de seguridad no sale en la terminal. Todo va a carpetas temporales (también el socket
@@ -11,22 +11,17 @@ extern crate cxx_qt_lib;
 
 use serde_json::Value;
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const CODIGO: &str = "CLAVE7Z9";
-
-fn raiz_repo() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.."))
-}
 
 #[test]
 fn ventana() {
     let guion = format!(
         "import sys; sys.path.insert(0, {:?}); from camara_falsa import CamaraFalsa\n\
          c = CamaraFalsa(0, 'admin', {CODIGO:?})\nprint(c.puerto, flush=True); sys.stdin.read(); c.cerrar()",
-        raiz_repo().join("apps/vortex-camera/pruebas").to_string_lossy()
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../tests")
     );
     let mut falsa = Command::new("python3")
         .args(["-c", &guion])
@@ -51,7 +46,6 @@ fn ventana() {
         .env("VORTEX_CAMERA_PRUEBA_CODIGO", CODIGO)
         .env("VORTEX_CAMERA_CONFIG", d.path())
         .env("VORTEX_CAMERA_COLORES", d.path().join("no-hay.json"))
-        .env("VORTEX_CAMERA_DIR", raiz_repo().join("apps/vortex-camera"))
         .env("TMPDIR", d.path())
         .env("XDG_STATE_HOME", d.path().join("estado"))
         .stdout(Stdio::piped())

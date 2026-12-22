@@ -1,14 +1,13 @@
 # Vortexine Video en Rust (`vortex-video-rs`)
 
-La cámara web de Vortexine's OS, reescrita en Rust. **La app oficial sigue siendo `vortex-video` (Python)**
-hasta que esta la iguale; esta se instala aparte como `vortex-video-rs`.
+La cámara web de Vortexine's OS, en Rust. **Es la app oficial**: el comando `vortex-video` (apps/vortex-video/vortex-video)
+salta a `vortex-video-rs`, que instala el paquete vortex-rust. Ya no queda código de Python.
 
 - `src/` — el **motor sin Qt** (`lib vortex_video`), con `cargo test`. Lee y escribe los mismos archivos que la
   de Python: `~/.config/vortex/video.json`, Imágenes/Cámara y Vídeos/Cámara, `~/.cache/vortex-video/miniatura.jpg`
   y el mismo socket de «una sola ventana» (`vortex-video-<uid>`).
 - `qt/` — **la ventana** (cxx-qt): `Puente` (= `vv`), `Colores` (= `colores`) y un arranque en C++ que los pone en
-  el contexto de QML. Carga **los mismos QML** de `apps/vortex-video/vortex_video/qml` (no se copian): la captura
-  offscreen sale idéntica a la de Python, píxel por píxel.
+  el contexto de QML. Sus QML están en `qt/qml` (el paquete los instala en `/usr/share/vortex-video-rs/qml`; `VORTEX_VIDEO_QML` cambia la carpeta).
 - `vortex-video-motor` — el motor sin ventana, para revisarlo (`--estado`) y medirlo (`--medir`).
 
 ## Funciones de la de Python, una por una
@@ -32,7 +31,7 @@ hasta que esta la iguale; esta se instala aparte como `vortex-video-rs`.
 | `sinCamara` (`VORTEX_VIDEO_SIN_CAMARA`) para pruebas | ✅ | `qt/src/puente.rs` |
 | Paleta del fondo en vivo (`colores.paleta`, `VORTEX_VIDEO_COLORES`) | ✅ motor (vortex-core) / ⏳ ventana | `qt/src/colores.rs` |
 | Estilo Basic, Adwaita Sans 14 px, id `vortex-video`, `QSG_RENDER_LOOP=basic` | ✅ | `qt/cpp/arranque.cpp` |
-| Cámara, foto, grabar, micrófono, temporizador, cuadrícula, pantalla completa | = los mismos QML (Qt Multimedia) | `apps/vortex-video/vortex_video/qml` |
+| Cámara, foto, grabar, micrófono, temporizador, cuadrícula, pantalla completa | = los QML (Qt Multimedia) | `qt/qml` |
 
 ✅ hecho y probado
 
@@ -50,6 +49,6 @@ hasta que esta la iguale; esta se instala aparte como `vortex-video-rs`.
 
 La mayor parte de la RAM es Qt Quick + Qt Multimedia, igual en las dos.
 
-## Listo para sustituir cuando
-Mike la pruebe con su cámara de verdad (foto, video, micrófono, temporizador) y se empaquete como `vortex-video-rs`
-(PKGBUILD aparte; los binarios en Release/CI esperan su decisión).
+## Estado
+Es la app oficial: el lanzador `vortex-video` (paquete vortex-video) ejecuta `/usr/lib/vortex/vortex-video-rs`. La versión de
+Python se retiró; las pruebas que tenía están portadas en `tests/motor.rs` y `qt/tests/interfaz.rs`.

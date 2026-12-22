@@ -3,7 +3,7 @@ ffmpeg (testsrc, H.264) a quien la pida, con usuario y contraseña. Pide Digest 
 una Imou de verdad (`Digest realm="Login to …",nonce="…"`, sin qop ni espacio tras la coma); con
 digest=False pide Basic, como algunas Dahua viejas.
 
-    python3 pruebas/camara_falsa.py 8554 admin CODIGO     # y se ve con: ffplay rtsp://admin:CODIGO@127.0.0.1:8554/cam/realmonitor?channel=1&subtype=1
+    python3 camara_falsa.py 8554 admin CODIGO     # y se ve con: ffplay rtsp://admin:CODIGO@127.0.0.1:8554/cam/realmonitor?channel=1&subtype=1
 
 Solo entiende lo que usan ffmpeg y Qt: OPTIONS, DESCRIBE, SETUP (por TCP intercalado; a UDP le dice
 461 y el cliente se pasa a TCP), PLAY y TEARDOWN. `rutas` guarda qué pidió cada cliente.

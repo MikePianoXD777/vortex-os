@@ -14,13 +14,11 @@
 #     salta a este si existe (VORTEX_MEMORIA_PYTHON=1 fuerza el de Python).
 #   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs,
 #     vortex-connect-rs y vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos
-#     QML). Su lanzador de Python (/usr/bin/vortex-…) salta al de Rust si existe; con
-#     VORTEX_<APP>_PYTHON=1 se fuerza el de Python. Video usa los QML del paquete vortex-video.
+#     QML). Su lanzador (/usr/bin/vortex-…, de cada paquete vortex-<app>) ejecuta el de Rust; ya no queda Python.
 #   - vortex-gestor-rs: el gestor de recursos (foco, scopes, modo juego, modo IA, presión de memoria), sin Qt, en un
 #     solo proceso: reemplaza al bash bin/vortex-gestor y a su ayudante en C vortex-eventos. El script
 #     /usr/bin/vortex-gestor salta a este binario si existe; con VORTEX_GESTOR_BASH=1 se fuerza el bash.
-#   - vortex-camera-rs: Vortexine's Camera (cxx-qt, los mismos QML). Su lanzador (el que deja «vortex camara
-#     instalar») salta a este si existe; VORTEX_CAMERA_PYTHON=1 fuerza la de Python.
+#   - vortex-camera-rs: Vortexine's Camera (cxx-qt). Su lanzador (el que deja «vortex camara instalar») ejecuta este.
 #   - vortex-player-rs: Vortex Player (cxx-qt, los mismos QML del paquete vortex-player). Su lanzador
 #     (/usr/bin/vortex-player) salta a este si existe; VORTEX_PLAYER_PYTHON=1 fuerza la de Python.
 #   - vortex-local-ai-rs: Vortexine's Local AI (cxx-qt, los mismos QML: chat con Ollama, modelos, vault y memoria). Su
@@ -64,7 +62,7 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=44
+pkgrel=45
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -224,18 +222,16 @@ package() {
     install -Dm755 "$b/miku-voz" "$pkgdir/usr/lib/vortex/miku-voz"
     install -d "$pkgdir/usr/share/vortex-miku-rs/qml"
     cp -r "$r/apps/miku/qt/qml/." "$pkgdir/usr/share/vortex-miku-rs/qml/"
-    # Los QML que cambian respecto a los de Python (Video usa los del paquete vortex-video).
+    # Los QML de cada app (cada una trae los suyos en rust/apps/<app>/qt/qml).
     install -d "$pkgdir/usr/share/vortex-task-manager/qml" "$pkgdir/usr/share/vortex-runner-rs/qml"
     cp -r "$r/apps/vortex-task-manager/qml/." "$pkgdir/usr/share/vortex-task-manager/qml/"
     cp -r "$r/apps/vortex-runner/qt/qml/." "$pkgdir/usr/share/vortex-runner-rs/qml/"
-    for a in shop app-installer connect shared; do
+    for a in shop app-installer connect shared video camera; do
         install -d "$pkgdir/usr/share/vortex-$a-rs/qml"
         cp -r "$r/apps/vortex-$a/qt/qml/." "$pkgdir/usr/share/vortex-$a-rs/qml/"
     done
-    # Camera no viene de fábrica («vortex camara instalar»): su lanzador le pasa sus propios QML; esta copia
-    # es por si se abre el binario solo.
-    install -d "$pkgdir/usr/share/vortex-camera-rs/qml"
-    cp -r "$r/../apps/vortex-camera/vortex_camera/qml/." "$pkgdir/usr/share/vortex-camera-rs/qml/"
+    # Camera no viene de fábrica («vortex camara instalar»): su lanzador (apps/vortex-camera/vortex-camera) solo
+    # ejecuta el binario; sus QML viajan aquí con el resto.
     # Local AI trae sus QML en el paquete vortex-local-ai; su lanzador le pasa los suyos, y esta copia es por si
     # se abre el binario solo.
     install -d "$pkgdir/usr/share/vortex-local-ai-rs/qml"

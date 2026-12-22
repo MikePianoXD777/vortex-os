@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # vortex-camara (2.4): instala, quita o abre Vortexine's Camera, la app de cámaras de seguridad (Imou y
 # Dahua) en mosaico. No viene de fábrica: se instala solo si la quieres, desde Vortexine's Shop o aquí,
-# para tu usuario y sin contraseña (todo lo que usa ya viene en Vortexine's OS: PySide6, Qt Multimedia
-# con FFmpeg y ffmpeg).
+# para tu usuario y sin contraseña (el programa es de Rust y viene en el paquete vortex-rust; además usa
+# Qt Multimedia con FFmpeg y ffmpeg, que ya vienen en Vortexine's OS).
 #
 #   vortex camara                 si está instalada y qué versión
 #   vortex camara instalar        la instala (o la pone al día) en ~/.local/share/vortex-camera
@@ -27,19 +27,22 @@ ICONO="$DATOS/icons/hicolor/scalable/apps/vortex-camera.svg"
 
 aviso() { printf 'vortex camara: %s\n' "$*" >&2; }
 
-version_de() { sed -n 's/^VERSION = "\(.*\)"$/\1/p' "$1/vortex_camera/__init__.py" 2>/dev/null; }
-instalada() { [[ -f "$DESTINO/vortex_camera/__init__.py" ]]; }
+RUST_BIN="${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-camera-rs"
+
+# La versión la dice el programa mismo: «Vortexine's Camera 1.0.0 (Rust)».
+version_de() { "$RUST_BIN" --version 2>/dev/null | sed -n "s/^Vortexine's Camera \(.*\) (Rust)\$/\1/p"; }
+instalada() { [[ -f "$DESTINO/vortex-camera" ]]; }
 
 faltantes() {
   local falta=()
-  command -v python3 >/dev/null || falta+=(python)
-  python3 -c 'import PySide6.QtMultimedia, PySide6.QtQuickControls2' 2>/dev/null || falta+=(pyside6 qt6-multimedia-ffmpeg)
+  [[ -d "${VORTEX_QT_QML:-/usr/lib/qt6/qml}/QtMultimedia" ]] || falta+=(qt6-multimedia-ffmpeg)
   command -v ffmpeg >/dev/null || falta+=(ffmpeg)
   printf '%s\n' "${falta[@]}"
 }
 
 instalar() {
-  [[ -f "$ORIGEN/vortex_camera/__init__.py" ]] || { aviso "no encuentro el código en $ORIGEN"; exit 1; }
+  [[ -f "$ORIGEN/vortex-camera" ]] || { aviso "no encuentro el código en $ORIGEN"; exit 1; }
+  [[ -x "$RUST_BIN" ]] || { aviso "falta el programa ($RUST_BIN, del paquete vortex-rust): corre «vortex actualizar»"; exit 2; }
   local falta
   falta="$(faltantes)"
   if [[ -n "$falta" ]]; then
@@ -50,8 +53,7 @@ instalar() {
   local nueva="$DESTINO.nueva"
   rm -rf "$nueva"
   mkdir -p "$nueva" "$(dirname "$BIN")" "$(dirname "$DESKTOP")" "$(dirname "$ICONO")"
-  cp -a "$ORIGEN/vortex_camera" "$ORIGEN/vortex-camera" "$nueva/"
-  find "$nueva" -name '__pycache__' -type d -prune -exec rm -rf {} +
+  cp -a "$ORIGEN/vortex-camera" "$nueva/"
   rm -rf "$DESTINO" && mv "$nueva" "$DESTINO"
   ln -sfn "$DESTINO/vortex-camera" "$BIN"
   sed "s|^Exec=vortex-camera|Exec=$DESTINO/vortex-camera|" \
@@ -62,24 +64,26 @@ instalar() {
 }
 
 quitar() {
-  pkill -f "python3 -m vortex_camera" 2>/dev/null || true
+  pkill -x vortex-camera-rs 2>/dev/null || true
   rm -rf "$DESTINO" "$DESTINO.nueva" "$DESKTOP" "$ICONO"
   if [[ -L "$BIN" ]]; then rm -f "$BIN"; fi
 }
 
 case "${1:-estado}" in
   estado)
-    if instalada; then echo "Vortexine's Camera $(version_de "$DESTINO") instalada"; else echo "Vortexine's Camera no está instalada"; exit 1; fi
+    if instalada; then echo "Vortexine's Camera $(version_de) instalada"; else echo "Vortexine's Camera no está instalada"; exit 1; fi
     ;;
   instalar)
     instalar
-    echo "Vortexine's Camera $(version_de "$DESTINO") instalada: búscala en el lanzador o ábrela con «vortex camara abrir»."
+    echo "Vortexine's Camera $(version_de) instalada: búscala en el lanzador o ábrela con «vortex camara abrir»."
     ;;
   actualizar)
     instalada || exit 0
-    [[ "$(version_de "$DESTINO")" == "$(version_de "$ORIGEN")" ]] && diff -rq -x __pycache__ "$ORIGEN/vortex_camera" "$DESTINO/vortex_camera" >/dev/null 2>&1 && exit 0
+    cmp -s "$ORIGEN/vortex-camera" "$DESTINO/vortex-camera" &&
+      cmp -s "$ORIGEN/share/applications/vortex-camera.desktop" <(sed "s|^Exec=$DESTINO/vortex-camera|Exec=vortex-camera|" "$DESKTOP" 2>/dev/null) &&
+      exit 0
     instalar
-    echo "Vortexine's Camera al día ($(version_de "$DESTINO"))"
+    echo "Vortexine's Camera al día ($(version_de))"
     ;;
   quitar)
     quitar

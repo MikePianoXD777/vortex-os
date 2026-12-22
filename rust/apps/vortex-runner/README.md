@@ -1,16 +1,15 @@
 # Vortexine's Runner en Rust (`vortex-runner-rs`)
 
-Abre programas y juegos de Windows (.exe) con Proton y `umu-run`, reescrito en Rust. **La app oficial sigue
-siendo `vortex-runner` (Python)** hasta que esta la iguale; esta se instala aparte como `vortex-runner-rs`.
-Comparten la biblioteca (`~/.local/share/vortex-runner-datos/biblioteca.json`, los íconos y los prefijos),
-los accesos del lanzador y el socket de «una sola ventana» (`vortex-runner-<uid>`).
+Abre programas y juegos de Windows (.exe) con Proton y `umu-run`, en Rust. **Es la app oficial**: el comando
+`vortex-runner` (`apps/vortex-runner/vortex-runner`, que deja «vortex runner instalar») ejecuta `vortex-runner-rs`
+(paquete vortex-rust). Ya no queda código de Python. La biblioteca (`~/.local/share/vortex-runner-datos/biblioteca.json`, los íconos y los prefijos),
+(la misma de siempre), los accesos del lanzador y el socket de «una sola ventana» (`vortex-runner-<uid>`) no cambiaron.
 
 - `src/` — el **motor sin Qt** (`lib vortex_runner`), con `cargo test`: rutas, lector de PE, Proton,
   biblioteca, `umu-run` y la lógica de `puente.py` (`estado.rs`).
 - `qt/` — **la ventana** (cxx-qt): `Puente` (= `runner`), `Colores` (= `colores`) y un arranque en C++ que los
-  pone en el contexto de QML. Los **QML (`qt/qml/`) son copia exacta, sin ningún cambio**, de
-  `apps/vortex-runner/vortex_runner/qml`: el puente de Rust tiene los mismos nombres de propiedades, señales
-  y slots que `puente.py`.
+  pone en el contexto de QML. Los **QML están en `qt/qml/`** (el paquete los instala en
+  `/usr/share/vortex-runner-rs/qml`; `VORTEX_RUNNER_QML` cambia la carpeta).
 - `vortex-runner-motor` — el motor sin ventana: `--correr ID`, `--estado` (qué ve el motor) y `--version`.
 
 ## Funciones de la de Python, una por una
