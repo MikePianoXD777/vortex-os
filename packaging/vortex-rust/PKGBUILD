@@ -47,6 +47,7 @@
 #     y el mismo JSON que el de Python. bin/vortex-ia solo ejecuta este.
 #   - vortex-qr-rs: «Pasar al cel» (un QR para bajar un archivo por tu wifi; cxx-qt, con su QML dentro del binario).
 #     bin/vortex-qr solo ejecuta este.
+#   - vortex-dictar-rs: dictar en cualquier app, con el oído de Miku (del mismo crate). bin/vortex-dictar solo ejecuta este.
 #   - vortex-shell-rs: los ayudantes del shell que eran scripts de Python (versión nueva, metrónomo y afinador, colores
 #     en las apps, orden de los temas y búsqueda de fondos). Lo pide vortex-shell, que depende de este paquete.
 #   - vortex-tirones (nuevo en la 4.0, solo en Rust): el detector de tirones de los juegos. Lo arranca el gestor al
@@ -237,6 +238,7 @@ package() {
     install -Dm755 "$b/miku-rs" "$pkgdir/usr/lib/vortex/miku-rs"
     install -Dm755 "$b/miku-aux" "$pkgdir/usr/lib/vortex/miku-aux"
     install -Dm755 "$b/vortex-miku-rs" "$pkgdir/usr/lib/vortex/vortex-miku-rs"
+    install -Dm755 "$b/vortex-dictar-rs" "$pkgdir/usr/lib/vortex/vortex-dictar-rs"
     # La voz Supertonic en Rust (carga la libonnxruntime.so de python-onnxruntime-cpu, que trae vortex-miku).
     install -Dm755 "$b/miku-voz" "$pkgdir/usr/lib/vortex/miku-voz"
     install -d "$pkgdir/usr/share/vortex-miku-rs/qml"

@@ -159,6 +159,23 @@ pub fn bandera_de_interrupcion() -> &'static std::sync::atomic::AtomicBool {
     &INTERRUMPIDO
 }
 
+pub use libc::SIGUSR1;
+
+static OTRA_VEZ: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+extern "C" fn al_sigusr1(_: libc::c_int) {
+    OTRA_VEZ.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Que SIGUSR1 (el atajo de dictar, apretado otra vez) no mate el proceso: solo levanta la bandera que devuelve.
+pub fn bandera_de_usr1() -> &'static std::sync::atomic::AtomicBool {
+    // SAFETY: el manejador solo escribe un AtomicBool, que es seguro dentro de una señal.
+    unsafe {
+        libc::signal(libc::SIGUSR1, al_sigusr1 as *const () as libc::sighandler_t);
+    }
+    &OTRA_VEZ
+}
+
 /// Pide un texto sin mostrarlo al escribir (una clave), como `getpass`: del terminal (/dev/tty) y, si no hay,
 /// de la entrada estándar. Vacío si no hay nada que leer.
 pub fn leer_secreto(aviso: &str) -> String {
