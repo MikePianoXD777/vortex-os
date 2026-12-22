@@ -294,10 +294,14 @@ sed -i \
   -e 's/^iso_application=.*/iso_application="Vortexine'\''s OS Live"/' \
   -e '/^file_permissions=(/,/^)/d' \
   "$perfil/profiledef.sh"
+# mkarchiso copia airootfs sin conservar los permisos (todo queda en 644): cada ejecutable va en esta lista. Sin
+# los dos «entrar», el login gráfico acepta la contraseña y regresa a la misma pantalla (ISO 5.1.8, 22/12/2026).
 cat >>"$perfil/profiledef.sh" <<'EOF'
 file_permissions=(
   ["/usr/local/bin/"]="0:0:755"
   ["/usr/share/vortex-os/"]="0:0:755"
+  ["/usr/share/vortex/greeter/entrar"]="0:0:755"
+  ["/usr/share/vortex/greeter/entrar-bloqueado"]="0:0:755"
 )
 EOF
 if ((prueba)); then

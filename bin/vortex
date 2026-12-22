@@ -1888,6 +1888,8 @@ pantalla_inicio() {
     cmp -s "$g/$f" "$r/usr/share/vortex/greeter/$f" || cambio=1
   done
   cmp -s "$g/vortex-greeter" "$r/usr/local/bin/vortex-greeter" || cambio=1
+  # Una ISO los dejó sin permiso de ejecución: el login aceptaba la contraseña y no entraba.
+  [[ -x "$r/usr/share/vortex/greeter/entrar" && -x "$r/usr/share/vortex/greeter/entrar-bloqueado" ]] || cambio=1
   if ((cambio)); then
     { sudo install -Dm644 -t "$r/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg" &&
       sudo install -Dm755 -t "$r/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado" &&
@@ -2103,6 +2105,62 @@ preparar_cargo() {
   export CARGO_BUILD_JOBS=$jobs
 }
 
+# 5.1.8: archivos que ya están en el disco pero pacman no tiene anotados (una actualización que se cortó, o que se
+# anotó en otro lado): pacman se niega a actualizar («existe en el sistema de archivos») y así se queda para siempre.
+# De lo que escribió pacman (el archivo $1), saca «paquete<TAB>ruta» de cada uno. Los que son de OTRO paquete dicen
+# «(pertenece a …)» al final: esos no salen aquí.
+conflictos_sin_dueno() {
+  sed -nE $'s/\r//g; s/\x1b\\[[0-9;?]*[a-zA-Z]//g; s/^([a-z0-9@._+-]+): (\\/.*) (existe en el sistema de archivos|exists in filesystem)$/\\1\t\\2/p' "$1" | sort -u
+}
+
+# ¿Se pueden reemplazar sin riesgo? Todos tienen que ser de paquetes que ya tienes, estar en /usr y no ser de nadie.
+# Con uno solo que no cumpla (o si pacman nombró un dueño), no: eso lo tiene que ver una persona.
+conflictos_seguros() { # LOG LISTA
+  local pkg ruta rutas=() pkgs=()
+  ! sed $'s/\r//g' "$1" | grep -qE '(existe en el sistema de archivos|exists in filesystem) \(' || return 1
+  while IFS=$'\t' read -r pkg ruta; do
+    [[ "$ruta" == /usr/* && "$ruta" != /usr/local/* && "$ruta/" != */../* ]] || return 1
+    rutas+=("$ruta")
+  done <<<"$2"
+  mapfile -t pkgs < <(cut -f1 <<<"$2" | sort -u)
+  pacman -Q "${pkgs[@]}" >/dev/null 2>&1 || return 1
+  # Con -q sale solo el nombre del dueño: si sale alguno, no se tocan.
+  [[ -z "$(pacman -Qqo "${rutas[@]}" 2>/dev/null)" ]]
+}
+
+# La ruta como la entiende --overwrite: es un patrón (se escapan sus signos) y la coma separa patrones (va «?»).
+patron_de_ruta() { sed 's/[][*?\\]/\\&/g; s/,/?/g' <<<"$1"; }
+
+# Después de un «paru -Syu» que falló: dice en palabras qué pasó y, si son archivos sin anotar, ofrece arreglarlo.
+# Sale con 0 solo si quedó actualizado.
+arreglar_actualizacion() { # LOG
+  local lista args=() pkg ruta r
+  [[ -r "$1" ]] || return 1
+  lista="$(conflictos_sin_dueno "$1")"
+  if [[ -z "$lista" ]]; then
+    if sed $'s/\r//g' "$1" | grep -qE 'no se pudo (satisfacer|resolver)|se rompe la dependencia|unable to satisfy|cannot resolve|breaks dependency'; then
+      echo
+      echo "Los repositorios van a medias: un paquete ya salió y otro que lo necesita todavía no."
+      echo "No es tu PC y casi siempre se arregla solo en un día o dos. No fuerces nada: vuelve a intentarlo mañana."
+    fi
+    return 1
+  fi
+  echo
+  echo "Hay $(wc -l <<<"$lista") archivos que ya están en tu disco pero el sistema no los tiene anotados. Suele pasar cuando"
+  echo "una actualización anterior no terminó de anotarse, y mientras sigan así no se puede actualizar nada. Son de:"
+  echo "  $(cut -f1 <<<"$lista" | sort -u | paste -sd' ')"
+  if ! conflictos_seguros "$1" "$lista"; then
+    echo "Alguno es de otro paquete o está fuera de /usr, así que no los toco. Pide ayuda con «vortex reporte»."
+    return 1
+  fi
+  echo "Los paquetes ya los tienes y ningún otro usa esos archivos: se pueden reemplazar por los nuevos sin perder nada tuyo."
+  [[ -t 0 ]] || { echo "Para arreglarlo, corre «vortex actualizar» en una terminal."; return 1; }
+  read -r -p "¿Los reemplazo y termino de actualizar? [S/n]: " r
+  [[ -z "$r" || "${r,,}" == s* ]] || return 1
+  while IFS=$'\t' read -r pkg ruta; do args+=(--overwrite "$(patron_de_ruta "$ruta")"); done <<<"$lista"
+  paru -Syu "${args[@]}"
+}
+
 cmd_actualizar() {
   # 5.1.7: lo que sale en la terminal queda en ~/.local/state/vortex/actualizar.log (y la vez anterior en
   # .log.1), para saber por qué falló sin tener que repetirlo. «script» deja la terminal tal cual: sudo y
@@ -2155,7 +2213,7 @@ cmd_actualizar() {
   # se quedaba en la versión de antes sin decir por qué. Se avisa y se sigue con lo nuestro.
   reimagined_bajar
   # 5.1.7: si falla, se anota: el aviso lo dice y al final se explica dónde quedó lo que pasó.
-  if paru -Syu; then
+  if paru -Syu || { [[ -n "${VORTEX_ACTUALIZAR_LOG:-}" ]] && arreglar_actualizacion "$ACTUALIZAR_LOG"; }; then
     rm -f "$AVISOS_ESTADO/sistema-fallo"
   else
     mkdir -p "$AVISOS_ESTADO" && : >"$AVISOS_ESTADO/sistema-fallo"

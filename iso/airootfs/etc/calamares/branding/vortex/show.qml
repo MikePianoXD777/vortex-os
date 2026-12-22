@@ -7,12 +7,19 @@ import calamares.slideshow 1.0
 Presentation {
     id: presentation
     property var textos: [
-        ["Las funciones de los grandes, fáciles de usar", "La capacidad sí, la complejidad no."],
+        ["Hazla inteligente", "Las funciones de los grandes, fáciles de usar. La capacidad sí, la complejidad no."],
         ["Hecho para jugar", "Kernel de CachyOS, planificador scx_lavd, modo juego automático y Proton listo."],
         ["Ligero de verdad", "En reposo usa casi nada de CPU: tu PC queda libre para lo que importa."],
         ["Tus colores, tu fondo", "Cambia el fondo y todo el escritorio toma sus colores."],
         ["Tus pantallas a toda velocidad", "Cada monitor a su frecuencia más alta, hasta 240 Hz, sin configurar nada."]
     ]
+
+    // Cada Slide ocupa solo el 90 % × 70 % de la ventana, y el fondo del QQuickWidget es blanco (el
+    // stylesheet no le llega): esto tapa el marco blanco.
+    Rectangle {
+        anchors.fill: parent
+        color: "#0b0d1a"
+    }
 
     Timer {
         interval: 7000

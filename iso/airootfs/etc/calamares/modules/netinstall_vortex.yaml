@@ -34,6 +34,17 @@
       description: "Otros juegos y lanzadores de Windows"
       selected: false
       packages: [ lutris ]
+    # Controles de Xbox: los dos drivers son de [cachyos] y se compilan solos con cada kernel nuevo (DKMS), por eso
+    # piden los headers (que traen clang y llvm). Van en dos casillas a propósito: xone-dkms apaga «xpad», el driver
+    # del kernel que usan los controles de Xbox 360 y muchos genéricos por cable. PlayStation y Switch no piden nada.
+    - name: "Control de Xbox por Bluetooth"
+      description: "Vibración, batería y botones bien puestos en los controles de Xbox One y Series por Bluetooth (xpadneo). Los de PlayStation y Switch ya funcionan sin marcar nada"
+      selected: false
+      packages: [ linux-cachyos-headers, xpadneo-dkms ]
+    - name: "Adaptador USB inalámbrico de Xbox"
+      description: "Solo si tienes el adaptador USB de Microsoft (xone). Ojo: con esto dejan de funcionar los controles de Xbox 360 y muchos genéricos por cable"
+      selected: false
+      packages: [ linux-cachyos-headers, xone-dkms ]
 
 - name: "Apps"
   description: "Lo de todos los días"

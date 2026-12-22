@@ -86,6 +86,20 @@ else:
         mal.append("Claude viene apagado: debe ir desmarcado por defecto (selected: false)")
     if c.get("packages") != ["vortex-claude"]:
         mal.append("Claude debe instalar vortex-claude: %r" % c.get("packages"))
+# Controles de Xbox: cada driver en su casilla, sin marcar y con los headers del kernel (DKMS compila con ellos).
+# xone-dkms apaga xpad (Xbox 360 y genéricos por cable): no puede ir con xpadneo ni venir marcado.
+for driver, otro in (("xpadneo-dkms", "xone-dkms"), ("xone-dkms", "xpadneo-dkms")):
+    casillas = [s for s in subs if driver in s.get("packages", [])]
+    if len(casillas) != 1:
+        mal.append(f"{driver}: tiene que estar en una sola casilla de netinstall_vortex.yaml")
+        continue
+    c = casillas[0]
+    if c.get("selected") is not False:
+        mal.append(f"{driver}: su casilla va sin marcar (selected: false)")
+    if "linux-cachyos-headers" not in c["packages"]:
+        mal.append(f"{driver}: sin linux-cachyos-headers DKMS no lo compila")
+    if otro in c["packages"]:
+        mal.append(f"{driver} y {otro} van en casillas distintas (xone apaga xpad)")
 # Los paquetes vortex-* de la lista salen de algún PKGBUILD de packaging/.
 nombres = set()
 for pkgbuild in glob.glob(raiz + "/packaging/*/PKGBUILD"):
@@ -203,6 +217,12 @@ for paso in ("shellprocess@vortex-reimagined-clave", "shellprocess@vortex-reimag
 if cargar("modules/notesqml_vortex-reimagined.conf").get("qmlFilename") != "vortex-reimagined" or \
         not os.path.exists(cal + "/branding/vortex/vortex-reimagined.qml"):
     mal.append("notesqml_vortex-reimagined.conf: tiene que abrir branding/vortex/vortex-reimagined.qml")
+# Tu disco: qué se borra, justo después de elegirlo y antes de que se toque nada.
+if "notesqml@vortex-disco" not in mostrar or mostrar.index("notesqml@vortex-disco") != mostrar.index("partition@vortex") + 1:
+    mal.append("settings.conf: la página notesqml@vortex-disco va justo después de partition@vortex")
+if cargar("modules/notesqml_vortex-disco.conf").get("qmlFilename") != "vortex-disco" or \
+        not os.path.exists(cal + "/branding/vortex/vortex-disco.qml"):
+    mal.append("notesqml_vortex-disco.conf: tiene que abrir branding/vortex/vortex-disco.qml")
 # Edición (Completa o Lite): la página va antes de «Apps y juegos», sus pasos después de packages, y
 # Vortex Studio ya no es casilla de netinstall (lo pone la Completa).
 if "notesqml@vortex-edicion" not in mostrar or mostrar.index("notesqml@vortex-edicion") > mostrar.index("netinstall@vortex"):
@@ -222,7 +242,7 @@ prog = [g for g in grupos if g["name"] == "Programación"]
 if len(prog) != 1 or prog[0].get("selected") is not True:
     mal.append("netinstall_vortex.yaml: falta el grupo «Programación» marcado")
 red_txt = open(raiz + "/iso/paquetes-red.txt").read().split()
-for p in ("rust", "base-devel"):
+for p in ("rust", "base-devel", "vortex-web"):
     if p not in red_txt:
         mal.append(f"paquetes-red.txt: {p} tiene que ir siempre («vortex actualizar» compila)")
 
@@ -478,6 +498,51 @@ if command -v qml6 >/dev/null; then
 else
   salto "sin qml6: no dibujo la página de Edición"
 fi
+# Tu disco: con un Calamares de mentira que contesta lo elegido, cada opción tiene que decir lo suyo.
+if command -v qml6 >/dev/null; then
+  mkdir -p "$T/qml-disco/io/calamares/core"
+  cp "$AQUI/iso/airootfs/etc/calamares/branding/vortex/vortex-disco.qml" "$T/qml-disco/"
+  printf 'module io.calamares.core\nsingleton Global 1.0 Global.qml\n' >"$T/qml-disco/io/calamares/core/qmldir"
+  cat >"$T/qml-disco/io/calamares/core/Global.qml" <<'EOF'
+pragma Singleton
+import QtQuick
+QtObject {
+    property string elegido: ""
+    function value(clave) { return clave === "partitionChoices" && elegido !== "" ? { install: elegido, swap: "none" } : undefined }
+}
+EOF
+  cat >"$T/qml-disco/probar.qml" <<'EOF'
+import QtQuick
+import QtQuick.Window
+import io.calamares.core 1.0
+Window {
+    id: v
+    width: 860; height: 580; visible: true
+    property var faltan: ["erase", "alongside", "replace", "manual", ""]
+    function buscar(o) { if (o.objectName === "titulo") return o; for (const h of o.children) { const r = buscar(h); if (r) return r } return null }
+    function sigue() {
+        if (!faltan.length) return Qt.quit();
+        const e = faltan.shift();
+        Global.elegido = e; l.item.onActivate();
+        console.log("DISCO [" + e + "] " + buscar(l.item).text);
+        Qt.callLater(() => l.item.grabToImage(r => { r.saveToFile("disco-" + (e || "nada") + ".png"); v.sigue() }));
+    }
+    Loader { id: l; anchors.fill: parent; source: Qt.resolvedUrl("vortex-disco.qml"); onLoaded: t.start() }
+    Timer { id: t; interval: 600; onTriggered: v.sigue() }
+}
+EOF
+  (cd "$T/qml-disco" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$PWD:${QML_IMPORT_PATH:-}" timeout 30 qml6 probar.qml >"$T/qml-disco.out" 2>&1)
+  dice() { grep -qF "DISCO [$1] $2" "$T/qml-disco.out"; }
+  probar "página Tu disco: se dibuja sin errores de QML" bash -c '[[ -s "$1/disco-nada.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-disco" "$T/qml-disco.out"
+  probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"
+  probar "página Tu disco: instalar junto dice que lo tuyo se queda" dice alongside "Lo que ya tienes se queda"
+  probar "página Tu disco: reemplazar dice qué partición se borra" dice replace "Se borra solo la partición que elegiste"
+  probar "página Tu disco: a mano no promete nada de más" dice manual "Se hará justo lo que marcaste"
+  probar "página Tu disco: si no sabe qué se eligió, no lo adivina" dice "" "Revisa bien qué se va a borrar"
+  if [[ -n "${VORTEX_PRUEBA_DISCO:-}" ]]; then cp "$T/qml-disco"/disco-*.png "$VORTEX_PRUEBA_DISCO/"; fi
+else
+  salto "sin qml6: no dibujo la página Tu disco"
+fi
 
 # ---------------------------------------------------------------------------------------------
 echo "== vortex claude instalar"
@@ -673,6 +738,17 @@ ae_sesion 0
 probar "al entrar: si termina bien, queda hecho" test -e "$AE/casa/.local/state/vortex/actualizado-al-entrar"
 ae_sesion 0
 probar "al entrar: ya hecho, no lo vuelve a abrir" test ! -s "$AE/vortex.log"
+rm -f "$AE/casa/.local/state/vortex/actualizado-al-entrar"; : >"$AE/marca/reimagined"
+export VORTEX_REIMAGINED_MARCA="$AE/marca/reimagined"
+ae_sesion 0
+probar "al entrar: Reimagined se ofrece después de actualizar" \
+  test "$(paste -sd, "$AE/vortex.log")" = "actualizar,reimagined abrir"
+rm -f "$AE/casa/.local/state/vortex/reimagined-ofrecido"
+ae_sesion 0
+probar "al entrar: sin nada que actualizar, Reimagined se ofrece igual" test "$(cat "$AE/vortex.log")" = "reimagined abrir"
+ae_sesion 0
+probar "al entrar: Reimagined se ofrece una sola vez" test ! -s "$AE/vortex.log"
+unset VORTEX_REIMAGINED_MARCA
 rm -f "$AE/marca/actualizar-al-entrar" "$AE/casa/.local/state/vortex/actualizado-al-entrar"
 ae_sesion 0
 probar "al entrar: sin la marca de la ISO no hace nada" test ! -s "$AE/vortex.log"
@@ -966,8 +1042,8 @@ else
   auto "$(id -gn)" "$YO"
   probar "casilla marcada: agrega [initial_session] con vortex-sesion y el usuario" \
     toml x "assert d['initial_session'] == {'command': 'vortex-sesion', 'user': '$YO'}"
-  probar "casilla marcada: la sesión normal (tuigreet con vortex-sesion) sigue igual" \
-    toml x "assert d['default_session']['user'] == 'greeter' and 'tuigreet' in d['default_session']['command'] and d['terminal']['vt'] == 1"
+  probar "casilla marcada: la pantalla de inicio (vortex-greeter) sigue igual" \
+    toml x "assert d['default_session']['user'] == 'greeter' and 'vortex-greeter' in d['default_session']['command'] and d['terminal']['vt'] == 1"
   auto "$(id -gn)" "$YO"
   probar "repetirlo no duplica la sección" lineas "$T/raiz/etc/greetd/config.toml" '^\[initial_session\]' 1
   # Como lo deja vortex-live (liveuser) en el live: se reemplaza, no se suma.

@@ -1,0 +1,6 @@
+# Vortexine's OS: que los módulos de Calamares reconozcan un disco btrfs (ver main.py).
+---
+type:       "job"
+name:       "vortex-btrfs"
+interface:  "python"
+script:     "main.py"

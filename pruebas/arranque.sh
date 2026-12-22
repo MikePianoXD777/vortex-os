@@ -28,6 +28,7 @@ no_contiene() { ! grep -qF -- "$2" "$1" 2>/dev/null; }
 POST="$AQUI/iso/airootfs/usr/local/bin/vortex-post-instalacion"
 GPU="$AQUI/iso/airootfs/usr/local/bin/vortex-gpu"
 MODBIOS="$AQUI/iso/airootfs/usr/lib/calamares/modules/vortex-bios"
+MODBTRFS="$AQUI/iso/airootfs/usr/lib/calamares/modules/vortex-btrfs"
 
 # Comandos de mentira. df: el espacio libre de /boot sale de $FAKE_LIBRE (MB); pacman, chwd,
 # notify-send, runuser y loginctl anotan lo que les piden en $T/llamadas.
@@ -116,7 +117,7 @@ def cargar(f):
     except Exception as e:
         mal.append(f"YAML roto: {f}: {e}")
         return None
-for f in sorted(glob.glob(cal + "/**/*.conf", recursive=True) + glob.glob(raiz + "/iso/airootfs/usr/lib/calamares/modules/vortex-bios/module.desc")):
+for f in sorted(glob.glob(cal + "/**/*.conf", recursive=True) + glob.glob(raiz + "/iso/airootfs/usr/lib/calamares/modules/vortex-*/module.desc")):
     cargar(f)
 
 s = cargar(cal + "/settings.conf") or {}
@@ -128,6 +129,8 @@ if all(p in ejecutar for p in ("grubcfg@vortex", "vortex-bios", "bootloader@vort
     i = ejecutar.index
     if not (i("shellprocess@vortex-final") < i("grubcfg@vortex") < i("vortex-bios") < i("bootloader@vortex")):
         mal.append("settings.conf: el orden tiene que ser vortex-final, grubcfg, vortex-bios, bootloader")
+if "vortex-btrfs" not in ejecutar or not ejecutar.index("partition@vortex") < ejecutar.index("vortex-btrfs") < ejecutar.index("mount"):
+    mal.append("settings.conf: vortex-btrfs va entre partition@vortex y mount")
 instancias = {(x["module"], x["id"]): x["config"] for x in s.get("instances", [])}
 if instancias.get(("grubcfg", "vortex")) != "grubcfg_vortex.conf":
     mal.append("settings.conf: falta la instancia grubcfg@vortex con grubcfg_vortex.conf")
@@ -151,6 +154,8 @@ if p.get("efiSystemPartition") != "/boot":
     mal.append("partition_vortex.conf: la partición EFI se monta en /boot")
 if (p.get("efi") or {}).get("minimumSize") != "300MiB":
     mal.append("partition_vortex.conf: falta efi.minimumSize")
+if p.get("defaultFileSystemType") != "Btrfs" or "Btrfs" not in (p.get("availableFileSystemTypes") or []):
+    mal.append("partition_vortex.conf: el sistema de archivos se escribe «Btrfs» (con «btrfs» Calamares instala en ext4)")
 
 unidades = {u["name"]: u for u in (cargar(cal + "/modules/services-systemd_vortex.conf") or {}).get("units", [])}
 if unidades.get("vortex-gpu", {}).get("action") != "enable":
@@ -187,6 +192,33 @@ probar "construir.sh enciende vortex-gpu.service por preset" grep -qx 'enable vo
 probar "construir.sh lo deja en multi-user.target.wants" grep -qF 'quiere multi-user vortex-gpu.service /etc/systemd/system/vortex-gpu.service' "$AQUI/iso/construir.sh"
 probar "vortex-gpu.service y vortex-gpu vienen en airootfs (construir.sh copia todo airootfs)" \
   test -f "$AQUI/iso/airootfs/etc/systemd/system/vortex-gpu.service" -a -x "$GPU"
+
+# ---------------------------------------------------------------------------------------------
+echo "== vortex-btrfs: fstab y bootloader reconocen el disco btrfs"
+cat >"$T/btrfs.py" <<'PY'
+import importlib.util, sys, types
+
+class GS:
+    def __init__(self, particiones): self.d = {"partitions": particiones}
+    def value(self, k): return [dict(p) for p in self.d[k]] if self.d.get(k) else self.d.get(k)  # copia, como Calamares
+    def insert(self, k, v): self.d[k] = v
+
+def correr(particiones):
+    cal = types.ModuleType("libcalamares")
+    cal.globalstorage = GS(particiones)
+    cal.utils = types.SimpleNamespace(debug=lambda *a: None)
+    sys.modules["libcalamares"] = cal
+    spec = importlib.util.spec_from_file_location("vortex_btrfs", sys.argv[1])
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.run() is None
+    return cal.globalstorage.d["partitions"]
+
+assert [p["fs"] for p in correr([{"fs": "fat32"}, {"fs": "Btrfs", "mountPoint": "/"}])] == ["fat32", "btrfs"]
+assert [p["fs"] for p in correr([{"fs": "ext4"}, {"fs": "btrfs"}])] == ["ext4", "btrfs"]
+assert correr(None) is None
+PY
+probar "«Btrfs» queda en minúsculas y lo demás no cambia" python3 -I "$T/btrfs.py" "$MODBTRFS/main.py"
 
 # ---------------------------------------------------------------------------------------------
 echo "== vortex-bios: Calamares no debe saltarse grub-install en BIOS"

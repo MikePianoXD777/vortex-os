@@ -11,6 +11,13 @@ siempre en **español**.
 - `pruebas/*.sh`: pruebas. `docs/notas-X.Y.Z.md`: notas de cada versión.
 
 ## Reglas
+- **Ecosistema propio (desde el 22/12/2026):** lo nuevo se programa aquí, no se resuelve metiendo un proyecto open
+  source de otros. La publicidad (videos, imágenes, textos) queda fuera de esta regla.
+  - Lo que ya está se queda: Arch, el kernel de CachyOS, Hyprland, Serpantinum, Proton, los drivers y las bibliotecas.
+    Se cambia por algo propio solo si Mike lo pide.
+  - Si algo nuevo de verdad necesita un proyecto ajeno (drivers, cifrado, códecs…), pregúntale a Mike antes.
+  - Propio es escrito aquí: no se copia código ajeno como si fuera nuestro, y los créditos y licencias de lo que sí
+    se usa no se quitan.
 - Cada cambio en `shell/src` o `shell/bin` sube `pkgrel` en `packaging/vortex-shell/PKGBUILD`.
   Cada cambio en `rust/` sube `pkgrel` en `packaging/vortex-rust/PKGBUILD`. Sin eso no llega a nadie.
 - Versión nueva: `VORTEX_VERSION` en `install/lib.sh`, `version`/`versionedName` en

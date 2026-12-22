@@ -19,6 +19,8 @@ lsp-plugins-lv2
 
 
 # --- Gráficos de 32 bits (juegos) y video por GPU (chwd pone el resto según la tarjeta) ---
+# El zlib de CachyOS: con lib32-zlib, la primera actualización se paraba a preguntar si remplazarlo.
+lib32-zlib-ng-compat
 lib32-mesa
 lib32-vulkan-radeon
 lib32-vulkan-intel
@@ -75,3 +77,4 @@ vortex-video
 vortex-shared
 vortex-connect
 vortex-local-ai
+vortex-web

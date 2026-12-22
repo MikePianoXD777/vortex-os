@@ -22,11 +22,18 @@ if [[ -e /etc/vortex/claude && ! -e "$estado/claude-listo" && ! -e "${XDG_CONFIG
 fi
 # Vortex Reimagined (ISO general, 5.1.6): si en el instalador se eligió «la activo cuando entre», o la clave
 # no se pudo activar al instalar, queda /var/lib/vortex/reimagined-pendiente. La primera vez que entra cada
-# usuario se le abre Ajustes en la tarjeta de Reimagined (una sola vez: la tarjeta sigue en Ajustes).
-if [[ -e /var/lib/vortex/reimagined-pendiente && ! -e "$estado/reimagined-ofrecido" ]] && command -v vortex >/dev/null; then
-  : >"$estado/reimagined-ofrecido"
-  (sleep 8; vortex reimagined abrir) >"$estado/reimagined.log" 2>&1 </dev/null &
+# usuario se le abre Ajustes en la tarjeta de Reimagined (una sola vez: la tarjeta sigue en Ajustes). Si
+# también toca actualizar (abajo), se abre al terminar: la terminal la tapaba y «vortex actualizar» reinicia
+# el shell.
+ofrecer_reimagined=0
+if [[ -e "${VORTEX_REIMAGINED_MARCA:-/var/lib/vortex/reimagined-pendiente}" && ! -e "$estado/reimagined-ofrecido" ]] && command -v vortex >/dev/null; then
+  ofrecer_reimagined=1
 fi
+abrir_reimagined() {
+  ((ofrecer_reimagined)) || return 0
+  : >"$estado/reimagined-ofrecido"
+  vortex reimagined abrir >"$estado/reimagined.log" 2>&1 </dev/null
+}
 # ISO general (5.1.8): la ISO instala Vortex en la versión con la que se armó; /var/lib/vortex/actualizar-al-entrar
 # (la deja vortex-post-instalacion) pide ponerlo en la última. La primera vez que entra cada usuario se abre
 # una terminal con «vortex actualizar» (pide su contraseña); si no termina bien, se ofrece otra vez en el
@@ -44,7 +51,7 @@ if [[ -e "$marca_actualizar" && ! -e "$estado/actualizado-al-entrar" ]] && comma
     [[ -S "$runtime/bus" ]] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus"
     WAYLAND_DISPLAY="$(cd "$runtime" 2>/dev/null && compgen -G 'wayland-*' | grep -v '\.lock$' | head -n1)"
     export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime"
-    command -v kitty >/dev/null || exit 0
+    command -v kitty >/dev/null || { abrir_reimagined; exit 0; }
     kitty --title "Actualizar Vortexine's" -e bash -c '
       echo "Bienvenido a Vortexine'"'"'s OS. Lo pongo en su última versión: es solo esta vez y tarda unos minutos."
       echo "Te va a pedir tu contraseña (la que pusiste al instalar)."
@@ -55,6 +62,9 @@ if [[ -e "$marca_actualizar" && ! -e "$estado/actualizado-al-entrar" ]] && comma
       else
         echo; read -rp "No se pudo terminar (arriba dice por qué). Lo intento otra vez la próxima vez que entres. Enter para cerrar."
       fi' _ "$estado/actualizado-al-entrar"
+    abrir_reimagined
   ) >"$estado/actualizar-al-entrar.log" 2>&1 </dev/null &
+elif ((ofrecer_reimagined)); then
+  (sleep "${VORTEX_SESION_ESPERA:-8}"; abrir_reimagined) >/dev/null 2>&1 </dev/null &
 fi
 exec start-hyprland </dev/null
