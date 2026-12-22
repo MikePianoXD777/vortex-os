@@ -643,14 +643,7 @@ fn limpiar_enlaces(raiz: &Path) -> Vec<String> {
                 let Ok(destino) = std::fs::read_link(&p) else {
                     continue;
                 };
-                let d = destino.to_string_lossy().into_owned();
-                let real = if d.starts_with('/') {
-                    normpath(&d)
-                } else {
-                    normpath(&unir(&carpeta.to_string_lossy(), &d))
-                };
-                let b = base.to_string_lossy();
-                if real != b && !real.starts_with(&format!("{b}/")) {
+                if !queda_dentro(carpeta, &destino, base) {
                     let _ = std::fs::remove_file(&p);
                     quitados.push(p.strip_prefix(base).unwrap_or(&p).to_string_lossy().into_owned());
                 }
@@ -661,6 +654,43 @@ fn limpiar_enlaces(raiz: &Path) -> Vec<String> {
     }
     recorrer(&base, &base, &mut quitados);
     quitados
+}
+
+/// ¿El enlace (que está en `carpeta` y apunta a `destino`) termina dentro de `base`? Se resuelve como lo haría
+/// el sistema, siguiendo los enlaces que encuentre por el camino: con «a -> .», un «b -> a/..» parece quedarse
+/// dentro si solo se mira el texto, y en realidad sube a la carpeta de arriba.
+fn queda_dentro(carpeta: &Path, destino: &Path, base: &Path) -> bool {
+    fn andar(actual: &mut PathBuf, camino: &Path, base: &Path, saltos: &mut u32) -> bool {
+        use std::path::Component;
+        for parte in camino.components() {
+            match parte {
+                Component::RootDir => *actual = PathBuf::from("/"),
+                Component::CurDir | Component::Prefix(_) => {}
+                Component::ParentDir => {
+                    actual.pop();
+                }
+                Component::Normal(n) => {
+                    actual.push(n);
+                    // Solo se siguen los de dentro: es lo que vino en el comprimido.
+                    if actual.starts_with(base)
+                        && let Ok(otro) = std::fs::read_link(&*actual)
+                    {
+                        *saltos += 1;
+                        if *saltos > 40 {
+                            return false;
+                        }
+                        actual.pop();
+                        if !andar(actual, &otro, base, saltos) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        true
+    }
+    let mut actual = carpeta.to_path_buf();
+    andar(&mut actual, destino, base, &mut 0) && actual.starts_with(base)
 }
 
 /// Un .iso trae carpetas de solo lectura: sin esto no se podrían mover ni mandar a la papelera.
@@ -1190,6 +1220,23 @@ fn extraer_suelto(
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn enlaces_encadenados_que_se_salen() {
+        use std::os::unix::fs::symlink;
+        let t = vortex_core::carpeta_de_prueba("enlaces-encadenados");
+        let raiz = t.join("r");
+        std::fs::create_dir_all(raiz.join("d")).unwrap();
+        std::fs::write(raiz.join("d/a.txt"), "x").unwrap();
+        symlink(".", raiz.join("a")).unwrap();
+        symlink("a/..", raiz.join("sube")).unwrap();
+        symlink("a/d/a.txt", raiz.join("bien")).unwrap();
+        symlink("vuelta", raiz.join("vuelta")).unwrap();
+        let quitados = limpiar_enlaces(&raiz);
+        assert_eq!(quitados, ["sube", "vuelta"]);
+        assert!(raiz.join("bien").exists());
+        let _ = std::fs::remove_dir_all(&t);
+    }
 
     fn e(nombre: &str, tipo: Tipo, destino: &str) -> Entrada {
         Entrada {

@@ -542,13 +542,22 @@ pub fn instalar_appimage(
         }
         destino = nombre_libre(&destino); // no es nuestro: no se toca, va al lado
     }
+    // Primero se copia aparte: si el disco se llena o cancelas, la versión que tenías sigue igual y no queda
+    // nada a medias (ni se pierde si elegiste justo el que ya está instalado).
+    let carpeta = destino.parent().unwrap_or(Path::new("."));
+    std::fs::create_dir_all(carpeta)?;
+    let etapa = tempfile::Builder::new()
+        .prefix(".vortex-instalando-")
+        .tempdir_in(carpeta)?;
+    let parcial = etapa.path().join("copia");
+    copiar(ruta, &parcial, control)?;
     if previo.is_some() {
         registro::deshacer(ctx, &id)?; // la versión anterior, a la papelera
     }
-    if let Some(p) = destino.parent() {
-        std::fs::create_dir_all(p)?;
+    if existe_o_enlace(&destino) {
+        destino = nombre_libre(&destino);
     }
-    copiar(ruta, &destino, control)?;
+    std::fs::rename(&parcial, &destino)?;
     std::fs::set_permissions(&destino, std::fs::Permissions::from_mode(0o755))?;
     let mut creados = vec![destino.clone()];
     let r = (|| -> Resultado<(registro::Entrada, PathBuf)> {
@@ -876,30 +885,47 @@ pub fn instalar_programa(
     let id = format!("programa-{carpeta}");
     let mut destino = ctx.rutas.opt().join(&carpeta);
     let previo = registro::buscar(ctx, &id);
-    if existe_o_enlace(&destino) || previo.is_some() {
-        if !reemplazar {
-            return Err(Error::Conflicto {
-                ruta: destino.clone(),
-                sugerida: destino,
-            });
-        }
-        if previo.is_some() {
-            registro::deshacer(ctx, &id)?;
-        }
-        if existe_o_enlace(&destino) {
-            destino = nombre_libre(&destino); // una carpeta que no es nuestra: no se toca, va al lado
-        }
+    if (existe_o_enlace(&destino) || previo.is_some()) && !reemplazar {
+        return Err(Error::Conflicto {
+            ruta: destino.clone(),
+            sugerida: destino,
+        });
     }
     std::fs::create_dir_all(ctx.rutas.opt())?;
+    // Se descomprime y se revisa aparte: si el archivo viene dañado, se llena el disco, cancelas o no trae
+    // programa, la versión que ya tenías sigue instalada.
+    let etapa = tempfile::Builder::new()
+        .prefix(".vortex-instalando-")
+        .tempdir_in(ctx.rutas.opt())?;
+    let nuevo = etapa.path().join(&carpeta);
     comprimidos::extraer(
         ctx,
         archivo,
-        &destino,
+        &nuevo,
         Some(entradas),
         contrasena,
         &control.escalado(0.9),
         true,
     )?;
+    let mut de_prueba = Vec::new();
+    buscar_en_arbol(&nuevo, &nombre_desktop, &mut de_prueba);
+    de_prueba.sort_by_key(|p| p.components().count());
+    let grupos_de_prueba = de_prueba
+        .into_iter()
+        .find(|p| dentro_de(p, &nuevo).is_some())
+        .map(|d| leer_texto(&d).map(|t| leer_desktop(&t)))
+        .transpose()?
+        .unwrap_or_default();
+    if buscar_ejecutable(&nuevo, &grupos_de_prueba, &nombre_desktop).is_none() {
+        return Err(Error::Mensaje(ctx.tr("programa_sin_ejecutable", &[])));
+    }
+    if previo.is_some() {
+        registro::deshacer(ctx, &id)?;
+    }
+    if existe_o_enlace(&destino) {
+        destino = nombre_libre(&destino); // una carpeta que no es nuestra: no se toca, va al lado
+    }
+    std::fs::rename(&nuevo, &destino)?;
     let mut creados: Vec<PathBuf> = vec![destino.clone()];
     let r = (|| -> Resultado<registro::Entrada> {
         let desktop_origen = if nombre_desktop.is_empty() {
