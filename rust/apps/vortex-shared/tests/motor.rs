@@ -613,3 +613,17 @@ fn se_apaga_solo() {
     }
     assert!(hilo.is_finished(), "no se queda corriendo");
 }
+
+#[test]
+fn un_enlace_a_otra_carpeta_no_se_recorre() {
+    let t = vortex_core::carpeta_de_prueba("shared-enlaces");
+    let c = t.join("carpeta");
+    std::fs::create_dir(&c).unwrap();
+    std::fs::write(c.join("a"), "12345").unwrap();
+    // como el «z:» de un prefijo de Wine: seguirlo recorrería todo el disco (o daría vueltas)
+    std::os::unix::fs::symlink("/", c.join("z")).unwrap();
+    std::os::unix::fs::symlink("..", c.join("arriba")).unwrap();
+    std::os::unix::fs::symlink("a", c.join("otra-a")).unwrap();
+    assert_eq!(motor::tamano(&c).unwrap(), 10);
+    let _ = std::fs::remove_dir_all(&t);
+}

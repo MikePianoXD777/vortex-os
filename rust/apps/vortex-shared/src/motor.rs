@@ -278,7 +278,9 @@ pub fn tamano(ruta: &Path) -> std::io::Result<u64> {
     Ok(peso_de(ruta, true))
 }
 
-/// Suma lo que pesan los archivos de una carpeta (lo que no se pueda leer cuenta cero).
+/// Suma lo que pesan los archivos de una carpeta (lo que no se pueda leer cuenta cero). Los enlaces a otra
+/// carpeta no se siguen (sendme tampoco los manda): un prefijo de Wine tiene uno a «/» y se recorrería todo
+/// el disco.
 fn peso_de(carpeta: &Path, seguir: bool) -> u64 {
     let mut total = 0;
     let Ok(lista) = std::fs::read_dir(carpeta) else {
@@ -286,15 +288,19 @@ fn peso_de(carpeta: &Path, seguir: bool) -> u64 {
     };
     for e in lista.flatten() {
         let ruta = e.path();
-        let m = if seguir {
-            std::fs::metadata(&ruta)
-        } else {
-            std::fs::symlink_metadata(&ruta)
+        let Ok(mut m) = std::fs::symlink_metadata(&ruta) else {
+            continue;
         };
-        match m {
-            Ok(m) if m.is_dir() => total += peso_de(&ruta, seguir),
-            Ok(m) => total += m.len(),
-            Err(_) => {}
+        if seguir && m.is_symlink() {
+            match std::fs::metadata(&ruta) {
+                Ok(d) if !d.is_dir() => m = d,
+                _ => continue,
+            }
+        }
+        if m.is_dir() {
+            total += peso_de(&ruta, seguir);
+        } else {
+            total += m.len();
         }
     }
     total
@@ -314,8 +320,14 @@ fn copiar_arbol(origen: &Path, destino: &Path) -> std::io::Result<()> {
     for e in std::fs::read_dir(origen)? {
         let e = e?;
         let (o, d) = (e.path(), destino.join(e.file_name()));
-        if std::fs::metadata(&o)?.is_dir() {
-            copiar_arbol(&o, &d)?;
+        let enlace = e.file_type()?.is_symlink();
+        let Ok(m) = std::fs::metadata(&o) else {
+            continue; // un enlace roto no tira todo el envío
+        };
+        if m.is_dir() {
+            if !enlace {
+                copiar_arbol(&o, &d)?;
+            }
         } else {
             enlazar(&o, &d)?;
         }
@@ -341,6 +353,8 @@ pub struct Envio {
     pub tam: u64,
     pub ticket: String,
     proc: Option<Child>,
+    /// Se prende para dejar de preparar (la ventana: «Cancelar» mientras calcula algo grande).
+    pub corte: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub lote: Option<PathBuf>,
     pub cwd: PathBuf,
 }
@@ -389,6 +403,7 @@ impl Envio {
             tam,
             ticket: String::new(),
             proc: None,
+            corte: Default::default(),
             lote: None,
             cwd,
         })
@@ -485,12 +500,23 @@ impl Envio {
                 }
             }
         });
-        match rx.recv_timeout(espera) {
-            Ok(t) => {
+        let fin = Instant::now() + espera;
+        let ticket = loop {
+            if self.corte.load(std::sync::atomic::Ordering::SeqCst) {
+                break None;
+            }
+            match rx.recv_timeout(Duration::from_millis(200)) {
+                Ok(t) => break Some(t),
+                Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < fin => {}
+                Err(_) => break None,
+            }
+        };
+        match ticket {
+            Some(t) => {
                 self.ticket = t.clone();
                 Ok(t)
             }
-            Err(_) => {
+            None => {
                 self.terminar();
                 error("No se pudo preparar el envío.")
             }
@@ -631,6 +657,9 @@ pub fn mandar(
                 continue;
             }
             Err(_) => return Err(cortada()),
+        }
+        if buffer.len() > MAX_LINEA && !buffer.contains(&b'\n') {
+            return error("La otra compu contestó algo raro. ¿Tiene la misma versión?");
         }
         while let Some(i) = buffer.iter().position(|b| *b == b'\n') {
             let resto = buffer.split_off(i + 1);

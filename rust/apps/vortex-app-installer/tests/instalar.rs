@@ -333,3 +333,41 @@ fn windows_con_runner() {
         ]]
     );
 }
+
+#[test]
+fn reinstalar_algo_danado_no_pierde_lo_instalado() {
+    let c = Casa::nueva();
+    let origen = programa_tar(&c.descargas.join("MiPrograma.tar.gz"));
+    let info = c.detectar(&origen);
+    c.ejecutar(&info, "instalar_programa", json!({})).unwrap();
+    let exe = c.home.join(".local/opt/mi-programa/mi-programa/mi-programa");
+    assert!(exe.exists());
+    // La «actualización» llegó cortada: se avisa y la versión instalada se queda como estaba.
+    let datos = std::fs::read(&origen).unwrap();
+    std::fs::write(&origen, &datos[..datos.len() / 2]).unwrap();
+    assert!(
+        c.ejecutar(&info, "instalar_programa", json!({"reemplazar": true}))
+            .is_err()
+    );
+    assert!(exe.exists());
+    assert_eq!(c.registro().len(), 1);
+    assert!(
+        std::fs::read_dir(c.home.join(".local/opt"))
+            .unwrap()
+            .flatten()
+            .all(|e| !e.file_name().to_string_lossy().starts_with(".vortex-"))
+    );
+}
+
+#[test]
+fn reemplazar_un_appimage_con_el_mismo_archivo_no_lo_pierde() {
+    let c = Casa::nueva();
+    let origen = appimage_falso(&c.descargas.join("Falso-1.0-x86_64.AppImage"), "Falso");
+    c.ejecutar(&c.detectar(&origen), "instalar_appimage", json!({}))
+        .unwrap();
+    let copia = c.home.join("Applications/Falso-1.0-x86_64.AppImage");
+    c.ejecutar(&c.detectar(&copia), "instalar_appimage", json!({"reemplazar": true}))
+        .unwrap();
+    assert!(copia.exists() && es_ejecutable(&copia));
+    assert_eq!(c.registro().len(), 1);
+}

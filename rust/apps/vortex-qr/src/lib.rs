@@ -23,6 +23,24 @@ pub fn configuracion() -> PathBuf {
         .map_or_else(|| vortex_core::rutas::home().join(".config"), PathBuf::from)
 }
 
+/// Donde se arma el .zip mientras se pasa: `~/.cache/vortex-qr`, en el disco. No va en `/tmp` porque ahí todo vive en
+/// la RAM y unos videos no caben. De paso borra lo que dejó una vez que se cerró a la fuerza (más de un día).
+pub fn carpeta_de_trabajo() -> std::io::Result<PathBuf> {
+    let cache = std::env::var_os("XDG_CACHE_HOME")
+        .filter(|v| !v.is_empty())
+        .map_or_else(|| vortex_core::rutas::home().join(".cache"), PathBuf::from)
+        .join("vortex-qr");
+    std::fs::create_dir_all(&cache)?;
+    let viejo = std::time::Duration::from_secs(24 * 3600);
+    for e in std::fs::read_dir(&cache)?.flatten() {
+        let pasado = e.metadata().and_then(|m| m.modified());
+        if pasado.is_ok_and(|t| t.elapsed().is_ok_and(|d| d > viejo)) {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+    Ok(cache)
+}
+
 pub fn aviso(titulo: &str, cuerpo: &str) {
     let _ = Command::new("notify-send")
         .args(["-a", "Vortexine's OS", "-i", "phone", titulo, cuerpo])

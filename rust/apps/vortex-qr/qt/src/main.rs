@@ -7,7 +7,10 @@ use std::ffi::OsString;
 use std::process::Command;
 use std::sync::Arc;
 use vortex_core::procesos::cual;
-use vortex_qr::{abrir_cortafuegos, aviso, clave, existentes, ip_local, servidor, tam_legible, thunar, zip};
+use vortex_qr::{
+    abrir_cortafuegos, aviso, carpeta_de_trabajo, clave, existentes, ip_local, servidor, tam_legible, thunar,
+    zip,
+};
 
 const USO: &str =
     "vortex-qr (Vortex 2.7): pasar un archivo al cel con un QR. Seleccionas archivos o carpetas en Thunar →
@@ -58,7 +61,7 @@ fn pasar(args: &[OsString]) -> Result<i32, String> {
     let texto = |e: std::io::Error| e.to_string();
     let tmp = tempfile::Builder::new()
         .prefix("vortex-qr-")
-        .tempdir()
+        .tempdir_in(carpeta_de_trabajo().map_err(texto)?)
         .map_err(texto)?;
     let archivo = match &rutas[..] {
         [uno] if uno.is_file() => uno.clone(),
@@ -118,7 +121,8 @@ fn main() {
             eprintln!("{USO}");
             Ok(1)
         }
-        _ => pasar(&args),
+        // Se abre desde Thunar, sin terminal: un error que solo se imprime es como si no hiciera nada.
+        _ => pasar(&args).inspect_err(|e| aviso("No se pudo pasar al cel", e)),
     };
     std::process::exit(codigo.unwrap_or_else(|e| {
         eprintln!("vortex-qr: {e}");

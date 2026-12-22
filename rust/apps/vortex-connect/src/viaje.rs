@@ -6,6 +6,7 @@
 
 use crate::ES_WINDOWS;
 use crate::motor::{Cancelar, Candado, Connect, Estado, Situacion};
+use crate::redes::Actual;
 use crate::sistema::Sistema;
 use crate::{APP_ID, NOMBRE};
 use std::io::{BufRead, BufReader};
@@ -144,6 +145,7 @@ pub struct Vigia {
     candado: Candado,
     ultimo_intento: Option<Instant>,
     ultimo_final: Option<Situacion>,
+    ultima_red: Actual,
 }
 
 impl Vigia {
@@ -154,6 +156,7 @@ impl Vigia {
             candado,
             ultimo_intento: None,
             ultimo_final: None,
+            ultima_red: Actual::default(),
         }
     }
 
@@ -164,8 +167,13 @@ impl Vigia {
             return Vuelta::Terminar;
         }
         let protegido = matches!(self.ultimo_final, Some(Situacion::Protegido | Situacion::SoloDns));
-        if self.ultimo_intento.is_some_and(|t| t.elapsed() < ENFRIAR_INTENTO) && !protegido {
-            return Vuelta::Nada; // el intento anterior no pudo: no insistir con cada cambio de la red
+        // El intento anterior no pudo: no insistir con cada cambio. Solo en esa misma red: si llegas a otra (sales
+        // de casa y entras a la de un café), se atiende de inmediato.
+        if self.ultimo_intento.is_some_and(|t| t.elapsed() < ENFRIAR_INTENTO)
+            && !protegido
+            && self.connect.redes.actual() == self.ultima_red
+        {
+            return Vuelta::Nada;
         }
         if !self.candado.tomar() {
             return Vuelta::Nada; // la ventana está trabajando
@@ -177,6 +185,7 @@ impl Vigia {
         };
         self.ultimo_intento = Some(Instant::now());
         self.ultimo_final = Some(r.situacion);
+        self.ultima_red = r.red.clone();
         let nombre = if r.red.ssid.is_empty() {
             "esta red"
         } else {
