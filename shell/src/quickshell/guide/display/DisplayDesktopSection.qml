@@ -120,10 +120,27 @@ SettingsBlob {
                 implicitHeight: col.implicitHeight + section.s(20)
                 radius: ThemeBackend.borderRadius
                 color: zona.containsMouse && !tarjeta.enUso ? ThemeBackend.surface1 : ThemeBackend.surface0
-                border.width: tarjeta.enUso || tarjeta.marcada ? section.s(2) : 1
-                border.color: tarjeta.enUso || tarjeta.marcada ? ThemeBackend.text : ThemeBackend.surface2
+                border.width: tarjeta.enUso || tarjeta.marcada || tarjeta.activeFocus ? section.s(2) : 1
+                border.color: tarjeta.enUso || tarjeta.marcada || tarjeta.activeFocus ? ThemeBackend.text : ThemeBackend.surface2
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                // Con el teclado: Enter (o espacio) la marca y el segundo Enter hace lo del botón.
+                function actuar() {
+                    if (tarjeta.puede) section.cambiar(tarjeta.modelData.clave);
+                    else if (tarjeta.modelData.falta) {
+                        section.marcado = "";
+                        section.instalar(tarjeta.modelData.falta, tarjeta.modelData.falta_nombre);
+                    }
+                }
+                activeFocusOnTab: !tarjeta.enUso && !section.busy
+                Keys.onPressed: (event) => {
+                    if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space) return;
+                    event.accepted = true;
+                    if (event.isAutoRepeat || tarjeta.enUso || section.busy) return;
+                    if (tarjeta.marcada) tarjeta.actuar();
+                    else section.marcado = tarjeta.modelData.clave;
+                }
 
                 MouseArea {
                     id: zona
@@ -236,13 +253,7 @@ SettingsBlob {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (tarjeta.puede) section.cambiar(tarjeta.modelData.clave);
-                                else if (tarjeta.modelData.falta) {
-                                    section.marcado = "";
-                                    section.instalar(tarjeta.modelData.falta, tarjeta.modelData.falta_nombre);
-                                }
-                            }
+                            onClicked: tarjeta.actuar()
                         }
                     }
                     Text {
