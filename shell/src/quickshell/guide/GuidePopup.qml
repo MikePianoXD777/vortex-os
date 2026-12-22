@@ -789,6 +789,28 @@ Item {
         if (next && next !== root) next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
     }
 
+    // Enter en la barra lateral: el foco pasa al primer control de la página (antes, sin ratón, no
+    // había manera de entrar). Luego ↑ y ↓ recorren los controles y Esc regresa.
+    function enterContent() {
+        let first = null;
+        let firstPos = null;
+        let queue = [contentArea];
+        while (queue.length > 0) {
+            let it = queue.shift();
+            if (!it.visible || !it.enabled || it.opacity === 0) continue;
+            if (it.activeFocusOnTab === true && it.width > 0 && it.height > 0) {
+                let p = it.mapToItem(contentArea, 0, 0);
+                if (!first || p.y < firstPos.y || (p.y === firstPos.y && p.x < firstPos.x)) {
+                    first = it;
+                    firstPos = p;
+                }
+            }
+            for (let i = 0; i < it.children.length; i++) queue.push(it.children[i]);
+        }
+        if (first) first.forceActiveFocus(Qt.TabFocusReason);
+        return !!first;
+    }
+
     function scrollIntoView(item) {
         if (!item) return;
         let p = item.parent;
@@ -1036,7 +1058,8 @@ Item {
             else root.prevTab();
             event.accepted = true;
         } else if (!root.searchActive && !root.focusInContent()) {
-            if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) root.scrollPage("down");
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.enterContent();
+            else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) root.scrollPage("down");
             else if (event.key === Qt.Key_PageUp) root.scrollPage("up");
             else if (event.key === Qt.Key_Home) root.scrollPage("home");
             else if (event.key === Qt.Key_End) root.scrollPage("end");
