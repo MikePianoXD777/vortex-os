@@ -275,12 +275,21 @@ impl qobject::Puente {
     }
 
     fn agregar_rutas(mut self: Pin<&mut Self>, rutas: &[String]) {
+        let mut carpetas = Vec::new();
         for ruta in rutas {
             let p = Path::new(ruta);
             if !p.exists() || self.as_ref().rust().lista.iter().any(|a| &a.ruta == ruta) {
                 continue;
             }
-            let Ok(tam) = motor::tamano(p) else { continue };
+            // Pesar una carpeta grande tarda: se apunta ya y el peso llega de un hilo aparte.
+            let carpeta = p.is_dir();
+            let tam = if carpeta {
+                carpetas.push(ruta.clone());
+                0
+            } else {
+                let Ok(tam) = motor::tamano(p) else { continue };
+                tam
+            };
             let nombre = Path::new(ruta.trim_end_matches('/'))
                 .file_name()
                 .map_or_else(|| ruta.clone(), |n| n.to_string_lossy().into_owned());
@@ -288,11 +297,33 @@ impl qobject::Puente {
                 ruta: ruta.clone(),
                 nombre,
                 tam,
-                texto: motor::humano(tam),
-                carpeta: p.is_dir(),
+                texto: if carpeta { "…".into() } else { motor::humano(tam) },
+                carpeta,
             });
         }
-        self.poner_archivos();
+        self.as_mut().poner_archivos();
+        if carpetas.is_empty() {
+            return;
+        }
+        let hilo = self.qt_thread();
+        std::thread::spawn(move || {
+            for ruta in carpetas {
+                let tam = motor::tamano(Path::new(&ruta)).unwrap_or(0);
+                let _ = hilo.queue(move |mut obj| {
+                    for a in obj
+                        .as_mut()
+                        .rust_mut()
+                        .lista
+                        .iter_mut()
+                        .filter(|a| a.ruta == ruta)
+                    {
+                        a.tam = tam;
+                        a.texto = motor::humano(tam);
+                    }
+                    obj.poner_archivos();
+                });
+            }
+        });
     }
 
     fn rutas(self: &Pin<&mut Self>) -> (Vec<PathBuf>, u64) {
@@ -371,10 +402,6 @@ impl qobject::Puente {
     }
 }
 
-fn mensaje_de(e: &ErrorShared, cancelado: bool) -> String {
-    if cancelado { String::new() } else { e.0.clone() }
-}
-
 impl qobject::Puente {
     fn actualizar_red(self: Pin<&mut Self>) {
         self.actualizar_red_con(false);
@@ -419,7 +446,14 @@ impl qobject::Puente {
         std::thread::spawn(move || {
             let resultado = (|| -> Result<(), ErrorShared> {
                 let mut envio = Envio::new(&cfg, &rutas)?;
+                envio.corte = bandera.clone();
+                // El peso se vuelve a sumar aquí: la carpeta pudo no estar contada todavía.
+                let total = envio.tam.max(total);
                 let r = envio.preparar(Duration::from_secs(900)).and_then(|_| {
+                    // Cancelaste mientras preparaba: a la otra compu no le llega nada.
+                    if bandera.load(Ordering::SeqCst) {
+                        return Err(ErrorShared("Cancelado.".into()));
+                    }
                     motor::mandar(
                         &cfg,
                         &host,
@@ -438,7 +472,12 @@ impl qobject::Puente {
                                     },
                                 )
                             };
-                            let _ = hilo.queue(move |obj| obj.poner(&t, p, true, ""));
+                            let b = bandera.clone();
+                            let _ = hilo.queue(move |obj| {
+                                if !b.load(Ordering::SeqCst) {
+                                    obj.poner(&t, p, true, "");
+                                }
+                            });
                         },
                         &|| bandera.load(Ordering::SeqCst),
                         Duration::from_secs(150),
@@ -447,13 +486,18 @@ impl qobject::Puente {
                 envio.terminar();
                 r
             })();
-            let cancelado = bandera.load(Ordering::SeqCst);
-            let _ = hilo.queue(move |mut obj| match resultado {
-                Ok(()) => {
-                    obj.as_mut().recordar(&host, &usuario);
-                    obj.poner("Listo: ya llegó.", 1.0, false, "exito");
+            let _ = hilo.queue(move |mut obj| {
+                // Ya cancelado: la ventana volvió a cero y quizá hay otro envío que no hay que pisar.
+                if bandera.load(Ordering::SeqCst) {
+                    return;
                 }
-                Err(e) => obj.poner(&mensaje_de(&e, cancelado), -1.0, false, "error"),
+                match resultado {
+                    Ok(()) => {
+                        obj.as_mut().recordar(&host, &usuario);
+                        obj.poner("Listo: ya llegó.", 1.0, false, "exito");
+                    }
+                    Err(e) => obj.poner(&e.0, -1.0, false, "error"),
+                }
             });
         });
     }
@@ -472,6 +516,7 @@ impl qobject::Puente {
         let hilo = self.qt_thread();
         std::thread::spawn(move || {
             let preparado = Envio::new(&cfg, &rutas).and_then(|mut e| {
+                e.corte = bandera.clone();
                 let t = e.preparar(Duration::from_secs(900));
                 t.map(|t| (e, t))
             });
@@ -498,7 +543,11 @@ impl qobject::Puente {
                     });
                 }
                 Err(e) => {
-                    let _ = hilo.queue(move |obj| obj.poner(&e.0, -1.0, false, "error"));
+                    let _ = hilo.queue(move |obj| {
+                        if !bandera.load(Ordering::SeqCst) {
+                            obj.poner(&e.0, -1.0, false, "error");
+                        }
+                    });
                 }
             }
         });
@@ -528,7 +577,12 @@ impl qobject::Puente {
         std::thread::spawn(move || {
             let mut avance = |n: u64| {
                 let t = format!("Recibiendo: {}", motor::humano(n));
-                let _ = hilo.queue(move |obj| obj.poner(&t, -1.0, true, ""));
+                let b = bandera.clone();
+                let _ = hilo.queue(move |obj| {
+                    if !b.load(Ordering::SeqCst) {
+                        obj.poner(&t, -1.0, true, "");
+                    }
+                });
             };
             let r = motor::recibir(
                 &cfg,
@@ -537,8 +591,8 @@ impl qobject::Puente {
                 &|| bandera.load(Ordering::SeqCst),
                 0,
             );
-            let cancelado = bandera.load(Ordering::SeqCst);
             let _ = hilo.queue(move |obj| match r {
+                _ if bandera.load(Ordering::SeqCst) => {}
                 Ok(quedaron) => {
                     let nombre = |p: &PathBuf| {
                         p.file_name()
@@ -551,7 +605,7 @@ impl qobject::Puente {
                     };
                     obj.poner(&format!("Ya llegó: {t}"), 1.0, false, "exito");
                 }
-                Err(e) => obj.poner(&mensaje_de(&e, cancelado), -1.0, false, "error"),
+                Err(e) => obj.poner(&e.0, -1.0, false, "error"),
             });
         });
     }
