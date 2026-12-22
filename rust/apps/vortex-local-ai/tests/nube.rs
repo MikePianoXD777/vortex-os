@@ -92,7 +92,7 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
     }
     let modelo = datos["model"].as_str().unwrap_or("");
     match linea.as_str() {
-        "GET /v1/models" => {
+        "GET /v1/models" | "GET /v1/models?limit=1000" => {
             let lista = json!({"data": [
                 {"id": "modelo-b"}, {"id": "models/modelo-a"}, {"id": "text-embedding-3-small"},
                 {"id": "whisper-1"},
@@ -105,6 +105,61 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
                 404,
                 r#"{"error": {"message": "The model does not exist"}}"#,
             );
+        }
+        "POST /v1/chat/completions" if modelo == "cortado" => {
+            // Se cae a media respuesta: ni finish_reason ni [DONE].
+            sse(
+                &mut c,
+                &[format!(
+                    "data: {}",
+                    json!({"choices": [{"delta": {"content": "Mitad"}}]})
+                )],
+                Duration::ZERO,
+            );
+        }
+        "POST /v1/chat/completions" if modelo == "byte-a-byte" => {
+            // Un trozo por byte: las eñes y los emojis llegan partidos. Sin [DONE], pero con finish_reason.
+            let cuerpo = format!(
+                "\r\ndata:\r\n\r\ndata: {}\r\n\r\n",
+                json!({"choices": [{"delta": {"content": "ñandú 🙌"}, "finish_reason": "stop"}]})
+            );
+            let _ = write!(c, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
+            for b in cuerpo.bytes() {
+                let _ = c.write_all(b"1\r\n");
+                let _ = c.write_all(&[b]);
+                let _ = c.write_all(b"\r\n");
+                let _ = c.flush();
+            }
+            let _ = write!(c, "0\r\n\r\n");
+        }
+        "POST /v1/chat/completions" if modelo == "filtrado" => {
+            let l = format!(
+                "data: {}",
+                json!({"choices": [{"delta": {}, "finish_reason": "content_filter"}]})
+            );
+            sse(&mut c, &[l, "data: [DONE]".into()], Duration::ZERO);
+        }
+        "POST /v1/chat/completions" if modelo == "gemini-llave" => {
+            enviar(
+                &mut c,
+                400,
+                r#"[{"error": {"code": 400, "message": "API key not valid. Please pass a valid API key.", "status": "INVALID_ARGUMENT"}}]"#,
+            );
+        }
+        "POST /v1/messages" if modelo == "saturado" => {
+            let ev = |tipo: &str, d: Value| format!("event: {tipo}\ndata: {d}");
+            let lineas = vec![
+                ev(
+                    "content_block_delta",
+                    json!({"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Ho"}}),
+                ),
+                ev("ping", json!({"type": "ping"})),
+                ev(
+                    "error",
+                    json!({"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}),
+                ),
+            ];
+            sse(&mut c, &lineas, Duration::ZERO);
         }
         "POST /v1/chat/completions" if modelo == "lento" => {
             let lineas: Vec<String> = (0..200)
@@ -258,6 +313,13 @@ fn guarda_las_llaves_aparte_y_con_permisos_600() {
         std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777,
         0o600
     );
+
+    // Cambiar de sitio sin pegar la llave no se la lleva.
+    let mut otro = n.proveedor("OR").unwrap().clone();
+    otro.url = "https://otro-sitio.mx/v1".into();
+    assert!(n.guardar("OR", otro, Some("")).is_err());
+    assert_eq!(n.llave_para("OR", "https://openrouter.ai/api/v2"), Some(LLAVE));
+    assert_eq!(n.llave_para("OR", "https://otro-sitio.mx/v1"), None);
 
     n.borrar("OR").unwrap();
     assert!(n.proveedores().is_empty() && !n.tiene_llave("OR"));
@@ -483,4 +545,21 @@ fn debug_no_ensena_la_llave() {
         modelo: "m".into(),
     };
     assert!(!format!("{d:?} {d:#?}").contains(LLAVE));
+}
+
+#[test]
+fn respuestas_rotas_se_dicen_y_no_pasan_por_completas() {
+    let api = ApiFalsa::new();
+    let hola = [json!({"role": "user", "content": "hola"})];
+    let pedir = |f, m: &str| nube::chat(&api.destinatario(f, m, Some(LLAVE)), &hola, None, None, None);
+    let e = pedir(Formato::OpenAI, "cortado").unwrap_err();
+    assert!(e.contains("Se cortó la conexión"), "{e}");
+    let (r, _) = pedir(Formato::OpenAI, "byte-a-byte").unwrap();
+    assert_eq!(r, "ñandú 🙌");
+    let e = pedir(Formato::OpenAI, "filtrado").unwrap_err();
+    assert!(e.contains("no quiso contestar"), "{e}");
+    let e = pedir(Formato::OpenAI, "gemini-llave").unwrap_err();
+    assert!(e.contains("no aceptó tu llave") && e.contains("not valid"), "{e}");
+    let e = pedir(Formato::Anthropic, "saturado").unwrap_err();
+    assert!(e.contains("Overloaded"), "{e}");
 }

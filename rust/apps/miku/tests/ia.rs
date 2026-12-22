@@ -692,3 +692,68 @@ fn el_ollama_propio_se_cierra_con_calma_y_luego_a_la_fuerza() {
     ia.parar_ollama_propio();
     assert!(!vortex_miku::sistema::existe(pid), "no queda corriendo");
 }
+
+#[test]
+fn la_clave_llega_pero_no_va_en_los_argumentos_de_curl() {
+    use std::io::{Read, Write};
+    let m = mundo();
+    // Un servidor que, antes de contestar, mira con qué argumentos corre el curl que le habla.
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://127.0.0.1:{}/v1", l.local_addr().unwrap().port());
+    let hilo = std::thread::spawn(move || {
+        let (mut c, _) = l.accept().unwrap();
+        let mut pedido = Vec::new();
+        let mut b = [0u8; 4096];
+        while !pedido.windows(5).any(|w| w == b"hola!") {
+            let n = c.read(&mut b).unwrap();
+            assert!(n > 0);
+            pedido.extend_from_slice(&b[..n]);
+        }
+        let puerto = c.local_addr().unwrap().port().to_string();
+        let args: String = std::fs::read_dir("/proc")
+            .unwrap()
+            .flatten()
+            .filter_map(|e| std::fs::read(e.path().join("cmdline")).ok())
+            .map(|a| String::from_utf8_lossy(&a).into_owned())
+            .filter(|a| a.starts_with("curl\0") && a.contains(&puerto))
+            .collect();
+        let cuerpo = "Incorrect key: sk-secreta-123456";
+        let _ = write!(
+            c,
+            "HTTP/1.1 418 X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{cuerpo}",
+            cuerpo.len()
+        );
+        (String::from_utf8_lossy(&pedido).into_owned(), args)
+    });
+    let ia = Ia::nueva(m.rutas.clone());
+    let mut p = ia::proveedor_base("otra", "");
+    p.url = url;
+    p.modelo = "x".into();
+    let mut ia = ia;
+    ia.llavero = false;
+    ia.guardar_clave("otra", "sk-secreta-123456").unwrap();
+    let e = ia
+        .completar(&p, &serde_json::json!([{"role": "user", "content": "hola!"}]), 10)
+        .unwrap_err();
+    let (pedido, args) = hilo.join().unwrap();
+    assert!(
+        pedido.contains("Authorization: Bearer sk-secreta-123456"),
+        "{pedido}"
+    );
+    assert!(args.contains("curl"), "no encontré el curl");
+    assert!(!args.contains("sk-secreta"), "la clave se ve en ps: {args}");
+    assert!(!e.mensaje.contains("sk-secreta"), "{e}");
+}
+
+#[test]
+fn la_ia_local_que_no_cabe_lo_dice() {
+    let p = ia::proveedor_base("local", "http://127.0.0.1:1");
+    let e = ia::explicar(
+        &p,
+        500,
+        r#"{"error":{"message":"model requires more system memory (9 GiB) than is available"}}"#,
+    );
+    assert_eq!(e.clave, "memoria");
+    assert!(e.mensaje.contains("No me cabe"), "{e}");
+    assert!(!ia::explicar(&p, 500, "raro").mensaje.contains("mucha gente"));
+}

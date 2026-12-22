@@ -1042,7 +1042,8 @@ fn la_visita_con_gpu_chica_habla_con_la_voz_ligera() {
         let d = tempfile::tempdir().unwrap();
         let copia = d.path().join("prueba");
         std::fs::copy(&yo, &copia).unwrap();
-        let o = std::process::Command::new(&copia)
+        let mut orden = std::process::Command::new(&copia);
+        orden
             .args([
                 "--exact",
                 "la_visita_con_gpu_chica_habla_con_la_voz_ligera",
@@ -1052,9 +1053,16 @@ fn la_visita_con_gpu_chica_habla_con_la_voz_ligera() {
             .env("VORTEX_MIKU_VISITA", "Llevas 2 horas. Suerte.")
             .env("VORTEX_MIKU_VOZ", "supertonic-f1")
             .env_remove("VORTEX_MIKU_VOZ_BIN")
-            .env_remove("VORTEX_MIKU_VOZ_PYTHON")
-            .output()
-            .unwrap();
+            .env_remove("VORTEX_MIKU_VOZ_PYTHON");
+        // Con las demás pruebas lanzando programas a la vez, la copia recién escrita puede salir «ocupada».
+        let o = loop {
+            match orden.output() {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                r => break r.unwrap(),
+            }
+        };
         assert!(
             o.status.success(),
             "{}\n{}",

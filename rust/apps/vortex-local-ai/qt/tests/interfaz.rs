@@ -327,6 +327,27 @@ fn chat() {
             chat.abrir(primero);
             datos.abierto = filas(m).map(function (x) { return x.rol; });
             prueba.capturar("chat-abierto");
+            // Regenerar y que falle: la respuesta de antes se queda.
+            var bueno = chat.modelo;
+            datos.antes = ultima().contenido;
+            chat.modelo = "noexiste";
+            chat.regenerar();
+            datos.bueno = bueno;
+        }
+        var cambiado;
+        function sin_perder() {
+            datos.tras_fallar = [ultima().rol, ultima().contenido, m.count];
+            chat.modelo = datos.bueno;
+            chat.nuevo();
+            chat.usarVault = false;
+            chat.enviar("Pregunta a medias");
+            cambiado = chat.actual;
+        }
+        function cambiar() { chat.nuevo(); }
+        function revisar() {
+            datos.nuevo_limpio = [m.count, chat.generando];
+            var conv = JSON.parse(prueba.leer(CASA + "/datos/chats/" + cambiado + ".json"));
+            datos.a_medias = conv.mensajes.map(function (x) { return x.role; });
             fin();
         }
         paso(500, mandar);
@@ -337,6 +358,9 @@ fn chat() {
         paso(1500, regenerado);
         paso(1500, con_vault);
         paso(300, guardado);
+        paso(900, sin_perder);
+        paso(350, cambiar);
+        paso(1500, revisar);
         "#,
     );
     let d = &c.d;
@@ -392,6 +416,17 @@ fn chat() {
     assert!(citas.contains(&"Ideas.md"), "{citas:?}");
     assert_eq!(d["chats_en_vault"].as_array().unwrap().len(), 1);
     assert_eq!(d["abierto"], cuatro);
+    assert_eq!(
+        d["tras_fallar"],
+        serde_json::json!(["assistant", d["antes"], 4]),
+        "regenerar sin éxito no borra la respuesta"
+    );
+    assert_eq!(d["nuevo_limpio"], serde_json::json!([0, false]));
+    assert_eq!(
+        d["a_medias"],
+        serde_json::json!(["user", "assistant"]),
+        "cambiar de chat a media respuesta la deja en el suyo"
+    );
     // Lo que se le mandó al modelo: el historial al regenerar, y la nota en el «system» al usar el vault.
     let chats = falso.estado.chats.lock().unwrap();
     let roles = |i: usize| -> Vec<String> {
@@ -403,7 +438,7 @@ fn chat() {
             .collect()
     };
     assert_eq!(roles(2), ["user", "assistant", "user"], "al regenerar");
-    assert_eq!(roles(chats.len() - 1)[0], "system");
+    assert!(chats.iter().any(|c| c["messages"][0]["role"] == "system"));
 }
 
 #[test]

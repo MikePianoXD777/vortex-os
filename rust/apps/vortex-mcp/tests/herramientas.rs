@@ -42,7 +42,25 @@ impl Mundo {
                 t.path().display()
             ),
         );
+        // Lo único de la PC que ven las pruebas: utilidades que no tocan nada del usuario. Ni fish, hyprctl,
+        // wl-paste, grim, ps ni navegadores de verdad: esos, falsos o ninguno (curl sí, contra 127.0.0.1).
+        let u = t.path().join("utiles");
+        std::fs::create_dir_all(&u).unwrap();
+        for n in [
+            "cat", "sleep", "curl", "bsdtar", "tar", "gzip", "bzip2", "xz", "zstd", "unzip", "zip", "7z",
+        ] {
+            for d in ["/usr/bin", "/bin"] {
+                let real = Path::new(d).join(n);
+                if real.exists() {
+                    std::os::unix::fs::symlink(real, u.join(n)).unwrap();
+                    break;
+                }
+            }
+        }
         Mundo { t }
+    }
+    fn path(&self) -> String {
+        format!("{}:{}", self.bin().display(), self.p().join("utiles").display())
     }
     fn p(&self) -> &Path {
         self.t.path()
@@ -73,7 +91,7 @@ impl Servidor {
     fn nuevo(m: &Mundo, extra: &[(&str, &str)]) -> Servidor {
         let mut c = Command::new(programa());
         c.env_clear()
-            .env("PATH", format!("{}:/usr/bin:/bin", m.bin().display()))
+            .env("PATH", m.path())
             .env("HOME", m.p().join("home"))
             .env("XDG_CONFIG_HOME", m.p().join("config"))
             .env("XDG_DATA_HOME", m.p().join("data"))
@@ -253,6 +271,7 @@ fn pantalla_ventanas_portapapeles_e_historial() {
     );
     script(&b, "wl-paste", &format!("cat {p}/portapapeles"));
     script(&b, "fish", "printf 'ls\\ncd /tmp\\nvortex actualizar\\n'");
+    script(&b, "ps", "echo 'quickshell 12 3.0 100'");
     let mut s = m.servidor();
 
     let (t, r) = s.usar("ver_pantalla", json!({}));
@@ -320,6 +339,10 @@ fn pantalla_ventanas_portapapeles_e_historial() {
         s.usar("historial_terminal", json!({"cantidad": 3})).0,
         "ls\ncd /tmp\nvortex actualizar"
     );
+    // fish instalado pero sin historial (la persona usa bash): el de bash.
+    script(&b, "fish", ":");
+    std::fs::write(m.p().join("home/.bash_history"), "cuatro\n").unwrap();
+    assert_eq!(s.usar("historial_terminal", json!({})).0, "cuatro");
     std::fs::remove_file(b.join("fish")).unwrap();
     std::fs::write(m.p().join("home/.bash_history"), "uno\ndos\ntres\n").unwrap();
     assert_eq!(
@@ -628,6 +651,20 @@ fn archivos_de_claude() {
         .1["isError"],
         true
     );
+    // Mover algo sobre sí mismo lo borraba; una carpeta dentro de sí misma se copiaba sin fin.
+    for (de, a) in [
+        ("sub/otra.txt", "sub/otra.txt"),
+        ("sub/otra.txt", "sub"),
+        ("sub", "sub/adentro"),
+    ] {
+        let (_, r) = s.usar(
+            "archivos_mover",
+            json!({"origen": de, "destino": a, "sobrescribir": true}),
+        );
+        assert_eq!(r["isError"], true, "{de} → {a}");
+    }
+    assert_eq!(std::fs::read_to_string(c.join("sub/otra.txt")).unwrap(), "x");
+    assert!(!c.join("sub/adentro").exists());
     let (t, _) = s.usar("archivos_borrar", json!({"nombre": "sub"}));
     assert_eq!(t, "Borré «sub».");
     assert!(!c.join("sub").exists());
@@ -855,7 +892,7 @@ fn sin_navegador_abierto() {
             .env("XDG_CONFIG_HOME", m.p().join("config"))
             .env("XDG_DATA_HOME", m.p().join("data"))
             .env("VORTEX_CLAUDE_ARCHIVOS", m.carpeta())
-            .env("PATH", format!("{}:/usr/bin:/bin", m.bin().display()))
+            .env("PATH", m.path())
             .output()
             .unwrap()
     };

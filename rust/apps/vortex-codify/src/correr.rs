@@ -25,6 +25,49 @@ pub enum Evento {
 
 pub type Enviar = Arc<dyn Fn(Evento) + Send + Sync>;
 
+/// Lo más que se guarda de la salida que todavía no pinta la ventana (es lo que enseña el panel).
+pub const MAX_EN_ESPERA: usize = 200_000;
+
+/// Mete un evento en el buzón de la ventana. Un programa que escribe sin parar (`while True: print`) no puede
+/// llenar la memoria: los pedazos seguidos se juntan y de cada tramo solo quedan los últimos
+/// [`MAX_EN_ESPERA`] bytes.
+pub fn juntar<C: PartialEq>(buzon: &mut Vec<(C, Evento)>, canal: C, ev: Evento) {
+    if let Some((c, Evento::Salida { texto, error })) = buzon.last_mut()
+        && let Evento::Salida {
+            texto: nuevo,
+            error: e2,
+        } = &ev
+        && *c == canal
+        && error == e2
+    {
+        texto.push_str(nuevo);
+        if texto.len() > MAX_EN_ESPERA * 2 {
+            let mut corte = texto.len() - MAX_EN_ESPERA;
+            while !texto.is_char_boundary(corte) {
+                corte += 1;
+            }
+            texto.drain(..corte);
+        }
+        return;
+    }
+    buzon.push((canal, ev));
+    // Salida y errores alternados hacen muchos tramos: se tiran los más viejos.
+    let mut peso: usize = buzon.iter().map(|(_, e)| peso_de(e)).sum();
+    while peso > MAX_EN_ESPERA * 2 {
+        let Some(i) = buzon.iter().position(|(_, e)| peso_de(e) > 0) else {
+            break;
+        };
+        peso -= peso_de(&buzon.remove(i).1);
+    }
+}
+
+fn peso_de(e: &Evento) -> usize {
+    match e {
+        Evento::Salida { texto, .. } => texto.len(),
+        _ => 0,
+    }
+}
+
 #[derive(Default)]
 struct Estado {
     pid: Option<u32>,
@@ -69,6 +112,14 @@ impl Proceso {
                     matar_grupo(pid, "KILL");
                 }
             });
+        }
+    }
+
+    /// Lo termina ya, sin pedírselo por las buenas (al cerrar la app no hay quién espere).
+    pub fn matar(&self) {
+        let e = self.estado.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(pid) = e.pid.filter(|_| !e.termino) {
+            matar_grupo(pid, "KILL");
         }
     }
 
@@ -440,5 +491,32 @@ mod pruebas {
         assert!(interpretar_cd("ls", &d).is_none());
         assert!(interpretar_cd("cdx", &d).is_none());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn la_salida_sin_fin_no_llena_la_memoria() {
+        let mut b = Vec::new();
+        for i in 0..100_000 {
+            let texto = "ñandú sin parar\n".to_string();
+            juntar(
+                &mut b,
+                1,
+                Evento::Salida {
+                    texto,
+                    error: i % 1000 == 0,
+                },
+            );
+        }
+        juntar(
+            &mut b,
+            1,
+            Evento::Termino {
+                codigo: Some(0),
+                ms: 1,
+            },
+        );
+        let total: usize = b.iter().map(|(_, e)| peso_de(e)).sum();
+        assert!(total <= MAX_EN_ESPERA * 2 && total > 0, "{total}");
+        assert!(matches!(b.last(), Some((_, Evento::Termino { .. }))));
     }
 }

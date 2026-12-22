@@ -1412,6 +1412,14 @@ pub fn archivos_mover(args: &Args) -> Resultado<Vec<Value>> {
     if destino.is_dir() {
         destino = destino.join(origen.file_name().unwrap_or_default());
     }
+    if destino == origen {
+        return Err(Error::new(
+            "El origen y el destino son el mismo: no hay nada que mover.",
+        ));
+    }
+    if destino.starts_with(&origen) {
+        return Err(Error::new("No se puede meter una carpeta dentro de sí misma."));
+    }
     if destino.exists() && !verdad(args.get("sobrescribir")) {
         return Err(Error(format!(
             "Ya existe «{}» (usa «sobrescribir»: true si quieres reemplazarlo).",
@@ -1425,7 +1433,9 @@ pub fn archivos_mover(args: &Args) -> Resultado<Vec<Value>> {
         fs::create_dir_all(padre).map_err(err_os)?;
         chmod(padre, 0o700).map_err(err_os)?;
     }
-    if destino.exists() && !destino.is_dir() {
+    // Un archivo sobre otro lo reemplaza el propio movimiento, de una vez: borrar antes lo perdía si luego
+    // fallaba. Solo una carpeta necesita que el archivo ya no esté.
+    if origen.is_dir() && destino.is_file() {
         let _ = fs::remove_file(&destino);
     }
     mover(&origen, &destino)?;

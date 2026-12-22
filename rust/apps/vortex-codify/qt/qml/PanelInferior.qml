@@ -205,6 +205,8 @@ Rectangle {
                     if (text.trim() === "") return
                     historial.push(text)
                     posHistorial = historial.length
+                    // Antes de mandar: así sale «Detener» (el «cd» lo apaga enseguida).
+                    raiz.terminalOcupada = true
                     codify.terminal(text)
                     text = ""
                 }

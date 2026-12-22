@@ -244,6 +244,11 @@ impl LectorTar {
     }
 
     fn leer_datos(&mut self, n: u64) -> io::Result<Vec<u8>> {
+        // Solo son nombres largos: un tamaño enorme en la cabecera pediría esa memoria de golpe y tumbaría
+        // el servidor.
+        if n > 1 << 20 {
+            return Err(io::Error::other("invalid header"));
+        }
         let mut b = vec![0u8; n as usize];
         self.r.read_exact(&mut b)?;
         let relleno = (512 - n % 512) % 512;
@@ -654,5 +659,29 @@ mod pruebas {
             revisar_nombre(&dest, "a/b.txt").unwrap(),
             normalizar(&fs::canonicalize(d.path()).unwrap().join("x-extraido/a/b.txt"))
         );
+    }
+
+    #[test]
+    fn una_cabecera_enorme_no_pide_memoria() {
+        let mut b = [0u8; 512];
+        b[0] = b'x';
+        b[124..136].copy_from_slice(b"77777777777\0");
+        b[156] = b'L';
+        let suma: u32 = b
+            .iter()
+            .enumerate()
+            .map(|(i, x)| {
+                if (148..156).contains(&i) {
+                    32
+                } else {
+                    u32::from(*x)
+                }
+            })
+            .sum();
+        b[148..156].copy_from_slice(format!("{suma:06o}\0 ").as_bytes());
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("bomba.tar");
+        fs::write(&p, b).unwrap();
+        assert!(listar(&p).is_err());
     }
 }

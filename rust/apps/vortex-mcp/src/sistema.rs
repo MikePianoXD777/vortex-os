@@ -185,20 +185,21 @@ pub fn historial_terminal(args: &Args) -> Resultado<Vec<Value>> {
     revisar_permiso()?;
     let n = entero(numero(args, "cantidad", 20.0)?).clamp(1, 200);
     // --reverse deja lo más reciente al final sin invertir las líneas de un comando multilínea.
-    let lineas: Vec<String> = match ejecutar(&["fish", "-c", &format!("history --max {n} --reverse")], 15) {
-        Ok(salida) => salida.lines().map(String::from).collect(),
-        Err(_) => {
-            let archivo = home().join(".bash_history");
-            match std::fs::read(&archivo) {
-                Ok(b) => {
-                    let t = String::from_utf8_lossy(&b).into_owned();
-                    let todas: Vec<String> = t.lines().map(String::from).collect();
-                    let desde = todas.len().saturating_sub(n as usize);
-                    todas[desde..].to_vec()
-                }
-                Err(_) => Vec::new(),
-            }
-        }
+    let de_fish: Vec<String> = ejecutar(&["fish", "-c", &format!("history --max {n} --reverse")], 15)
+        .map(|salida| salida.lines().map(String::from).collect())
+        .unwrap_or_default();
+    // Sin fish, o con su historial vacío (usa bash y fish solo está instalado): el de bash.
+    let lineas = if de_fish.is_empty() {
+        std::fs::read(home().join(".bash_history"))
+            .map(|b| {
+                let t = String::from_utf8_lossy(&b).into_owned();
+                let todas: Vec<String> = t.lines().map(String::from).collect();
+                let desde = todas.len().saturating_sub(n as usize);
+                todas[desde..].to_vec()
+            })
+            .unwrap_or_default()
+    } else {
+        de_fish
     };
     avisar("Claude leyó tus últimos comandos");
     let t = lineas.join("\n");

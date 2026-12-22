@@ -106,7 +106,15 @@ pub struct ChatRust {
     trozos: Arc<Mutex<(String, String)>>,
     /// Para parar el reloj de 60 ms que pinta los trozos.
     pintando: Option<Arc<AtomicBool>>,
+    /// Sube con cada respuesta: la que se dejó a medias ya no escribe en el chat que está abierto.
+    turno: u64,
+    /// El modelo de la respuesta que se está escribiendo.
+    respondiendo: String,
+    /// Al regenerar, la respuesta de antes (mensajes y filas), por si la nueva no llega.
+    anterior: Option<Anterior>,
 }
+
+type Anterior = (Vec<Value>, Vec<Map<String, Value>>);
 
 impl Default for ChatRust {
     fn default() -> Self {
@@ -147,6 +155,9 @@ impl Default for ChatRust {
             cancelar: Cancelar::new(),
             trozos: Arc::new(Mutex::new((String::new(), String::new()))),
             pintando: None,
+            turno: 0,
+            respondiendo: String::new(),
+            anterior: None,
         }
     }
 }
@@ -199,11 +210,13 @@ fn citas_de_fragmentos(f: &[Fragmento]) -> Vec<Value> {
     ))
 }
 
-/// `{"role", "content"}` de los mensajes del usuario y de la IA que tienen texto.
-fn historial_de(mensajes: &[Value]) -> Vec<Value> {
+/// `{"role", "content"}` de los mensajes del usuario y de la IA que tienen texto. Para un modelo de la nube
+/// se quitan las respuestas que citaron notas: llevan lo que dicen tus notas y esas no salen de tu PC.
+fn historial_de(mensajes: &[Value], para_la_nube: bool) -> Vec<Value> {
     mensajes
         .iter()
         .filter(|m| matches!(texto_de(m, "role"), "user" | "assistant") && !texto_de(m, "content").is_empty())
+        .filter(|m| !para_la_nube || m.get("citas").and_then(Value::as_array).is_none_or(Vec::is_empty))
         .map(|m| json!({"role": texto_de(m, "role"), "content": texto_de(m, "content")}))
         .collect()
 }
@@ -299,9 +312,7 @@ impl qobject::Chat {
     // --- conversaciones ---
 
     fn nuevo(mut self: Pin<&mut Self>) {
-        if self.rust().generando {
-            self.as_mut().detener();
-        }
+        self.as_mut().cortar();
         let modelo = self.rust().modelo.to_string();
         self.as_mut().rust_mut().conv = conversaciones::nueva(&modelo, "");
         self.rust().mensajes.poner(vec![]);
@@ -309,9 +320,7 @@ impl qobject::Chat {
     }
 
     fn abrir(mut self: Pin<&mut Self>, ident: &QString) {
-        if self.rust().generando {
-            self.as_mut().detener();
-        }
+        self.as_mut().cortar();
         let id = ident.to_string();
         let Some(conv) = conversaciones::abrir(&comun().rutas.chats(), &id) else {
             avisar("No encontré ese chat.", "error");
@@ -351,6 +360,10 @@ impl qobject::Chat {
 
     fn borrar(mut self: Pin<&mut Self>, ident: &QString) {
         let id = ident.to_string();
+        // Antes de borrar: si se está contestando en este chat, al cortar se guardaría otra vez.
+        if texto_de(&self.rust().conv, "id") == id {
+            self.as_mut().cortar();
+        }
         if let Err(e) = conversaciones::borrar(&comun().rutas.chats(), &id) {
             avisar(e, "error");
         }
@@ -399,8 +412,11 @@ impl qobject::Chat {
             en_general(|g| g.ir_a(&QString::from("modelos")));
             return;
         }
-        let historial = historial_de(self.rust().conv["mensajes"].as_array().map_or(&[], Vec::as_slice));
         let modelo = self.rust().modelo.to_string();
+        let historial = historial_de(
+            self.rust().conv["mensajes"].as_array().map_or(&[], Vec::as_slice),
+            nube::es_de_la_nube(&modelo),
+        );
         let usar_vault = self.rust().usar_vault;
         {
             let conv = &mut self.as_mut().rust_mut().conv;
@@ -418,6 +434,8 @@ impl qobject::Chat {
         self.rust()
             .mensajes
             .agregar(json!({"rol": "user", "contenido": texto}));
+        // La pregunta se guarda ya: cerrar la app a media respuesta no la pierde.
+        self.as_mut().guardar();
         self.generar(historial, texto);
     }
 
@@ -425,7 +443,8 @@ impl qobject::Chat {
         if self.rust().generando {
             return;
         }
-        let (historial, pregunta) = {
+        let para_la_nube = nube::es_de_la_nube(&self.rust().modelo.to_string());
+        let (historial, pregunta, viejos) = {
             let conv = &mut self.as_mut().rust_mut().conv;
             let Some(msgs) = conv["mensajes"].as_array_mut() else {
                 return;
@@ -434,8 +453,8 @@ impl qobject::Chat {
                 return;
             };
             let pregunta = texto_de(&msgs[i_user], "content").to_string();
-            msgs.truncate(i_user + 1);
-            (historial_de(&msgs[..i_user]), pregunta)
+            let viejos = msgs.split_off(i_user + 1);
+            (historial_de(&msgs[..i_user], para_la_nube), pregunta, viejos)
         };
         let filas = self.rust().mensajes.filas();
         let ultima_user = filas
@@ -443,11 +462,80 @@ impl qobject::Chat {
             .rposition(|f| f.get("rol").and_then(Value::as_str) == Some("user"))
             .map_or(-1, |i| i as i32);
         self.rust().mensajes.quitar_desde(ultima_user + 1);
+        let filas_viejas = filas.into_iter().skip((ultima_user + 1) as usize).collect();
+        self.as_mut().rust_mut().anterior = Some((viejos, filas_viejas));
         self.generar(historial, pregunta);
     }
 
     fn detener(self: Pin<&mut Self>) {
         self.rust().cancelar.set();
+    }
+
+    /// Deja a medias la respuesta que se está escribiendo (al cambiar de chat): se guarda en SU chat y lo
+    /// que todavía mande el modelo ya no se anota en ningún lado.
+    fn cortar(mut self: Pin<&mut Self>) {
+        if !self.rust().generando {
+            return;
+        }
+        self.rust().cancelar.set();
+        if let Some(p) = self.as_mut().rust_mut().pintando.take() {
+            p.store(true, Ordering::SeqCst);
+        }
+        self.as_mut().volcar();
+        self.as_mut().rust_mut().turno += 1;
+        let fila = self.rust().mensajes.cuenta() - 1;
+        let modelo = self.rust().respondiendo.clone();
+        self.rust().mensajes.cambiar(
+            fila,
+            json!({"escribiendo": false, "pensando": false, "datos": "Detenido"}),
+        );
+        self.as_mut().anotar(fila, modelo);
+        self.as_mut().poner_generando(false);
+        self.guardar();
+    }
+
+    /// Pasa la respuesta de la fila `fila` a la conversación. Al regenerar, si no llegó nada, regresa la de
+    /// antes.
+    fn anotar(mut self: Pin<&mut Self>, fila: i32, modelo: String) {
+        let ahora = self.rust().mensajes.fila(fila);
+        let dato = |k: &str| ahora.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let (contenido, pensamiento) = (dato("contenido"), dato("pensamiento"));
+        let anterior = self.as_mut().rust_mut().anterior.take();
+        if contenido.is_empty()
+            && let Some((viejos, filas)) = anterior
+            && !viejos.is_empty()
+        {
+            if let Some(msgs) = self.as_mut().rust_mut().conv["mensajes"].as_array_mut() {
+                msgs.extend(viejos);
+            }
+            let error = dato("error");
+            self.rust().mensajes.quitar_desde(fila);
+            for f in filas {
+                self.rust().mensajes.agregar(Value::Object(f));
+            }
+            if !error.is_empty() {
+                avisar(error, "error");
+            }
+            return;
+        }
+        if contenido.is_empty() && pensamiento.is_empty() {
+            return;
+        }
+        let rutas: Vec<Value> = ahora
+            .get("citas")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|c| json!(texto_de(c, "ruta")))
+            .collect();
+        let conv = &mut self.as_mut().rust_mut().conv;
+        if !conv["mensajes"].is_array() {
+            conv["mensajes"] = json!([]);
+        }
+        conv["mensajes"].as_array_mut().unwrap().push(json!({
+            "role": "assistant", "content": contenido, "pensamiento": pensamiento,
+            "citas": rutas, "modelo": modelo, "fecha": tiempo::ahora(),
+        }));
     }
 
     fn generar(mut self: Pin<&mut Self>, historial: Vec<Value>, pregunta: String) {
@@ -462,12 +550,16 @@ impl qobject::Chat {
             );
         }
         let cancelar = Cancelar::new();
-        let trozos = self.rust().trozos.clone();
-        {
+        // Un buzón nuevo por respuesta: una cortada no puede colar sus trozos en esta.
+        let trozos = Arc::new(Mutex::new((String::new(), String::new())));
+        let turno = {
             let mut r = self.as_mut().rust_mut();
             r.cancelar = cancelar.clone();
-            *r.trozos.lock().unwrap() = (String::new(), String::new());
-        }
+            r.trozos = trozos.clone();
+            r.respondiendo = modelo.clone();
+            r.turno += 1;
+            r.turno
+        };
         self.rust()
             .mensajes
             .agregar(json!({"rol": "assistant", "escribiendo": true, "modelo": modelo}));
@@ -500,7 +592,11 @@ impl qobject::Chat {
                     citas = citas_de_fragmentos(&mem.ultimo_contexto);
                     aviso = mem.aviso();
                     let c = citas.clone();
-                    let _ = hilo.queue(move |ch| ch.rust().mensajes.cambiar(fila, json!({"citas": c})));
+                    let _ = hilo.queue(move |ch| {
+                        if ch.rust().turno == turno {
+                            ch.rust().mensajes.cambiar(fila, json!({"citas": c}));
+                        }
+                    });
                     m
                 } else {
                     let mut m = historial.clone();
@@ -550,7 +646,11 @@ impl qobject::Chat {
                     .map_err(|e| msg_ollama(&e))
             })();
             let cancelada = cancelar.is_set();
-            let _ = hilo.queue(move |c| c.terminar(fila, modelo, cancelada, r, citas, aviso));
+            let _ = hilo.queue(move |c| {
+                if c.rust().turno == turno {
+                    c.terminar(fila, modelo, cancelada, r, citas, aviso);
+                }
+            });
         });
     }
 
@@ -636,26 +736,7 @@ impl qobject::Chat {
                 "datos": texto_datos, "citas": citas_fila,
             }),
         );
-        let pensamiento = actual.get("pensamiento").and_then(Value::as_str).unwrap_or("");
-        if !contenido.is_empty() || !pensamiento.is_empty() {
-            let ahora = self.rust().mensajes.fila(fila);
-            let rutas: Vec<Value> = ahora
-                .get("citas")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|c| json!(texto_de(c, "ruta")))
-                .collect();
-            let conv = &mut self.as_mut().rust_mut().conv;
-            if !conv["mensajes"].is_array() {
-                conv["mensajes"] = json!([]);
-            }
-            conv["mensajes"].as_array_mut().unwrap().push(json!({
-                "role": "assistant", "content": contenido,
-                "pensamiento": ahora.get("pensamiento").and_then(Value::as_str).unwrap_or(""),
-                "citas": rutas, "modelo": modelo, "fecha": tiempo::ahora(),
-            }));
-        }
+        self.as_mut().anotar(fila, modelo);
         self.as_mut().poner_generando(false);
         if !aviso.is_empty() {
             avisar(aviso, "info");
@@ -707,6 +788,3 @@ impl qobject::Chat {
         }
     }
 }
-
-#[allow(dead_code)]
-type _Fila = Map<String, Value>;

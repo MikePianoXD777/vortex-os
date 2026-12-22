@@ -141,6 +141,35 @@ pub fn traducir(error: &str, modelo: &str) -> ErrorOllama {
         );
     }
     if [
+        "out of memory",
+        "cudamalloc",
+        "requires more system memory",
+        "unable to allocate",
+        "failed to allocate",
+    ]
+    .iter()
+    .any(|p| tiene(p))
+    {
+        return ErrorOllama::new(
+            format!(
+                "{} no cabe en la memoria de tu PC. Cierra juegos u otros programas, o prueba con uno más chico.",
+                capitalizar(&nombre)
+            ),
+            "modelo",
+        );
+    }
+    // El motor se cayó contestando («unexpected EOF» no es culpa del internet).
+    if tiene("llama runner") || tiene("running the model") || tiene("model runner") {
+        return ErrorOllama::new(
+            format!(
+                "{} se cerró mientras contestaba (casi siempre por falta de memoria). Cierra juegos u otros \
+                 programas, o prueba con uno más chico.",
+                capitalizar(&nombre)
+            ),
+            "modelo",
+        );
+    }
+    if [
         "no such host",
         "dial tcp",
         "lookup",
@@ -162,15 +191,6 @@ pub fn traducir(error: &str, modelo: &str) -> ErrorOllama {
     if tiene("no space left") {
         return ErrorOllama::otro(
             "Ya no hay espacio en el disco para el modelo. Borra algún modelo o libera espacio.",
-        );
-    }
-    if tiene("out of memory") || tiene("cudamalloc") || tiene("requires more system memory") {
-        return ErrorOllama::new(
-            format!(
-                "{} no cabe en la memoria de tu PC. Prueba con uno más chico.",
-                capitalizar(&nombre)
-            ),
-            "modelo",
         );
     }
     ErrorOllama::otro(format!("Ollama dijo: {error}"))
@@ -804,6 +824,7 @@ impl Ollama {
             }
         }
 
+        let mut terminado = false;
         let resultado = self.flujo("/api/chat", &datos, cancelar, 600.0, modelo, |evento| {
             let mensaje = evento.get("message").cloned().unwrap_or(Value::Null);
             if let Some(p) = mensaje
@@ -822,6 +843,7 @@ impl Ollama {
                 soltar(separador.meter(c), &mut respuesta, &mut al_trozo, &mut al_pensar);
             }
             if evento.get("done").and_then(Value::as_bool) == Some(true) {
+                terminado = true;
                 let tokens = evento.get("eval_count").map(bytes).unwrap_or(0);
                 let segundos = evento.get("eval_duration").map(bytes).unwrap_or(0) as f64 / 1e9;
                 *self.estadisticas.lock().unwrap() = Estadisticas {
@@ -837,6 +859,12 @@ impl Ollama {
             Ok(())
         });
         match resultado {
+            // Ollama cerró sin decir «done»: la respuesta está cortada.
+            Ok(()) if !terminado && !cancelar.is_some_and(Cancelar::is_set) => {
+                return Err(ErrorOllama::otro(
+                    "La respuesta se cortó a medias: Ollama cerró la conexión. Vuelve a intentar.",
+                ));
+            }
             Ok(()) => {}
             Err(e) if e.es_cancelado() => {}
             Err(e) => return Err(e),
