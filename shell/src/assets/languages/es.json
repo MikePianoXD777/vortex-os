@@ -742,14 +742,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Dato secundario",
+          "desc": "Elige si junto a la canción sale su duración o el autor",
+          "duration": "Duración",
+          "author": "Autor"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Ancho",
+          "desc": "Ancho del espacio del título de la canción"
         },
         "show_icon": {
           "title": "Mostrar icono",
@@ -765,7 +765,7 @@
         },
         "preview": {
           "title": "Título de la canción",
-          "author": "Song author"
+          "author": "Autor de la canción"
         }
       },
       "thickness": {
