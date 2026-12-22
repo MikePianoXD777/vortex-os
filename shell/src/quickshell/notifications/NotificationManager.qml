@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "Texto.js" as Texto
 
 Item {
     id: root
@@ -11,6 +12,7 @@ Item {
     property bool isStartup: true
     property bool sysPanelOpen: false
     property real lastNotifTime: 0
+    property string lastNotifKey: ""
     property bool _isBatchUpdating: false
 
     ListModel { id: historyModel }
@@ -322,6 +324,126 @@ Item {
         }
     }
 
+    function indiceEn(modelo, uid) {
+        for (let i = 0; i < modelo.count; i++) {
+            let item = modelo.get(i);
+            if (item && item.uid === uid) return i;
+        }
+        return -1;
+    }
+
+    function accionesDe(n) {
+        let lista = [];
+        if (n.actions) {
+            for (let i = 0; i < n.actions.length; i++) {
+                lista.push({
+                    "id": n.actions[i].identifier || "",
+                    "text": n.actions[i].text || n.actions[i].name || "Action"
+                });
+            }
+        }
+        return lista;
+    }
+
+    // Los textos de un aviso, ya recortados, tal como van a los modelos.
+    function datosDe(n) {
+        let acciones = accionesDe(n);
+        let imagen = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
+        return {
+            "summary":     n.summary !== "" ? Texto.recortar(n.summary, Texto.TOPE_TITULO) : "No Title",
+            "body":        Texto.recortar(n.body, Texto.TOPE_CUERPO),
+            "image":       imagen,
+            "imagePath":   imagen,
+            "iconPath":    n.appIcon !== "" ? n.appIcon : "",
+            "actionsJson": JSON.stringify(acciones),
+            "hasActions":  acciones.length > 0,
+            "urgency":     n.urgency
+        };
+    }
+
+    function ventanaDe(uid, n, datos, ahora) {
+        let resolved = resolveApp(n);
+        return Object.assign({
+            "uid":           uid,
+            "latestUid":     uid,
+            "uidsJson":      JSON.stringify([uid]),
+            "groupKey":      resolved.groupKey,
+            "appName":       resolved.displayName,
+            "displayName":   resolved.displayName,
+            "icon":          resolved.icon || datos.iconPath,
+            "combinedBody":  datos.body,
+            "messagesJson":  JSON.stringify(datos.body !== "" ? [datos.body] : []),
+            "messagesCount": 1,
+            "notif":         n,
+            "timestamp":     ahora
+        }, datos);
+    }
+
+    // Una app puede reemplazar un aviso que ya mandó (otro mensaje del mismo chat, el avance de una
+    // descarga): el servidor cambia el mismo objeto y no vuelve a avisar, así que se actualiza aquí.
+    function actualizarAviso(uid) {
+        let n = root.liveNotifs[uid];
+        let i = indiceEn(historyModel, uid);
+        if (!n || i === -1) return;
+        let datos = datosDe(n);
+        let antes = historyModel.get(i);
+        let textoNuevo = antes.summary !== datos.summary || antes.body !== datos.body;
+        let cambio = textoNuevo || antes.image !== datos.image || antes.actionsJson !== datos.actionsJson || antes.urgency !== datos.urgency;
+        if (!cambio) return;
+
+        let ahora = Date.now();
+        for (let k in datos) historyModel.setProperty(i, k, datos[k]);
+        // Las barras de avance (hint «value») no cuentan como mensaje nuevo.
+        let avance = n.hints && n.hints["value"] !== undefined;
+        if (textoNuevo && !avance) {
+            historyModel.setProperty(i, "timestamp", ahora);
+            historyModel.setProperty(i, "read", false);
+        }
+        rebuildGroups();
+
+        let p = indiceEn(popupsModel, uid);
+        if (p !== -1) {
+            for (let k in datos) popupsModel.setProperty(p, k, datos[k]);
+            popupsModel.setProperty(p, "combinedBody", datos.body);
+        } else if (textoNuevo && !avance && !root.sysPanelOpen) {
+            popupsModel.insert(0, ventanaDe(uid, n, datos, ahora));
+            root.popupAdded(uid, n);
+        }
+    }
+
+    function vigilarCambios(n, uid) {
+        let pendiente = false;
+        // Un reemplazo cambia varias propiedades seguidas: se actualiza una sola vez.
+        let alCambiar = () => {
+            if (pendiente) return;
+            pendiente = true;
+            Qt.callLater(() => {
+                pendiente = false;
+                root.actualizarAviso(uid);
+            });
+        };
+        let senales = [n.summaryChanged, n.bodyChanged, n.imageChanged, n.actionsChanged, n.urgencyChanged];
+        for (let i = 0; i < senales.length; i++) {
+            if (senales[i]) senales[i].connect(alCambiar);
+        }
+    }
+
+    // El historial tiene tope; los urgentes se quedan mientras haya otros que sacar.
+    function recortarHistorial() {
+        while (historyModel.count > root.historyLimit) {
+            let sale = historyModel.count - 1;
+            for (let i = historyModel.count - 1; i > 0; i--) {
+                if (historyModel.get(i).urgency !== 2) { sale = i; break; }
+            }
+            let vieja = historyModel.get(sale);
+            if (!vieja) break;
+            let antes = historyModel.count;
+            root.removePopup(vieja.uid);
+            root.dismissNotification(vieja.uid);
+            if (historyModel.count === antes) historyModel.remove(sale, 1);
+        }
+    }
+
     NotificationServer {
         id: globalNotificationServer
         bodySupported: true
@@ -330,22 +452,16 @@ Item {
 
         onNotification: (n) => {
             let now = Date.now();
-            if (n.urgency !== 2 && now - root.lastNotifTime < 100) {
+            // Solo se descarta el mismo aviso repetido al instante. Antes se tiraba cualquier aviso
+            // que llegara menos de 100 ms después de otro (dos mensajes juntos: se perdía uno).
+            let clave = n.appName + "\n" + n.summary + "\n" + n.body;
+            if (n.urgency !== 2 && clave === root.lastNotifKey && now - root.lastNotifTime < 100) {
                 return;
             }
             root.lastNotifTime = now;
+            root.lastNotifKey = clave;
 
             n.tracked = true;
-
-            let extractedActions = [];
-            if (n.actions) {
-                for (let i = 0; i < n.actions.length; i++) {
-                    extractedActions.push({
-                        "id": n.actions[i].identifier || "",
-                        "text": n.actions[i].text || n.actions[i].name || "Action"
-                    });
-                }
-            }
 
             root.popupCounter++;
             let currentUid = root.popupCounter;
@@ -355,74 +471,28 @@ Item {
                 n.closed.connect(() => {
                     if (root.liveNotifs[currentUid]) {
                         delete root.liveNotifs[currentUid];
-                        for (let i = 0; i < historyModel.count; i++) {
-                            let item = historyModel.get(i);
-                            if (item && item.uid === currentUid) {
-                                historyModel.remove(i, 1);
-                                break;
-                            }
-                        }
+                        root.removePopup(currentUid);
+                        let i = root.indiceEn(historyModel, currentUid);
+                        if (i !== -1) historyModel.remove(i, 1);
                     }
                 });
             }
 
-            let hasAct = extractedActions.length > 0;
-            let resolved = resolveApp(n);
-
-            let summaryText = n.summary !== "" ? n.summary : "No Title";
-            let bodyText = n.body !== "" ? n.body : "";
-            let imageVal = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
-
-            let notifData = {
-                "appName":     n.appName !== "" ? n.appName : "System",
-                "summary":     summaryText,
-                "body":        bodyText,
-                "iconPath":    n.appIcon !== "" ? n.appIcon : "",
-                "image":       imageVal,
-                "imagePath":   imageVal,
-                "actionsJson": JSON.stringify(extractedActions),
-                "hasActions":  hasAct,
-                "uid":         currentUid,
-                "notif":       n,
-                "timestamp":   now,
-                "urgency":     n.urgency,
-                "read":        false
-            };
-
-            historyModel.insert(0, notifData);
+            let datos = root.datosDe(n);
+            historyModel.insert(0, Object.assign({
+                "appName":   n.appName !== "" ? n.appName : "System",
+                "uid":       currentUid,
+                "notif":     n,
+                "timestamp": now,
+                "read":      false
+            }, datos));
             // Vortex 1.7.5: el historial no tenía tope y cada entrada guarda la notificación viva (con
-            // su imagen): con los avisos de WhatsApp, Discord… crecía toda la sesión. Se quedan 100.
-            while (historyModel.count > root.historyLimit) {
-                let vieja = historyModel.get(historyModel.count - 1);
-                if (!vieja) break;
-                root.dismissNotification(vieja.uid);
-                if (historyModel.count > root.historyLimit) historyModel.remove(historyModel.count - 1, 1);
-            }
+            // su imagen): con los avisos de WhatsApp, Discord… crecía toda la sesión.
+            root.recortarHistorial();
+            root.vigilarCambios(n, currentUid);
 
             if (!root.isStartup && !root.sysPanelOpen) {
-                let newPopup = {
-                    "uid":           currentUid,
-                    "latestUid":     currentUid,
-                    "uidsJson":      JSON.stringify([currentUid]),
-                    "groupKey":      resolved.groupKey,
-                    "appName":       resolved.displayName,
-                    "displayName":   resolved.displayName,
-                    "icon":          resolved.icon || notifData.iconPath,
-                    "image":         imageVal,
-                    "imagePath":     imageVal,
-                    "summary":       summaryText,
-                    "body":          bodyText,
-                    "combinedBody":  bodyText,
-                    "messagesJson":  JSON.stringify(bodyText !== "" ? [bodyText] : []),
-                    "messagesCount": 1,
-                    "iconPath":      notifData.iconPath,
-                    "actionsJson":   JSON.stringify(extractedActions),
-                    "hasActions":    hasAct,
-                    "notif":         n,
-                    "urgency":       n.urgency,
-                    "timestamp":     now
-                };
-                popupsModel.insert(0, newPopup);
+                popupsModel.insert(0, root.ventanaDe(currentUid, n, datos, now));
                 root.popupAdded(currentUid, n);
             }
         }
