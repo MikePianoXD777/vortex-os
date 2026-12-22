@@ -1,0 +1,27 @@
+[package]
+name = "vortex-extras"
+description = "Los extras de Vortexine's OS que eran bash: mods de Minecraft, OneDrive y el modo otaku (bin/vortex-mods, bin/vortex-onedrive y bin/vortex-otaku)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "vortex_extras"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vortex-mods-rs"
+path = "src/bin/vortex-mods-rs.rs"
+
+[dependencies]
+vortex-core.workspace = true
+regex.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

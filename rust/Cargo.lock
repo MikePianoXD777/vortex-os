@@ -2499,6 +2499,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-extras"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+]
+
+[[package]]
 name = "vortex-gestor"
 version = "0.1.0"
 dependencies = [

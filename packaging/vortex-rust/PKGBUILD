@@ -50,6 +50,7 @@
 #   - vortex-dictar-rs: dictar en cualquier app, con el oído de Miku (del mismo crate). bin/vortex-dictar solo ejecuta este.
 #   - vortex-pantallas-rs, vortex-cerrar-app-rs y vortex-sesiones-rs (del crate vortex-escritorio): los monitores a su
 #     frecuencia más alta, «Cerrar por completo» y las sesiones de trabajo. bin/vortex-X solo ejecuta estos.
+#   - vortex-mods-rs (del crate vortex-extras): los mods de Minecraft. bin/vortex-mods solo ejecuta este.
 #   - vortex-shell-rs: los ayudantes del shell que eran scripts de Python (versión nueva, metrónomo y afinador, colores
 #     en las apps, orden de los temas y búsqueda de fondos). Lo pide vortex-shell, que depende de este paquete.
 #   - vortex-tirones (nuevo en la 4.0, solo en Rust): el detector de tirones de los juegos. Lo arranca el gestor al
@@ -109,7 +110,7 @@ _fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-pdf vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
-         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia vortex-shell-ayudantes vortex-qr-qt)
+         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia vortex-shell-ayudantes vortex-qr-qt vortex-extras)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -140,7 +141,7 @@ check() {
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     cargo test --release --frozen -p vortex-pdf || return
     command -v dbus-daemon >/dev/null || return 0
-    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia -p vortex-shell-ayudantes -p vortex-qr -p vortex-escritorio
+    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia -p vortex-shell-ayudantes -p vortex-qr -p vortex-escritorio -p vortex-extras
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
     if command -v ffmpeg >/dev/null && command -v python3 >/dev/null; then
         cargo test --release --frozen -p vortex-camera
@@ -173,6 +174,7 @@ package() {
     install -Dm755 "$b/vortex-pantallas-rs" "$pkgdir/usr/lib/vortex/vortex-pantallas-rs"
     install -Dm755 "$b/vortex-cerrar-app-rs" "$pkgdir/usr/lib/vortex/vortex-cerrar-app-rs"
     install -Dm755 "$b/vortex-sesiones-rs" "$pkgdir/usr/lib/vortex/vortex-sesiones-rs"
+    install -Dm755 "$b/vortex-mods-rs" "$pkgdir/usr/lib/vortex/vortex-mods-rs"
     install -Dm755 "$b/vortex-shell-rs" "$pkgdir/usr/lib/vortex/vortex-shell-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"
     install -Dm755 "$b/vortex-traducir" "$pkgdir/usr/bin/vortex-traducir"
