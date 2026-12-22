@@ -20,7 +20,6 @@ Item {
     // dañado o sin leer, «rawSettings» está vacío y el primer cambio, o cerrar el shell, borraba todos los ajustes.
     property bool leido: false
     property var antesDeLeer: null
-    property int intentos: 0
     property bool avisoDeFallo: false
     readonly property string respaldoPath: settingsJsonPath + ".respaldo"
 
@@ -216,11 +215,8 @@ Item {
                     config.empezarCon(guardado, false);
                     // La última configuración sana, por si un apagón o un disco lleno daña el archivo
                     Quickshell.execDetached(["cp", "-f", "--", config.settingsJsonPath, config.respaldoPath]);
-                } else if (config.intentos < 3) {
-                    config.intentos++;       // puede que otro programa lo esté escribiendo ahora mismo
-                    reintento.restart();
-                } else {
-                    respaldo.reload();
+                } else if (!reintento.running) {
+                    reintento.restart();     // puede que otro programa lo esté escribiendo ahora mismo
                 }
                 return;
             }
@@ -234,24 +230,28 @@ Item {
         onLoadFailed: error => {
             if (config.leido) return;
             if (error === FileViewError.FileNotFound) config.empezarCon({}, false);
-            else if (config.intentos < 3) {
-                config.intentos++;
-                reintento.restart();
-            } else config.dataReady = true;   // no se puede leer (permisos): se usa lo de fábrica y no se pisa
+            else config.dataReady = true;   // no se puede leer (permisos): se usa lo de fábrica y no se pisa
         }
     }
 
     Timer {
         id: reintento
-        interval: 300
-        onTriggered: settingsWatcher.reload()
+        interval: 700
+        onTriggered: {
+            // Si sigue sin entenderse (y no se arregló con un cambio que onLoaded ya vio), está dañado.
+            if (config.leido) return;
+            settingsWatcher.reload();
+            settingsWatcher.waitForJob();
+            if (config.leido) return;
+            let guardado = config.interpretar(settingsWatcher.text());
+            if (guardado) config.empezarCon(guardado, false);
+            else respaldo.path = config.respaldoPath;
+        }
     }
 
     // El archivo está dañado: se aparta con otro nombre y se vuelve a la última configuración sana
     FileView {
         id: respaldo
-        path: config.respaldoPath
-        preload: false
         printErrors: false
         onLoaded: config.recuperar(config.interpretar(text()))
         onLoadFailed: config.recuperar(null)
