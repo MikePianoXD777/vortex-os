@@ -1850,8 +1850,12 @@ proteger_apps() {
     { sudo install -Dm644 "$origen" "$destino" && sudo sysctl -q -p "$destino"; } ||
       aviso "no pude poner al día $destino"
   fi
-  # 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos, para que no se congelen
-  # cuando se acaba la RAM. Lo decide vortex-utiles (swap.rs); solo pide sudo si hay algo que hacer.
+}
+
+# 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos, para que no se congelen
+# cuando se acaba la RAM. Lo decide vortex-utiles (swap.rs); solo pide sudo si hay algo que hacer. Va después
+# de instalar vortex-rust: antes, quien viene de la 5.1.7 todavía tiene el vortex-utiles que no lo sabe hacer.
+swap_en_disco() {
   if vortex-utiles swap hace-falta >/dev/null 2>&1; then
     sudo vortex-utiles swap poner || aviso "no pude poner la memoria de respaldo en disco (vortex swap estado)"
   fi
@@ -2345,6 +2349,7 @@ cmd_actualizar() {
   # 4.6: vortex-utiles (recién construido en vortex-rust): sus vigilancias, el firmware y el DNS sin anuncios.
   utiles_al_iniciar
   utiles_del_sistema
+  swap_en_disco
   # 4.6.1: en PCs con poca RAM, el perfil «bajo» de una vez (si la persona no eligió otro).
   perfil_segun_ram
   # 2.7: «Pasar al cel» en el clic derecho de Thunar (bin/vortex-qr).
