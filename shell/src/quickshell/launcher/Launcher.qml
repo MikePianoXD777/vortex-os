@@ -405,7 +405,8 @@ PanelWindow {
     property double tasasPedidas: 0
 
     function pedirTasas() {
-        if (divisasProc.running || Date.now() - tasasPedidas < 600000) return;
+        let espera = Object.keys(tasas).length > 0 ? 43200000 : 600000;
+        if (divisasProc.running || Date.now() - tasasPedidas < espera) return;
         tasasPedidas = Date.now();
         divisasProc.running = true;
     }
@@ -1127,7 +1128,7 @@ PanelWindow {
             // Vortex 1.9: porcentajes, unidades y divisas (Calculadora.js).
             let c = Calculadora.calcular(rawTrimmed, launcherWindow.tasas);
             if (c !== null) {
-                if (c.faltanTasas) launcherWindow.pedirTasas();
+                if (c.divisa) launcherWindow.pedirTasas();
                 let desc = "";
                 if (typeof I18n !== "undefined") {
                     desc = !c.divisa ? I18n.t("applauncher.calc_result")
