@@ -16,7 +16,7 @@
 //! pasándolas una por una, EN ORDEN (los pasos 1 a 5 tienen pruebas chiquitas). Lee primero la GUIA.md.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::Value;
@@ -45,6 +45,8 @@ struct App {
     direcciones: Vec<String>,
     /// El nombre bonito (`Discord`). Vacío hasta que se lo pongas con `nombre_de`.
     nombre: String,
+    /// Está compilando, instalando o descargando algo: en un rescate se cierra al último.
+    ocupada: bool,
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -175,7 +177,11 @@ fn texto_juego(juego: &str, apps: &[App], queda: u64) -> String {
 
 /// PASO 6. El cgroup de un proceso. Python: `grupo_de()`.
 fn grupo_de(pid: u32) -> String {
-    let ruta = proc_dir().join(pid.to_string()).join("cgroup");
+    grupo_en(&proc_dir(), pid)
+}
+
+fn grupo_en(proc: &Path, pid: u32) -> String {
+    let ruta = proc.join(pid.to_string()).join("cgroup");
     let contenido = std::fs::read_to_string(ruta).unwrap_or_default();
     let hoja = contenido.trim().rsplit('/').next().unwrap_or("").to_string();
     if hoja.starts_with("app-") && hoja.ends_with(".scope") {
@@ -334,6 +340,7 @@ fn apps_con_ventana() -> Vec<App> {
                 kb,
                 direcciones: vec![direccion],
                 nombre: String::new(),
+                ocupada: false,
             });
         }
     }
@@ -599,8 +606,73 @@ fn avisar(ver: bool) -> i32 {
 // `vortex-memoria-rs --rescate` y se cierra de golpe la app que más usa, menos la que estás usando, los
 // juegos y sus lanzadores. Luego un aviso dice qué se cerró.
 
+/// Programas que, si se cortan, tiran trabajo de rato: compilar, instalar o descargar.
+const TRABAJOS: &[&str] = &[
+    "cargo", "rustc", "cc1", "cc1plus", "clang", "clang++", "ld", "ld.lld", "mold", "make", "ninja",
+    "makepkg", "pacman", "paru", "yay", "wget", "curl", "aria2c", "yt-dlp", "rsync",
+];
+/// Cómo terminan los archivos que un navegador todavía está bajando.
+const A_MEDIAS: &[&str] = &[".part", ".crdownload", ".opdownload", ".wkdownload"];
+
+/// Marca las apps que están compilando, instalando o descargando: se miran los procesos de su cgroup y los
+/// que cuelgan de ellos (una terminal sin scope propio tiene a cada hijo en otro grupo).
+fn marcar_ocupadas(apps: &mut [App], proc: &Path) {
+    struct Proceso {
+        padre: u32,
+        grupo: String,
+    }
+    let mut procesos: HashMap<u32, Proceso> = HashMap::new();
+    let mut trabajando: Vec<u32> = Vec::new();
+    for e in std::fs::read_dir(proc).into_iter().flatten().flatten() {
+        let Some(pid) = e.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else {
+            continue;
+        };
+        let estado = std::fs::read_to_string(e.path().join("status")).unwrap_or_default();
+        let campo = |clave: &str| {
+            estado
+                .lines()
+                .find_map(|l| l.strip_prefix(clave)?.strip_prefix(':'))
+                .map_or("", str::trim)
+        };
+        if TRABAJOS.contains(&campo("Name")) || baja_algo(&e.path()) {
+            trabajando.push(pid);
+        }
+        let proceso = Proceso {
+            padre: campo("PPid").parse().unwrap_or(0),
+            grupo: grupo_en(proc, pid),
+        };
+        procesos.insert(pid, proceso);
+    }
+    for pid in trabajando {
+        // De ese proceso hacia arriba, hasta la ventana (con tope: los datos cambian mientras se leen).
+        let mut actual = pid;
+        for _ in 0..64 {
+            let Some(p) = procesos.get(&actual) else { break };
+            if let Some(app) = apps.iter_mut().find(|a| a.grupo == p.grupo) {
+                app.ocupada = true;
+                break;
+            }
+            actual = p.padre;
+        }
+    }
+}
+
+/// ¿Tiene abierto un archivo a medio descargar?
+fn baja_algo(proceso: &Path) -> bool {
+    std::fs::read_dir(proceso.join("fd"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| std::fs::read_link(e.path()).ok())
+        .any(|r| {
+            r.to_str()
+                .is_some_and(|r| A_MEDIAS.iter().any(|f| r.ends_with(f)))
+        })
+}
+
 /// La que se cierra en un rescate: la que más usa, sin la enfocada, ni juegos ni lanzadores, ni las que
-/// usan menos de MINIMO_KB (cerrarlas no arregla nada).
+/// usan menos de MINIMO_KB (cerrarlas no arregla nada). Las ocupadas, solo si no queda otra: si tampoco se
+/// cerraran, la PC se congela y ese trabajo se pierde igual.
 fn elegir_rescate(apps: Vec<App>, grupo_foco: &str, lanzadores: &regex::Regex) -> Option<App> {
     apps.into_iter()
         .filter(|a| {
@@ -609,7 +681,7 @@ fn elegir_rescate(apps: Vec<App>, grupo_foco: &str, lanzadores: &regex::Regex) -
                 && !lanzadores.is_match(&a.clase)
                 && a.kb >= MINIMO_KB
         })
-        .max_by_key(|a| a.kb)
+        .max_by_key(|a| (!a.ocupada, a.kb))
 }
 
 /// El pid de la ventana enfocada (0 si no hay).
@@ -665,7 +737,9 @@ fn rescate(ver: bool) -> i32 {
     };
     let foco = pid_enfocado();
     let grupo_foco = if foco > 1 { grupo_de(foco) } else { String::new() };
-    let Some(mut app) = elegir_rescate(apps_con_ventana(), &grupo_foco, &re) else {
+    let mut apps = apps_con_ventana();
+    marcar_ocupadas(&mut apps, &proc_dir());
+    let Some(mut app) = elegir_rescate(apps, &grupo_foco, &re) else {
         if ver {
             println!("nada que cerrar");
         }
@@ -827,5 +901,53 @@ mod pruebas {
             con("app-b.scope", "brave-browser", 900),
         ];
         assert!(super::elegir_rescate(solas, "app-b.scope", &re).is_none());
+    }
+
+    #[test]
+    fn rescate_deja_al_ultimo_lo_que_compila_o_descarga() {
+        let d = std::env::temp_dir().join(format!("vortex-memoria-ocupadas-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let proceso = |pid: u32, nombre: &str, padre: u32, hoja: &str| {
+            let c = d.join(pid.to_string());
+            std::fs::create_dir_all(c.join("fd")).unwrap();
+            std::fs::write(c.join("status"), format!("Name:\t{nombre}\nPPid:\t{padre}\n")).unwrap();
+            std::fs::write(c.join("cgroup"), format!("0::/user.slice/{hoja}\n")).unwrap();
+            c
+        };
+        proceso(10, "kitty", 1, "app-kitty.scope");
+        proceso(11, "rustc", 10, "app-kitty.scope");
+        let web = proceso(20, "firefox", 1, "app-firefox.scope");
+        std::os::unix::fs::symlink("/home/a/Descargas/juego.iso.part", web.join("fd/9")).unwrap();
+        proceso(30, "foot", 1, "session.scope");
+        proceso(31, "make", 30, "session.scope");
+        proceso(40, "Discord", 1, "app-discord.scope");
+
+        let con = |grupo: &str, mb: u64| App {
+            grupo: grupo.into(),
+            clase: grupo.into(),
+            kb: mb * 1024,
+            ..App::default()
+        };
+        let mut apps = vec![
+            con("app-kitty.scope", 5000),
+            con("app-firefox.scope", 4000),
+            con("pid:30", 3000),
+            con("app-discord.scope", 900),
+        ];
+        marcar_ocupadas(&mut apps, &d);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(
+            apps.iter().map(|a| a.ocupada).collect::<Vec<_>>(),
+            [true, true, true, false]
+        );
+
+        let re = regex::Regex::new(LANZADORES).unwrap();
+        assert_eq!(
+            elegir_rescate(apps.clone(), "", &re).unwrap().grupo,
+            "app-discord.scope"
+        );
+        // Si solo quedan ocupadas, la que más usa.
+        apps.pop();
+        assert_eq!(elegir_rescate(apps, "", &re).unwrap().grupo, "app-kitty.scope");
     }
 }
