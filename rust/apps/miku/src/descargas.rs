@@ -158,6 +158,7 @@ pub fn url_permitida(url: &str) -> bool {
 /// Por qué falló curl, en pocas palabras y en español (nunca el texto crudo del sistema).
 fn resumen_curl(codigo: i32, http: &str) -> String {
     match codigo {
+        1 => "redirección no permitida".into(), // --proto-redir: solo se siguen las https
         6 => "no encuentro el servidor".into(),
         28 => "el servidor tardó demasiado".into(),
         7 => "el servidor rechazó la conexión".into(),
@@ -413,11 +414,12 @@ enum Fallo {
 
 /// Bytes libres en el disco de esa carpeta (`df`; sin él no se comprueba).
 fn espacio_libre(carpeta: &Path) -> Option<u64> {
-    let r = Command::new("df")
-        .args(["-B1", "--output=avail"])
-        .arg(carpeta)
-        .output()
-        .ok()?;
+    let r = crate::sistema::correr(
+        Command::new("df").args(["-B1", "--output=avail"]).arg(carpeta),
+        None,
+        crate::sistema::limite(10),
+    )
+    .ok()?;
     String::from_utf8_lossy(&r.stdout)
         .lines()
         .nth(1)?

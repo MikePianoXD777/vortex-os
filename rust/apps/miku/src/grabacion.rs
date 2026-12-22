@@ -49,11 +49,11 @@ pub fn carpeta_videos() -> PathBuf {
     let home = vortex_core::rutas::home();
     let mut base = String::new();
     if sistema::cual("xdg-user-dir").is_some()
-        && let Ok(o) = Command::new("xdg-user-dir")
-            .arg("VIDEOS")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
+        && let Ok(o) = sistema::correr(
+            Command::new("xdg-user-dir").arg("VIDEOS"),
+            None,
+            sistema::limite(5),
+        )
     {
         base = String::from_utf8_lossy(&o.stdout).trim().to_string();
     }
@@ -94,11 +94,11 @@ pub fn grabando() -> Option<EnCurso> {
 /// El monitor enfocado de Hyprland (p. ej. DP-2), o «screen» (el primero que encuentre).
 fn monitor() -> String {
     if sistema::cual("hyprctl").is_some()
-        && let Ok(o) = Command::new("hyprctl")
-            .args(["monitors", "-j"])
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
+        && let Ok(o) = sistema::correr(
+            Command::new("hyprctl").args(["monitors", "-j"]),
+            None,
+            sistema::limite(5),
+        )
         && let Ok(Value::Array(ms)) = serde_json::from_slice::<Value>(&o.stdout)
     {
         for m in ms {
@@ -142,8 +142,13 @@ pub fn empezar() -> Result<PathBuf, ErrorGrabacion> {
         ));
     }
     let carpeta = carpeta_videos();
-    std::fs::create_dir_all(&carpeta)
-        .map_err(|e| ErrorGrabacion(format!("No pude crear {}: {e}", carpeta.display())))?;
+    std::fs::create_dir_all(&carpeta).map_err(|e| {
+        ErrorGrabacion(format!(
+            "No pude crear {}: {}",
+            carpeta.display(),
+            sistema::strerror(&e)
+        ))
+    })?;
     let t = crate::fecha::ahora();
     let archivo = carpeta.join(format!(
         "Partida {} {:02}.{:02}.{:02}.mp4",
@@ -154,7 +159,7 @@ pub fn empezar() -> Result<PathBuf, ErrorGrabacion> {
     ));
     let monitor = monitor();
     let registro = runtime().join("grabacion.log");
-    let log = std::fs::File::create(&registro).map_err(|e| ErrorGrabacion(e.to_string()))?;
+    let log = std::fs::File::create(&registro).map_err(|e| ErrorGrabacion(sistema::strerror(&e)))?;
     let mut c = Command::new(PROGRAMA);
     c.args([
         "-w",
@@ -169,12 +174,18 @@ pub fn empezar() -> Result<PathBuf, ErrorGrabacion> {
     ])
     .arg(&archivo)
     .stdin(Stdio::null())
-    .stdout(log.try_clone().map_err(|e| ErrorGrabacion(e.to_string()))?)
+    .stdout(
+        log.try_clone()
+            .map_err(|e| ErrorGrabacion(sistema::strerror(&e)))?,
+    )
     .stderr(log);
     sistema::nueva_sesion(&mut c);
-    let mut hijo = c
-        .spawn()
-        .map_err(|e| ErrorGrabacion(format!("No pude empezar a grabar ({monitor}): {e}")))?;
+    let mut hijo = c.spawn().map_err(|e| {
+        ErrorGrabacion(format!(
+            "No pude empezar a grabar ({monitor}): {}",
+            sistema::strerror(&e)
+        ))
+    })?;
     std::thread::sleep(ESPERA_ARRANQUE);
     if let Ok(Some(_)) = hijo.try_wait() {
         let ultimo = std::fs::read_to_string(&registro)

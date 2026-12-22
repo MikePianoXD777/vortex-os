@@ -84,20 +84,21 @@ impl Registro {
 // ---- 1. El video -------------------------------------------------------------------------------------
 
 pub fn sondear(video: &Path) -> Result<Info, String> {
-    let r = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration:stream=codec_type,width,height,avg_frame_rate",
-            "-of",
-            "json",
-        ])
-        .arg(video)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .map_err(|e| e.to_string())?;
+    let r = sistema::correr(
+        Command::new("ffprobe")
+            .args([
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration:stream=codec_type,width,height,avg_frame_rate",
+                "-of",
+                "json",
+            ])
+            .arg(video),
+        None,
+        sistema::limite(60),
+    )
+    .map_err(|e| format!("ffprobe: {}", sistema::strerror(&e)))?;
     let datos: Value = serde_json::from_slice(&r.stdout).unwrap_or_default();
     let streams = datos["streams"].as_array().cloned().unwrap_or_default();
     let Some(v) = streams.iter().find(|s| s["codec_type"] == "video") else {
@@ -308,11 +309,9 @@ fn miniatura(video: &Path, c: &Candidato, destino: &Path) -> Option<PathBuf> {
             .join(";")
     );
     cmd.args(["-filter_complex", &filtro, "-frames:v", "1", "-q:v", "5"])
-        .arg(destino)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    (cmd.status().ok()?.success() && destino.is_file()).then(|| destino.to_path_buf())
+        .arg(destino);
+    let r = sistema::correr(&mut cmd, None, sistema::limite(120)).ok()?;
+    (r.status.success() && destino.is_file()).then(|| destino.to_path_buf())
 }
 
 // ---- 2. La IA elige ----------------------------------------------------------------------------------
@@ -440,7 +439,7 @@ fn elegir_con_claude(cands: &[Candidato], tarea: &Path, log: &Registro) -> Optio
 }
 
 fn correr_con_limite(mut c: Command, entrada: &[u8], limite: Duration) -> Result<String, String> {
-    let mut h = c.spawn().map_err(|e| e.to_string())?;
+    let mut h = c.spawn().map_err(|e| sistema::strerror(&e))?;
     // Los avisos van sin entrada (Stdio::null): ahí no hay a quién escribirle.
     if let Some(mut e) = h.stdin.take() {
         let datos = entrada.to_vec();
@@ -464,7 +463,7 @@ fn correr_con_limite(mut c: Command, entrada: &[u8], limite: Duration) -> Result
                 return Err("tardó demasiado".into());
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(sistema::strerror(&e)),
         }
     }
 }
@@ -669,7 +668,7 @@ fn destino_para(video: &Path) -> PathBuf {
 
 pub fn trabajar(video: &Path, notificar: bool) -> Result<PathBuf, String> {
     let video = std::fs::canonicalize(crate::rutas::expandir_tilde(&video.to_string_lossy()))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| sistema::strerror(&e))?;
     let a = fecha::ahora();
     let tarea = carpeta_tareas().join(format!(
         "{:04}{:02}{:02}-{:02}{:02}{:02}-{}",
@@ -681,7 +680,7 @@ pub fn trabajar(video: &Path, notificar: bool) -> Result<PathBuf, String> {
         a.segundo,
         &identificador()[..6]
     ));
-    std::fs::create_dir_all(&tarea).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&tarea).map_err(|e| sistema::strerror(&e))?;
     let log = Registro(tarea.join("registro.log"));
     let nombre = video
         .file_name()
@@ -699,6 +698,9 @@ pub fn trabajar(video: &Path, notificar: bool) -> Result<PathBuf, String> {
     let info = sondear(&video)?;
     log.escribir(&format!("sondeo: {info:?}"));
     let mut cands = candidatos(&video, &info);
+    if cands.is_empty() {
+        return Err("no encontré ningún momento que destaque (ni sonido ni movimiento)".into());
+    }
     for c in &mut cands {
         c.miniatura = miniatura(&video, c, &tarea.join(format!("candidato-{:02}.jpg", c.n)))
             .map(|p| p.to_string_lossy().into_owned())
@@ -721,7 +723,7 @@ pub fn trabajar(video: &Path, notificar: bool) -> Result<PathBuf, String> {
         vec![c]
     };
     let destino = destino_para(&video);
-    guardar(&proyecto(&video, &destino, &info, &elegidos), &destino).map_err(|e| e.to_string())?;
+    guardar(&proyecto(&video, &destino, &info, &elegidos), &destino).map_err(|e| sistema::strerror(&e))?;
     let resultado = json!({"proyecto": destino, "momentos": elegidos.iter().map(|c| json!({"inicio": c.inicio, "fin": c.fin, "titulo": c.titulo, "por_que": c.por_que})).collect::<Vec<_>>()});
     let _ = std::fs::write(
         tarea.join("resultado.json"),

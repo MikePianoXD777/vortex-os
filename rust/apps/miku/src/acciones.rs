@@ -90,18 +90,18 @@ impl Permiso {
                 "No pude pedir permiso en la ventana de Miku ({e}): no hice nada."
             ))
         };
-        let mut s = UnixStream::connect(&ruta).map_err(|e| fallo(e.to_string()))?;
+        let mut s = UnixStream::connect(&ruta).map_err(|e| fallo(sistema::strerror(&e)))?;
         let _ = s.set_read_timeout(Some(Duration::from_secs(ESPERA_PERMISO + 10)));
         let mut msg = Map::new();
         msg.insert("tipo".into(), json!(tipo));
         msg.insert("titulo".into(), json!(titulo));
         msg.insert("detalle".into(), json!(detalle));
         msg.extend(extra);
-        writeln!(s, "{}", Value::Object(msg)).map_err(|e| fallo(e.to_string()))?;
+        writeln!(s, "{}", Value::Object(msg)).map_err(|e| fallo(sistema::strerror(&e)))?;
         let mut linea = String::new();
-        BufReader::new(s.try_clone().map_err(|e| fallo(e.to_string()))?)
+        BufReader::new(s.try_clone().map_err(|e| fallo(sistema::strerror(&e)))?)
             .read_line(&mut linea)
-            .map_err(|e| fallo(e.to_string()))?;
+            .map_err(|e| fallo(sistema::strerror(&e)))?;
         let r: Value = serde_json::from_str(linea.trim()).map_err(|e| fallo(e.to_string()))?;
         if r["ok"].as_bool() != Some(true) {
             return Err(Fallo::NoAutorizado(r["mensaje"].as_str().unwrap_or("").into()));
@@ -142,7 +142,7 @@ pub fn correr(
     .stderr(Stdio::piped());
     let mut h = c
         .spawn()
-        .map_err(|e| Fallo::Error(format!("No pude correr «{}»: {e}", cmd[0])))?;
+        .map_err(|e| Fallo::Error(format!("No pude correr «{}»: {}", cmd[0], sistema::strerror(&e))))?;
     if let (Some(t), Some(mut e)) = (entrada, h.stdin.take()) {
         let t = t.to_string();
         std::thread::spawn(move || {
@@ -605,14 +605,11 @@ pub fn grabar(a: &Value) -> R<String> {
             Ok(format!(
                 "Listo: grabé {} en «{}».",
                 grabacion::duracion_texto(seg),
-                archivo.file_name().unwrap_or_default().to_string_lossy()
+                archivo.display()
             ))
         }
         "estado" => Ok(match grabacion::grabando() {
-            Some(g) => format!(
-                "Grabando en «{}».",
-                g.archivo.file_name().unwrap_or_default().to_string_lossy()
-            ),
+            Some(g) => format!("Grabando en «{}».", g.archivo.display()),
             None => "No estoy grabando.".into(),
         }),
         _ => err("«accion» tiene que ser empezar, parar o estado."),

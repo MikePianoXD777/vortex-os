@@ -88,6 +88,119 @@ pub fn lanzar_aparte(programa: &str, args: &[String]) -> std::io::Result<()> {
     c.spawn().map(recoger)
 }
 
+/// Los segundos que se espera a un programa del sistema. `VORTEX_MIKU_LIMITE_MAX` los acorta (las pruebas).
+pub fn limite(segundos: u64) -> std::time::Duration {
+    let tope = std::env::var("VORTEX_MIKU_LIMITE_MAX")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(u64::MAX);
+    std::time::Duration::from_secs(segundos.min(tope))
+}
+
+/// Corre un programa y espera su salida como mucho `limite` (como `subprocess.run(..., timeout=)`). `entrada` va por
+/// su entrada estándar. Si no termina a tiempo se cierra a la fuerza con todo lo que haya lanzado, y el error es
+/// `TimedOut`: un programa colgado nunca cuelga a Miku.
+pub fn correr(
+    c: &mut std::process::Command,
+    entrada: Option<&[u8]>,
+    limite: std::time::Duration,
+) -> std::io::Result<std::process::Output> {
+    use std::io::{Error, ErrorKind, Read, Write};
+    use std::os::unix::process::CommandExt;
+    use std::process::Stdio;
+    use std::sync::{Arc, Mutex, mpsc};
+    use std::time::{Duration, Instant};
+
+    c.stdin(if entrada.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    })
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .process_group(0); // su propio grupo: así se cierra entero
+    let mut hijo = c.spawn()?;
+    let hasta = Instant::now() + limite;
+    if let (Some(mut e), Some(datos)) = (hijo.stdin.take(), entrada) {
+        let datos = datos.to_vec();
+        std::thread::spawn(move || {
+            let _ = e.write_all(&datos);
+        });
+    }
+    // Un hilo por salida, para que un programa que escribe mucho no se atore con la tubería llena.
+    let (tx, rx) = mpsc::channel();
+    let leer = |mut r: Box<dyn Read + Send>| {
+        let (junto, tx) = (Arc::new(Mutex::new(Vec::new())), tx.clone());
+        let j = junto.clone();
+        std::thread::spawn(move || {
+            let mut b = [0u8; 8192];
+            while let Ok(n) = r.read(&mut b) {
+                if n == 0 {
+                    break;
+                }
+                j.lock().unwrap().extend_from_slice(&b[..n]);
+            }
+            let _ = tx.send(());
+        });
+        junto
+    };
+    let fuera = leer(Box::new(hijo.stdout.take().expect("stdout")));
+    let errores = leer(Box::new(hijo.stderr.take().expect("stderr")));
+    let estado = loop {
+        match hijo.try_wait() {
+            Ok(Some(e)) => break e,
+            Ok(None) if Instant::now() < hasta => std::thread::sleep(Duration::from_millis(5)),
+            r => {
+                matar_grupo(hijo.id(), libc::SIGKILL);
+                let _ = hijo.wait();
+                return Err(r
+                    .err()
+                    .unwrap_or_else(|| Error::new(ErrorKind::TimedOut, "tardó demasiado")));
+            }
+        }
+    };
+    // Lo que falte por leer. Si dejó algo corriendo que aún tiene la tubería, no se le espera.
+    let hasta = Instant::now() + Duration::from_secs(2);
+    for _ in 0..2 {
+        if rx
+            .recv_timeout(hasta.saturating_duration_since(Instant::now()))
+            .is_err()
+        {
+            break;
+        }
+    }
+    let tomar = |v: &Mutex<Vec<u8>>| std::mem::take(&mut *v.lock().unwrap());
+    Ok(std::process::Output {
+        status: estado,
+        stdout: tomar(&fuera),
+        stderr: tomar(&errores),
+    })
+}
+
+/// Una señal a un proceso que es líder de su grupo y a todo su grupo.
+pub fn matar_grupo(pid: u32, senal: i32) -> bool {
+    // SAFETY: kill con el pid en negativo solo manda una señal al grupo.
+    unsafe { libc::kill(-(pid as i32), senal) == 0 }
+}
+
+/// El mensaje del sistema sin el « (os error N)» que le pone Rust: «No such file or directory».
+pub fn strerror(e: &std::io::Error) -> String {
+    let t = e.to_string();
+    match t.rfind(" (os error ") {
+        Some(i) => t[..i].to_string(),
+        None => t,
+    }
+}
+
+/// Quita una variable del entorno y la devuelve (como `os.environ.pop`): los hijos ya no la heredan. Solo se puede
+/// llamar al empezar `main`, antes de que haya otros hilos.
+pub fn sacar_del_entorno(nombre: &str) -> Option<String> {
+    let v = std::env::var(nombre).ok();
+    // SAFETY: quien llama lo hace con un solo hilo (lo dice la documentación): nadie lee el entorno a la vez.
+    unsafe { std::env::remove_var(nombre) };
+    v
+}
+
 /// Espera al hijo en un hilo aparte, para que al terminar no quede zombi mientras Miku sigue abierta
 /// (`let _ = c.spawn()` suelta el `Child` sin esperarlo nunca).
 pub fn recoger(mut hijo: std::process::Child) {

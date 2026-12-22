@@ -62,14 +62,7 @@ pub fn error(texto: &str, codigo: i32) -> i32 {
     codigo
 }
 
-/// El mensaje del sistema sin el « (os error N)» que le pone Rust: «No such file or directory».
-pub fn strerror(e: &std::io::Error) -> String {
-    let t = e.to_string();
-    match t.rfind(" (os error ") {
-        Some(i) => t[..i].to_string(),
-        None => t,
-    }
-}
+pub use crate::sistema::strerror;
 
 /// on/off y sus sinónimos (en minúsculas).
 pub fn si_no(texto: &str) -> Option<bool> {
