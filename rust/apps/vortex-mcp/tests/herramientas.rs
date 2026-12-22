@@ -46,7 +46,9 @@ impl Mundo {
         // wl-paste, grim, ps ni navegadores de verdad: esos, falsos o ninguno (curl sí, contra 127.0.0.1).
         let u = t.path().join("utiles");
         std::fs::create_dir_all(&u).unwrap();
-        for n in ["cat", "sleep", "curl", "bsdtar", "tar", "gzip", "bzip2", "xz", "zstd", "unzip", "zip", "7z"] {
+        for n in [
+            "cat", "sleep", "curl", "bsdtar", "tar", "gzip", "bzip2", "xz", "zstd", "unzip", "zip", "7z",
+        ] {
             for d in ["/usr/bin", "/bin"] {
                 let real = Path::new(d).join(n);
                 if real.exists() {

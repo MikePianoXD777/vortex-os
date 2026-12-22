@@ -140,9 +140,15 @@ pub fn traducir(error: &str, modelo: &str) -> ErrorOllama {
             "modelo",
         );
     }
-    if ["out of memory", "cudamalloc", "requires more system memory", "unable to allocate", "failed to allocate"]
-        .iter()
-        .any(|p| tiene(p))
+    if [
+        "out of memory",
+        "cudamalloc",
+        "requires more system memory",
+        "unable to allocate",
+        "failed to allocate",
+    ]
+    .iter()
+    .any(|p| tiene(p))
     {
         return ErrorOllama::new(
             format!(

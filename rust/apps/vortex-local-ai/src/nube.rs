@@ -331,6 +331,16 @@ impl Nube {
         })
     }
 
+    /// La llave guardada de ese proveedor, solo si `url` es del mismo sitio: al cambiar la dirección no se le
+    /// manda tu llave a otro servidor sin que la pegues otra vez.
+    pub fn llave_para(&self, nombre: &str, url: &str) -> Option<&str> {
+        let destino = Destino::de_url_web(url.trim().trim_end_matches('/'));
+        let antes = self.proveedor(nombre)?.destino();
+        (antes.host.eq_ignore_ascii_case(&destino.host) && antes.puerto == destino.puerto)
+            .then(|| self.llave(nombre))
+            .flatten()
+    }
+
     /// Agrega o cambia un proveedor. `anterior` es su nombre de antes (vacío si es nuevo). `llave`: `None` o
     /// vacía deja la que tenía (al editar no hace falta volver a pegarla).
     pub fn guardar(&mut self, anterior: &str, p: Proveedor, llave: Option<&str>) -> Result<(), String> {
@@ -360,6 +370,12 @@ impl Nube {
         if llave.is_some_and(|l| l.chars().any(char::is_control) || l.contains(' ')) {
             return Err(
                 "La llave tiene espacios o saltos de línea: cópiala otra vez, completa y sola.".into(),
+            );
+        }
+        if llave.is_none() && self.llaves.contains_key(anterior) && self.llave_para(anterior, &url).is_none()
+        {
+            return Err(
+                "Cambiaste la dirección: pega la llave otra vez (no se la mando a otro sitio sola).".into(),
             );
         }
         revisar_cifrado(&url, llave.is_some() || self.llaves.contains_key(anterior))?;

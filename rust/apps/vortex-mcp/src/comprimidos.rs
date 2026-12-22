@@ -670,7 +670,13 @@ mod pruebas {
         let suma: u32 = b
             .iter()
             .enumerate()
-            .map(|(i, x)| if (148..156).contains(&i) { 32 } else { u32::from(*x) })
+            .map(|(i, x)| {
+                if (148..156).contains(&i) {
+                    32
+                } else {
+                    u32::from(*x)
+                }
+            })
             .sum();
         b[148..156].copy_from_slice(format!("{suma:06o}\0 ").as_bytes());
         let d = tempfile::tempdir().unwrap();

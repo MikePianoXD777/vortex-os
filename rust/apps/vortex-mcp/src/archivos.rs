@@ -1413,7 +1413,9 @@ pub fn archivos_mover(args: &Args) -> Resultado<Vec<Value>> {
         destino = destino.join(origen.file_name().unwrap_or_default());
     }
     if destino == origen {
-        return Err(Error::new("El origen y el destino son el mismo: no hay nada que mover."));
+        return Err(Error::new(
+            "El origen y el destino son el mismo: no hay nada que mover.",
+        ));
     }
     if destino.starts_with(&origen) {
         return Err(Error::new("No se puede meter una carpeta dentro de sí misma."));

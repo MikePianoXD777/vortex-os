@@ -214,7 +214,8 @@ impl qobject::Nube {
             .filter(|l| !l.is_empty())
             .or_else(|| {
                 let n = comun().nube.lock().unwrap();
-                n.llave(&anterior.to_string()).map(str::to_string)
+                n.llave_para(&anterior.to_string(), &url.to_string())
+                    .map(str::to_string)
             });
         let p = Proveedor {
             nombre: Some(anterior.to_string())

@@ -110,7 +110,10 @@ fn atender(mut c: TcpStream, pedidos: &Mutex<Vec<Pedido>>) {
             // Se cae a media respuesta: ni finish_reason ni [DONE].
             sse(
                 &mut c,
-                &[format!("data: {}", json!({"choices": [{"delta": {"content": "Mitad"}}]}))],
+                &[format!(
+                    "data: {}",
+                    json!({"choices": [{"delta": {"content": "Mitad"}}]})
+                )],
                 Duration::ZERO,
             );
         }
@@ -310,6 +313,13 @@ fn guarda_las_llaves_aparte_y_con_permisos_600() {
         std::fs::metadata(&llaves).unwrap().permissions().mode() & 0o777,
         0o600
     );
+
+    // Cambiar de sitio sin pegar la llave no se la lleva.
+    let mut otro = n.proveedor("OR").unwrap().clone();
+    otro.url = "https://otro-sitio.mx/v1".into();
+    assert!(n.guardar("OR", otro, Some("")).is_err());
+    assert_eq!(n.llave_para("OR", "https://openrouter.ai/api/v2"), Some(LLAVE));
+    assert_eq!(n.llave_para("OR", "https://otro-sitio.mx/v1"), None);
 
     n.borrar("OR").unwrap();
     assert!(n.proveedores().is_empty() && !n.tiene_llave("OR"));

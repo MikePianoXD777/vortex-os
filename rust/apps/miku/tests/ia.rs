@@ -736,7 +736,10 @@ fn la_clave_llega_pero_no_va_en_los_argumentos_de_curl() {
         .completar(&p, &serde_json::json!([{"role": "user", "content": "hola!"}]), 10)
         .unwrap_err();
     let (pedido, args) = hilo.join().unwrap();
-    assert!(pedido.contains("Authorization: Bearer sk-secreta-123456"), "{pedido}");
+    assert!(
+        pedido.contains("Authorization: Bearer sk-secreta-123456"),
+        "{pedido}"
+    );
     assert!(args.contains("curl"), "no encontré el curl");
     assert!(!args.contains("sk-secreta"), "la clave se ve en ps: {args}");
     assert!(!e.mensaje.contains("sk-secreta"), "{e}");

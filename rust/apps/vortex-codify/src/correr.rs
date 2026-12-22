@@ -498,9 +498,23 @@ mod pruebas {
         let mut b = Vec::new();
         for i in 0..100_000 {
             let texto = "ñandú sin parar\n".to_string();
-            juntar(&mut b, 1, Evento::Salida { texto, error: i % 1000 == 0 });
+            juntar(
+                &mut b,
+                1,
+                Evento::Salida {
+                    texto,
+                    error: i % 1000 == 0,
+                },
+            );
         }
-        juntar(&mut b, 1, Evento::Termino { codigo: Some(0), ms: 1 });
+        juntar(
+            &mut b,
+            1,
+            Evento::Termino {
+                codigo: Some(0),
+                ms: 1,
+            },
+        );
         let total: usize = b.iter().map(|(_, e)| peso_de(e)).sum();
         assert!(total <= MAX_EN_ESPERA * 2 && total > 0, "{total}");
         assert!(matches!(b.last(), Some((_, Evento::Termino { .. }))));

@@ -485,9 +485,10 @@ impl qobject::Chat {
         self.as_mut().rust_mut().turno += 1;
         let fila = self.rust().mensajes.cuenta() - 1;
         let modelo = self.rust().respondiendo.clone();
-        self.rust()
-            .mensajes
-            .cambiar(fila, json!({"escribiendo": false, "pensando": false, "datos": "Detenido"}));
+        self.rust().mensajes.cambiar(
+            fila,
+            json!({"escribiendo": false, "pensando": false, "datos": "Detenido"}),
+        );
         self.as_mut().anotar(fila, modelo);
         self.as_mut().poner_generando(false);
         self.guardar();
