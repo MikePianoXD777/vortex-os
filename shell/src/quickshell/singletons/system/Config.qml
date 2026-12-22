@@ -16,6 +16,14 @@ Item {
     property var pendingPayload: null
     property string lastWrittenContent: ""
 
+    // Lo guardado ya se leyó bien (o de verdad no había nada). Antes de eso no se escribe: con el archivo
+    // dañado o sin leer, «rawSettings» está vacío y el primer cambio, o cerrar el shell, borraba todos los ajustes.
+    property bool leido: false
+    property var antesDeLeer: null
+    property int intentos: 0
+    property bool avisoDeFallo: false
+    readonly property string respaldoPath: settingsJsonPath + ".respaldo"
+
     readonly property string writerScript:
         'target="$1"\n' +
         'content="$2"\n' +
@@ -109,6 +117,10 @@ Item {
     }
 
     function updateJsonBulk(dataObj) {
+        if (!leido) {
+            antesDeLeer = Object.assign(antesDeLeer || {}, JSON.parse(JSON.stringify(dataObj)));
+            return;
+        }
         let next = JSON.parse(JSON.stringify(rawSettings || {}));
         for (let key in dataObj) {
             let val = dataObj[key];
@@ -124,8 +136,32 @@ Item {
         dispatchWrite(next);
     }
 
+    function interpretar(texto) {
+        try {
+            let v = JSON.parse(String(texto || "").trim());
+            return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Ya se sabe qué había guardado: se usa, y encima van los cambios que se pidieron mientras tanto.
+    function empezarCon(ajustes, reescribir) {
+        if (leido) return;
+        leido = true;
+        rawSettings = ajustes;
+        let cambios = antesDeLeer;
+        antesDeLeer = null;
+        if (reescribir) dispatchWrite(ajustes);
+        if (cambios) updateJsonBulk(cambios);
+        dataReady = true;
+        settingsLoaded();
+    }
+
     function replaceSettings(settingsObj) {
         if (!settingsObj || typeof settingsObj !== "object") return;
+        leido = true;
+        antesDeLeer = null;
         let next = JSON.parse(JSON.stringify(settingsObj));
         if (areEqual(rawSettings, next)) return;
         rawSettings = next;
@@ -149,6 +185,13 @@ Item {
         command: []
         onExited: function(exitCode, exitStatus) {
             config.isWriting = false;
+            if (exitCode === 0) {
+                config.avisoDeFallo = false;
+            } else if (!config.avisoDeFallo) {
+                config.avisoDeFallo = true;
+                Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Vortexine's OS", "No se pudieron guardar tus ajustes",
+                    "Revisa que haya espacio en el disco. Los de antes siguen guardados."]);
+            }
             if (config.pendingPayload !== null) {
                 let next = config.pendingPayload;
                 config.pendingPayload = null;
@@ -166,32 +209,68 @@ Item {
         onFileChanged: reload()
 
         onLoaded: {
-            try {
-                let raw = typeof text === "function" ? text() : text;
-                if (typeof raw === "string") {
-                    let trimmed = raw.trim();
-                    if (config.isWriting || config.pendingPayload !== null) {
-                        config.dataReady = true;
-                        return;
-                    }
-
-                    if (trimmed === config.lastWrittenContent.trim()) {
-                        config.dataReady = true;
-                        return;
-                    }
-                    if (trimmed.length > 0) {
-                        let parsed = JSON.parse(trimmed);
-                        if (parsed && typeof parsed === "object") {
-                            if (!config.areEqual(config.rawSettings, parsed)) {
-                                config.rawSettings = parsed;
-                                config.settingsLoaded();
-                            }
-                        }
-                    }
+            let trimmed = String(text()).trim();
+            if (!config.leido) {
+                let guardado = config.interpretar(trimmed);
+                if (guardado) {
+                    config.empezarCon(guardado, false);
+                    // La última configuración sana, por si un apagón o un disco lleno daña el archivo
+                    Quickshell.execDetached(["cp", "-f", "--", config.settingsJsonPath, config.respaldoPath]);
+                } else if (config.intentos < 3) {
+                    config.intentos++;       // puede que otro programa lo esté escribiendo ahora mismo
+                    reintento.restart();
+                } else {
+                    respaldo.reload();
                 }
-            } catch (e) {
+                return;
             }
-            config.dataReady = true;
+            if (config.isWriting || config.pendingPayload !== null || trimmed === config.lastWrittenContent.trim()) return;
+            let parsed = config.interpretar(trimmed);
+            if (parsed && !config.areEqual(config.rawSettings, parsed)) {
+                config.rawSettings = parsed;
+                config.settingsLoaded();
+            }
+        }
+        onLoadFailed: error => {
+            if (config.leido) return;
+            if (error === FileViewError.FileNotFound) config.empezarCon({}, false);
+            else if (config.intentos < 3) {
+                config.intentos++;
+                reintento.restart();
+            } else config.dataReady = true;   // no se puede leer (permisos): se usa lo de fábrica y no se pisa
+        }
+    }
+
+    Timer {
+        id: reintento
+        interval: 300
+        onTriggered: settingsWatcher.reload()
+    }
+
+    // El archivo está dañado: se aparta con otro nombre y se vuelve a la última configuración sana
+    FileView {
+        id: respaldo
+        path: config.respaldoPath
+        preload: false
+        printErrors: false
+        onLoaded: config.recuperar(config.interpretar(text()))
+        onLoadFailed: config.recuperar(null)
+    }
+
+    function recuperar(sana) {
+        if (leido) return;
+        apartar.sana = sana;
+        apartar.running = true;
+    }
+
+    Process {
+        id: apartar
+        property var sana: null
+        command: ["cp", "-f", "--", config.settingsJsonPath, config.settingsJsonPath + ".danado"]
+        onExited: {
+            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "Tus ajustes estaban dañados",
+                sana ? "Recuperé los de la última vez que entraste." : "No había copia: quedaron los de fábrica. El archivo dañado está en settings.json.danado."]);
+            config.empezarCon(sana || {}, true);
         }
     }
 
@@ -202,6 +281,8 @@ Item {
     }
 
     Component.onDestruction: {
+        // Solo si quedó algo a medio guardar
+        if (!isWriting && pendingPayload === null) return;
         let targetObj = pendingPayload !== null ? pendingPayload : rawSettings;
         let str = JSON.stringify(targetObj, null, 2);
         lastWrittenContent = str;

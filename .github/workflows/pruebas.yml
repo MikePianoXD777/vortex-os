@@ -14,7 +14,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Paquetes
-        run: pacman -Syu --noconfirm --needed git python python-numpy shellcheck hyprland
+        run: pacman -Syu --noconfirm --needed git python python-numpy shellcheck hyprland nodejs
       - uses: actions/checkout@v4
       # En el contenedor el repo es de otro usuario y git no lo lee («dubious ownership»).
       - name: git confía en el repo
@@ -23,6 +23,8 @@ jobs:
         run: bash pruebas/shellcheck.sh
       - name: Claves de idioma (es y en)
         run: python3 -I pruebas/idioma.py
+      - name: Buscador de Ajustes y del lanzador
+        run: node pruebas/busqueda-ajustes.js && bash pruebas/lanzador-busqueda.sh
       # El contenedor corre como root, y Hyprland (y Qt) no arrancan como root: lo que sigue va con un
       # usuario normal, como en una PC.
       - name: Usuario de pruebas
