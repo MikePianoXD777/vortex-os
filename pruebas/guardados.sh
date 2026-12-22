@@ -105,6 +105,12 @@ probar "una copia dañada no se restaura" "! '$VG' restaurar Lleno 1 >/dev/null 
 cp "$T/sana" "$D2/2026-01-01_10-00-00.tar.gz"
 probar "con espacio y la copia sana, sí restaura" "'$VG' restaurar Lleno 1 >/dev/null 2>&1 && grep -qx vieja '$J/partida'"
 
+# Una partida que creció más que el límite: se guarda igual antes de pisarla (antes se perdía y decía «Listo»).
+head -c 3000000 /dev/urandom >"$J/partida"
+G="$(sha256sum <"$J/partida")"
+probar "restaura aunque lo de ahora pase del límite" "VORTEX_GUARDADOS_LIMITE_MB=1 '$VG' restaurar Lleno 2 >/dev/null 2>&1 && grep -qx vieja '$J/partida'"
+probar "(y lo de ahora sí quedó guardado)" "VORTEX_GUARDADOS_LIMITE_MB=1 '$VG' restaurar Lleno 1 >/dev/null 2>&1 && [[ \"\$(sha256sum <'$J/partida')\" == '$G' ]]"
+
 echo
 if ((FALLOS)); then echo "Fallaron $FALLOS"; exit 1; fi
 echo "Todas las pruebas pasaron."

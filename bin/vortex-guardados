@@ -88,12 +88,13 @@ huella() { # CARPETAS...
   for c in "$@"; do find "$c" -type f -printf '%p %s %T@\n' 2>/dev/null; done | LC_ALL=C sort | sha256sum | cut -c1-32
 }
 
+# Sale con 0 si lo de ahora quedó guardado (o ya lo estaba), con 1 si no se pudo y con 3 si pasa del límite.
 copiar() { # NOMBRE ID_SEGURO CARPETAS...
   local nombre="$1" id="$2"
   shift 2
   local dir="$DESTINO/$id" h ultimo tmp
   mkdir -p "$dir"
-  [[ -e "$dir/.grande" ]] && return 0
+  [[ -e "$dir/.grande" ]] && return 3
   h="$(huella "$@")"
   [[ "$h" == "$(cat "$dir/.huella" 2>/dev/null)" ]] && return 0
   if [[ -n "$(find "$dir" -maxdepth 1 -name '*.tar.gz' -mmin -"$MIN_ENTRE_COPIAS" 2>/dev/null)" ]]; then return 0; fi
@@ -111,11 +112,11 @@ copiar() { # NOMBRE ID_SEGURO CARPETAS...
   if (($(stat -c %s "$tmp") > LIMITE_MB * 1024 * 1024)); then
     rm -f "$tmp"
     : >"$dir/.grande"
-    return 0
+    return 3
   fi
   ultimo="$dir/$(date +%Y-%m-%d_%H-%M-%S).tar.gz"
   [[ -e "$ultimo" ]] && ultimo="$dir/$(date +%Y-%m-%d_%H-%M-%S)-$$.tar.gz"   # dos copias en el mismo segundo
-  mv -f "$tmp" "$ultimo"
+  mv -f "$tmp" "$ultimo" || { rm -f "$tmp"; return 1; }
   printf '%s' "$h" >"$dir/.huella"
   printf '%s\n' "$@" >"${ultimo%.tar.gz}.carpetas"
   # Solo se guardan las últimas COPIAS
@@ -219,7 +220,12 @@ restaurar() {
     mapfile -t actuales <"$carpetas"
     # (MIN_ENTRE_COPIAS, no VORTEX_GUARDADOS_MINUTOS: esa variable solo se lee al arrancar el script. Con ella,
     # restaurar menos de una hora después de la última copia perdía lo de ahora sin decir nada.)
-    if ! (MIN_ENTRE_COPIAS=0 copiar "$(cat "$dir/.nombre")" "$(basename "$dir")" "${actuales[@]}"); then
+    # (Y sin límite de tamaño: si lo de ahora pesa mucho, igual se guarda antes de pisarlo.)
+    if ! (
+      MIN_ENTRE_COPIAS=0 LIMITE_MB=999999999
+      rm -f "$dir/.grande"
+      copiar "$(cat "$dir/.nombre")" "$(basename "$dir")" "${actuales[@]}"
+    ); then
       unlink "$elegida"
       dec "No pude guardar lo que tienes ahora (¿el disco está lleno?), así que no lo pisé. Libera espacio y vuelve a intentarlo."
       return 1
@@ -227,7 +233,7 @@ restaurar() {
   fi
   if ! tar -C / -xzf "$elegida"; then
     unlink "$elegida"
-    dec "No pude abrir la copia."
+    dec "No pude terminar de restaurar (¿el disco está lleno?). Lo que tenías quedó guardado como la copia 1: libera espacio y usa «vortex-guardados restaurar \"$(cat "$dir/.nombre")\" 1»."
     return 1
   fi
   unlink "$elegida"
