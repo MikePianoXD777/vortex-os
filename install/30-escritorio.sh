@@ -70,7 +70,8 @@ done
 bien "Shell de Vortex instalado"
 
 # Vortexine's Shop: la tienda de apps (Flathub, se instalan para tu usuario sin contraseña).
-# Igual que el shell: empaquetada desde apps/shop de este repo; sus dependencias son de los repos.
+# Igual que el shell: empaquetada desde apps/shop de este repo (el programa, en Rust, lo trae vortex-rust);
+# sus dependencias son de los repos.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-shop)"
 else
@@ -115,15 +116,15 @@ else
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-task-manager/"{pkg,src} "$VORTEX_DIR/packaging/vortex-task-manager/"*.pkg.tar.*
 fi
-# 4.0: los programas ya reescritos en Rust (por ahora, el agente de Bluetooth). Si no compila, se queda
-# el de Python: nada se pierde.
+# 4.0: los programas ya reescritos en Rust (la tienda, el App Installer, el Task Manager, los ayudantes…).
+# Sin este paquete esas apps no abren: sus lanzadores solo ejecutan el binario de Rust.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-rust)"
 else
   if (cd "$VORTEX_DIR/packaging/vortex-rust" && con_reintentos makepkg -sif --noconfirm); then
     bien "Programas en Rust instalados (vortex-rust)"
   else
-    aviso "No se pudieron compilar los programas en Rust (packaging/vortex-rust): se usan los de Python"
+    aviso "No se pudieron compilar los programas en Rust (packaging/vortex-rust): la tienda y las demás apps de Vortexine's no abren hasta que «vortex actualizar» lo logre"
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-rust/"{pkg,src} "$VORTEX_DIR/packaging/vortex-rust/"*.pkg.tar.*
 fi

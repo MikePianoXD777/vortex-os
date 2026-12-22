@@ -52,10 +52,9 @@ lib32-mangohud
 gamescope
 
 # --- Repo [vortex] (paquetes propios, iso/paquetes.sh) ---
-# Vortexine's Shop: la tienda de apps (las de Flathub se bajan desde la tienda). pyside6 ya lo pide; va
-# explícito para que no se pierda si algún día cambian sus dependencias.
+# Vortexine's Shop: la tienda de apps (las de Flathub se bajan desde la tienda). Es de Rust (vortex-rust): ya
+# no necesita pyside6.
 vortex-shop
-pyside6
 # Miku, el asistente de voz (Super+O). Sus modelos de voz y oído los baja la app la primera vez que se usan.
 # python-onnxruntime-cpu y no «python-onnxruntime»: ese nombre también lo dan las variantes cuda y rocm (gigas).
 vortex-miku

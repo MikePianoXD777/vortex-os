@@ -133,11 +133,11 @@ Discord, Firefox, OBS...).
   `sudo` ni polkit; ve el progreso real de la descarga y puede quitar y actualizar lo que instaló. Las apps
   que ya vienen con el sistema (las que se eligieron en el instalador) aparecen como instaladas, pero solo
   un administrador las quita.
-- **No ocupan lugar en la ISO:** la ISO solo trae la tienda (`vortex-shop` y PySide6, unos 55 MB en total);
+- **No ocupan lugar en la ISO:** la ISO solo trae la tienda (`vortex-shop`, en Rust);
   cada app se descarga de Flathub cuando la eliges. Flathub se agrega solo la primera vez.
 - Todo viene de la API pública de Flathub y se guarda en `~/.cache/vortexines-shop/` (listas 1 h, fichas
   24 h): sin internet muestra lo último que vio.
-- Su código está en `apps/shop/` (motor en Python, interfaz en QML) y su paquete en `packaging/vortex-shop`;
+- Su código está en `rust/apps/vortex-shop` (motor en Rust, interfaz en QML; el lanzador y el .desktop en `apps/shop/`) y su paquete en `packaging/vortex-shop`;
   las pruebas, que no instalan nada, son `pruebas/tienda.sh`.
 
 ### Atajos de teclado
@@ -412,7 +412,7 @@ install/             pasos: revisar, restauración, repos, sistema, escritorio, 
 packages/            listas de paquetes por grupo
 shell/               Serpantinum (git subtree del tag v2.2.14) con los parches de Vortex
 packaging/           PKGBUILD del shell (vortex-shell) y de la tienda (vortex-shop)
-apps/shop/           Vortexine's Shop: la tienda de apps de Flathub (motor Python + interfaz QML); sus pruebas: pruebas/tienda.sh
+apps/shop/           Vortexine's Shop: el lanzador y el .desktop (el programa, en rust/apps/vortex-shop); sus pruebas: pruebas/tienda.sh
 config/              Hyprland, ajustes iniciales del shell, fondos, gamemode y ajustes del sistema
 bin/vortex           comando principal (fondo, java, modo-juego, gestor, claude, bench, actualizar)
 bin/vortex-gestor    gestor de recursos automático (con src/vortex-eventos.c, su ayudante en C)

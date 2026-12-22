@@ -1,34 +1,16 @@
 #!/usr/bin/env bash
 # Vortexine's Shop: la tienda de aplicaciones de Vortexine's OS (apps de Flathub que se instalan para tu
-# usuario, sin contraseña). Este lanzador corre «python -m vortex_shop» con el código donde esté:
-#   1. VORTEX_SHOP_DIR, si la defines (para probar otra copia);
-#   2. la carpeta de este mismo archivo, si es el repo (apps/shop/vortex_shop);
-#   3. /usr/share/vortex-shop, donde lo instala el paquete vortex-shop.
+# usuario, sin contraseña).
+#   vortex-shop
+# El programa es de Rust (paquete vortex-rust): /usr/lib/vortex/vortex-shop-rs. VORTEX_RUST_BIN cambia la carpeta.
 set -euo pipefail
 
-# 4.0: si está la versión en Rust (paquete vortex-rust), se usa esa: misma ventana, menos memoria.
-# VORTEX_SHOP_PYTHON=1 obliga a usar la de Python.
 rust_bin="${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shop-rs"
-if [[ -z "${VORTEX_SHOP_PYTHON:-}" && -x "$rust_bin" ]]; then
-  export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}" MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
-  exec "$rust_bin" "$@"
-fi
-
-aqui="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-raiz=""
-for candidato in "${VORTEX_SHOP_DIR:-}" "$aqui" /usr/share/vortex-shop; do
-  if [[ -n "$candidato" && -f "$candidato/vortex_shop/__init__.py" ]]; then
-    raiz="$candidato"
-    break
-  fi
-done
-if [[ -z "$raiz" ]]; then
-  echo "Vortexine's Shop no está instalada del todo: no encuentro su código (¿falta el paquete vortex-shop?)." >&2
+if [[ ! -x "$rust_bin" ]]; then
+  echo "Vortexine's Shop no está instalada del todo: falta $rust_bin (paquete vortex-rust: corre «vortex actualizar»)." >&2
   exit 1
 fi
-
-export PYTHONPATH="$raiz${PYTHONPATH:+:$PYTHONPATH}"
-# Vortex 4.0: que la memoria que la app suelta vuelva al sistema al momento (glibc guarda una
-# arena por hilo y casi nunca las devuelve). Solo en las apps propias, nunca para toda la sesión.
+# Que la memoria que la app suelta vuelva al sistema al momento (glibc guarda una arena por hilo y casi nunca las
+# devuelve). Solo en las apps propias, nunca para toda la sesión.
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}" MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
-exec python3 -m vortex_shop "$@"
+exec "$rust_bin" "$@"

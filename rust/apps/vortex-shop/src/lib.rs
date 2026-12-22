@@ -1,15 +1,15 @@
 //! Vortexine's Shop: la tienda de aplicaciones de Vortexine's OS, el motor en Rust.
 //!
 //! Las apps salen de Flathub (Flatpak) y se instalan para tu usuario, sin contraseña y sin terminal. Este
-//! crate es el motor, igual que el paquete `vortex_shop` de Python (sin Qt, con pruebas):
+//! crate es el motor (sin Qt, con pruebas); hace lo mismo que hacía el de Python, ya retirado:
 //!
 //! - [`catalogo`]: qué hay en Flathub (su API pública, vía `curl`, con caché en disco);
 //! - [`flatpak`]: instalar, quitar y actualizar con la CLI de `flatpak` (con progreso real);
 //! - [`propias`]: las apps propias de Vortexine's (Camera, Runner), que instala el comando `vortex`;
 //! - [`android`]: los juegos de Android (Waydroid), que maneja `vortex-android`;
-//! - [`tienda`]: el estado que ve la interfaz (lo que en Python es `puente.py`), con su cola y sus hilos.
+//! - [`tienda`]: el estado que ve la interfaz (lo que en Python era `puente.py`), con su cola y sus hilos.
 //!
-//! La ventana (cxx-qt, con los mismos QML de Python) está en el crate `vortex-shop-qt`.
+//! La ventana (cxx-qt, con los mismos QML que tenía la de Python) está en el crate `vortex-shop-qt`.
 
 pub mod android;
 pub mod catalogo;
