@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015,SC2053  # bien() y mal() nunca fallan; $salida_py es un patrón a propósito
-# Los lanzadores de Python de las apps ya pasadas a Rust (4.0) saltan al binario de Rust si está.
-# Usa un binario falso y un python3 falso: nunca abre una app de verdad.
+# Los lanzadores de las apps ya pasadas a Rust (4.0) ejecutan el binario de Rust. Las que ya no tienen
+# Python (RETIRADAS) solo corren el de Rust y, si falta, lo dicen; las demás todavía saltan al de Python
+# si no está el de Rust (o con VORTEX_<APP>_PYTHON=1). Usa binarios falsos y un python3 falso: nunca abre
+# una app de verdad.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 fallos=0
@@ -14,7 +16,26 @@ export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config"
 printf '#!/bin/sh\necho "python $*"\n' >"$tmp/bin/python3"
 chmod +x "$tmp/bin/python3"
 
-for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas enlace memoria pdf; do
+# Ya sin Python: el lanzador solo ejecuta el binario de Rust.
+RETIRADAS=(runner video camera)
+for a in "${RETIRADAS[@]}"; do
+  echo "vortex-$a (solo Rust)"
+  lanzador="apps/vortex-$a/vortex-$a"
+  var="VORTEX_$(echo "$a" | tr 'a-z-' 'A-Z_')_PYTHON"
+  printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/vortex-$a-rs"
+  chmod +x "$tmp/lib/vortex-$a-rs"
+  r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" --hola 2>&1)"
+  [[ "$r" == "rust --hola" ]] && bien "ejecuta el binario de Rust (y le pasa los argumentos)" || mal "no ejecutó Rust: $r"
+  r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" env "$var=1" "$lanzador" --hola 2>&1)"
+  [[ "$r" == "rust --hola" ]] && bien "$var ya no hace nada (no queda Python)" || mal "$var cambió algo: $r"
+  rm "$tmp/lib/vortex-$a-rs"
+  r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" --hola 2>&1)"
+  codigo=$?
+  [[ $codigo -ne 0 && "$r" == *"falta $tmp/lib/vortex-$a-rs"* && "$r" != python* ]] &&
+    bien "sin el binario de Rust, lo dice y sale con error" || mal "sin Rust no avisó: ($codigo) $r"
+done
+
+for a in task-manager shop app-installer connect shared local-ai player tareas enlace memoria pdf; do
   echo "vortex-$a"
   lanzador="apps/vortex-$a/vortex-$a"
   [[ -f "$lanzador" ]] || lanzador="apps/$a/vortex-$a"

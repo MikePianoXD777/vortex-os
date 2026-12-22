@@ -105,7 +105,7 @@ piezas de la ISO se prueban sin construirla: `pruebas/iso.sh`.
 | Drivers | `chwd` | detecta NVIDIA, AMD, Intel e híbridas |
 | Escritorio | Hyprland + Vortex Shell (Serpantinum con los parches de Vortex, `shell/`) | barra arriba, calendario y clima, panel de red, centro de control, música con ecualizador, carrusel de fondos, app de Ajustes |
 | Ventanas | mosaico (como qtile) o KDE: flotantes con barra de título (plugin hyprbars) y barra de tareas abajo (el dock, se esconde y sale al bajar el mouse) | se elige en Ajustes → Pantalla o con `vortex ventanas mosaico\|kde`, sin cerrar sesión |
-| Cámara | Vortexine Video (`apps/vortex-video`) | fotos y videos con tu webcam, parecida a la Cámara de Windows; se prueba con `pruebas/vortex-video.sh` y, con cámara, `pruebas/vortex-video-camara.py` |
+| Cámara | Vortexine Video (`apps/vortex-video`) | fotos y videos con tu webcam, parecida a la Cámara de Windows; en Rust (`rust/apps/vortex-video`); se prueba con `pruebas/vortex-video.sh` |
 | Pasar archivos | Vortexine Shared (`apps/vortex-shared`) + `sendme` | a otra compu, cerca o lejos, con IP o nombre en Tailscale + usuario, o con un código; cifrado, hay que aceptar y no ocupa nada en reposo |
 | Internet de viaje | Vortexine Connect (`apps/vortex-connect`) + Cloudflare WARP | entra a redes abiertas, te lleva por el portal y cifra lo que mandas; también para Windows y el cel |
 | Colores | matugen | toda la interfaz (y kitty) toma los colores del fondo que pongas |
