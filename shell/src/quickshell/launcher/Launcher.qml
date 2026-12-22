@@ -614,6 +614,9 @@ PanelWindow {
     }
 
     function normalizeDecimalCommas(expr) {
+        // «1,000+5» es mil cinco (así se escribe en México y así lo lee Calculadora.js), no 6
+        if (!/pow/i.test(expr)) expr = expr.replace(/(^|[^\d.,])([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])/g,
+            function(todo, antes, numero) { return antes + numero.replace(/,/g, ""); });
         let out = "";
         let parens = [];
         for (let i = 0; i < expr.length; i++) {
