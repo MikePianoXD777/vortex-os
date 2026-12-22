@@ -122,12 +122,18 @@ pub fn temperatura_cpu(sys: &Path) -> Option<f64> {
             .flatten()
             .flatten()
             .map(|e| e.path())
-            .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("thermal_zone")))
+            .filter(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("thermal_zone"))
+            })
             .collect();
         zonas.sort();
         for z in zonas {
             if let Ok(v) = leer(&z.join("temp")).parse::<f64>() {
-                chips.entry(leer(&z.join("type"))).or_default().push((String::new(), v / 1000.0));
+                chips
+                    .entry(leer(&z.join("type")))
+                    .or_default()
+                    .push((String::new(), v / 1000.0));
             }
         }
     }

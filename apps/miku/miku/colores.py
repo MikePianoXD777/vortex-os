@@ -4,7 +4,7 @@ El shell (Serpantinum) genera con matugen la paleta del fondo en ~/.local/state/
 (claves estilo Catppuccin: base, mantle, text, blue…). Aquí se lee, se vigila (matugen reescribe el archivo:
 se vuelve a vigilar tras cada cambio) y se convierte en los colores de la interfaz, asegurando contraste de
 texto >= 4.5:1. Si el archivo no existe o está roto, se usa la paleta fija de Vortexine's. La conversión es
-la misma que usa Vortexine's Shop (apps/shop/vortex_shop/colores.py).
+la misma que usa Vortexine's Shop (rust/crates/vortex-core, paleta.rs).
 
 También lee, solo para leer, general.uiScale de ~/.config/serpantinum/settings.json: el tamaño de la
 interfaz que eligió la persona en Ajustes.

@@ -13,7 +13,11 @@ const PRISM: &str = "org.prismlauncher.PrismLauncher";
 #[ignore = "usa la API real de Flathub (necesita internet)"]
 fn flathub_de_verdad() {
     let cache = tempfile::tempdir().unwrap();
-    let cat = Catalogo::nuevo(Some(cache.path()), "es", Some(vortex_shop::catalogo::API_POR_DEFECTO));
+    let cat = Catalogo::nuevo(
+        Some(cache.path()),
+        "es",
+        Some(vortex_shop::catalogo::API_POR_DEFECTO),
+    );
     let mut fallos: Vec<String> = Vec::new();
     let mut revisar = |nombre: &str, condicion: bool, detalle: String| {
         if condicion {
@@ -32,7 +36,11 @@ fn flathub_de_verdad() {
         }
         Err(e) => panic!("buscar falló: {}", e.mensaje()),
     };
-    revisar("buscar «minecraft» devuelve apps", encontradas.len() >= 5, encontradas.len().to_string());
+    revisar(
+        "buscar «minecraft» devuelve apps",
+        encontradas.len() >= 5,
+        encontradas.len().to_string(),
+    );
     revisar(
         "Prism Launcher está en la búsqueda",
         encontradas.iter().any(|a| a.id == PRISM),
@@ -40,13 +48,19 @@ fn flathub_de_verdad() {
     );
     revisar(
         "las apps traen nombre, ícono y descargas",
-        encontradas.iter().all(|a| !a.nombre.is_empty() && a.icono_url.starts_with("https://"))
+        encontradas
+            .iter()
+            .all(|a| !a.nombre.is_empty() && a.icono_url.starts_with("https://"))
             && encontradas.iter().any(|a| a.descargas_mes.unwrap_or(0) > 0),
         String::new(),
     );
 
     let d = cat.detalle(PRISM).expect("la ficha de Prism Launcher");
-    revisar("detalle: nombre", d.app.nombre == "Prism Launcher", d.app.nombre.clone());
+    revisar(
+        "detalle: nombre",
+        d.app.nombre == "Prism Launcher",
+        d.app.nombre.clone(),
+    );
     revisar(
         "detalle: descripción en texto plano con viñetas",
         d.descripcion.contains("• ") && !d.descripcion.contains('<'),
@@ -81,8 +95,16 @@ fn flathub_de_verdad() {
         format!("{ids:?}"),
     );
     let ia = cat.por_categoria("ia", 1).expect("la categoría IA");
-    let faltan: Vec<&str> = IA.iter().map(|a| a.id).filter(|id| !ia.iter().any(|x| x.id == *id)).collect();
-    revisar("todas las apps de IA existen en Flathub (id exacto)", faltan.is_empty(), format!("{faltan:?}"));
+    let faltan: Vec<&str> = IA
+        .iter()
+        .map(|a| a.id)
+        .filter(|id| !ia.iter().any(|x| x.id == *id))
+        .collect();
+    revisar(
+        "todas las apps de IA existen en Flathub (id exacto)",
+        faltan.is_empty(),
+        format!("{faltan:?}"),
+    );
     revisar(
         "las apps de IA traen nombre, ícono de Flathub y gráfica",
         ia.iter()
@@ -90,7 +112,11 @@ fn flathub_de_verdad() {
         String::new(),
     );
     let juegos = cat.por_categoria("game", 1).expect("los juegos");
-    revisar("juegos: primera página llena", juegos.len() == Catalogo::POR_PAGINA, juegos.len().to_string());
+    revisar(
+        "juegos: primera página llena",
+        juegos.len() == Catalogo::POR_PAGINA,
+        juegos.len().to_string(),
+    );
     let segunda = cat.por_categoria("game", 2).expect("la segunda página de juegos");
     revisar(
         "juegos: segunda página distinta",
@@ -104,7 +130,11 @@ fn flathub_de_verdad() {
         .copied()
         .filter(|i| !recomendadas.iter().any(|a| a.id == *i))
         .collect();
-    revisar("todas las recomendadas existen en Flathub", faltan.is_empty(), format!("{faltan:?}"));
+    revisar(
+        "todas las recomendadas existen en Flathub",
+        faltan.is_empty(),
+        format!("{faltan:?}"),
+    );
     let destacados = cat.destacados().expect("los destacados");
     revisar("destacados", destacados.len() >= 6, destacados.len().to_string());
 

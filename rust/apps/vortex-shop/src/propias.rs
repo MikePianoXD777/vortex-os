@@ -80,11 +80,7 @@ impl Propias {
 
     pub fn instalada(&self, app_id: &str) -> Resultado<bool> {
         let a = self.app(app_id)?;
-        Ok(self
-            .datos()
-            .join(a.carpeta)
-            .join(a.lanzador)
-            .is_file())
+        Ok(self.datos().join(a.carpeta).join(a.lanzador).is_file())
     }
 
     /// Para QML: cada app con su ícono (URL de archivo) y si ya está.

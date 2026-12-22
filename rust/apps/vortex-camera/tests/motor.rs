@@ -175,11 +175,20 @@ fn el_archivo_se_relee_igual() {
         json!({"nombre": "Patio ñ", "codigo": "C@d:1", "ip": "10.0.0.9", "serie": "9a0-b"}),
     ));
     al.poner_division(0, 9);
-    al.agregar(&mapa(json!({"nombre": "Calle", "codigo": "z", "ip": "10.0.0.10"})));
+    al.agregar(&mapa(
+        json!({"nombre": "Calle", "codigo": "z", "ip": "10.0.0.10"}),
+    ));
     let otra = Almacen::new(Some(d.path()));
     let primera = &otra.camaras[0];
     assert_eq!(
-        json!([primera.id, primera.nombre, primera.codigo, primera.serie, primera.url_vivo(false), otra.ventanas[0].division]),
+        json!([
+            primera.id,
+            primera.nombre,
+            primera.codigo,
+            primera.serie,
+            primera.url_vivo(false),
+            otra.ventanas[0].division
+        ]),
         json!([c.id, "Patio ñ", "C@d:1", "9A0B", c.url_vivo(false), 9])
     );
     let nombres: Vec<&str> = otra.camaras.iter().map(|c| c.nombre.as_str()).collect();

@@ -1196,7 +1196,11 @@ fn temperatura_como_psutil_device_y_zonas_termicas() {
         fs::write(z.join("type"), format!("{tipo}\n")).unwrap();
         fs::write(z.join("temp"), format!("{temp}\n")).unwrap();
     }
-    assert_eq!(temperatura_cpu(sys), Some(47.5), "acpitz, la que psutil también escogería");
+    assert_eq!(
+        temperatura_cpu(sys),
+        Some(47.5),
+        "acpitz, la que psutil también escogería"
+    );
     // Un coretemp con los sensores en device/: cuenta y gana a las zonas.
     let hw = sys.join("class/hwmon/hwmon3");
     fs::create_dir_all(hw.join("device")).unwrap();

@@ -489,9 +489,10 @@ fn modo_ia() {
     esperar("modo-ia off 3", || marca("modo-ia off") == 3);
     esperar("peso de fondo", || m.leer(&sc_ia.join("cpu.weight")) == "50");
     // El estado se guarda justo después del peso: se espera (con assert, a veces se leía antes de escribirse).
-    esperar("IA: Ollama suelta el modelo: modo-ia off y su peso de fondo", || {
-        m.est("modo_ia=apagado")
-    });
+    esperar(
+        "IA: Ollama suelta el modelo: modo-ia off y su peso de fondo",
+        || m.est("modo_ia=apagado"),
+    );
 
     // AMD (sin NVIDIA): ComfyUI, por su carpeta y la VRAM de su fdinfo de DRM.
     std::fs::remove_dir_all(m.proc.join("driver")).unwrap();
@@ -512,7 +513,9 @@ fn modo_ia() {
     });
     m.quitar_proceso(9801);
     esperar("modo-ia off 5", || marca("modo-ia off") == 5);
-    esperar("IA: ComfyUI se cierra: modo-ia off", || !m.marca("modo-ia").exists());
+    esperar("IA: ComfyUI se cierra: modo-ia off", || {
+        !m.marca("modo-ia").exists()
+    });
 }
 
 #[test]
