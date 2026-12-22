@@ -693,6 +693,7 @@ PanelWindow {
                         onCleared: filterClips("")
 
                         Keys.onDownPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             clipboardWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (clipList.currentIndex < clipBoxModel.count - 1) {
@@ -701,6 +702,7 @@ PanelWindow {
                             event.accepted = true;
                         }
                         Keys.onUpPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             clipboardWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (clipList.currentIndex > 0) {
@@ -717,10 +719,17 @@ PanelWindow {
                             event.accepted = true;
                         }
                         Keys.onReturnPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
+                            activateIndex(clipList.currentIndex);
+                            event.accepted = true;
+                        }
+                        Keys.onEnterPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             activateIndex(clipList.currentIndex);
                             event.accepted = true;
                         }
                         Keys.onDeletePressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             if (clipList.currentIndex >= 0 && clipList.currentIndex < clipBoxModel.count) {
                                 let item = clipBoxModel.get(clipList.currentIndex);
                                 if (item) {
@@ -794,6 +803,7 @@ PanelWindow {
                                 clipboardWindow.grabInputFocus();
                                 if (searchInput.text.length > 0) {
                                     searchInput.text = searchInput.text.slice(0, -1);
+                                    clipboardWindow.filterClips(searchInput.text);
                                 }
                                 event.accepted = true;
                                 return;
@@ -801,6 +811,7 @@ PanelWindow {
                             if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab && event.key !== Qt.Key_Delete) {
                                 clipboardWindow.grabInputFocus();
                                 searchInput.text += event.text;
+                                clipboardWindow.filterClips(searchInput.text);
                                 event.accepted = true;
                             }
                         }
