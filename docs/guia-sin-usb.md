@@ -12,55 +12,32 @@ Ejemplo de esta guía: un disco con Windows y unos 250 GB libres. Se usan **180 
 Vortexine's OS y **11 GB** para el instalador (que se borran al final):
 
 - **VORTEXINE** (1 GB, FAT32): lo que la PC necesita para arrancar.
-- **VORTEXDATOS** (10 GB, NTFS): el resto del instalador. FAT32 no acepta archivos de más de 4 GB, y
-  el sistema del instalador pesa unos 8 GB; por eso va en una partición NTFS aparte.
+- **VORTEXDATOS** (10 GB, NTFS): el instalador completo (unos 3 GB).
 
 Necesitas:
 
-- Unos **18 GB libres en C:** para bajar la ISO y juntarla (se borran al final).
+- Unos **4 GB libres en C:** para bajar la ISO (se borra al final).
 - Internet durante la instalación.
 - Una hora más o menos.
 
 > Si en algún momento algo no sale como dice aquí, **detente** y pide ayuda antes de seguir. Nada
 > de esto borra tus archivos de Windows, pero en las particiones hay que ir con calma.
 
-## 0. Bajar la ISO y unirla
+## 0. Bajar la ISO
 
-1. Entra a la página de la versión 4.5.2:
-   <https://github.com/MikePianoXD777/vortex-os/releases/tag/v4.5.2>
-2. Abajo, en **Assets**, da clic y descarga estos 6 archivos (quedan en tu carpeta **Descargas**):
-   - `vortexines-os-4.5.2.iso.parte0` (casi 2 GB)
-   - `vortexines-os-4.5.2.iso.parte1` (casi 2 GB)
-   - `vortexines-os-4.5.2.iso.parte2` (casi 2 GB)
-   - `vortexines-os-4.5.2.iso.parte3` (casi 2 GB)
-   - `vortexines-os-4.5.2.iso.parte4` (600 MB)
-   - `vortexines-os-4.5.2.iso.sha256` (chiquito)
-
-   La ISO viene en 5 partes porque GitHub no deja subir archivos de más de 2 GB. Espera a que
-   terminen todas.
-3. **Únelas.**
-   1. Abre la carpeta **Descargas**.
-   2. Da clic en la barra de dirección de arriba (donde dice «Descargas»), escribe **cmd** y Enter.
-      Se abre una ventana negra ya en esa carpeta.
-   3. Copia y pega este comando y presiona Enter:
-
-      ```
-      copy /b vortexines-os-4.5.2.iso.parte0 + vortexines-os-4.5.2.iso.parte1 + vortexines-os-4.5.2.iso.parte2 + vortexines-os-4.5.2.iso.parte3 + vortexines-os-4.5.2.iso.parte4 vortexines-os-4.5.2.iso
-      ```
-
-      Tarda unos minutos. Al final dice «1 archivos copiados» y en Descargas aparece
-      `vortexines-os-4.5.2.iso` (unos 8.6 GB).
-4. **Revisa que quedó bien.** En la misma ventana negra pega esto y Enter:
+1. Entra a <https://www.mediafire.com/file/frii3mdyw9pxezj/vortexines-os-2026.12.22-x86_64.iso/file>
+   y da clic en el botón azul de descarga (**Download**). Es un solo archivo de casi 3 GB:
+   `vortexines-os-2026.12.22-x86_64.iso`. Queda en tu carpeta **Descargas**.
+2. **Revisa que quedó bien.** Abre **Descargas**, da clic en la barra de dirección de arriba, escribe **cmd** y Enter.
+   En la ventana negra pega esto y Enter:
 
    ```
-   certutil -hashfile vortexines-os-4.5.2.iso SHA256
+   certutil -hashfile vortexines-os-2026.12.22-x86_64.iso SHA256
    ```
 
    Debe salir exactamente:
-   `6a2691103c1fb88fdd310ba5a237556ab731c3547e249439f72c080d9a107ecb`
-   (también está dentro de `vortexines-os-4.5.2.iso.sha256`; ábrelo con el Bloc de notas).
-   Si no es igual, la descarga se cortó: borra las partes, bájalas otra vez y vuelve a unirlas.
-5. Ya puedes borrar las 5 partes (`.parte0` a `.parte4`) para liberar espacio. La ISO se queda.
+   `ad91a0a8cbe70bee4f7c6af6e7bb2ebea7f867c3091add8e8d8f154399fd4e88`
+   Si no es igual, la descarga se cortó: borra el archivo y bájalo otra vez.
 
 ## 1. Preparar Windows
 
@@ -115,10 +92,10 @@ Necesitas:
 
 ## 4. Copiar el instalador
 
-1. Doble clic en `vortexines-os-4.5.2.iso`. Windows la abre como si fuera un disco (por ejemplo, la
+1. Doble clic en `vortexines-os-2026.12.22-x86_64.iso`. Windows la abre como si fuera un disco (por ejemplo, la
    unidad E:).
 2. **Todo a VORTEXDATOS (W:):** entra al disco de la ISO, selecciona **todo** (Ctrl+A), **cópialo**
-   (Ctrl+C), abre **VORTEXDATOS (W:)** y **pega** (Ctrl+V). Son unos 8 GB; espera a que termine.
+   (Ctrl+C), abre **VORTEXDATOS (W:)** y **pega** (Ctrl+V). Son unos 3 GB; espera a que termine.
 3. **Lo de arranque a VORTEXINE (V:):**
    1. En el disco de la ISO, selecciona solo las carpetas **EFI** y **loader**, cópialas y pégalas en
       **VORTEXINE (V:)**.
@@ -201,20 +178,22 @@ abre solo.
       → Aceptar.
    3. Clic en el **Espacio libre** que queda → **Crear**:
       - Tamaño: todo lo que queda
-      - Sistema de archivos: **btrfs**
+      - Sistema de archivos: **Btrfs**
       - Punto de montaje: **/**
       → Aceptar.
    4. Si pregunta dónde instalar el gestor de arranque, elige **la partición de 1 GB** que creaste.
    5. Siguiente.
 5. **Usuario:** tu nombre, usuario (minúsculas, sin espacios) y una contraseña que no olvides.
-6. **Apps:** las que quieras (Steam, Prism Launcher, Sober…).
-7. **Resumen:** revisa que solo se creen las 2 particiones nuevas y que **ninguna** de Windows, ni la
+6. **Edición:** Completa o Lite (sin Vortex Studio). Si dudas, Completa.
+7. **Apps y juegos:** los que quieras (Steam, Prism Launcher, Sober…).
+8. **Reimagined:** es la edición de paga y es opcional; si no la tienes, Siguiente.
+9. **Resumen:** revisa que solo se creen las 2 particiones nuevas y que **ninguna** de Windows, ni la
    VORTEXINE ni la VORTEXDATOS diga «Formatear» o «Eliminar». → **Instalar**.
-8. Al terminar, **Reiniciar ahora**.
+10. Al terminar, **Reiniciar ahora**.
 
 ## 8. El primer arranque
 
-- Si sale una **pantalla azul en inglés (MokManager)**, es para la llave de tu PC:
+- Si dejaste Secure Boot prendido y sale una **pantalla azul en inglés (MokManager)**, es para la llave de tu PC:
   1. Presiona una tecla rápido.
   2. **Enroll MOK**.
   3. **Continue**.

@@ -53,10 +53,10 @@ y sus mods, tus sesiones y tus archivos se quedan donde están. Si tu disco usa 
 el instalador toma una foto del sistema (snapper) y una copia instantánea de `/home`, para volver atrás si
 hiciera falta.
 
-O con la **ISO de Vortex** (en pruebas): arranca en el escritorio de Vortex para probarlo, y el
+O con la [**ISO de Vortex**](docs/guia-instalar.md) (casi 3 GB): arranca en el escritorio de Vortex para probarlo, y el
 instalador gráfico («Instalar Vortexine's OS», se abre solo) te guía: idioma, teclado, disco y usuario, y
 eliges tus apps y juegos con casillas (Steam, Sober, Prism Launcher, el lanzador de Genshin, Heroic, Zoom,
-Discord, OBS, Vortex Studio...). Se instala sin internet; las apps sí la necesitan. «Claude» (el
+Discord, OBS, Vortex Studio...). Necesita internet para instalar: baja ahí los paquetes, y al entrar por primera vez se pone en la última versión. «Claude» (el
 asistente de Super+A) viene **apagado**: si lo marcas, se le instala Claude Code a cada usuario en su
 primer inicio con internet; si no, se activa cuando quieras en Ajustes → General → Claude. Y en la pantalla de usuario hay una casilla para entrar al escritorio sin
 pedir la contraseña.
@@ -72,8 +72,9 @@ El teclado que eliges en el instalador se aplica también al escritorio del live
 y la frase de cifrado se escriban con el teclado que vas a usar (el instalador abre con **latam** si el
 idioma es el español de Latinoamérica), y el shell queda en el idioma del sistema que elegiste.
 
-> **Secure Boot, sin tocar la BIOS:** la ISO arranca con shim (firmado por Microsoft, como Fedora y
-> Ubuntu). La primera vez que arranca el USB con Secure Boot activo sale **MokManager** (pantalla
+> **Secure Boot:** la ISO publicada **no viene firmada**, así que hay que apagarlo en la BIOS para instalar. Quien arma
+> su propia ISO la puede firmar (`VORTEX_SB_LLAVE`, ver `iso/construir.sh`): arranca con shim (firmado por Microsoft,
+> como Fedora y Ubuntu). La primera vez que arranca el USB con Secure Boot activo sale **MokManager** (pantalla
 > azul): «Enroll key from disk» → ARCHISO_EFI → EFI → `vortexines.cer` → Continue → Yes → Reboot.
 > Al instalar, cada PC recibe su propia llave (`/etc/vortex/secureboot`, solo root) con la que se
 > firman systemd-boot y los kernels, también en cada actualización (hook de pacman). En el primer
@@ -403,7 +404,7 @@ porque usa el mismo kernel y los mismos drivers. Lo que se gana es menos RAM y p
 - [x] Shell nuevo: Serpantinum en `shell/`, sin telemetría, en español, 0 avisos en su registro
 - [x] Optimizar el shell sin cambiar cómo se ve (−36 % de RAM y −82 % de CPU en reposo frente a Caelestia)
 - [ ] Probar en hardware real (BIOS, NVIDIA/AMD/Intel, híbridas, laptops, CPUs sin x86-64-v3)
-- [ ] ISO con instalador gráfico (Calamares) y apps para elegir (en pruebas)
+- [x] ISO con instalador gráfico (Calamares) y apps para elegir
 - [ ] Publicar la versión estable
 
 ## Estructura
