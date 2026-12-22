@@ -273,7 +273,7 @@ Item {
                                     font.pixelSize: barWindow ? barWindow.cs(root.isCompact ? 11 : 12) : (root.isCompact ? 11 : 12)
                                     marqueeSpacing: barWindow ? barWindow.cs(40) : 40
                                     speed: 30
-                                    active: Boolean(root.visible && (!barWindow || barWindow.visible) && (!module || module.moduleActive) && root.isPlaying)
+                                    active: Boolean(root.visible && (!barWindow || barWindow.visible) && (!module || module.moduleActive) && root.isPlaying && !(barWindow && barWindow.isFullscreenActive))
                                 }
 
                                 Text {

@@ -22,7 +22,9 @@ Item {
     readonly property bool isPreview: activeTarget ? !!activeTarget.isPreview : (!barWindow)
 
     property bool showLayout: isPreview || !barWindow || barWindow.isStartupReady
-    property bool isVisVisible: (activeTarget ? activeTarget.moduleActive : true) && showLayout
+    // Con una ventana a pantalla completa en su monitor la barra no se ve: no hace falta cava ni mover las barras.
+    readonly property bool tapada: !!(barWindow && barWindow.isFullscreenActive)
+    property bool isVisVisible: (activeTarget ? activeTarget.moduleActive : true) && showLayout && !tapada
     property bool isFaceVisible: showLayout
     readonly property bool shouldSubscribe: isVisVisible
 
