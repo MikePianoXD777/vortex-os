@@ -220,7 +220,6 @@ Item {
 
                 onTextEdited: (txt) => {
                     popup.searchQuery = txt;
-                    popup.searchSelectedIndex = 0;
                 }
                 onCleared: {
                     popup.searchQuery = "";

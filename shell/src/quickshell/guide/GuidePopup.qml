@@ -8,6 +8,7 @@ import Quickshell.Io
 import "../"
 import "../reusables"
 import "../reusables/buttons"
+import "Busqueda.js" as Busqueda
 
 Item {
     id: root
@@ -105,13 +106,13 @@ Item {
 
     function searchHaystack(item) {
         if (item.hay === undefined) {
-            item.hay = [
+            item.hay = Busqueda.normalizar([
                 item.title, resolveI18nText(item.title),
                 item.desc, resolveI18nText(item.desc),
                 item.section, resolveI18nText(item.section),
                 resolveTabTitle(item.tab), resolveSubtabTitle(item.tab, item.subtab),
                 item.tab, item.subtab, item.keywords
-            ].join("\n").toLowerCase();
+            ].join(" "));
         }
         return item.hay;
     }
@@ -366,23 +367,22 @@ Item {
         searchLoadTimer.restart();
     }
 
+    // La mejor coincidencia: queda elegida (la que abre Enter) aunque no sea la primera de la lista.
+    property string bestSearchKey: ""
+
     readonly property var filteredSearchResults: {
-        let q = searchQuery.trim().toLowerCase();
-        if (q === "" || !searchIndexReady) return [];
-        let hits = [];
-        for (let i = 0; i < searchIndex.length; i++) {
-            let item = searchIndex[i];
-            if (searchHaystack(item).indexOf(q) === -1) continue;
-            let title = String(resolveI18nText(item.title)).toLowerCase();
-            let at = title.indexOf(q);
-            hits.push({ item: item, rank: title === q ? 0 : (at === 0 ? 1 : (at > 0 ? 2 : 3)) });
-        }
-        if (hits.length > 60) {
-            hits.sort((a, b) => a.rank - b.rank);
-            hits = hits.slice(0, 60);
-        }
-        return hits.map(h => h.item);
+        if (searchQuery.trim() === "" || !searchIndexReady) return [];
+        let entries = searchIndex.map(item => ({
+            titulo: Busqueda.normalizar(resolveI18nText(item.title)),
+            texto: searchHaystack(item)
+        }));
+        let hits = Busqueda.buscar(entries, searchQuery);
+        hits.sort((a, b) => a.lugar - b.lugar || a.i - b.i);
+        return hits.slice(0, 60).map(h => searchIndex[h.i]);
     }
+
+    onFilteredSearchResultsChanged: bestSearchKey = filteredSearchResults.length > 0 ? filteredSearchResults[0].key : ""
+    onFlatSearchResultsChanged: searchSelectedIndex = Math.max(0, flatSearchResults.findIndex(i => i.key === bestSearchKey))
 
     function sortBySection(items) {
         return items

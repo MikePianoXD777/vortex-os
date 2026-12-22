@@ -183,6 +183,7 @@ GuideTab {
                     rootObj: weatherTabRoot.rootObj
                     icon: "󰔏"
                     title: I18n.t("guide.general.weatherunit.title", "Weather unit")
+                    searchKeywords: "celsius fahrenheit kelvin grados temperatura unidad clima weather degrees"
                     description: I18n.t("guide.general.weatherunit.desc", "Temperature scale for weather displays")
 
                     Dropdown {
