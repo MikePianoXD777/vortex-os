@@ -461,7 +461,7 @@ cat >"$T/bin/pacman" <<EOF
 case "\$2" in
   vortex-shell) echo "vortex-shell $v_shell" ;;
   vortex-shop) echo "vortex-shop ${v_shop%-*}-0" ;;
-  *) exit 1 ;;
+  *) [[ "\$1" == -U ]] ;;   # instalar sí funciona; lo demás no está instalado
 esac
 EOF
 # Solo cuenta las construcciones: desde la 4.0.1 también se pregunta «makepkg --packagelist».
@@ -486,7 +486,7 @@ probar "instala Vortex Studio a quien no lo tenía" "grep -qx vortex-studio '$T/
 : >"$T/makepkg.log"
 env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_DESTINO="$T/destino" "$T/repo/bin/vortex" actualizar --forzar >/dev/null 2>&1
 probar "si lo quitaste, no lo vuelve a instalar (ni con --forzar)" "! grep -qx vortex-studio '$T/makepkg.log'"
-sed -i 's/^  \*) exit 1 ;;$/  vortex-studio) echo "vortex-studio 0.1.1-1" ;;\n  *) exit 1 ;;/' "$T/bin/pacman"
+sed -i 's/^  \*) /  vortex-studio) echo "vortex-studio 0.1.1-1" ;;\n&/' "$T/bin/pacman"
 : >"$T/makepkg.log"
 env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_DESTINO="$T/destino" "$T/repo/bin/vortex" actualizar >/dev/null 2>&1
 probar "si lo tienes en otra versión, lo pone al día" "grep -qx vortex-studio '$T/makepkg.log'"

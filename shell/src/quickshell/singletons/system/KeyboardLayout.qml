@@ -120,6 +120,9 @@ Singleton {
         function onKeyboardReadyChanged() { root.applyMangoLayout(); }
     }
 
+    // El teclado de mentiras con el que wtype escribe (al dictar, los emojis): su idioma no es el tuyo.
+    function esVirtual(nombre) { return String(nombre || "").startsWith("hl-virtual-keyboard"); }
+
     function applyLayoutName(name) {
         let txt = (name && name !== "null") ? String(name) : "US";
         root.layout = txt.substring(0, 2).toUpperCase();
@@ -132,6 +135,7 @@ Singleton {
         function onRawEvent(event) {
             if (!event || event.name !== "activelayout") return;
             let args = event.parse(2);
+            if (root.esVirtual(args[0])) return;
             if (args.length === 2 && root.mainKeyboard !== "" && args[0] === root.mainKeyboard) {
                 root.applyLayoutName(args[1]);
             } else if (!devicesPoller.running) {
@@ -148,7 +152,7 @@ Singleton {
             onStreamFinished: {
                 let keyboards = [];
                 try {
-                    keyboards = JSON.parse(this.text).keyboards || [];
+                    keyboards = (JSON.parse(this.text).keyboards || []).filter(k => !root.esVirtual(k.name));
                 } catch (e) {}
                 let kb = keyboards.find(k => k.main === true) || keyboards[0] || null;
                 root.mainKeyboard = kb ? String(kb.name || "") : "";

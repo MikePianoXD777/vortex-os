@@ -82,8 +82,7 @@ if command -v lua >/dev/null; then
   cat >"$T/perfil.lua" <<'L'
 -- Solo el bloque del perfil de hyprland.lua, con un hl que anota lo que se le pide.
 local fuente = io.open(arg[1]):read("a")
-local bloque = fuente:match("local f_perfil = .-\nend\n\npcall")
-bloque = bloque:gsub("pcall$", "")
+local bloque = fuente:match("local f_perfil = .-\nend\n")
 local dijo = {}
 hl = { config = function(c)
   if c.animations then dijo[#dijo + 1] = "animaciones=" .. tostring(c.animations.enabled) end

@@ -43,7 +43,24 @@ QtObject {
     property color text: "#cdd6f4"
 }
 EOF
-printf 'Toggle 1.0 Toggle.qml\n' >"$T/stub/reusables/qmldir"
+printf 'Toggle 1.0 Toggle.qml\nDropdown 1.0 Dropdown.qml\n' >"$T/stub/reusables/qmldir"
+cat >"$T/stub/reusables/Dropdown.qml" <<'EOF'
+import QtQuick
+Item {
+    property var options: []
+    property int currentIndex: 0
+    property color accentColor
+    property color baseColor
+    property color hoverColor
+    property color dropdownColor
+    property color borderColor
+    property color textColor
+    property color activeTextColor
+    property real cornerRadius
+    property real fontPixelSize
+    signal valueChanged(int index, var value)
+}
+EOF
 # Igual que reusables/inputs/Toggle.qml: el clic voltea «checked» (rompe el enlace) y emite toggled.
 cat >"$T/stub/reusables/Toggle.qml" <<'EOF'
 import QtQuick

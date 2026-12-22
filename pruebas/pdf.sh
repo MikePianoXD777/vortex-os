@@ -32,16 +32,18 @@ chmod +x "$T/bin/"*
 : >"$AVISOS"
 
 echo "== Fotos de prueba"
+# La fuente que haya: no todas las instalaciones traen DejaVu.
+FUENTE="$(fc-match -f '%{file}' sans)"
 { echo 'font-size 36'; echo 'text 90,140 "Tarea de matemáticas"'; echo 'font-size 26'
   for i in $(seq 0 22); do echo "text 90,$((230 + i * 52)) \"Ejercicio $((i + 1)): 3/4 + 1/2 = 5/4, se simplifica y se comprueba\""; done
 } >"$T/hoja.mvg"
-magick -size 1100x1500 xc:white -fill '#222' -font DejaVu-Sans -draw "@$T/hoja.mvg" "$T/hoja.png"
+magick -size 1100x1500 xc:white -fill '#222' -font "$FUENTE" -draw "@$T/hoja.mvg" "$T/hoja.png"
 # 1: la hoja girada 6° sobre una mesa café, con sombra de un lado
 magick -size 1600x2000 xc:'#5b4630' -attenuate 0.4 +noise Gaussian \
   \( "$T/hoja.png" -background none -rotate 6 \) -gravity center -geometry +20-30 -composite \
   \( -size 1600x2000 gradient:'#ffffff-#707070' -rotate 90 \) -compose Multiply -composite -quality 88 "$T/fotos/b-mesa.jpg"
 # 2: la hoja llena la foto, crema y con viñeta, girada 3°
-magick -size 1100x1500 xc:'#f4f0e6' -fill '#1a237e' -font DejaVu-Sans -draw "@$T/hoja.mvg" \
+magick -size 1100x1500 xc:'#f4f0e6' -fill '#1a237e' -font "$FUENTE" -draw "@$T/hoja.mvg" \
   \( -size 1100x1500 radial-gradient:'#ffffff-#9a9a9a' \) -compose Multiply -composite \
   -background '#9a9a9a' -rotate -3 -quality 88 "$T/fotos/a-llena.jpg"
 echo "no soy una foto" >"$T/fotos/mala.jpg"

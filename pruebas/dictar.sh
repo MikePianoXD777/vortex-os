@@ -120,7 +120,7 @@ correr PRUEBA_TEXTO="tras un candado viejo"
 probar "un candado viejo no estorba" "[[ \$(cat '$T/escrito') == 'tras un candado viejo' ]]"
 
 probar "la barra no toma el teclado virtual de wtype por el tuyo (se quedaba en «ER»)" \
-  "[[ \$(grep -c 'hl-virtual-keyboard' '$AQUI/shell/src/quickshell/bar/faces/kb/KbFace.qml') == 2 ]]"
+  "[[ \$(grep -c 'root.esVirtual(' '$AQUI/shell/src/quickshell/singletons/system/KeyboardLayout.qml') == 2 ]]"
 probar "Super+Shift+D está en Hyprland y en la hoja de atajos" \
   "grep -q 'SUPER + SHIFT + D.*vortex-dictar' '$AQUI/config/hypr/hyprland.lua' && grep -q 'SUPER + SHIFT + D' '$AQUI/shell/src/assets/atajos.json'"
 

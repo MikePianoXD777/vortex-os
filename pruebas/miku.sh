@@ -86,11 +86,11 @@ probar "la ayuda de vortex lista «miku» y Super+O" bash -c '"$1" ayuda | grep 
 # ---------------------------------------------------------------------------------------------
 echo "== ISO"
 probar "iso/paquetes.sh construye vortex-miku (PROPIOS)" bash -c 'grep -E "^PROPIOS=\(.*\bvortex-miku\b" "$1" >/dev/null' _ "$AQUI/iso/paquetes.sh"
-probar "iso/paquetes.txt trae vortex-miku instalado en la base" bash -c 'sed "s/#.*//" "$1" | grep -qx "vortex-miku"' _ "$AQUI/iso/paquetes.txt"
+probar "iso/paquetes-red.txt trae vortex-miku (se baja al instalar)" bash -c 'sed "s/#.*//" "$1" | grep -qx "vortex-miku"' _ "$AQUI/iso/paquetes-red.txt"
 for p in qt6-webengine whisper-cpp python-onnxruntime-cpu; do
-  probar "iso/paquetes.txt trae $p (lo que usa el asistente, de los repos)" bash -c 'sed "s/#.*//" "$1" | grep -qx "$2"' _ "$AQUI/iso/paquetes.txt" "$p"
+  probar "iso/paquetes-red.txt trae $p (lo que usa el asistente, de los repos)" bash -c 'sed "s/#.*//" "$1" | grep -qx "$2"' _ "$AQUI/iso/paquetes-red.txt" "$p"
 done
-probar "los modelos de voz y de oído no van en la ISO (se bajan al primer uso)" bash -c 'grep -qi "NO van en la ISO" "$1"' _ "$AQUI/iso/paquetes.txt"
+probar "los modelos de voz y de oído no van en la ISO (se bajan al primer uso)" bash -c 'grep -qi "modelos de voz y oído los baja la app" "$1"' _ "$AQUI/iso/paquetes-red.txt"
 if [[ -f "$AQUI/packaging/vortex-miku/PKGBUILD" ]]; then
   nombres="$(bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${pkgname[@]}"' _ "$AQUI/packaging/vortex-miku/PKGBUILD")"
   probar "packaging/vortex-miku/PKGBUILD define el paquete vortex-miku" bash -c 'grep -qx vortex-miku <<<"$1"' _ "$nombres"
