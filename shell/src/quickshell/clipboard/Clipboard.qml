@@ -334,6 +334,7 @@ PanelWindow {
     Process {
         id: clipFetcherProc
         running: false
+        property int pedidos: 60
         stdout: StdioCollector {
             onStreamFinished: {
                 if (clipboardWindow.fetchPending) {
@@ -348,7 +349,7 @@ PanelWindow {
                     let txt = this.text.trim();
                     if (txt.length > 0) {
                         let items = JSON.parse(txt);
-                        if (items.length < clipboardWindow.clipPageSize) {
+                        if (items.length < clipFetcherProc.pedidos) {
                             clipboardWindow.hasMoreClips = false;
                         }
 
@@ -368,6 +369,8 @@ PanelWindow {
                         }
                         clipboardWindow.clipOffset = clipboardWindow.allFetchedClips.length;
                         clipboardWindow.executeClipFilter(searchInput.text);
+                        // Se empezó a buscar mientras llegaba una página suelta: falta el resto
+                        if (searchInput.text.trim() !== "" && clipboardWindow.hasMoreClips) Qt.callLater(clipboardWindow.fetchNextClipPage);
                     } else {
                         clipboardWindow.hasMoreClips = false;
                         if (clipboardWindow.clipOffset === 0) {
@@ -400,7 +403,8 @@ PanelWindow {
     function fetchNextClipPage() {
         if (clipFetcherProc.running || !clipboardWindow.hasMoreClips) return;
         let cacheDir = (typeof Caching !== "undefined" && Caching.getCacheDir) ? Caching.getCacheDir("clipboard") : "";
-        let command = ["serpantinum-core", "clipboard", "list", clipboardWindow.clipOffset.toString(), clipboardWindow.clipPageSize.toString()];
+        clipFetcherProc.pedidos = searchInput.text.trim() !== "" ? 2000 : clipboardWindow.clipPageSize;
+        let command = ["serpantinum-core", "clipboard", "list", clipboardWindow.clipOffset.toString(), String(clipFetcherProc.pedidos)];
         clipFetcherProc.command = cacheDir ? command.concat(["--cache-dir", cacheDir]) : command;
         clipFetcherProc.running = true;
     }
