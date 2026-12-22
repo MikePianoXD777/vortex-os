@@ -1,5 +1,7 @@
 # Vortexine's OS
 
+**Hazla inteligente.**
+
 <p align="center">
   <a href="https://ko-fi.com/blackneus"><img alt="Apóyame en Ko-fi" height="48" src="https://img.shields.io/badge/%E2%98%95_Ap%C3%B3yame_en-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white"></a>
 </p>

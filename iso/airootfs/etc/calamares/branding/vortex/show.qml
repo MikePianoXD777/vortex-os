@@ -7,7 +7,7 @@ import calamares.slideshow 1.0
 Presentation {
     id: presentation
     property var textos: [
-        ["Las funciones de los grandes, fáciles de usar", "La capacidad sí, la complejidad no."],
+        ["Hazla inteligente", "Las funciones de los grandes, fáciles de usar. La capacidad sí, la complejidad no."],
         ["Hecho para jugar", "Kernel de CachyOS, planificador scx_lavd, modo juego automático y Proton listo."],
         ["Ligero de verdad", "En reposo usa casi nada de CPU: tu PC queda libre para lo que importa."],
         ["Tus colores, tu fondo", "Cambia el fondo y todo el escritorio toma sus colores."],
