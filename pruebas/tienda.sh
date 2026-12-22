@@ -145,7 +145,7 @@ probar "iso/paquetes.sh arma vortex-shop con los demás paquetes propios" \
 probar "la ISO lleva vortex-shop (iso/paquetes.txt o iso/paquetes-red.txt)" \
   "grep -qx 'vortex-shop' '$AQUI/iso/paquetes.txt' '$AQUI/iso/paquetes-red.txt'"
 probar "install/30-escritorio.sh instala la tienda como el shell" \
-  "grep -q 'packaging/vortex-shop' '$AQUI/install/30-escritorio.sh' && grep -q 'makepkg -sif --noconfirm' '$AQUI/install/30-escritorio.sh'"
+  "grep -q 'instalar_propio vortex-shop' '$AQUI/install/30-escritorio.sh'"
 
 echo "== Flathub de verdad (solo lectura)"
 if [[ -n "${VORTEX_TIENDA_SIN_RED:-}" ]]; then

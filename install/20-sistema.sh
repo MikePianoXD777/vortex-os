@@ -119,15 +119,8 @@ if ((VORTEX_AUTOLOGIN)); then
 fi
 escribir_sistema /etc/greetd/config.toml <<<"$greetd_conf"
 "$VORTEX_DIR/bin/vortex" inicio-sistema || aviso "no pude instalar la pantalla de inicio de la 4.0"
-dm_actual="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)"
-if [[ -z "$dm_actual" || "$dm_actual" == greetd.service || "$dm_actual" == display-manager.service ]]; then
-  srun systemctl enable greetd.service
-elif preguntar "Ya usas ${dm_actual%.service}. ¿Cambiarlo por greetd (más ligero)?" n; then
-  srun systemctl disable "$dm_actual"
-  srun systemctl enable greetd.service
-else
-  info "Se queda ${dm_actual%.service} como pantalla de inicio."
-fi
+# greetd se enciende al final de 30-escritorio.sh, cuando el escritorio ya está: si la instalación se corta antes,
+# la PC sigue arrancando como estaba (y no en un login que no lleva a ningún lado).
 
 # --- Servicios: solo lo que hace falta ---
 srun systemctl enable NetworkManager.service scx_loader.service

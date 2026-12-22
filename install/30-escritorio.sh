@@ -48,63 +48,52 @@ instalar_pacman "${pkgs[@]}"
 # También antes, vortex-rust (4.0): los programas ya reescritos en Rust. Sin él no hay shell (usa vortex-shell-rs) y
 # la tienda y las demás apps no abren: sus lanzadores solo ejecutan el binario de Rust.
 # makepkg instala solo las dependencias (todas de los repos oficiales).
-for paquete in serpantinum-core serpantinum-gamma vortex-rust vortex-shell; do
-  if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-    run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/$paquete)"
-  else
-    (cd "$VORTEX_DIR/packaging/$paquete" && con_reintentos makepkg -sif --noconfirm) \
-      || error "No se pudo construir $paquete (packaging/$paquete)"
-    rm -rf "$VORTEX_DIR/packaging/$paquete/"{pkg,src} "$VORTEX_DIR/packaging/$paquete/"*.pkg.tar.*
-  fi
+# Compilar esto con poca RAM necesita la memoria comprimida (zram), que en un Arch recién instalado todavía no
+# está encendida: la acaba de instalar el paso anterior.
+if [[ "$VORTEX_DRY_RUN" != 1 ]] && ! swapon --show=NAME --noheadings 2>/dev/null | grep -q zram; then
+  sudo systemctl daemon-reload || true
+  sudo systemctl start systemd-zram-setup@zram0.service 2>/dev/null \
+    || info "No se pudo encender zram ahora; se enciende al reiniciar"
+fi
+# Si algo de esto no compila NO se aborta: antes la instalación se paraba aquí, a medias. Se instala el shell con
+# lo que haya, y al final se dice qué faltó.
+for paquete in serpantinum-core serpantinum-gamma vortex-rust; do
+  instalar_propio "$paquete" || aviso "No se pudo construir $paquete (packaging/$paquete)"
 done
-bien "Shell de Vortex y programas en Rust instalados"
+if ((${#FALTAN_PROPIOS[@]} == 0)); then
+  instalar_propio vortex-shell || error "No se pudo instalar el escritorio (packaging/vortex-shell)"
+  bien "Shell de Vortex y programas en Rust instalados"
+else
+  instalar_shell_incompleto "${FALTAN_PROPIOS[@]}" || error "No se pudo instalar el escritorio (packaging/vortex-shell)"
+  aviso "El escritorio quedó instalado, pero le falta: ${FALTAN_PROPIOS[*]}"
+fi
 
 # Vortexine's Shop: la tienda de apps (Flathub, se instalan para tu usuario sin contraseña).
 # Igual que el shell: empaquetada desde apps/shop de este repo (el programa, en Rust, lo trae vortex-rust);
 # sus dependencias son de los repos.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-shop)"
+if instalar_propio vortex-shop; then
+  bien "Vortexine's Shop instalada (vortex-shop)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-shop" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortexine's Shop instalada (vortex-shop)"
-  else
-    aviso "No se pudo instalar Vortexine's Shop (packaging/vortex-shop): sigues sin la tienda de apps"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-shop/"{pkg,src} "$VORTEX_DIR/packaging/vortex-shop/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortexine's Shop (packaging/vortex-shop): sigues sin la tienda de apps"
 fi
 # Vortex App Installer (1.10): abre lo que descargas y lo instala o descomprime sin terminal. Las
 # asociaciones de archivos las pone «vortex primer-inicio»/«vortex actualizar» (asociar_app_installer).
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-app-installer)"
+if instalar_propio vortex-app-installer; then
+  bien "Vortex App Installer instalado (vortex-app-installer)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-app-installer" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortex App Installer instalado (vortex-app-installer)"
-  else
-    aviso "No se pudo instalar Vortex App Installer (packaging/vortex-app-installer)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-app-installer/"{pkg,src} "$VORTEX_DIR/packaging/vortex-app-installer/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortex App Installer (packaging/vortex-app-installer)"
 fi
 # Vortex Player (2.0): música a la máxima calidad (FLAC, YouTube Music, Spotify, LDAC).
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-player)"
+if instalar_propio vortex-player; then
+  bien "Vortex Player instalado (vortex-player)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-player" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortex Player instalado (vortex-player)"
-  else
-    aviso "No se pudo instalar Vortex Player (packaging/vortex-player)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-player/"{pkg,src} "$VORTEX_DIR/packaging/vortex-player/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortex Player (packaging/vortex-player)"
 fi
 # Vortexine Task Manager (2.3): el administrador de tareas (Ctrl+Shift+Esc).
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-task-manager)"
+if instalar_propio vortex-task-manager; then
+  bien "Vortexine Task Manager instalado (vortex-task-manager)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-task-manager" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortexine Task Manager instalado (vortex-task-manager)"
-  else
-    aviso "No se pudo instalar Vortexine Task Manager (packaging/vortex-task-manager)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-task-manager/"{pkg,src} "$VORTEX_DIR/packaging/vortex-task-manager/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortexine Task Manager (packaging/vortex-task-manager)"
 fi
 # 5.1.8: memoria de respaldo en disco (después de zram) en PCs de 16 GB o menos: que no se congelen sin RAM.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
@@ -113,48 +102,28 @@ elif command -v vortex-utiles >/dev/null && vortex-utiles swap hace-falta >/dev/
   srun vortex-utiles swap poner || aviso "No se pudo poner la memoria de respaldo en disco (vortex swap estado)"
 fi
 # Vortex Web: el navegador ligero (Rust + WebKitGTK). Si no compila, se queda Firefox: nada se pierde.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-web)"
+if instalar_propio vortex-web; then
+  bien "Vortex Web instalado"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-web" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortex Web instalado"
-  else
-    aviso "No se pudo compilar Vortex Web (packaging/vortex-web): se queda Firefox"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-web/"{pkg,src} "$VORTEX_DIR/packaging/vortex-web/"*.pkg.tar.*
+  aviso "No se pudo compilar Vortex Web (packaging/vortex-web): se queda Firefox"
 fi
 # Vortexine Video (2.7): la cámara, como la de Windows.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-video)"
+if instalar_propio vortex-video; then
+  bien "Vortexine Video instalado (vortex-video)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-video" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortexine Video instalado (vortex-video)"
-  else
-    aviso "No se pudo instalar Vortexine Video (packaging/vortex-video)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-video/"{pkg,src} "$VORTEX_DIR/packaging/vortex-video/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortexine Video (packaging/vortex-video)"
 fi
 # Vortexine Shared (2.7): pasar archivos a otra compu, cerca o lejos.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-shared)"
+if instalar_propio vortex-shared; then
+  bien "Vortexine Shared instalado (vortex-shared)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-shared" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortexine Shared instalado (vortex-shared)"
-  else
-    aviso "No se pudo instalar Vortexine Shared (packaging/vortex-shared)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-shared/"{pkg,src} "$VORTEX_DIR/packaging/vortex-shared/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortexine Shared (packaging/vortex-shared)"
 fi
 # Vortexine Connect: entrar a redes abiertas de viaje y cifrar con Cloudflare WARP.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-connect)"
+if instalar_propio vortex-connect; then
+  bien "Vortexine Connect instalado (vortex-connect)"
 else
-  if (cd "$VORTEX_DIR/packaging/vortex-connect" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Vortexine Connect instalado (vortex-connect)"
-  else
-    aviso "No se pudo instalar Vortexine Connect (packaging/vortex-connect)"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-connect/"{pkg,src} "$VORTEX_DIR/packaging/vortex-connect/"*.pkg.tar.*
+  aviso "No se pudo instalar Vortexine Connect (packaging/vortex-connect)"
 fi
 # La luz nocturna ya no pide nada del AUR: la hace serpantinum-gamma (arriba, compilado desde su fuente).
 
@@ -169,4 +138,15 @@ if systemctl list-unit-files power-profiles-daemon.service 2>/dev/null | grep -q
   srun systemctl enable power-profiles-daemon.service
 else
   info "power-profiles-daemon no está instalado (¿tuned-ppd?); se deja el control de energía como esté"
+fi
+
+# --- La pantalla de inicio, ahora que ya hay a dónde entrar (su configuración la dejó 20-sistema.sh) ---
+dm_actual="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)"
+if [[ -z "$dm_actual" || "$dm_actual" == greetd.service || "$dm_actual" == display-manager.service ]]; then
+  srun systemctl enable greetd.service
+elif preguntar "Ya usas ${dm_actual%.service}. ¿Cambiarlo por greetd (más ligero)?" n; then
+  srun systemctl disable "$dm_actual"
+  srun systemctl enable greetd.service
+else
+  info "Se queda ${dm_actual%.service} como pantalla de inicio."
 fi
