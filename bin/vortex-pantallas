@@ -60,7 +60,10 @@ while IFS=$'\t' read -r nombre escala modo; do
   if awk -v a="$actual" -v b="$modo" 'BEGIN { split(a, x, "@"); split(b, y, "@"); d = x[2] - y[2]; exit !(x[1] == y[1] && d < 0.5 && d > -0.5) }'; then
     continue
   fi
-  hyprctl eval "hl.monitor({ output = \"$nombre\", mode = \"$modo\", position = \"auto\", scale = $escala })" >/dev/null 2>&1 ||
+  # Solo cambian los Hz, así que se queda en su lugar: con "auto" se iba al final de la fila.
+  lugar="$(jq -r --arg m "$nombre" '.[] | select(.name == $m) | "\(.x)x\(.y)"' <<<"$monitores")"
+  [[ "$lugar" =~ ^-?[0-9]+x-?[0-9]+$ ]] || lugar=auto
+  hyprctl eval "hl.monitor({ output = \"$nombre\", mode = \"$modo\", position = \"$lugar\", scale = $escala })" >/dev/null 2>&1 ||
     printf 'vortex-pantallas: no pude poner %s en %s\n' "$nombre" "$modo" >&2
 done
 exit 0

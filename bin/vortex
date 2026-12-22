@@ -199,16 +199,17 @@ cmd_bateria() {
       fi
       # La pantalla interna a 60 Hz (o lo más cercano por arriba), a su resolución de ahora.
       if hypr_corriendo; then
-        local nombre modo escala
-        while IFS=$'\t' read -r nombre modo escala; do
+        local nombre modo escala lugar
+        while IFS=$'\t' read -r nombre modo escala lugar; do
           [[ "$nombre" =~ ^[A-Za-z0-9._-]+$ && "$modo" =~ ^[0-9]+x[0-9]+@[0-9.]+$ && "$escala" =~ ^[0-9.]+$ ]] || continue
-          hypr eval "hl.monitor({ output = \"$nombre\", mode = \"$modo\", position = \"auto\", scale = $escala })" >/dev/null 2>&1 || true
+          [[ "$lugar" =~ ^-?[0-9]+x-?[0-9]+$ ]] || lugar=auto
+          hypr eval "hl.monitor({ output = \"$nombre\", mode = \"$modo\", position = \"$lugar\", scale = $escala })" >/dev/null 2>&1 || true
         done < <(hypr -j monitors 2>/dev/null | jq -r '.[] | select(.name | test("^(eDP|LVDS)")) |
           .width as $w | .height as $h |
           ([.availableModes[] | capture("^(?<w>[0-9]+)x(?<h>[0-9]+)@(?<hz>[0-9.]+)Hz$")
             | select((.w | tonumber) == $w and (.h | tonumber) == $h and (.hz | tonumber) >= 59)
             | .hz | tonumber] | min) as $hz |
-          select($hz != null and $hz < .refreshRate - 1) | [.name, "\($w)x\($h)@\($hz)", (.scale | tostring)] | @tsv')
+          select($hz != null and $hz < .refreshRate - 1) | [.name, "\($w)x\($h)@\($hz)", (.scale | tostring), "\(.x // "")x\(.y // "")"] | @tsv')
       fi
       ;;
     off)

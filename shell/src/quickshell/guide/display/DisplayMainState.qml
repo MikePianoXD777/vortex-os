@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../../"
+import "Posiciones.js" as Posiciones
 
 GuideTab {
     id: displayTabRoot
@@ -318,6 +319,7 @@ GuideTab {
                         }
                     } else if (displayTabRoot.compositor === "hyprland") {
                         if (Array.isArray(data)) {
+                            DisplayCache.hyprland = data;
                             for (let i = 0; i < data.length; i++) {
                                 let item = data[i];
                                 let name = item.name || "";
@@ -391,20 +393,16 @@ GuideTab {
         } else if (displayTabRoot.compositor === "mango") {
             Quickshell.execDetached(["mmsg", "dispatch", (enabled ? "wakeup_monitor," : "sleep_monitor,") + monName]);
         } else if (displayTabRoot.compositor === "hyprland") {
-            let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
-            let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
-            let scaleVal = mon ? mon.scale : 1.0;
+            let mon = DisplayCache.hyprland.find(m => m.name === monName);
             if (enabled) {
-                let luaCmd =
-                    'hl.monitor({' +
-                    ' output = "' + monName + '",' +
-                    ' mode = "' + modeStr + '",' +
-                    ' position = "auto",' +
-                    ' scale = ' + scaleVal.toString() + ',' +
-                    ' disabled = false' +
-                    ' })';
-                Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "'"]);
+                // Vuelve a donde estaba, no al final de la fila (Posiciones.js).
+                let antes = DisplayCache.apagados[monName];
+                let fila = antes || mon || { name: monName };
+                let luaCmd = Posiciones.comando(fila, fila.width ? Posiciones.modo(fila) : "preferred",
+                    Posiciones.alPrender(DisplayCache.hyprland, monName, antes), fila.scale || 1);
+                Quickshell.execDetached(["hyprctl", "eval", luaCmd]);
             } else {
+                if (mon && mon.disabled !== true) DisplayCache.apagados[monName] = mon;
                 let luaCmd =
                     'hl.monitor({ output = "' + monName + '", disabled = true })';
                 Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "'"]);
@@ -419,10 +417,16 @@ GuideTab {
         } else if (displayTabRoot.compositor === "sway") {
             Quickshell.execDetached(["bash", "-c", "swaymsg output " + monName + " scale " + scaleVal.toString()]);
         } else if (displayTabRoot.compositor === "hyprland") {
-            let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
-            let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
-            let luaCmd = 'hl.monitor({ output = "' + monName + '", mode = "' + modeStr + '", position = "auto", scale = ' + scaleVal.toString() + ' })';
-            Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "' || hyprctl keyword monitor " + monName + "," + modeStr + ",auto," + scaleVal.toString()]);
+            let mon = DisplayCache.hyprland.find(m => m.name === monName);
+            if (!mon) return;
+            // La pantalla se queda en su lugar y las vecinas se recorren (Posiciones.js).
+            let lugares = Posiciones.alCambiarEscala(DisplayCache.hyprland, monName, scaleVal) || { [monName]: "auto" };
+            let luaCmd = Object.keys(lugares).map(n => {
+                let m = DisplayCache.hyprland.find(x => x.name === n);
+                return Posiciones.comando(m, Posiciones.modo(m), lugares[n], n === monName ? scaleVal : m.scale);
+            }).join("; ");
+            Quickshell.execDetached(["hyprctl", "eval", luaCmd]);
+            reloadMonitorsDebounceTimer.restart();
         }
     }
 
