@@ -401,8 +401,8 @@ PanelWindow {
     }
 
     function pinClip(id, index) {
-        clipActionProc.command = ["serpantinum-core", "clipboard", "pin", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")];
-        clipActionProc.running = true;
+        // Cada uno en su proceso: con uno compartido, el segundo seguido se perdía
+        Quickshell.execDetached(["serpantinum-core", "clipboard", "pin", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")]);
         for (let i = 0; i < clipboardWindow.allFetchedClips.length; i++) {
             if (clipboardWindow.allFetchedClips[i].id.toString() === id.toString()) {
                 clipboardWindow.allFetchedClips[i].pinned = !clipboardWindow.allFetchedClips[i].pinned;
@@ -413,8 +413,7 @@ PanelWindow {
     }
 
     function deleteClip(id, index) {
-        clipActionProc.command = ["serpantinum-core", "clipboard", "delete", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")];
-        clipActionProc.running = true;
+        Quickshell.execDetached(["serpantinum-core", "clipboard", "delete", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")]);
         clipboardWindow.allFetchedClips = clipboardWindow.allFetchedClips.filter(item => item.id.toString() !== id.toString());
         clipBoxModel.remove(index);
     }
