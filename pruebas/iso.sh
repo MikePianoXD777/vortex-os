@@ -217,6 +217,12 @@ for paso in ("shellprocess@vortex-reimagined-clave", "shellprocess@vortex-reimag
 if cargar("modules/notesqml_vortex-reimagined.conf").get("qmlFilename") != "vortex-reimagined" or \
         not os.path.exists(cal + "/branding/vortex/vortex-reimagined.qml"):
     mal.append("notesqml_vortex-reimagined.conf: tiene que abrir branding/vortex/vortex-reimagined.qml")
+# Tu disco: qué se borra, justo después de elegirlo y antes de que se toque nada.
+if "notesqml@vortex-disco" not in mostrar or mostrar.index("notesqml@vortex-disco") != mostrar.index("partition@vortex") + 1:
+    mal.append("settings.conf: la página notesqml@vortex-disco va justo después de partition@vortex")
+if cargar("modules/notesqml_vortex-disco.conf").get("qmlFilename") != "vortex-disco" or \
+        not os.path.exists(cal + "/branding/vortex/vortex-disco.qml"):
+    mal.append("notesqml_vortex-disco.conf: tiene que abrir branding/vortex/vortex-disco.qml")
 # Edición (Completa o Lite): la página va antes de «Apps y juegos», sus pasos después de packages, y
 # Vortex Studio ya no es casilla de netinstall (lo pone la Completa).
 if "notesqml@vortex-edicion" not in mostrar or mostrar.index("notesqml@vortex-edicion") > mostrar.index("netinstall@vortex"):
@@ -491,6 +497,51 @@ if command -v qml6 >/dev/null; then
   if [[ -n "${VORTEX_PRUEBA_PNG:-}" ]]; then cp "$T/qml-ed/pagina.png" "$VORTEX_PRUEBA_PNG"; fi
 else
   salto "sin qml6: no dibujo la página de Edición"
+fi
+# Tu disco: con un Calamares de mentira que contesta lo elegido, cada opción tiene que decir lo suyo.
+if command -v qml6 >/dev/null; then
+  mkdir -p "$T/qml-disco/io/calamares/core"
+  cp "$AQUI/iso/airootfs/etc/calamares/branding/vortex/vortex-disco.qml" "$T/qml-disco/"
+  printf 'module io.calamares.core\nsingleton Global 1.0 Global.qml\n' >"$T/qml-disco/io/calamares/core/qmldir"
+  cat >"$T/qml-disco/io/calamares/core/Global.qml" <<'EOF'
+pragma Singleton
+import QtQuick
+QtObject {
+    property string elegido: ""
+    function value(clave) { return clave === "partitionChoices" && elegido !== "" ? { install: elegido, swap: "none" } : undefined }
+}
+EOF
+  cat >"$T/qml-disco/probar.qml" <<'EOF'
+import QtQuick
+import QtQuick.Window
+import io.calamares.core 1.0
+Window {
+    id: v
+    width: 860; height: 580; visible: true
+    property var faltan: ["erase", "alongside", "replace", "manual", ""]
+    function buscar(o) { if (o.objectName === "titulo") return o; for (const h of o.children) { const r = buscar(h); if (r) return r } return null }
+    function sigue() {
+        if (!faltan.length) return Qt.quit();
+        const e = faltan.shift();
+        Global.elegido = e; l.item.onActivate();
+        console.log("DISCO [" + e + "] " + buscar(l.item).text);
+        Qt.callLater(() => l.item.grabToImage(r => { r.saveToFile("disco-" + (e || "nada") + ".png"); v.sigue() }));
+    }
+    Loader { id: l; anchors.fill: parent; source: Qt.resolvedUrl("vortex-disco.qml"); onLoaded: t.start() }
+    Timer { id: t; interval: 600; onTriggered: v.sigue() }
+}
+EOF
+  (cd "$T/qml-disco" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$PWD:${QML_IMPORT_PATH:-}" timeout 30 qml6 probar.qml >"$T/qml-disco.out" 2>&1)
+  dice() { grep -qF "DISCO [$1] $2" "$T/qml-disco.out"; }
+  probar "página Tu disco: se dibuja sin errores de QML" bash -c '[[ -s "$1/disco-nada.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-disco" "$T/qml-disco.out"
+  probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"
+  probar "página Tu disco: instalar junto dice que lo tuyo se queda" dice alongside "Lo que ya tienes se queda"
+  probar "página Tu disco: reemplazar dice qué partición se borra" dice replace "Se borra solo la partición que elegiste"
+  probar "página Tu disco: a mano no promete nada de más" dice manual "Se hará justo lo que marcaste"
+  probar "página Tu disco: si no sabe qué se eligió, no lo adivina" dice "" "Revisa bien qué se va a borrar"
+  if [[ -n "${VORTEX_PRUEBA_DISCO:-}" ]]; then cp "$T/qml-disco"/disco-*.png "$VORTEX_PRUEBA_DISCO/"; fi
+else
+  salto "sin qml6: no dibujo la página Tu disco"
 fi
 
 # ---------------------------------------------------------------------------------------------

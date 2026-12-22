@@ -13,6 +13,8 @@
 - **Vortex Reimagined desde el instalador:** una página con lo que trae, su precio y un QR para comprarla.
   Si ya tienes tu clave, la pegas ahí y se activa al terminar; si no, se activa después en Ajustes → General.
 - **Programación** (Java, Node, Go, Zed, Neovim, GitHub CLI) ahora es opcional en «Apps y juegos».
+- **«¿Qué va a pasar con tu disco?»:** después de elegir el disco, el instalador te dice en grande si se borra todo,
+  si Windows se queda o qué partición se pierde. Nada se toca hasta que presionas «Instalar».
 - **Controles de Xbox**, opcionales en «Apps y juegos»: uno para Bluetooth (xpadneo) y otro para el adaptador
   USB de Microsoft (xone). El del adaptador apaga los controles de Xbox 360 y muchos genéricos por cable, así
   que solo márcalo si lo tienes. Los de PlayStation y Switch no necesitan nada.
