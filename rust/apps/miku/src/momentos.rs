@@ -441,11 +441,13 @@ fn elegir_con_claude(cands: &[Candidato], tarea: &Path, log: &Registro) -> Optio
 
 fn correr_con_limite(mut c: Command, entrada: &[u8], limite: Duration) -> Result<String, String> {
     let mut h = c.spawn().map_err(|e| e.to_string())?;
-    let mut e = h.stdin.take().unwrap();
-    let datos = entrada.to_vec();
-    std::thread::spawn(move || {
-        let _ = e.write_all(&datos);
-    });
+    // Los avisos van sin entrada (Stdio::null): ahí no hay a quién escribirle.
+    if let Some(mut e) = h.stdin.take() {
+        let datos = entrada.to_vec();
+        std::thread::spawn(move || {
+            let _ = e.write_all(&datos);
+        });
+    }
     let mut o = h.stdout.take().unwrap();
     let lector = std::thread::spawn(move || {
         let mut s = String::new();

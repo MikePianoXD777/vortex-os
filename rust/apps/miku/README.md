@@ -12,14 +12,10 @@ paquete**: aquí abajo está lo que falta para poder quitarlo.
 
 ## Lo que hay que igualar
 
-Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates. Nada de esto está arreglado todavía.
+Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates. Lo que ya se arregló está en «Arreglado».
 
 ### Fallas que se notan
 
-1. **«Mejores momentos» se cae al empezar.** `momentos::avisar` lanza `notify-send` con la entrada cerrada y
-   `correr_con_limite` hace `h.stdin.take().unwrap()`: entra en pánico (código 101) después del primer aviso, y no se
-   arma ningún proyecto. Reproducido con un `notify-send` falso; el de Python termina bien con el mismo video. La
-   prueba `tests/momentos.rs` no lo ve porque corre con `VORTEX_MIKU_SIN_AVISOS=1`.
 2. **La visita con voz natural y GPU chica se queda sin voz.** `VORTEX_MIKU_VOZ` significa dos cosas:
    `cli/sentir.rs::abrir_con` pone ahí el *id* de la voz ligera (`supertonic-f1`) y `voz.rs::voz_rust` lo lee como la
    *ruta* del binario `miku-voz`, así que intenta correr un programa que se llama «supertonic-f1». Visto en el código,
@@ -28,6 +24,12 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
    había llegado texto, Python avisa «Se cortó la respuesta de…»; Rust solo avisa si no había llegado nada.
 4. **Botones del panel de solo voz** (`Panel.qml`): van en un `Row` sin desplazamiento a los lados. Los tres de la
    bienvenida del modo compañera parecen no caber en el ancho del panel; en Python salía una barra. Falta medirlo.
+
+### Arreglado
+
+- **«Mejores momentos» se caía al mandar el primer aviso.** `momentos::correr_con_limite` pedía siempre la entrada del
+  programa que lanza, y `notify-send` va sin ella. Ningún otro aviso del crate tenía ese problema. Prueba:
+  `tests/momentos.rs::con_avisos_termina_y_avisa_al_empezar_y_al_final`.
 
 ### Diferencias menores
 
@@ -72,7 +74,7 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
 | `cerebro.py` | `cerebro.rs` | leído; frases y errores medidos |
 | `cerebro_abierto.py` | `cerebro_abierto.rs`, `mcp.rs` | leído |
 | `ia.py` | `ia.rs`, `http.rs` | leído |
-| `momentos.py` | `momentos.rs` | leído (falla 1) |
+| `momentos.py` | `momentos.rs` | leído; mismo proyecto y mismos avisos con un video de mentira |
 | `grabacion.py`, `camara.py` | `grabacion.rs`, `camara.rs` | leído; `pidio_camara` medido |
 | `corazon.py` | `corazon.rs` | medido: hablar, responder, contexto, visitas, partidas, boda y los archivos que deja |
 | `companera.py` | `companera.rs` | medido: frases de control, pausa, bitácora y motivos para no asomarse |
