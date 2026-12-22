@@ -410,6 +410,16 @@ Item {
                         if (network.name) delete bt[network.name];
                         popupWindowRoot.busyTasks = Object.assign({}, bt);
                         popupWindowRoot.connectingId = "";
+                        // Con la contraseña mala la red quedaba guardada y ya no había forma de
+                        // escribirla otra vez: se vuelve a pedir.
+                        let sec = popupWindowRoot.wifiSecurityLabel(network.security);
+                        let conClave = sec !== "Open" && sec !== "OWE" && sec.indexOf("Enterprise") === -1;
+                        if (conClave && popupWindowRoot.activeMode === "wifi" && network.name === popupWindowRoot.wifiAttemptSsid
+                                && reason !== ConnectionFailReason.WifiNetworkLost) {
+                            popupWindowRoot.wifiPassFailed = true;
+                            popupWindowRoot.pendingWifiSsid = network.name;
+                            popupWindowRoot.pendingWifiId = network.name;
+                        }
                     }
                 }
             }
@@ -721,6 +731,9 @@ Item {
 
     property string pendingWifiSsid: ""
     property string pendingWifiId: ""
+    // La red que se intentó conectar desde aquí y si el último intento falló (para volver a pedir la contraseña).
+    property string wifiAttemptSsid: ""
+    property bool wifiPassFailed: false
 
     function wifiSecurityLabel(type) {
         switch (type) {
@@ -755,6 +768,8 @@ Item {
                 popupWindowRoot.ethDevice.network.connect();
             }
         } else if (mode === "wifi") {
+            popupWindowRoot.wifiAttemptSsid = macOrSsid || "";
+            popupWindowRoot.wifiPassFailed = false;
             if (popupWindowRoot.wifiDevice && popupWindowRoot.wifiDevice.networks) {
                 let targetNet = null;
                 let nets = popupWindowRoot.wifiDevice.networks.values;
@@ -1217,6 +1232,12 @@ Item {
             popupWindowRoot.wifiConnected = newConnected;
         }
 
+        // La lista muestra 30: si hay más redes, se quedan las de mejor señal (antes, las primeras del
+        // abecedario), dejando lugar para «Equipo actual».
+        if (newNetworks.length > 29) {
+            newNetworks.sort((a, b) => ((a.action === "") === (b.action === "")) ? Number(b.signal) - Number(a.signal) : (a.action === "" ? -1 : 1));
+            newNetworks = newNetworks.slice(0, 29);
+        }
         newNetworks.sort((a, b) => (a && b && a.id && b.id) ? a.id.localeCompare(b.id) : 0);
 
         if (isNowWifiConn && popupWindowRoot.activeMode === "wifi") {

@@ -311,6 +311,16 @@ Item {
                             Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: pwdLayer.width - window.s(30)
                             font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(12)
                             color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust; text: window.pendingWifiSsid; elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: pwdLayer.width - window.s(30)
+                            visible: window.wifiPassFailed
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(10)
+                            color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                            text: I18n.t("network.status.wrong_password", "Contraseña incorrecta")
+                            elide: Text.ElideRight
                         }
 
                         Rectangle {

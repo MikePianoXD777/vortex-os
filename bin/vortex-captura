@@ -10,10 +10,21 @@ set -uo pipefail
 
 modo="${1:-region}"
 dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Capturas"
-mkdir -p "$dir"
 archivo="$dir/Captura_$(date +%Y-%m-%d_%H-%M-%S).png"
+# Dos capturas en el mismo segundo no se pisan.
+n=2
+while [[ -e "$archivo" ]]; do archivo="${archivo%.png}"; archivo="${archivo%_[0-9]}_$((n++)).png"; done
 
 avisar() { command -v notify-send >/dev/null && notify-send -a "Vortexine's OS" "$@" || true; }
+
+# Se captura primero en memoria: si el disco está lleno o la carpeta no se puede crear, la imagen
+# igual llega al portapapeles.
+temporal="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/vortex-captura-XXXXXX.png")" || exit 1
+trap 'rm -f "$temporal"' EXIT
+
+tomar() {
+  grim "$@" "$temporal" || { avisar -u critical "Captura" "No se pudo tomar la captura"; exit 1; }
+}
 
 case "$modo" in
   region)
@@ -28,17 +39,17 @@ case "$modo" in
     region="$(slurp -d 2>/dev/null)"
     [[ -n "$congelado" ]] && kill "$congelado" 2>/dev/null
     [[ -n "$region" ]] || exit 0          # Esc o clic sin arrastrar: no hace nada
-    grim -g "$region" "$archivo" || { avisar -u critical "Captura" "No se pudo tomar la captura"; exit 1; }
+    tomar -g "$region"
     ;;
   pantalla)
     monitor="$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' | head -n 1)"
-    grim ${monitor:+-o "$monitor"} "$archivo" || { avisar -u critical "Captura" "No se pudo tomar la captura"; exit 1; }
+    tomar ${monitor:+-o "$monitor"}
     ;;
   ventana)
     # Sin ventana activa, «hyprctl activewindow -j» da {} y jq -e no imprime nada.
     g="$(hyprctl activewindow -j 2>/dev/null | jq -er 'select(.at) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')" ||
       { avisar -u low "Captura de la ventana" "No hay ninguna ventana activa"; exit 0; }
-    grim -g "$g" "$archivo" || { avisar -u critical "Captura" "No se pudo tomar la captura"; exit 1; }
+    tomar -g "$g"
     ;;
   *)
     echo "uso: vortex-captura [region|pantalla|ventana]" >&2
@@ -46,5 +57,10 @@ case "$modo" in
     ;;
 esac
 
-wl-copy --type image/png <"$archivo"
-avisar -i "$archivo" "Captura copiada" "Pégala con Ctrl+V. También quedó en Imágenes/Capturas."
+wl-copy --type image/png <"$temporal"
+if mkdir -p "$dir" 2>/dev/null && cp "$temporal" "$archivo" 2>/dev/null; then
+  avisar -i "$archivo" "Captura copiada" "Pégala con Ctrl+V. También quedó en Imágenes/Capturas."
+else
+  rm -f "$archivo" 2>/dev/null
+  avisar -u critical "Captura copiada, pero no se guardó" "Pégala con Ctrl+V. No se pudo escribir en $dir: revisa que haya espacio en el disco."
+fi
