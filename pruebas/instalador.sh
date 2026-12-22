@@ -56,6 +56,35 @@ probar "si ni el escritorio se puede armar, lo dice" "grep -qx no '$T/sale'"
 SECO=1 correr "" 'instalar_propio vortex-rust'
 probar "en modo de prueba no corre nada" "[[ ! -s '$LOG_FALSO' ]]"
 
+echo "== La primera entrada de un usuario nuevo"
+mkdir -p "$T/ses/bin" "$T/ses/casa"
+# Un «vortex» que pregunta en la terminal, como sudo: sin terminal tiene que fallar, no quedarse esperando.
+printf '#!/bin/sh\necho configurando\nread -r x </dev/tty\n' >"$T/ses/bin/vortex"
+printf '#!/bin/sh\necho entro >"%s/ses/entro"\n' "$T" >"$T/ses/bin/start-hyprland"
+chmod +x "$T/ses/bin/"*
+if [[ ! -e /etc/vortex/live ]]; then
+  timeout 20 script -qec "env -i PATH=$T/ses/bin:/usr/bin:/bin HOME=$T/ses/casa XDG_RUNTIME_DIR=$T/ses VORTEX_ACTUALIZAR_MARCA=/no VORTEX_REIMAGINED_MARCA=/no bash $AQUI/bin/vortex-sesion" /dev/null >/dev/null 2>&1 <<<""
+  probar "si la configuración pide una contraseña, no se queda en negro: entra" "[[ -e '$T/ses/entro' ]] && grep -q configurando '$T/ses/casa/.local/state/vortex/configurar-usuario.log'"
+fi
+
+echo "== Los ajustes del shell"
+mkdir -p "$T/u/bin" "$T/u/casa/.config/serpantinum" "$T/u/serp/config/kitty"
+for b in sudo gsettings localectl xdg-user-dirs-update; do printf '#!/bin/sh\nexit 1\n' >"$T/u/bin/$b"; chmod +x "$T/u/bin/$b"; done
+printf '#!/bin/sh\n:\n' >"$T/u/bin/xdg-user-dirs-update"
+usuario() {
+  env -i PATH="$T/u/bin:/usr/bin:/bin" HOME="$T/u/casa" VORTEX_DIR="$AQUI" VORTEX_RESPALDO="$T/u/casa/r" VORTEX_SERPANTINUM="$T/u/serp" \
+    bash -Eeuo pipefail -c "source '$AQUI/install/lib.sh'; source '$AQUI/install/usuario.sh'" >"$T/u/sale" 2>&1
+}
+A="$T/u/casa/.config/serpantinum/settings.json"
+: >"$A"
+usuario; rc=$?
+probar "sin el shell instalado no se corta ni deja un settings.json vacío" "[[ $rc == 0 && ! -s '$A' && ! -e '$A.nuevo' ]]"
+mkdir -p "$T/u/serp/config/serpantinum"; echo '{"dnd":true}' >"$T/u/serp/config/serpantinum/settings.json"; : >"$T/u/serp/config/kitty/kitty.conf"
+usuario
+probar "uno vacío (de un intento que falló) se rehace" "jq -e .wallpaperDir '$A' >/dev/null"
+jq '.mio = 1' "$A" >"$T/u/x" && mv "$T/u/x" "$A"; usuario
+probar "los tuyos se respetan" "jq -e '.mio == 1' '$A' >/dev/null"
+
 echo "== El orden"
 probar "greetd se enciende al final de 30-escritorio.sh, no antes de tener escritorio" \
   "! grep -q 'enable greetd' '$AQUI/install/20-sistema.sh' && [[ \$(grep -n 'enable greetd' '$AQUI/install/30-escritorio.sh' | head -1 | cut -d: -f1) -gt \$(grep -n 'instalar_shell_incompleto' '$AQUI/install/30-escritorio.sh' | cut -d: -f1) ]]"
