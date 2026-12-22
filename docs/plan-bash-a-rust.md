@@ -34,7 +34,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-disco` | 246 | Avisos de disco casi lleno y salud SMART | `disco.sh` | media | 1 |
 | `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | 1 |
 | `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | `pantallas.sh` | baja | hecho (`vortex-escritorio`) |
-| `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | 2 |
+| `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | hecho (`vortex-escritorio`) |
 | `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | 2 |
 | `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | 3 |
 | `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | 3 |

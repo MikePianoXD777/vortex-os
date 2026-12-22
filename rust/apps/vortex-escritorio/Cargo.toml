@@ -19,7 +19,13 @@ path = "src/main.rs"
 name = "vortex-pantallas-rs"
 path = "src/bin/vortex-pantallas-rs.rs"
 
+[[bin]]
+name = "vortex-cerrar-app-rs"
+path = "src/bin/vortex-cerrar-app-rs.rs"
+
 [dependencies]
+vortex-core.workspace = true
+vortex-gestor = { path = "../vortex-gestor" }
 serde.workspace = true
 # raw_value: vortex-pantallas escribe la escala tal como la da Hyprland («1.00»).
 serde_json = { workspace = true, features = ["raw_value"] }

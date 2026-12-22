@@ -12,6 +12,7 @@
 
 pub mod apariencia;
 pub mod apps;
+pub mod cerrar_app;
 pub mod comunes;
 pub mod consumo;
 pub mod estilos;
