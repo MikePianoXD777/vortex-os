@@ -633,7 +633,12 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
     if [ "$EDIT_MODE" = true ]; then
         GSK_RENDERER=gl satty --filename "$TMP_SCREENSHOT" --output-filename "$FILENAME" --init-tool brush --copy-command "wl-copy --type image/png"
     else
-        cp "$TMP_SCREENSHOT" "$FILENAME"
+        # Con el disco lleno la imagen se perdía sin avisar: al menos queda en el portapapeles.
+        if ! cp "$TMP_SCREENSHOT" "$FILENAME" 2>/dev/null; then
+            rm -f "$FILENAME" 2>/dev/null
+            wl-copy --type image/png < "$TMP_SCREENSHOT"
+            notify-send -u critical -a "Vortexine's OS" "Captura copiada, pero no se guardó" "Pégala con Ctrl+V. Revisa que haya espacio en el disco."
+        fi
     fi
     rm -f "$TMP_SCREENSHOT"
     [ -n "$SOURCE_IMG" ] && rm -f "$SOURCE_IMG"
