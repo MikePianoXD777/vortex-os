@@ -522,6 +522,27 @@ probar "si no compila, quita el driver y queda nouveau (con su firmware)" \
   grep -qx "pacman -Rdd --noconfirm nvidia-470xx-dkms nvidia-470xx-utils nvidia-470xx-settings lib32-nvidia-470xx-utils opencl-nvidia-470xx lib32-opencl-nvidia-470xx" "$T/llamadas"
 probar "y ya no pide sus módulos en el arranque" test ! -e "$NR/etc/mkinitcpio.conf.d/10-chwd-kms.conf"
 
+echo "== vortex-firmar: si no puede firmar, la PC sigue arrancando"
+if [[ -d /sys/firmware/efi ]]; then
+  SB="$T/sb"; mkdir -p "$SB/bin"
+  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --output ] && s="$2"; shift; done\n[ -z "$FAKE_FIRMA_FALLA" ] || exit 1\n{ echo firmado; cat "$1"; } >"$s"\n' >"$SB/bin/sbsign"
+  printf '#!/bin/sh\nexit 1\n' >"$SB/bin/sbverify"; cp "$SB/bin/sbverify" "$SB/bin/mokutil"
+  chmod +x "$SB/bin/"*
+  firmar() { # firmar [VAR=valor…]
+    rm -rf "$SB/raiz"; mkdir -p "$SB/raiz/boot/EFI/BOOT" "$SB/raiz/usr/share/shim-signed" "$SB/raiz/usr/lib/systemd/boot/efi"
+    echo shim >"$SB/raiz/usr/share/shim-signed/shimx64.efi"; echo mm >"$SB/raiz/usr/share/shim-signed/mmx64.efi"
+    echo sdboot | tee "$SB/raiz/usr/lib/systemd/boot/efi/systemd-bootx64.efi" >"$SB/raiz/boot/EFI/BOOT/BOOTX64.EFI"
+    echo kernel >"$SB/raiz/boot/vmlinuz-linux-cachyos"
+    env PATH="$SB/bin:/usr/bin:/bin" VORTEX_RAIZ="$SB/raiz" VORTEX_SB_LLAVE_DIR="$SB/raiz/llave" "$@" bash "$AQUI/bin/vortex-firmar" preparar >"$T/firmar.out" 2>&1
+  }
+  firmar
+  probar "firma todo y pone shim al frente" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == shim && "$(head -1 "$1/grubx64.efi")" == firmado ]]' _ "$SB/raiz/boot/EFI/BOOT"
+  firmar FAKE_FIRMA_FALLA=1
+  probar "si la firma falla, no deja un shim sin nada que abrir" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == sdboot && "$(cat "$1/../../vmlinuz-linux-cachyos")" == kernel ]]' _ "$SB/raiz/boot/EFI/BOOT"
+else
+  echo "  --  sin UEFI: se salta vortex-firmar"
+fi
+
 echo "== vortex-post-instalacion imagen (antes de unpackfs)"
 A="$T/archiso"
 imagen() { VORTEX_ARCHISO="$A" bash "$POST" imagen >>"$T/imagen.out" 2>&1; }
