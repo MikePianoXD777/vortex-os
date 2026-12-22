@@ -21,8 +21,8 @@
 #   - vortex-camera-rs: Vortexine's Camera (cxx-qt). Su lanzador (el que deja «vortex camara instalar») ejecuta este.
 #   - vortex-player-rs: Vortex Player (cxx-qt, los mismos QML del paquete vortex-player). Su lanzador
 #     (/usr/bin/vortex-player) salta a este si existe; VORTEX_PLAYER_PYTHON=1 fuerza la de Python.
-#   - vortex-local-ai-rs: Vortexine's Local AI (cxx-qt, los mismos QML: chat con Ollama, modelos, vault y memoria). Su
-#     lanzador (/usr/bin/vortex-local-ai) salta a este si existe; VORTEX_LOCAL_AI_PYTHON=1 fuerza la de Python.
+#   - vortex-local-ai-rs: Vortexine's Local AI (cxx-qt: chat con Ollama, modelos, vault y memoria). Su lanzador
+#     (/usr/bin/vortex-local-ai, del paquete vortex-local-ai) ejecuta este; ya no queda Python.
 #   - vortex-miku-rs (miku-rs) y miku-aux: Miku (cxx-qt: el panel de voz y el avatar en QtWebEngine, con los mismos
 #     colores) y sus ayudantes (el servidor MCP de las acciones, el hook de internet y los mejores momentos). La
 #     persona, la página web (web/), el catálogo de voces y la voz en Python (Supertonic, voz natural, ElevenLabs)
@@ -226,15 +226,11 @@ package() {
     install -d "$pkgdir/usr/share/vortex-task-manager/qml" "$pkgdir/usr/share/vortex-runner-rs/qml"
     cp -r "$r/apps/vortex-task-manager/qml/." "$pkgdir/usr/share/vortex-task-manager/qml/"
     cp -r "$r/apps/vortex-runner/qt/qml/." "$pkgdir/usr/share/vortex-runner-rs/qml/"
-    for a in shop app-installer connect shared video camera; do
+    for a in shop app-installer connect shared video camera local-ai; do
         install -d "$pkgdir/usr/share/vortex-$a-rs/qml"
         cp -r "$r/apps/vortex-$a/qt/qml/." "$pkgdir/usr/share/vortex-$a-rs/qml/"
     done
     # Camera no viene de fábrica («vortex camara instalar»): su lanzador (apps/vortex-camera/vortex-camera) solo
     # ejecuta el binario; sus QML viajan aquí con el resto.
-    # Local AI trae sus QML en el paquete vortex-local-ai; su lanzador le pasa los suyos, y esta copia es por si
-    # se abre el binario solo.
-    install -d "$pkgdir/usr/share/vortex-local-ai-rs/qml"
-    cp -r "$r/../apps/vortex-local-ai/vortex_local_ai/qml/." "$pkgdir/usr/share/vortex-local-ai-rs/qml/"
     find "$pkgdir/usr/share" -type f -exec chmod 644 {} +
 }

@@ -1,4 +1,4 @@
-//! Las pruebas de `apps/vortex-local-ai/pruebas/test_motor.py`, portadas al motor de Rust (sin ventana, sin
+//! Las pruebas del motor de Rust (sin ventana, sin
 //! red y sin Ollama de verdad). Un servidor HTTP falso hace de Ollama en 127.0.0.1 y todo lo demás va en
 //! carpetas temporales: no se toca `~/.ollama`, ni tus chats, ni tu vault.
 

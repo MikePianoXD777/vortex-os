@@ -1,7 +1,7 @@
-//! `vortex-local-ai-rs`: Vortexine's Local AI en Rust. El lanzador de siempre (`vortex-local-ai`) salta a
-//! este binario si existe (`VORTEX_LOCAL_AI_PYTHON=1` fuerza la de Python).
+//! `vortex-local-ai-rs`: Vortexine's Local AI. El lanzador `vortex-local-ai` (paquete vortex-local-ai) ejecuta
+//! este binario.
 //!
-//! Usa los mismos QML que la de Python (no se copian al repo): los busca donde los deja ella.
+//! Sus QML viven en `qt/qml` y el paquete vortex-rust los instala en `/usr/share/vortex-local-ai-rs/qml`.
 
 mod arranque;
 mod boveda;
@@ -15,24 +15,14 @@ mod modelos;
 use std::path::PathBuf;
 use vortex_local_ai::instancia;
 
-/// Donde están los QML: VORTEX_LOCAL_AI_DIR (el lanzador la pone), el repo (al compilar desde aquí), donde
-/// la deja «vortex actualizar» y la copia del paquete vortex-rust.
+/// Los QML: VORTEX_LOCAL_AI_QML, los que trae el repo (al compilar desde aquí) o /usr/share/vortex-local-ai-rs/qml.
 fn carpeta_qml() -> Option<PathBuf> {
-    let repo = PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../apps/vortex-local-ai"
-    ));
-    let instalada = vortex_core::rutas::datos()
-        .parent()
-        .map(|d| d.join("vortex-local-ai"))
-        .unwrap_or_default();
-    std::env::var_os("VORTEX_LOCAL_AI_DIR")
+    let repo = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/qml"));
+    std::env::var_os("VORTEX_LOCAL_AI_QML")
         .filter(|d| !d.is_empty())
         .map(PathBuf::from)
         .into_iter()
-        .chain([repo, instalada])
-        .map(|c| c.join("vortex_local_ai").join("qml"))
-        .chain([PathBuf::from("/usr/share/vortex-local-ai-rs/qml")])
+        .chain([repo, PathBuf::from("/usr/share/vortex-local-ai-rs/qml")])
         .find(|q| q.join("Main.qml").is_file())
 }
 

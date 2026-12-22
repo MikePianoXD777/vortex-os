@@ -103,8 +103,9 @@ Cada app tiene **dos partes**:
 
 ### Fósil prehistórico (Vortexine's Local AI)
 
-Mientras Cris cierra el paso 0, **porta el motor sin interfaz**, con sus pruebas. Te guías por
-`apps/vortex-local-ai/API.md` y `pruebas/test_motor.py`:
+(Ya hecho: Local AI es de Rust y su Python se retiró; queda como ejemplo del orden que se siguió.)
+Mientras Cris cierra el paso 0, **porta el motor sin interfaz**, con sus pruebas. Te guiabas por
+`apps/vortex-local-ai/API.md` y `pruebas/test_motor.py` (están en la historia de git):
 
 1. **Rutas** (con `vortex-core::rutas` y las carpetas de la app vieja, para leer sus chats).
 2. **Cliente de Ollama por HTTP** (estado, modelos, bajar con avance y chat en streaming), probado contra

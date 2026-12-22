@@ -1,38 +1,53 @@
-# Vortexine's Local AI en Rust (ficha) — Fósil
+# Vortexine's Local AI en Rust (`vortex-local-ai-rs`)
 
-La app oficial sigue siendo la de Python (`apps/vortex-local-ai`, 1.0.0). Su API completa está en
-`apps/vortex-local-ai/API.md`: es la guía para portar el motor.
+Chat con modelos de IA que corren en tu PC (Ollama), el catálogo de modelos de Vortexine y un vault de notas
+en Markdown como Obsidian, al que la IA le puede preguntar. **Es la app oficial**: el comando `vortex-local-ai`
+(`apps/vortex-local-ai/vortex-local-ai`, paquete vortex-local-ai) ejecuta `/usr/lib/vortex/vortex-local-ai-rs`
+(paquete vortex-rust). Ya no queda código de Python: se retiró cuando esta versión la igualó (abajo).
 
-## Lo que hay que igualar (de la app de Python)
+- `src/` — el **motor sin Qt** (`lib vortex_local_ai`), con `cargo test`. Lee y escribe los mismos archivos que
+  la de Python (config, chats, índice de la memoria), así que los chats y el vault de antes siguen ahí.
+- `qt/` — **la ventana** (cxx-qt): `ia`, `chat`, `modelos`, `boveda` y `colores` en el contexto de QML, con los
+  mismos nombres que tenía `puente.py`. Sus **QML están en `qt/qml/`** (el paquete los instala en
+  `/usr/share/vortex-local-ai-rs/qml`; `VORTEX_LOCAL_AI_QML` cambia la carpeta).
 
-**Motor (sin Qt, va primero, con `cargo test`):**
-- [ ] **Rutas** (`rutas.py`): DATOS `~/.local/share/vortex-local-ai`, CACHE `~/.cache/vortex-local-ai`,
+## Lo que había que igualar (de la app de Python)
+
+**Motor (sin Qt):**
+- [x] **Rutas** (`rutas.rs`): DATOS `~/.local/share/vortex-local-ai`, CACHE `~/.cache/vortex-local-ai`,
       el vault por defecto `~/Documentos/Vortexine Local AI`; `VORTEX_LOCAL_AI_HOME` para las pruebas.
-- [ ] **Cliente de Ollama** (`ollama.py`, por HTTP, con streaming): estado, modelos, bajar con avance,
-      chat que llega mientras escribe y borrar. Si Ollama no corre, primero arranca
+- [x] **Cliente de Ollama** (`ollama.rs` y `http.rs`, por HTTP, con streaming): estado, modelos, bajar con
+      avance, chat que llega mientras escribe y borrar. Si Ollama no corre, primero arranca
       `vortex-ollama.service` (el de Miku: los modelos de `~/.ollama` se comparten) y si no existe
       `ollama serve`. Errores en español claro. `VORTEX_LOCAL_AI_NO_ARRANCAR=1` para las pruebas.
-- [ ] **Catálogo** (`catalogo.py`): los modelos recomendados, `vram_disponible()` (NVIDIA, AMD, Intel o CPU),
-      `cabe()` («si», «justo» o «no») y `recomendado()`.
-- [ ] **Vault** (`vault.py`): carpetas de notas Markdown como Obsidian: [[enlaces]] (con #sección, ^bloque,
+- [x] **Catálogo** (`catalogo.rs`): los modelos recomendados, `vram_disponible()` (NVIDIA, AMD, Intel o CPU),
+      `cabe()` («si», «justo» o «no»), `recomendado()` y la pregunta por el motor de `vortex-ia`.
+- [x] **Vault** (`vault.rs`): carpetas de notas Markdown como Obsidian: [[enlaces]] (con #sección, ^bloque,
       |alias y ![[incrustados]]), #etiquetas anidadas, frontmatter con `tags` y `aliases`, retroenlaces y
       el grafo. Abre cualquier carpeta (también un vault de Obsidian) sin romperla.
-- [ ] **Memoria / «Preguntar a mi vault»** (`memoria.py`): fragmentos de ~800 caracteres, embeddings con
+- [x] **Memoria / «Preguntar a mi vault»** (`memoria.rs`): fragmentos de ~800 caracteres, embeddings con
       Ollama, índice en SQLite en CACHE, actualización incremental (fecha y hash), búsqueda por similitud
       coseno, `contexto()` y `mensajes_con_contexto()`.
-- [ ] **Chats** (`conversaciones.py`): un JSON por chat en `DATOS/chats/<id>.json`; lista, abrir, guardar,
+- [x] **Chats** (`conversaciones.rs`): un JSON por chat en `DATOS/chats/<id>.json`; lista, abrir, guardar,
       borrar, título automático y pasar el chat a una nota del vault.
 
-**Interfaz (cxx-qt + los QML de `vortex_local_ai/qml`):** los cinco objetos que hoy ve QML (`ia`, `chat`,
-`modelos`, `vault` y `memoria`, de `puente.py`) con los mismos nombres. Va después del motor y del piloto
-del Player (que valida cxx-qt).
+**Interfaz:** [x] los objetos que ve QML (`ia`, `chat`, `modelos`, `boveda`), con las mismas propiedades,
+señales y slots que `puente.py`.
 
-**Pruebas que hay que portar:** `test_motor.py` (54 casos) y `test_interfaz.py` (5), con un Ollama falso
-(nunca el de verdad ni los modelos de la persona).
+## Pruebas
 
-## «Listo para sustituir»
-1. Todas las casillas, revisadas por el tester en Vortexine's OS.
-2. Las pruebas portadas pasan.
-3. Mismo aspecto (capturas en la VM con la misma paleta).
-4. Rendimiento igual o mejor: arranque, RAM, y el tiempo de indexar un vault de prueba de ~1 000 notas.
-5. Abre los chats, el índice y el vault de la de Python sin perder nada, y se puede volver.
+```sh
+cd rust && cargo test -p vortex-local-ai                                         # el motor
+env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen cargo test -p vortex-local-ai-qt   # la ventana
+```
+
+- `tests/motor.rs` (51), `tests/entorno.rs` y `tests/https.rs`: las 54 de `test_motor.py`, portadas (las que
+  dependen de variables de entorno y de `vortex-ia`/`ollama` falsos van juntas en `entorno.rs`, en su propio
+  proceso), y algunas más (errores traducidos, Ollama por HTTPS, el formato de los chats de Python).
+- `qt/tests/interfaz.rs` (5): las 5 de `test_interfaz.py`, contra la ventana offscreen.
+- Un servidor HTTP falso hace de Ollama en 127.0.0.1 (el `ollama` falso que se arranca solo usa `python3`, solo
+  en la prueba). Nunca se toca el Ollama de verdad, `~/.ollama`, tus chats ni tu vault.
+
+## Lo que queda para Mike (no se puede revisar aquí)
+- Revisarla en Vortexine's OS de verdad (con Hyprland, Ollama y una tarjeta de video): las pruebas son offscreen.
+- Las capturas lado a lado y la medida de indexar un vault de ~1 000 notas, contra la de Python, no se hicieron.

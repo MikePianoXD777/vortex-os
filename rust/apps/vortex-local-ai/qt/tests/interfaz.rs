@@ -1,4 +1,4 @@
-//! Las pruebas de `apps/vortex-local-ai/pruebas/test_interfaz.py`, contra la ventana de Rust: sin pantalla
+//! Las pruebas de la ventana de Rust: sin pantalla
 //! (offscreen) y con un Ollama falso por HTTP (`../../tests/falso`). Cada una corre un guion de JavaScript
 //! dentro de la app (`VORTEX_LOCAL_AI_PRUEBA`, `cpp/prueba.h`) con `ia`, `chat`, `modelos`, `boveda` y
 //! `ventana` a la mano, y el guion devuelve sus datos como «DATOS{json}».
@@ -24,13 +24,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-
-fn raiz_app() -> PathBuf {
-    PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../apps/vortex-local-ai"
-    ))
-}
 
 fn script(dir: &Path, nombre: &str, cuerpo: &str) {
     let p = dir.join(nombre);
@@ -86,7 +79,6 @@ fn correr(t: &Path, e: &Entorno, cuerpo: &str) -> Corrida {
         .env("VORTEX_LOCAL_AI_COLORES", "/no/existe")
         .env("VORTEX_LOCAL_AI_OLLAMA", &e.falso.url)
         .env("VORTEX_LOCAL_AI_VRAM_MB", "10240")
-        .env("VORTEX_LOCAL_AI_DIR", raiz_app())
         .env("TMPDIR", t)
         .env("XDG_RUNTIME_DIR", t)
         .env("XDG_CONFIG_HOME", t.join("config"))
