@@ -11,6 +11,7 @@ import "../"
 import "../reusables"
 import "../WindowRegistry.js" as WindowRegistry
 import "Calculadora.js" as Calculadora
+import "Buscar.js" as Buscar
 import "Recordatorios.js" as RecordatoriosJs
 import "./SearchProviders.js" as SearchProviders
 
@@ -701,7 +702,10 @@ PanelWindow {
                 arr.push({
                     name: e.name,
                     description: e.comment || "",
-                    searchTerms: [e.genericName || ""].concat(e.keywords || []).join(" ").toLowerCase(),
+                    busqueda: Buscar.indice({
+                        nombre: e.name, descripcion: e.comment, id: e.id, categorias: e.categories,
+                        extra: [e.genericName || ""].concat(e.keywords || []).join(" ")
+                    }),
                     desktop_id: e.id,
                     icon: e.icon || "",
                     fontIcon: "",
@@ -734,6 +738,7 @@ PanelWindow {
             arr.push({
                 name: w.name,
                 description: w.description || "",
+                busqueda: Buscar.indice({ nombre: w.name, descripcion: w.description, id: w.id }),
                 desktop_id: "qs-widget-" + w.id,
                 icon: w.icon || "",
                 fontIcon: w.fontIcon || "",
@@ -864,18 +869,6 @@ PanelWindow {
         }
         fileSearchProcess.command = ["serpantinum-core", "launcher", "files", query ? query.trim() : ""];
         fileSearchProcess.running = true;
-    }
-
-    function isSubsequence(sub, str) {
-        let i = 0;
-        let j = 0;
-        while (i < sub.length && j < str.length) {
-            if (sub[i] === str[j]) {
-                i++;
-            }
-            j++;
-        }
-        return i === sub.length;
     }
 
     function applyModelItems(filtered) {
@@ -1108,37 +1101,15 @@ PanelWindow {
             }
         }
 
+        let buscado = Buscar.normalizar(rawTrimmed);
         for (let i = 0; i < allApps.length; i++) {
             let app = allApps[i];
-            let nameLower = app.name ? app.name.toLowerCase() : "";
-            let descLower = app.description ? app.description.toLowerCase() : "";
-            let termsLower = app.searchTerms || "";
+            let escalon = 0;
+            let matches = buscado.length === 0;
 
-            let matchQuality = 0;
-            let matches = false;
-
-            if (q.length === 0) {
-                matches = true;
-            } else if (!rawTrimmed.startsWith(">")) {
-                if (nameLower === q) {
-                    matchQuality = 100000;
-                    matches = true;
-                } else if (nameLower.startsWith(q)) {
-                    matchQuality = 50000;
-                    matches = true;
-                } else if (nameLower.includes(q)) {
-                    matchQuality = 10000;
-                    matches = true;
-                } else if (descLower.includes(q)) {
-                    matchQuality = 5000;
-                    matches = true;
-                } else if (termsLower.includes(q)) {
-                    matchQuality = 3000;
-                    matches = true;
-                } else if (isSubsequence(q, nameLower)) {
-                    matchQuality = 1000;
-                    matches = true;
-                }
+            if (!matches && !rawTrimmed.startsWith(">")) {
+                escalon = Buscar.escalon(buscado, app.busqueda);
+                matches = escalon > 0;
             }
 
             if (matches) {
@@ -1148,7 +1119,7 @@ PanelWindow {
                     desktop_id: app.desktop_id,
                     icon: app.icon,
                     fontIcon: app.fontIcon || "",
-                    score: app.score + matchQuality,
+                    score: escalon > 0 ? Buscar.puntaje(escalon, app.score) : app.score,
                     isCommand: false,
                     command: "",
                     isCalc: false,
