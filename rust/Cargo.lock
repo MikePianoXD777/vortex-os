@@ -2486,6 +2486,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-ia"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+]
+
+[[package]]
 name = "vortex-limpieza"
 version = "0.1.0"
 dependencies = [
@@ -2550,6 +2560,7 @@ dependencies = [
  "regex",
  "serde_json",
  "tempfile",
+ "vortex-core",
 ]
 
 [[package]]

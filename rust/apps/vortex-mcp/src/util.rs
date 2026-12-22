@@ -351,24 +351,7 @@ pub fn str_python(v: &Value) -> String {
     }
 }
 
-/// Un float como lo escribe `str()` de Python (`1.0`, `0.5`, `1e+20`).
-pub fn flotante(x: f64) -> String {
-    if x.is_nan() {
-        return "nan".into();
-    }
-    if x.is_infinite() {
-        return if x > 0.0 { "inf".into() } else { "-inf".into() };
-    }
-    if x == x.trunc() && x.abs() < 1e16 {
-        return format!("{x:.1}");
-    }
-    let t = format!("{x}");
-    if t.contains('e') {
-        t.replace("e", "e+").replace("e+-", "e-")
-    } else {
-        t
-    }
-}
+pub use vortex_core::json::flotante;
 
 /// `format(x, "g")` de Python (6 cifras significativas, sin ceros de más).
 pub fn formato_g(x: f64) -> String {

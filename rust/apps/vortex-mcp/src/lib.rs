@@ -16,7 +16,7 @@ pub mod base64;
 pub mod cli;
 pub mod comprimidos;
 pub mod herramientas_nav;
-pub mod json;
+pub use vortex_core::json;
 pub mod mcp;
 pub mod navegador;
 pub mod sha1;

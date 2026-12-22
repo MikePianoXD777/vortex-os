@@ -49,6 +49,7 @@ members = [
     "apps/vortex-codify/qt",
     "apps/vortex-mcp",
     "apps/vortex-bench",
+    "apps/vortex-ia",
 ]
 
 [workspace.package]

@@ -43,6 +43,8 @@
 #     /usr/local/bin/vortex-mcp (el que registra Claude Code) solo ejecuta este binario.
 #   - vortex-bench-rs: el medidor de ligereza («vortex bench»), con las mismas medidas y el mismo JSON que el de
 #     Python. bin/vortex-bench solo ejecuta este.
+#   - vortex-ia-rs: la IA local (qué modelo te cabe, el motor CUDA y el aviso de que va lenta), con los mismos textos
+#     y el mismo JSON que el de Python. bin/vortex-ia solo ejecuta este.
 #   - vortex-tirones (nuevo en la 4.0, solo en Rust): el detector de tirones de los juegos. Lo arranca el gestor al
 #     abrir un juego y vortex-partida pone lo que encontró en el resumen del final; «vortex tirones» da el detalle.
 #   - vortex-traducir (4.0, solo en Rust): Super+Alt+T traduce lo seleccionado con la IA local (Ollama).
@@ -100,7 +102,7 @@ _fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-pdf vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
-         vex vortex-codify-qt vortex-mcp vortex-bench)
+         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -131,7 +133,7 @@ check() {
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     cargo test --release --frozen -p vortex-pdf || return
     command -v dbus-daemon >/dev/null || return 0
-    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench
+    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
     if command -v ffmpeg >/dev/null && command -v python3 >/dev/null; then
         cargo test --release --frozen -p vortex-camera
@@ -159,6 +161,7 @@ package() {
     install -Dm755 "$b/vortex-gestor-rs" "$pkgdir/usr/lib/vortex/vortex-gestor-rs"
     install -Dm755 "$b/vortex-mcp-rs" "$pkgdir/usr/lib/vortex/vortex-mcp-rs"
     install -Dm755 "$b/vortex-bench-rs" "$pkgdir/usr/lib/vortex/vortex-bench-rs"
+    install -Dm755 "$b/vortex-ia-rs" "$pkgdir/usr/lib/vortex/vortex-ia-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"
     install -Dm755 "$b/vortex-traducir" "$pkgdir/usr/bin/vortex-traducir"
     install -Dm755 "$b/vortex-limpieza" "$pkgdir/usr/bin/vortex-limpieza"
