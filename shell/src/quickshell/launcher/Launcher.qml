@@ -430,9 +430,16 @@ PanelWindow {
         id: fileSearchProcess
         running: false
         command: []
+        property string pedida: ""
+        property string enCurso: ""
+
+        onExited: {
+            if (enCurso !== pedida && launcherWindow.isVisible) Qt.callLater(launcherWindow.runFileSearch);
+        }
 
         stdout: StdioCollector {
             onStreamFinished: {
+                if (fileSearchProcess.enCurso !== fileSearchProcess.pedida) return;
                 try {
                     if (this.text && this.text.trim().length > 0) {
                         let parsed = JSON.parse(this.text);
@@ -466,6 +473,10 @@ PanelWindow {
                         launcherWindow.applyModelItems([]);
                     }
                 } catch(e) {}
+                if (launcherWindow.enterPendiente && launcherWindow.currentTabIndex === 1) {
+                    launcherWindow.enterPendiente = false;
+                    launcherWindow.activateIndex(appList.currentIndex);
+                }
             }
         }
     }
@@ -587,6 +598,7 @@ PanelWindow {
             filterDebounceTimer.stop();
             fileDebounceTimer.stop();
             emojiDebounceTimer.stop();
+            launcherWindow.enterPendiente = false;
             focusTimer.stop();
             focusRetryTimer.stop();
             focusFinalTimer.stop();
@@ -785,11 +797,13 @@ PanelWindow {
     }
 
     function filterApps(query) {
+        launcherWindow.enterPendiente = false;
         launcherWindow.pendingQuery = query;
         filterDebounceTimer.restart();
     }
 
     function filterFiles(query) {
+        launcherWindow.enterPendiente = false;
         launcherWindow.pendingQuery = query;
         fileDebounceTimer.restart();
     }
@@ -797,6 +811,38 @@ PanelWindow {
     function filterEmojis(query) {
         launcherWindow.pendingQuery = query;
         emojiDebounceTimer.restart();
+    }
+
+    // La lista se rehace un momento después de la última letra (y la de archivos, cuando contesta el
+    // proceso): Enter y las flechas no pueden actuar sobre la de antes.
+    property bool enterPendiente: false
+
+    function ponerAlDia() {
+        if (filterDebounceTimer.running) {
+            filterDebounceTimer.stop();
+            executeFilter(pendingQuery);
+        }
+        if (emojiDebounceTimer.running) {
+            emojiDebounceTimer.stop();
+            executeEmojiFilter(pendingQuery);
+        }
+    }
+
+    function aceptar() {
+        ponerAlDia();
+        if (currentTabIndex === 2) {
+            activateEmoji(emojiGrid.currentIndex);
+            return;
+        }
+        if (currentTabIndex === 1 && (fileDebounceTimer.running || fileSearchProcess.running)) {
+            enterPendiente = true;
+            if (fileDebounceTimer.running) {
+                fileDebounceTimer.stop();
+                executeFileSearch(pendingQuery);
+            }
+            return;
+        }
+        activateIndex(appList.currentIndex);
     }
 
     property var emojiSearch: null
@@ -864,10 +910,15 @@ PanelWindow {
     function executeFileSearch(query) {
         launcherWindow.isKeyboardNav = false;
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
-        if (fileSearchProcess.running) {
-            fileSearchProcess.running = false;
-        }
-        fileSearchProcess.command = ["serpantinum-core", "launcher", "files", query ? query.trim() : ""];
+        fileSearchProcess.pedida = query ? query.trim() : "";
+        runFileSearch();
+    }
+
+    // Una búsqueda a la vez: si al terminar ya se escribió otra cosa, se corre la nueva
+    function runFileSearch() {
+        if (fileSearchProcess.running) return;
+        fileSearchProcess.enCurso = fileSearchProcess.pedida;
+        fileSearchProcess.command = ["serpantinum-core", "launcher", "files", fileSearchProcess.enCurso];
         fileSearchProcess.running = true;
     }
 
@@ -1466,6 +1517,7 @@ PanelWindow {
                         event.accepted = true;
                     }
                     Keys.onDownPressed: function(event) {
+                        launcherWindow.ponerAlDia();
                         launcherWindow.isKeyboardNav = true;
                         keyboardNavTimer.restart();
                         if (launcherWindow.currentTabIndex === 2) {
@@ -1482,6 +1534,7 @@ PanelWindow {
                         event.accepted = true;
                     }
                     Keys.onUpPressed: function(event) {
+                        launcherWindow.ponerAlDia();
                         launcherWindow.isKeyboardNav = true;
                         keyboardNavTimer.restart();
                         if (launcherWindow.currentTabIndex === 2) {
@@ -1496,6 +1549,7 @@ PanelWindow {
                         event.accepted = true;
                     }
                     Keys.onLeftPressed: function(event) {
+                        launcherWindow.ponerAlDia();
                         if (launcherWindow.currentTabIndex === 2) {
                             launcherWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
@@ -1506,6 +1560,7 @@ PanelWindow {
                         }
                     }
                     Keys.onRightPressed: function(event) {
+                        launcherWindow.ponerAlDia();
                         if (launcherWindow.currentTabIndex === 2) {
                             launcherWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
@@ -1516,11 +1571,11 @@ PanelWindow {
                         }
                     }
                     Keys.onReturnPressed: function(event) {
-                        if (launcherWindow.currentTabIndex === 2) {
-                            activateEmoji(emojiGrid.currentIndex);
-                        } else {
-                            activateIndex(appList.currentIndex);
-                        }
+                        launcherWindow.aceptar();
+                        event.accepted = true;
+                    }
+                    Keys.onEnterPressed: function(event) {
+                        launcherWindow.aceptar();
                         event.accepted = true;
                     }
                     Keys.onEscapePressed: function(event) {
@@ -1632,6 +1687,8 @@ PanelWindow {
                             if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
                                 launcherWindow.grabInputFocus();
                                 searchInput.text += event.text;
+                                if (launcherWindow.currentTabIndex === 1) launcherWindow.filterFiles(searchInput.text);
+                                else launcherWindow.filterApps(searchInput.text);
                                 event.accepted = true;
                             }
                         }
@@ -2016,6 +2073,7 @@ PanelWindow {
                             if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
                                 launcherWindow.grabInputFocus();
                                 searchInput.text += event.text;
+                                launcherWindow.filterEmojis(searchInput.text);
                                 event.accepted = true;
                             }
                         }
