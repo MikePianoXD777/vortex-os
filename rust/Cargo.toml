@@ -47,6 +47,7 @@ members = [
     "apps/vex",
     "apps/vortex-codify",
     "apps/vortex-codify/qt",
+    "apps/vortex-mcp",
 ]
 
 [workspace.package]

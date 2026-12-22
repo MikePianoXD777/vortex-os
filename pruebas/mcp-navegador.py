@@ -39,6 +39,12 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent.parent
 MCP = AQUI / "bin/vortex-mcp"
+# vortex-mcp es de Rust: se prueba por el comando de siempre con el binario compilado del repo (VORTEX_RUST_BIN=… para
+# otro). Si falta, se compila.
+RUST_BIN = os.environ.get("VORTEX_RUST_BIN") or str(Path(os.environ.get("CARGO_TARGET_DIR") or AQUI / "rust/target") / "debug")
+if not os.access(Path(RUST_BIN) / "vortex-mcp-rs", os.X_OK):
+    subprocess.run(["cargo", "build", "-q", "-p", "vortex-mcp"], cwd=AQUI / "rust", check=True)
+os.environ["VORTEX_RUST_BIN"] = RUST_BIN
 SECRETOS = {
     "contraseña del campo": "SuperSecreta123",
     "cookie de la página": "CookieSecreta987",
@@ -237,7 +243,7 @@ def probar(nombre, ok, detalle=""):
 
 class Cliente:
     def __init__(self, env):
-        self.p = subprocess.Popen([sys.executable, str(MCP)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.p = subprocess.Popen([str(MCP)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, env=env, text=True)
         self.id = 0
         self.salidas = []
@@ -354,7 +360,7 @@ def main():
         probar("pide abrirlo con «vortex claude navegador»", r.get("isError") and "vortex claude navegador" in t)
 
         print(f"== Abrir el navegador (headless, perfil temporal: {nombre_nav})")
-        a = subprocess.run([sys.executable, str(MCP), "navegador", "abrir", cual, "--headless"], env=env, capture_output=True, text=True, timeout=60)
+        a = subprocess.run([str(MCP), "navegador", "abrir", cual, "--headless"], env=env, capture_output=True, text=True, timeout=60)
         probar("abre", a.returncode == 0, a.stdout + a.stderr)
         probar("avisa que lo delicado se pregunta con una notificación (el cliente no sabe preguntar)",
                "notificación con botones" in a.stdout and "no sabe preguntar" in a.stdout, a.stdout)
@@ -480,33 +486,8 @@ def main():
             t2, _ = c.usar("navegador_estado")
             probar(f"si JavaScript la manda a file://, {herramienta} no la lee", "LLAVE PRIVADA" not in t and "file:" not in t2, t + t2)
         (carpeta / "nota.txt").unlink()
-        # Los navegadores ya frenan casi todos los saltos a file://; esto prueba la red de abajo: si una pestaña
-        # llega a mostrar un archivo del equipo, vortex-mcp la vacía y no la lee.
-        import importlib.machinery
-        import importlib.util
-        cargador = importlib.machinery.SourceFileLoader("vortex_mcp_prueba", str(MCP))
-        vm = importlib.util.module_from_spec(importlib.util.spec_from_loader("vortex_mcp_prueba", cargador))
-        cargador.exec_module(vm)
-
-        class Falso(vm.Navegador):
-            def __init__(self):
-                self.ido = []
-            def ctx(self):
-                self.urls = {"p": self.url}
-                return "p"
-            def navegar(self, url):
-                self.ido.append(url)
-        for url, debe in (("file:///etc/passwd", False), ("view-source:http://x/", False), ("about:config", False),
-                          ("chrome://settings", False), ("http://127.0.0.1/", True), ("about:blank", True)):
-            n = Falso()
-            n.url = url
-            try:
-                n.pagina()
-                paso = True
-            except vm.ErrorHerramienta:
-                paso = False
-            probar(f"una pestaña en {url} {'se lee' if debe else 'no se lee y se vacía'}",
-                   paso == debe and (debe or n.ido == ["about:blank"]))
+        # Lo de abajo (si una pestaña llega a mostrar un archivo del equipo, vortex-mcp la vacía y no la lee) lo
+        # prueba cargo test -p vortex-mcp (una_pestana_que_no_se_lee_se_vacia).
 
         print("== Descargar")
         c.usar("navegador_abrir", url=f"{base}/auto")
@@ -696,17 +677,17 @@ def main():
         datos = json.loads(guardado)
         datos["pid"] = ajeno.pid
         estado_nav.write_text(json.dumps(datos))
-        e = subprocess.run([sys.executable, str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True, timeout=20)
-        subprocess.run([sys.executable, str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
+        e = subprocess.run([str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True, timeout=20)
+        subprocess.run([str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
         probar("si el pid guardado ya es de otro programa, no lo cuenta ni lo mata", "cerrado" in e.stdout and ajeno.poll() is None, e.stdout)
         ajeno.kill()
         estado_nav.write_text(guardado)
-        subprocess.run([sys.executable, str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
+        subprocess.run([str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
         probar("al cerrar se tira lo que el navegador bajó solo", not (carpeta / ".entrando/navegador").exists())
 
         print("== vortex claude navegador / pausa")
         vortex = str(AQUI / "bin/vortex")
-        subprocess.run([sys.executable, str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
+        subprocess.run([str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
         if cdp:
             probar("al cerrar se borra el perfil de Brave entero", not perfil.exists())
         a = subprocess.run([vortex, "claude", "navegador", cual, "--headless"], env=env, capture_output=True, text=True, timeout=60)
@@ -719,14 +700,14 @@ def main():
         probar("en pausa no se abre", a.returncode != 0 and "pausa" in a.stderr, a.stdout + a.stderr)
         subprocess.run([vortex, "claude", "reanudar"], env=env, capture_output=True, timeout=20)
         (tmp / "config/vortex/claude-navegador").write_text(cual + "\n")
-        a = subprocess.run([sys.executable, str(MCP), "navegador", "--headless"], env=env, capture_output=True, text=True, timeout=60)
-        e = subprocess.run([sys.executable, str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True, timeout=20)
+        a = subprocess.run([str(MCP), "navegador", "--headless"], env=env, capture_output=True, text=True, timeout=60)
+        e = subprocess.run([str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True, timeout=20)
         probar("sin decir cuál, abre el de ~/.config/vortex/claude-navegador", f"abierto: {cual}" in e.stdout, a.stdout + a.stderr + e.stdout)
     finally:
         if c:
             c.cerrar()
-        subprocess.run([sys.executable, str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
-        e = subprocess.run([sys.executable, str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True)
+        subprocess.run([str(MCP), "navegador", "cerrar"], env=env, capture_output=True, timeout=20)
+        e = subprocess.run([str(MCP), "navegador", "estado"], env=env, capture_output=True, text=True)
         probar("cerrar lo cierra", e.returncode == 1 and "cerrado" in e.stdout)
         srv.shutdown()
         time.sleep(1)

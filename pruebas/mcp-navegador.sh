@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba del navegador de Claude (vortex-mcp 0.3) con Firefox headless y con el controlador de Brave
+# Prueba del navegador de Claude (vortex-mcp 0.3, el de Rust por bin/vortex-mcp) con Firefox headless y con el controlador de Brave
 # (Electron haciéndose pasar por Brave, sin ventanas), cada uno con un perfil temporal y un servidor de
 # juguete en 127.0.0.1 (pruebas/mcp-navegador.py), con límite de memoria y de tiempo: no abre ventanas ni
 # toca tus navegadores ni tus carpetas.

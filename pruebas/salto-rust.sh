@@ -57,7 +57,7 @@ done
 # Los ayudantes de bin/ ya sin Python ni bash viejo: solo ejecutan su binario de Rust (el del gestor sale con 3
 # si falta, para que systemd no lo reintente).
 for par in bt-agente:vortex-bt-agente tareas:vortex-tareas-rs usb:vortex-usb-rs enlace:vortex-enlace-rs \
-  pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs; do
+  pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs mcp:vortex-mcp-rs; do
   a="${par%%:*}" binario="${par#*:}"
   echo "bin/vortex-$a (solo Rust)"
   printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/$binario"
@@ -95,6 +95,8 @@ for a in task-manager runner video shop app-installer connect shared camera loca
 done
 
 grep -q 'vortex-gestor-rs' packaging/vortex-rust/PKGBUILD && bien "instala vortex-gestor-rs" || mal "no instala vortex-gestor-rs"
+grep -q '"$b/vortex-mcp-rs"' packaging/vortex-rust/PKGBUILD && bien "instala vortex-mcp-rs" || mal "no instala vortex-mcp-rs"
+grep -q '_crates=(.*vortex-mcp' <(tr -d '\n' <packaging/vortex-rust/PKGBUILD) && bien "compila vortex-mcp" || mal "no compila vortex-mcp"
 grep -q '_crates=(.*vortex-gestor' packaging/vortex-rust/PKGBUILD && bien "compila vortex-gestor" || mal "no compila vortex-gestor"
 
 ((fallos == 0)) && echo "Todo bien" || { echo "$fallos fallos"; exit 1; }

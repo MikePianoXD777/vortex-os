@@ -2532,6 +2532,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-mcp"
+version = "0.3.1"
+dependencies = [
+ "flate2",
+ "libc",
+ "regex",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "vortex-memoria"
 version = "0.1.0"
 dependencies = [
