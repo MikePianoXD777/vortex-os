@@ -56,7 +56,7 @@ rev_sonido() {
   fi
   nombre="$(pactl -f json list sinks 2>/dev/null | jq -r --arg n "$sink" '.[] | select(.name == $n) | .description' 2>/dev/null)"
   nombre="${nombre:-$sink}"
-  if pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q 'yes'; then
+  if grep -q 'yes' <<<"$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null)"; then
     item sonido "Sonido" mal "Está silenciado ($nombre)." sonido
   elif [[ "$(volumen @DEFAULT_SINK@)" == 0 ]]; then
     item sonido "Sonido" mal "El volumen está en 0 ($nombre)." sonido
@@ -71,7 +71,7 @@ rev_microfono() {
   src="$(pactl get-default-source 2>/dev/null)"
   if [[ -z "$src" || "$src" == *.monitor || "$src" == auto_null ]]; then
     item microfono "Micrófono" aviso "No hay ningún micrófono conectado."
-  elif pactl get-source-mute @DEFAULT_SOURCE@ 2>/dev/null | grep -q 'yes'; then
+  elif grep -q 'yes' <<<"$(pactl get-source-mute @DEFAULT_SOURCE@ 2>/dev/null)"; then
     item microfono "Micrófono" mal "Está silenciado." microfono
   elif [[ "$(volumen @DEFAULT_SOURCE@)" == 0 ]]; then
     item microfono "Micrófono" mal "Su volumen está en 0." microfono
@@ -390,11 +390,11 @@ causa_juego() { # APPID INICIO FIN
     printf 'mal\tCasi no queda disco (%s MB) y los juegos no arrancan así.\tdisco\n' "$libre"
     return
   fi
-  if journalctl -k --no-pager -q --since "@$inicio" --until "@$((fin + 5))" -g 'oom-kill|out of memory' -n 1 2>/dev/null | grep -q .; then
+  if [[ -n "$(journalctl -k --no-pager -q --since "@$inicio" --until "@$((fin + 5))" -g 'oom-kill|out of memory' -n 1 2>/dev/null)" ]]; then
     printf 'mal\tSe quedó sin memoria: cierra otras apps (navegador, Discord) y vuelve a abrirlo.\t\n'
     return
   fi
-  if journalctl -k --no-pager -q --since "@$inicio" --until "@$((fin + 5))" -g 'NVRM: Xid' -n 1 2>/dev/null | grep -q .; then
+  if [[ -n "$(journalctl -k --no-pager -q --since "@$inicio" --until "@$((fin + 5))" -g 'NVRM: Xid' -n 1 2>/dev/null)" ]]; then
     printf 'mal\tLa tarjeta de video dio un error mientras abría: reinicia el equipo y vuelve a intentar.\t\n'
     return
   fi

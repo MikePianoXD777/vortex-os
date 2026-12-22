@@ -48,7 +48,7 @@ instalado() { pacman -Qq "$1" >/dev/null 2>&1; }
 
 # --- 0. Foto de respaldo ---
 paso "Foto del sistema antes de limpiar"
-if command -v snapper >/dev/null && snapper list-configs 2>/dev/null | grep -q '^root '; then
+if command -v snapper >/dev/null && grep -q '^root ' <<<"$(snapper list-configs 2>/dev/null)"; then
   run snapper -c root create -t single -c important -d "Antes de vortex-limpiar"
   info "Para deshacer: Esc al prender → menú de GRUB → snapshots → «Antes de vortex-limpiar»."
 else
@@ -161,7 +161,7 @@ for _ in $(seq 10); do
   mapfile -t trabados < <(sed -n "s/.*removing \([^ ]*\) breaks dependency.*/\1/p; s/.*al eliminar \([^ ]*\) se rompe la dependencia.*/\1/p" <<<"$salida" | sort -u)
   ((${#trabados[@]})) || { info "pacman no deja quitarlos: $salida"; quitar=(); break; }
   filtrado=()
-  for p in "${quitar[@]}"; do printf '%s\n' "${trabados[@]}" | grep -qx "$p" || filtrado+=("$p"); done
+  for p in "${quitar[@]}"; do [[ " ${trabados[*]} " == *" $p "* ]] || filtrado+=("$p"); done
   quitar=("${filtrado[@]}")
 done
 if ((${#quitar[@]})); then

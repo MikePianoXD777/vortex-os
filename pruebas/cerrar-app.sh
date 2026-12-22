@@ -19,8 +19,8 @@ trap 'rm -rf "$tmp"; systemctl --user stop vortex-prueba-cerrar-$$.scope >/dev/n
 
 echo "Protegidos"
 [[ "$("$CMD" --explicar --pid 1 2>&1)" == *"no cierro"* ]] && bien "no toca el pid 1" || mal "intentó con el pid 1"
-"$CMD" --explicar --pid "$$" 2>&1 | grep -q 'no cierro' && bien "no se cierra a sí mismo ni a quien lo llama" || mal "se pudo cerrar a quien lo llamó"
-"$CMD" --explicar --pid 999999999 2>&1 | grep -q 'no cierro' && bien "un proceso que no existe no hace nada" || mal "aceptó un pid inexistente"
+grep -q 'no cierro' <<<"$("$CMD" --explicar --pid "$$" 2>&1)" && bien "no se cierra a sí mismo ni a quien lo llama" || mal "se pudo cerrar a quien lo llamó"
+grep -q 'no cierro' <<<"$("$CMD" --explicar --pid 999999999 2>&1)" && bien "un proceso que no existe no hace nada" || mal "aceptó un pid inexistente"
 "$CMD" 2>/dev/null; (($? == 1)) && bien "sin app, sale con error" || mal "sin app no dio error"
 
 echo "App en su propio scope (como las mete el gestor)"
@@ -66,7 +66,7 @@ bash -c 'echo $$ >"'"$tmp"'/abuelo"; bash -c "\"'"$CMD"'\" --pid $$; true" 2>"'"
 
 echo "Gestor: los scopes nuevos esperan 5 s, no 90"
 G=rust/apps/vortex-gestor/src/gestor.rs
-grep -A2 '"TimeoutStopUSec",' "$G" | grep -q '"5000000",' && grep -A2 '^ *unidad,$' "$G" | grep -q '"7",' \
+grep -q '"5000000",' <<<"$(grep -A2 '"TimeoutStopUSec",' "$G")" && grep -q '"7",' <<<"$(grep -A2 '^ *unidad,$' "$G")" \
   && bien "scope_systemd pide TimeoutStopSec=5s (7 propiedades)" || mal "scope_systemd sin TimeoutStopSec o con la cuenta mal"
 grep -q 'cerrar-app' shell/src/quickshell/popouts/DockAppMenu.qml && bien "el menú del dock tiene «Cerrar por completo»" || mal "falta el botón en el dock"
 grep -q 'vortex-cerrar-app' install/30-escritorio.sh && bien "el instalador copia el comando" || mal "el instalador no copia el comando"

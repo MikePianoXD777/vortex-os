@@ -378,7 +378,7 @@ cmd_mascota() {
       rm -f "$MARCA_MASCOTA"
       vortex-mascota apagar ;;
     alternar)
-      if vortex-mascota estado | grep -q '^encendida'; then cmd_mascota off; else cmd_mascota on; fi ;;
+      if grep -q '^encendida' <<<"$(vortex-mascota estado)"; then cmd_mascota off; else cmd_mascota on; fi ;;
     al-iniciar)
       [[ -e "$MARCA_MASCOTA" ]] && exec vortex-mascota
       return 0 ;;
@@ -611,7 +611,7 @@ cmd_modo_juego() {
       "$VORTEX_DIR/bin/vortex-clips" detener 2>/dev/null || true
       # Vortex 1.10: el resumen de la partida (cuánto jugaste, FPS y temperaturas) en vez del aviso
       # de siempre; en una partida de menos de 2 min no hay resumen y sale el aviso normal
-      "$VORTEX_DIR/bin/vortex-partida" terminar 2>/dev/null | grep -q . ||
+      [[ -n "$("$VORTEX_DIR/bin/vortex-partida" terminar 2>/dev/null)" ]] ||
         notificar -t 2000 "Modo juego desactivado"
       ;;
     alternar)
@@ -848,7 +848,7 @@ cmd_claude_instalar() {
 # para Vortexine's), se usa BootNext del firmware con efibootmgr (regla de sudo sin contraseña
 # solo para eso: /etc/sudoers.d/vortex-windows). Al apagar Windows se vuelve a Vortexine's.
 cmd_windows() {
-  if bootctl list 2>/dev/null | grep -q 'auto-windows'; then
+  if grep -q 'auto-windows' <<<"$(bootctl list 2>/dev/null)"; then
     exec systemctl reboot --boot-loader-entry=auto-windows
   fi
   local n
@@ -2129,7 +2129,7 @@ conflictos_sin_dueno() {
 # Con uno solo que no cumpla (o si pacman nombró un dueño), no: eso lo tiene que ver una persona.
 conflictos_seguros() { # LOG LISTA
   local pkg ruta rutas=() pkgs=()
-  ! sed $'s/\r//g' "$1" | grep -qE '(existe en el sistema de archivos|exists in filesystem) \(' || return 1
+  ! grep -qE '(existe en el sistema de archivos|exists in filesystem) \(' "$1" || return 1
   while IFS=$'\t' read -r pkg ruta; do
     [[ "$ruta" == /usr/* && "$ruta" != /usr/local/* && "$ruta/" != */../* ]] || return 1
     rutas+=("$ruta")
@@ -2150,7 +2150,7 @@ arreglar_actualizacion() { # LOG
   [[ -r "$1" ]] || return 1
   lista="$(conflictos_sin_dueno "$1")"
   if [[ -z "$lista" ]]; then
-    if sed $'s/\r//g' "$1" | grep -qE 'no se pudo (satisfacer|resolver)|se rompe la dependencia|unable to satisfy|cannot resolve|breaks dependency'; then
+    if grep -qE 'no se pudo (satisfacer|resolver)|se rompe la dependencia|unable to satisfy|cannot resolve|breaks dependency' "$1"; then
       echo
       echo "Los repositorios van a medias: un paquete ya salió y otro que lo necesita todavía no."
       echo "No es tu PC y casi siempre se arregla solo en un día o dos. No fuerces nada: vuelve a intentarlo mañana."
@@ -2669,13 +2669,13 @@ REIMAGINED_FALLO=0 # 1 si pacman no pudo instalar lo de Reimagined en esta actua
 # 5.1.3: con Reimagined, un paquete propio que también trae su repo (el shell, vortex-rust) llega ya hecho con
 # pacman: no se construye desde aquí, o se bajaría de versión en cada actualización.
 de_reimagined() {
-  pacman -Slq vortex-reimagined 2>/dev/null | grep -qx "$1" && reimagined_activo
+  grep -qx "$1" <<<"$(pacman -Slq vortex-reimagined 2>/dev/null)" && reimagined_activo
 }
 
 reimagined_activo() {
   [[ -e /etc/vortex/live ]] && return 1
   command -v vortex-licencia >/dev/null || return 1
-  vortex-licencia estado 2>/dev/null | grep -q '"activada":true'
+  grep -q '"activada":true' <<<"$(vortex-licencia estado 2>/dev/null)"
 }
 
 reimagined_bajar() {
@@ -2988,7 +2988,7 @@ sonidos_nombre() {
 # El audio es audio (ffprobe), si está; si no, basta la extensión
 sonidos_es_audio() {
   command -v ffprobe >/dev/null 2>&1 || return 0
-  ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | grep -q audio
+  grep -q audio <<<"$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null)"
 }
 
 cmd_sonidos() {

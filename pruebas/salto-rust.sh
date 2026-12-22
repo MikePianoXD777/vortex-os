@@ -77,7 +77,7 @@ for par in bt-agente:vortex-bt-agente tareas:vortex-tareas-rs usb:vortex-usb-rs 
   [[ "$a" == gestor ]] && esperado=3
   [[ $codigo -eq $esperado && "$r" == *"falta $tmp/lib/$binario"* ]] &&
     bien "sin el binario, lo dice y sale con $esperado" || mal "sin Rust no avisó: ($codigo) $r"
-  head -1 "bin/vortex-$a" | grep -q python && mal "bin/vortex-$a sigue siendo de Python"
+  [[ "$(head -1 "bin/vortex-$a")" == *python* ]] && mal "bin/vortex-$a sigue siendo de Python"
 done
 
 echo "vortex-shared: el servicio va al motor sin Qt"

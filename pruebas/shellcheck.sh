@@ -15,7 +15,7 @@ scripts=()
 while IFS= read -r -d '' f; do
   case "$f" in shell/* | .claude/*) continue ;; esac
   [[ -f "$f" ]] || continue
-  if [[ "$f" == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*\b(ba)?sh\b'; then
+  if [[ "$f" == *.sh ]] || head -n1 "$f" | grep -E '^#!.*\b(ba)?sh\b' >/dev/null; then
     scripts+=("$f")
   fi
 done < <(git ls-files -z --cached --others --exclude-standard)   # también los nuevos sin commit
