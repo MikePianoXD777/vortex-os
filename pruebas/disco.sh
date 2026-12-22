@@ -34,6 +34,8 @@ cat >"$T/arreglar" <<F
 #!/bin/sh
 echo "\$*" >"$T/liberado"; echo "Se liberaron 2.0 GB."
 F
+# Que no le pregunte al «vortex jugando» de tu PC.
+printf '#!/bin/sh\nexit 1\n' >"$T/bin/vortex"
 chmod +x "$T/bin/"* "$T/arreglar"
 export PATH="$T/bin:$PATH" XDG_STATE_HOME="$T/estado" VORTEX_DISCO_ARREGLAR="$T/arreglar"
 disco() { printf '%s %s\n' "$1" "$2" >"$T/df"; }
@@ -155,7 +157,7 @@ salud
 probar "al sanar se olvida y avisaría de nuevo" "[[ ! -e '$T/estado/vortex/salud-disco-Samsung_980' ]]"
 rm -f "$T/smart-sda.json"
 probar "sin dato de un disco, no inventa" "[[ \"\$('$VD' salud --ver)\" == *'Kingston SA400: este disco no dice su salud.'* ]]"
-probar "el temporizador y el paquete están en vortex" "grep -q 'vortex-disco-salud.timer' '$AQUI/bin/vortex' && grep -q '^smartmontools' '$AQUI/iso/paquetes.txt'"
+probar "el temporizador y el paquete están en vortex" "grep -q 'vortex-disco-salud.timer' '$AQUI/bin/vortex' && grep -qh '^smartmontools' '$AQUI/iso/paquetes.txt' '$AQUI/iso/paquetes-red.txt'"
 
 echo
 if ((FALLOS)); then echo "Fallaron $FALLOS"; exit 1; fi

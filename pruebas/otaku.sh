@@ -47,9 +47,10 @@ else
 fi
 # El ícono de la app Miku (apps/miku/icono/vortex-miku.svg) es original: una nota musical, sin el personaje.
 # Solo imágenes y modelos: el asistente Miku (apps/miku, packaging/vortex-miku, pruebas/miku*.sh...) lleva
-# «miku» en el nombre de sus scripts. Del modelo 3D solo va el de fábrica, con crédito (pruebas/miku.sh).
+# «miku» en el nombre de sus scripts. Del modelo 3D solo va el de fábrica, con crédito (pruebas/miku.sh). Los sprites
+# de la compañera son dibujos de Mike y Ameyali, con crédito (rust/apps/vortex-mascota/miku/CREDITO.txt).
 probar "ninguna imagen del personaje en el repo (solo el respaldo original)" \
-  "[[ -z \"\$(cd '$AQUI' && git ls-files | grep -i -E 'wallhaven|nakano|miku' | grep -i -E '\\.(jpe?g|png|webp|gif|bmp|avif|svg|vrm|glb|gltf|fbx|psd)\$' | grep -v -E '^(bin/vortex-otaku|pruebas/otaku.sh|shell/|apps/miku/icono/vortex-miku\\.svg\$|apps/miku/modelo/modelo\\.vrm\$)' || true)\" ]]"
+  "[[ -z \"\$(cd '$AQUI' && git ls-files | grep -i -E 'wallhaven|nakano|miku' | grep -i -E '\\.(jpe?g|png|webp|gif|bmp|avif|svg|vrm|glb|gltf|fbx|psd)\$' | grep -v -E '^(bin/vortex-otaku|pruebas/otaku.sh|shell/|apps/miku/icono/vortex-miku\\.svg\$|apps/miku/modelo/modelo\\.vrm\$|rust/apps/vortex-mascota/miku/spritesheets_128/)' || true)\" ]]"
 
 # --- Entorno falso ---
 mkdir -p "$T/bin"
