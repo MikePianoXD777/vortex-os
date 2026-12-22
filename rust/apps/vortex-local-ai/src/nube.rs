@@ -354,6 +354,7 @@ impl Nube {
         if llave.is_some_and(|l| l.chars().any(char::is_control) || l.contains(' ')) {
             return Err("La llave tiene espacios o saltos de línea: cópiala otra vez, completa y sola.".into());
         }
+        revisar_cifrado(&url, llave.is_some() || self.llaves.contains_key(anterior))?;
         let mut modelos: Vec<String> = Vec::new();
         for m in &p.modelos {
             let m = m.trim();
@@ -443,8 +444,39 @@ fn tapar(texto: &str, llave: Option<&str>) -> String {
     }
 }
 
-/// El mensaje de error que trae el cuerpo, en una línea y corto.
-fn detalle_de(cuerpo: &[u8]) -> String {
+/// ¿La dirección es de esta PC o de la red de la casa? Ahí sí se puede mandar la llave por http://.
+fn es_local(url: &str) -> bool {
+    let resto = url.split_once("://").map_or(url, |(_, r)| r);
+    let sitio = resto.split(['/', '?', '#']).next().unwrap_or("");
+    let host = match sitio.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => sitio.split(':').next().unwrap_or(""),
+    }
+    .to_ascii_lowercase();
+    match host.parse::<std::net::IpAddr>() {
+        // 100.64.0.0/10 es la de Tailscale, que ya va cifrada.
+        Ok(std::net::IpAddr::V4(ip)) => {
+            let [a, b, ..] = ip.octets();
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || (a == 100 && (64..128).contains(&b))
+        }
+        Ok(std::net::IpAddr::V6(ip)) => {
+            ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local()
+        }
+        Err(_) => host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local"),
+    }
+}
+
+/// Por http:// a un sitio de internet la llave viajaría sin cifrar: no se manda.
+fn revisar_cifrado(url: &str, con_llave: bool) -> Result<(), String> {
+    if con_llave && !url.starts_with("https://") && !es_local(url) {
+        return Err("Con http:// tu llave viajaría sin cifrar: usa https:// (http:// solo en tu PC o tu red).".into());
+    }
+    Ok(())
+}
+
+/// El mensaje de error que trae el cuerpo, en una línea y corto. La llave se tapa ANTES de recortar: si el
+/// corte cayera a la mitad de ella, el pedazo ya no se reconocería.
+fn detalle_de(cuerpo: &[u8], llave: Option<&str>) -> String {
     let texto = match serde_json::from_slice::<Value>(cuerpo) {
         Ok(v) => {
             let e = v.get("error").unwrap_or(&v);
@@ -457,7 +489,7 @@ fn detalle_de(cuerpo: &[u8]) -> String {
         }
         Err(_) => String::from_utf8_lossy(cuerpo).to_string(),
     };
-    let linea = texto.split_whitespace().collect::<Vec<_>>().join(" ");
+    let linea = tapar(&texto.split_whitespace().collect::<Vec<_>>().join(" "), llave);
     if linea.chars().count() > 200 {
         linea.chars().take(200).collect::<String>() + "…"
     } else {
@@ -480,7 +512,7 @@ fn error_http(p: &Proveedor, codigo: u16, cuerpo: &[u8], modelo: &str, llave: Op
         500..=599 => format!("{n} tiene problemas ahora mismo (error {codigo}). Inténtalo en un rato."),
         _ => format!("{n} contestó con un error ({codigo})."),
     };
-    let detalle = detalle_de(cuerpo);
+    let detalle = detalle_de(cuerpo, llave);
     let texto = if detalle.is_empty() {
         base
     } else {
@@ -510,6 +542,7 @@ fn es_de_chat(id: &str) -> bool {
 
 /// Los modelos de chat que ofrece la API (`GET /models`), en orden. Sirve también para probar la llave.
 pub fn modelos_disponibles(p: &Proveedor, llave: Option<&str>) -> Result<Vec<String>, String> {
+    revisar_cifrado(&p.url, llave.is_some())?;
     let enc = encabezados(p, llave);
     let enc: Vec<(&str, &str)> = enc.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let (estado, cuerpo) = match pedir_con(&p.destino(), "GET", "/models", &enc, None, ESPERA_LISTA) {
@@ -718,7 +751,7 @@ pub fn chat(
             continue;
         };
         if let Some(e) = evento.get("error").filter(|e| !e.is_null()) {
-            let detalle = detalle_de(json!({"error": e}).to_string().as_bytes());
+            let detalle = detalle_de(json!({"error": e}).to_string().as_bytes(), llave);
             return Err(tapar(&format!("{} tuvo un error a medias: «{detalle}»", p.nombre), llave));
         }
         let (texto, pensamiento, cuenta) = leer_evento(p.formato, &evento);
@@ -803,5 +836,19 @@ mod pruebas {
     fn tapa_la_llave() {
         assert_eq!(tapar("llave sk-123456 mala", Some("sk-123456")), "llave •••• mala");
         assert_eq!(tapar("nada", None), "nada");
+        // El corte a 200 cae a la mitad de la llave: ni un pedazo.
+        let largo = format!("{} sk-123456789", "x".repeat(192));
+        assert!(!detalle_de(largo.as_bytes(), Some("sk-123456789")).contains("sk-"));
+    }
+
+    #[test]
+    fn la_llave_no_viaja_sin_cifrar() {
+        for u in ["http://localhost:8080/v1", "http://127.0.0.1/v1", "http://[::1]:80/v1", "http://192.168.1.5:1234", "http://100.100.1.2", "http://nas.local/v1", "https://api.mx/v1"] {
+            assert!(revisar_cifrado(u, true).is_ok(), "{u}");
+        }
+        for u in ["http://api.mx/v1", "http://8.8.8.8/v1", "http://localhost.malo.mx/v1", "http://100.200.1.2"] {
+            assert!(revisar_cifrado(u, true).is_err(), "{u}");
+            assert!(revisar_cifrado(u, false).is_ok(), "sin llave sí: {u}");
+        }
     }
 }
