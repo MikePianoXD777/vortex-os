@@ -2210,6 +2210,7 @@
       "desc": "Buscaminas con récords, 3BV/s y modos para sufrir: niebla, contrarreloj, sin banderas"
     },
     "notas": {
+      "save_failed": "No se pudo guardar: ¿disco lleno?",
       "name": "Nota rápida",
       "desc": "Apunta algo al vuelo; se guarda sola (Super+Alt+N)"
     },

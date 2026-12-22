@@ -2210,6 +2210,7 @@
       "desc": "Minesweeper with records, 3BV/s and modes to suffer: fog, against the clock, no flags"
     },
     "notas": {
+      "save_failed": "Couldn’t save: is the disk full?",
       "name": "Quick note",
       "desc": "Jot something down on the fly; it saves itself (Super+Alt+N)"
     },
