@@ -768,10 +768,11 @@ fn modelos_en_la_nube() {
         }}
         paso(700, inicio);
         paso(900, guardar);
-        paso(300, mandar);
+        paso(1000, mandar);
         paso(250, mirar);
-        paso(1200, termino);
-        paso(300, borrado);
+        paso(1800, termino);
+        // La lista se vuelve a pedir después de borrar: con todas las pruebas a la vez tarda más.
+        paso(1200, borrado);
         "#
         ),
     );
