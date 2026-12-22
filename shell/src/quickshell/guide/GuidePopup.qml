@@ -794,7 +794,7 @@ Item {
     function enterContent() {
         let first = null;
         let firstPos = null;
-        let queue = [contentArea];
+        let queue = [contentArea.pages];
         while (queue.length > 0) {
             let it = queue.shift();
             if (!it.visible || !it.enabled || it.opacity === 0) continue;
