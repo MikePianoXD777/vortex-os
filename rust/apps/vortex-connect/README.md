@@ -1,7 +1,9 @@
 # Vortexine Connect en Rust
 
-Reescritura de `apps/vortex-connect` (Python + PySide6). La app oficial sigue siendo la de Python hasta que esta
-la iguale; aquí todo se instala aparte (`vortex-connect-rs`).
+Reescritura de `apps/vortex-connect` (Python + PySide6). En Linux el lanzador ya abre esta si está instalada
+(`VORTEX_CONNECT_PYTHON=1` fuerza la de Python), pero la de Python **sigue en el repo**: de ella sale la versión de
+Windows (`.github/workflows/vortex-connect-windows.yml`, PyInstaller + Inno Setup) y todavía no hay una de Windows en
+Rust. Se retira cuando esta corra también en Windows.
 
 | Crate | Qué es |
 |---|---|

@@ -12,9 +12,12 @@
 #   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf solo ejecuta este.
 #   - vortex-memoria-rs (también de Mike): el aviso de poca memoria. El gestor lo llama directo; bin/vortex-memoria
 #     solo ejecuta este.
-#   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs,
-#     vortex-connect-rs y vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos
-#     QML). Su lanzador (/usr/bin/vortex-…, de cada paquete vortex-<app>) ejecuta el de Rust; ya no queda Python.
+#   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs y
+#     vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos QML, que
+#     viajan aquí en /usr/share/vortex-<app>-rs/qml). Su lanzador (/usr/bin/vortex-…, de cada paquete vortex-<app>)
+#     solo ejecuta el de Rust: su Python se retiró.
+#   - vortex-connect-rs: Vortexine Connect (cxx-qt). Su lanzador salta a este si existe; VORTEX_CONNECT_PYTHON=1
+#     fuerza la de Python, que sigue en el repo porque de ella sale la versión de Windows.
 #   - vortex-gestor-rs: el gestor de recursos (foco, scopes, modo juego, modo IA, presión de memoria), sin Qt, en un
 #     solo proceso: reemplazó al bash de bin/vortex-gestor y a su ayudante en C vortex-eventos (ya retirados). El
 #     script /usr/local/bin/vortex-gestor solo ejecuta este binario (y sale con 3 si falta).

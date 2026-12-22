@@ -1,7 +1,10 @@
 # Vortex Player en Rust (ficha) — Cris
 
-La app oficial sigue siendo la de Python (`apps/vortex-player`, 1.7.3). Esta solo la **sustituye**
-cuando cumple todo lo de abajo. **Regla del Player:** siempre son 2 versiones, la de la PC y la del cel
+En Linux el lanzador (`apps/vortex-player/vortex-player`) ya abre esta si está instalada (`VORTEX_PLAYER_PYTHON=1`
+fuerza la de Python), pero la de Python (`apps/vortex-player`) **sigue en el repo**: de ella sale la versión de
+Windows (`.github/workflows/vortex-player-windows.yml`, PyInstaller + Inno Setup), y el CI de Windows en Rust
+(`rust/ci/rust-windows.yml`) es un esbozo sin probar. Sus QML (`vortex_player/qml`) los usan las dos. Esta solo la
+**sustituye** cuando cumple todo lo de abajo (el punto 6, Windows, es el que falta de seguro). **Regla del Player:** siempre son 2 versiones, la de la PC y la del cel
 (`Vortex Player Android`, en Kotlin): cada función nueva va en las dos, y cada versión sale para Linux,
 Windows y el cel.
 
