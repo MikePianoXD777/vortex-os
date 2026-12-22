@@ -1189,3 +1189,134 @@ fn sentir_jugando_con_voz_natural_y_gpu_chica_abre_con_la_voz_ligera() {
         c.correr(&["alternar"]);
     }
 }
+
+// ---- Programas del sistema que se cuelgan, y notas que no se pueden guardar --------------------------
+
+/// Corre la orden y falla si tarda: los programas falsos de estas pruebas duermen 60 s.
+fn a_tiempo(c: &Caja, args: &[&str]) -> (i32, String, String) {
+    let t0 = Instant::now();
+    let r = c.correr(args);
+    assert!(
+        t0.elapsed() < Duration::from_secs(20),
+        "«{}» se quedó esperando {:?}",
+        args.join(" "),
+        t0.elapsed()
+    );
+    r
+}
+
+#[test]
+fn un_nvidia_smi_colgado_no_cuelga_la_visita() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.app_falsa();
+    c.falso("notify-send", "true");
+    c.falso("nvidia-smi", "exec sleep 60");
+    c.escribir_config(r#"{"platicadora": true, "voz": "miku-natural"}"#);
+    assert_eq!(
+        a_tiempo(&c, &["sentir", "jugando", "Roblox", "350", "20", "40"]).0,
+        0
+    );
+    assert!(esperar(5.0, || c.aperturas().len() == 1));
+    assert!(
+        c.aperturas()[0].ends_with(" voz=supertonic-f1"),
+        "sin saber la memoria de la GPU va con la ligera: {:?}",
+        c.aperturas()
+    );
+    c.correr(&["alternar"]);
+}
+
+#[test]
+fn un_llavero_colgado_no_cuelga_la_clave() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.falso("secret-tool", "exec sleep 60");
+    c.escribir_config(r#"{"ia": "gemini"}"#);
+    // Sin llavero, la clave se guarda en su archivo y de ahí se lee.
+    let (cod, sal, err) = a_tiempo(&c, &["ia", "clave", "sk-prueba"]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(sal.contains("ia-gemini.clave"), "{sal}");
+    assert!(a_tiempo(&c, &["ia"]).1.contains("  clave: guardada\n"));
+}
+
+#[test]
+fn grabar_no_se_cuelga_con_hyprctl_ni_xdg_user_dir() {
+    let mut c = Caja::nueva();
+    c.env("VORTEX_MIKU_LIMITE_MAX", "1");
+    c.env("VORTEX_MIKU_VIDEOS", "");
+    c.falso("hyprctl", "exec sleep 60");
+    c.falso("xdg-user-dir", "exec sleep 60");
+    c.falso("gpu-screen-recorder", "echo \"$@\"\necho no hay monitor\nexit 1");
+    let (cod, _, err) = a_tiempo(&c, &["grabar"]);
+    assert_eq!(
+        (cod, err.as_str()),
+        (
+            1,
+            "vortex-miku: No pude empezar a grabar (screen): no hay monitor\n"
+        )
+    );
+    assert!(c.home.join("Vídeos/Miku").is_dir());
+}
+
+#[test]
+fn si_no_puede_guardar_sus_notas_lo_dice_y_no_avisa() {
+    let mut c = Caja::nueva();
+    let avisos = c.base.join("avisos.log");
+    c.falso("notify-send", &format!("echo \"$@\" >> {}", avisos.display()));
+    c.app_falsa();
+    // Su carpeta cuelga de un archivo: ni root puede escribir ahí.
+    let archivo = c.base.join("no-es-carpeta");
+    std::fs::write(&archivo, "").unwrap();
+    c.env("VORTEX_MIKU_CORAZON", archivo.join("Miku").to_string_lossy());
+    for args in [
+        vec!["sentir", "partida", "Roblox", "45", "30", "60"],
+        vec!["sentir", "jugando", "Roblox", "350", "20", "40"],
+    ] {
+        let (cod, _, err) = c.correr(&args);
+        assert_eq!(cod, 1, "{args:?}: {err}");
+        assert_eq!(
+            err, "vortex-miku: no pude leer o guardar sus notas: Not a directory\n",
+            "{args:?}"
+        );
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        !avisos.exists(),
+        "sin poder anotar que ya avisó, avisaría cada vez"
+    );
+    assert!(c.aperturas().is_empty());
+}
+
+#[test]
+fn unas_notas_que_no_se_pueden_leer_no_se_pisan() {
+    let c = Caja::nueva();
+    let notas = c.home.join("Miku/Corazón.md");
+    std::fs::create_dir_all(notas.parent().unwrap()).unwrap();
+    let rotas = b"---\nafecto: 88.0\nanimo: feliz\n---\n\xff\xfe nota".to_vec();
+    std::fs::write(&notas, &rotas).unwrap();
+    let (cod, _, err) = c.correr(&["sentir", "partida", "Roblox", "45", "30", "60"]);
+    assert_eq!(cod, 1, "{err}");
+    assert!(err.contains("no pude leer o guardar sus notas"), "{err}");
+    assert_eq!(
+        std::fs::read(&notas).unwrap(),
+        rotas,
+        "sus notas siguen como estaban"
+    );
+    let (cod, _, err) = c.correr(&["sentimientos"]);
+    assert_eq!(cod, 1, "{err}");
+}
+
+#[test]
+fn los_errores_del_sistema_no_traen_su_numero() {
+    let mut c = Caja::nueva();
+    let archivo = c.base.join("no-es-carpeta");
+    std::fs::write(&archivo, "").unwrap();
+    c.env("VORTEX_MIKU_VIDEOS", archivo.join("v").to_string_lossy());
+    c.falso("gpu-screen-recorder", "exit 1");
+    let (cod, _, err) = c.correr(&["grabar"]);
+    assert_eq!(cod, 1);
+    assert!(
+        err.contains("No pude crear") && err.trim_end().ends_with(": Not a directory"),
+        "{err}"
+    );
+}
