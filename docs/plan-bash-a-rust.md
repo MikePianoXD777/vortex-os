@@ -37,7 +37,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | hecho (`vortex-escritorio`) |
 | `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | hecho (`vortex-escritorio`) |
 | `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | hecho (`vortex-extras`) |
-| `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | 3 |
+| `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | hecho (`vortex-extras`) |
 | `vortex-otaku` | 540 | Modo otaku: baja fondos de Wallhaven y cambia y devuelve los ajustes del shell | `otaku.sh` | media | 3 |
 | `vortex-restore` | 253 | Puntos de restauración de la configuración, sobre un repo git aparte | `restore.sh` | alta | 4 |
 | `vortex-arreglar` | 562 | «Algo no funciona»: revisa sonido, red, disco, pacman… y arregla lo que puede | `arreglar.sh` | alta | 4 |

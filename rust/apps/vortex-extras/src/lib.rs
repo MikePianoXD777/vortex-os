@@ -2,8 +2,10 @@
 //! programas, archivos, textos y códigos de salida que tenían.
 //!
 //! - [`mods`]: mods de Minecraft desde Modrinth (`bin/vortex-mods`).
+//! - [`onedrive`]: OneDrive como una carpeta más, con rclone (`bin/vortex-onedrive`).
 
 pub mod mods;
+pub mod onedrive;
 
 use std::io::Write;
 

@@ -50,7 +50,8 @@
 #   - vortex-dictar-rs: dictar en cualquier app, con el oído de Miku (del mismo crate). bin/vortex-dictar solo ejecuta este.
 #   - vortex-pantallas-rs, vortex-cerrar-app-rs y vortex-sesiones-rs (del crate vortex-escritorio): los monitores a su
 #     frecuencia más alta, «Cerrar por completo» y las sesiones de trabajo. bin/vortex-X solo ejecuta estos.
-#   - vortex-mods-rs (del crate vortex-extras): los mods de Minecraft. bin/vortex-mods solo ejecuta este.
+#   - vortex-mods-rs, vortex-onedrive-rs y vortex-otaku-rs (del crate vortex-extras): los mods de Minecraft, OneDrive
+#     como carpeta y el modo otaku. bin/vortex-X solo ejecuta estos.
 #   - vortex-shell-rs: los ayudantes del shell que eran scripts de Python (versión nueva, metrónomo y afinador, colores
 #     en las apps, orden de los temas y búsqueda de fondos). Lo pide vortex-shell, que depende de este paquete.
 #   - vortex-tirones (nuevo en la 4.0, solo en Rust): el detector de tirones de los juegos. Lo arranca el gestor al
@@ -175,6 +176,7 @@ package() {
     install -Dm755 "$b/vortex-cerrar-app-rs" "$pkgdir/usr/lib/vortex/vortex-cerrar-app-rs"
     install -Dm755 "$b/vortex-sesiones-rs" "$pkgdir/usr/lib/vortex/vortex-sesiones-rs"
     install -Dm755 "$b/vortex-mods-rs" "$pkgdir/usr/lib/vortex/vortex-mods-rs"
+    install -Dm755 "$b/vortex-onedrive-rs" "$pkgdir/usr/lib/vortex/vortex-onedrive-rs"
     install -Dm755 "$b/vortex-shell-rs" "$pkgdir/usr/lib/vortex/vortex-shell-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"
     install -Dm755 "$b/vortex-traducir" "$pkgdir/usr/bin/vortex-traducir"
