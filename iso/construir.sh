@@ -144,13 +144,22 @@ g="$RAIZ/config/greeter"
 install -Dm644 -t "$raiz/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg"
 install -Dm755 -t "$raiz/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado"
 install -Dm755 "$g/vortex-greeter" "$raiz/usr/local/bin/vortex-greeter"
+# Lo demás que esa pantalla necesita, igual que «vortex inicio-sistema»: su carpeta de caché (el usuario
+# «greeter» no tiene casa), que logind la vea como sesión gráfica y que un proceso sin memoria no cierre la app.
+install -Dm644 /dev/stdin "$raiz/etc/tmpfiles.d/90-vortex-greeter.conf" <<<"d /var/cache/vortex-greeter 0755 greeter greeter -"
+install -Dm644 "$cfg/greetd-wayland.conf" "$raiz/etc/systemd/system/greetd.service.d/90-vortex-wayland.conf"
+install -Dm644 "$cfg/oom-usuario.conf" "$raiz/etc/systemd/user.conf.d/90-vortex-oom.conf"
 # Todo lo que greetd abre tiene que estar en la imagen: si falta, la ISO no se arma.
 while read -r prog; do
   [[ -x "$raiz$prog" ]] || { echo "construir: greetd abre $prog y la imagen no lo trae" >&2; exit 1; }
 done < <(sed -n 's|^command = "\(/[^" ]*\).*|\1|p' "$raiz/etc/greetd/config.toml")
 install -Dm644 "$RAIZ/config/systemd/vortex-gestor.service" "$raiz/etc/systemd/user/vortex-gestor.service"
 install -Dm644 "$RAIZ/config/systemd/vortex-flatpaks.service" "$raiz/etc/systemd/system/vortex-flatpaks.service"
-for c in vortex vortex-bench vortex-mcp vortex-gestor vortex-flatpaks vortex-sesion vortex-otaku vortex-pantallas vortex-firmar vortex-os-release vortex-captura vortex-usb vortex-texto vortex-arreglar vortex-onedrive; do
+# Los mismos comandos que instala install.sh (se leen de ahí: con una lista aparte se quedaron fuera 20 y sus
+# atajos y menús no hacían nada hasta el primer «vortex actualizar»), más los que solo usa la ISO.
+read -ra comandos < <(sed -n 's/^for comando in \(.*\); do$/\1/p' "$RAIZ/install/30-escritorio.sh")
+((${#comandos[@]})) || { echo "construir: no encuentro la lista de comandos en install/30-escritorio.sh" >&2; exit 1; }
+for c in "${comandos[@]}" vortex-flatpaks vortex-sesion vortex-os-release; do
   install -Dm755 "$RAIZ/bin/$c" "$raiz/usr/local/bin/$c"
 done
 
