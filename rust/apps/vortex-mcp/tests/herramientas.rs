@@ -649,6 +649,20 @@ fn archivos_de_claude() {
         .1["isError"],
         true
     );
+    // Mover algo sobre sí mismo lo borraba; una carpeta dentro de sí misma se copiaba sin fin.
+    for (de, a) in [
+        ("sub/otra.txt", "sub/otra.txt"),
+        ("sub/otra.txt", "sub"),
+        ("sub", "sub/adentro"),
+    ] {
+        let (_, r) = s.usar(
+            "archivos_mover",
+            json!({"origen": de, "destino": a, "sobrescribir": true}),
+        );
+        assert_eq!(r["isError"], true, "{de} → {a}");
+    }
+    assert_eq!(std::fs::read_to_string(c.join("sub/otra.txt")).unwrap(), "x");
+    assert!(!c.join("sub/adentro").exists());
     let (t, _) = s.usar("archivos_borrar", json!({"nombre": "sub"}));
     assert_eq!(t, "Borré «sub».");
     assert!(!c.join("sub").exists());
