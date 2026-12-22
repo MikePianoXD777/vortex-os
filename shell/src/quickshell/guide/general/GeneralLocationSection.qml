@@ -10,12 +10,31 @@ SettingsBlob {
     readonly property var rootObj: tab.rootObj
     property alias latInput: latInput
     property alias lonInput: lonInput
+    property bool coordenadasMal: false
+
+    // «19,43» (con coma) vale igual que «19.43». Devuelve "" si no es un número dentro del límite.
+    function coordenada(texto, limite) {
+        let t = String(texto).trim().replace(",", ".");
+        let n = Number(t);
+        return t !== "" && !isNaN(n) && Math.abs(n) <= limite ? String(n) : "";
+    }
+
+    function aplicar() {
+        let lat = section.coordenada(latInput.text, 90);
+        let lon = section.coordenada(lonInput.text, 180);
+        section.coordenadasMal = lat === "" || lon === "";
+        if (!section.coordenadasMal) Location.setManual(lat, lon);
+    }
 
     SettingsRow {
         rootObj: section.tab.rootObj
         icon: "󰍎"
         title: I18n.t("guide.general.location.title")
-        description: I18n.t("guide.general.location.desc")
+        description: section.coordenadasMal
+            ? I18n.t("guide.general.location.invalid", "Those coordinates don't work: latitude goes from -90 to 90 and longitude from -180 to 180 (e.g. 19.43 and -99.13)")
+            : I18n.t("guide.general.location.desc")
+        descriptionColor: section.coordenadasMal ? ThemeBackend.red : ThemeBackend.subtext0
+        wrapText: true
         searchKeywords: "location coordinates city latitude longitude gps"
         showDivider: section.tab.isLocEditOpen
         dividerColor: Qt.alpha(ThemeBackend.surface1, 0.2)
@@ -98,6 +117,7 @@ SettingsBlob {
                     horizontalPadding: rootObj.s(12)
                     verticalPadding: rootObj.s(6)
                     fontPixelSize: rootObj.s(12)
+                    onAccepted: section.aplicar()
                 }
 
                 Input {
@@ -114,6 +134,7 @@ SettingsBlob {
                     horizontalPadding: rootObj.s(12)
                     verticalPadding: rootObj.s(6)
                     fontPixelSize: rootObj.s(12)
+                    onAccepted: section.aplicar()
                 }
 
                 ClickButton {
@@ -124,9 +145,7 @@ SettingsBlob {
                     cornerRadius: ThemeBackend.borderRadius
                     horizontalPadding: rootObj.s(16)
                     textFontSize: rootObj.s(12)
-                    onTriggered: {
-                        Location.setManual(latInput.text, lonInput.text);
-                    }
+                    onTriggered: section.aplicar()
                 }
             }
         ]

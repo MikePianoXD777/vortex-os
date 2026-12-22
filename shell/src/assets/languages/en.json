@@ -247,12 +247,14 @@
         "title": "Quickactions",
         "desc": "Enable floating quickactions overlay"
       },
+      "toggle_failed": "It couldn't be changed",
       "location": {
         "title": "Location",
         "desc": "Configure location for automatic sun schedule and weather",
         "popup_title": "Location details",
         "autodetect": "Auto-detect",
         "latitude": "Latitude",
+        "invalid": "Those coordinates don't work: latitude goes from -90 to 90 and longitude from -180 to 180 (e.g. 19.43 and -99.13)",
         "longitude": "Longitude",
         "apply": "Apply"
       },
