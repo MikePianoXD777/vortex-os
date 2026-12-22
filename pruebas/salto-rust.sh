@@ -58,7 +58,7 @@ done
 # si falta, para que systemd no lo reintente).
 for par in bt-agente:vortex-bt-agente tareas:vortex-tareas-rs usb:vortex-usb-rs enlace:vortex-enlace-rs \
   pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs mcp:vortex-mcp-rs bench:vortex-bench-rs ia:vortex-ia-rs qr:vortex-qr-rs dictar:vortex-dictar-rs \
-  partida:vortex-partida-rs clips:vortex-clips-rs disco:vortex-disco-rs; do
+  partida:vortex-partida-rs clips:vortex-clips-rs disco:vortex-disco-rs guardados:vortex-guardados-rs; do
   a="${par%%:*}" binario="${par#*:}"
   echo "bin/vortex-$a (solo Rust)"
   printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/$binario"
@@ -91,7 +91,7 @@ r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" apps/vortex-shared/vortex-
 
 echo "Paquete vortex-rust"
 grep -q 'vortex-shared-motor' packaging/vortex-rust/PKGBUILD && bien "instala vortex-shared-motor" || mal "no instala vortex-shared-motor"
-for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas usb enlace memoria pdf ia shell qr dictar partida clips disco; do
+for a in task-manager runner video shop app-installer connect shared camera local-ai player tareas usb enlace memoria pdf ia shell qr dictar partida clips disco guardados; do
   grep -q "vortex-$a-rs" packaging/vortex-rust/PKGBUILD && bien "instala vortex-$a-rs" || mal "no instala vortex-$a-rs"
 done
 

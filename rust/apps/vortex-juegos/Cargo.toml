@@ -23,10 +23,16 @@ path = "src/bin/clips.rs"
 name = "vortex-disco-rs"
 path = "src/bin/disco.rs"
 
+[[bin]]
+name = "vortex-guardados-rs"
+path = "src/bin/guardados.rs"
+
 [dependencies]
 vortex-core.workspace = true
 serde_json.workspace = true
 libc.workspace = true
+# La huella de los guardados (la misma que daba sha256sum).
+sha2 = "0.10"
 
 [dev-dependencies]
 tempfile.workspace = true

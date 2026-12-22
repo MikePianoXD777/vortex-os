@@ -45,10 +45,9 @@
 #     Python. bin/vortex-bench solo ejecuta este.
 #   - vortex-ia-rs: la IA local (qué modelo te cabe, el motor CUDA y el aviso de que va lenta), con los mismos textos
 #     y el mismo JSON que el de Python. bin/vortex-ia solo ejecuta este.
-#   - El crate vortex-juegos (eran de bash; bin/vortex-X solo ejecuta el suyo):
-#     vortex-partida-rs: el resumen de la partida.
-#     vortex-clips-rs: los últimos 30 s con Alt+F10.
-#     vortex-disco-rs: el aviso de disco lleno y la salud de los discos.
+#   - vortex-partida-rs, vortex-clips-rs, vortex-disco-rs y vortex-guardados-rs (el crate vortex-juegos): el resumen de
+#     la partida, los últimos 30 s con Alt+F10, el aviso de disco lleno y la salud de los discos, y las copias de tus
+#     partidas guardadas. Eran de bash; bin/vortex-partida, -clips, -disco y -guardados solo ejecutan estos.
 #   - vortex-qr-rs: «Pasar al cel» (un QR para bajar un archivo por tu wifi; cxx-qt, con su QML dentro del binario).
 #     bin/vortex-qr solo ejecuta este.
 #   - vortex-dictar-rs: dictar en cualquier app, con el oído de Miku (del mismo crate). bin/vortex-dictar solo ejecuta este.
@@ -174,6 +173,7 @@ package() {
     install -Dm755 "$b/vortex-partida-rs" "$pkgdir/usr/lib/vortex/vortex-partida-rs"
     install -Dm755 "$b/vortex-clips-rs" "$pkgdir/usr/lib/vortex/vortex-clips-rs"
     install -Dm755 "$b/vortex-disco-rs" "$pkgdir/usr/lib/vortex/vortex-disco-rs"
+    install -Dm755 "$b/vortex-guardados-rs" "$pkgdir/usr/lib/vortex/vortex-guardados-rs"
     install -Dm755 "$b/vortex-qr-rs" "$pkgdir/usr/lib/vortex/vortex-qr-rs"
     install -Dm755 "$b/vortex-shell-rs" "$pkgdir/usr/lib/vortex/vortex-shell-rs"
     install -Dm755 "$b/vortex-tirones" "$pkgdir/usr/bin/vortex-tirones"

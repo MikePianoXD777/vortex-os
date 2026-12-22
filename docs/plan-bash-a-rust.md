@@ -32,7 +32,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-partida` | 208 | Resumen de la partida: temperaturas, FPS, tirones, clips e historial en CSV | `partida.sh` | media | hecho |
 | `vortex-clips` | 166 | Los últimos 30 s: maneja gpu-screen-recorder y sigue al monitor enfocado | `clips.sh` | media | hecho |
 | `vortex-disco` | 246 | Avisos de disco casi lleno y salud SMART | `disco.sh` | media | hecho |
-| `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | 1 |
+| `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | hecho |
 | `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | no propia | baja | 2 |
 | `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | 2 |
 | `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | 2 |
@@ -54,8 +54,8 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-firmar` | 167 | Secure Boot: firma kernels y systemd-boot (root, hook de pacman) | no | alta | se queda |
 | `vortex` | 3213 | El comando principal: actualizar, configurar, modo juego, sonidos, fondos… (121 funciones) | muchas | muy alta | al final, por partes |
 
-Los 15 que ya son lanzadores de Rust: `bench`, `bt-agente`, `dictar`, `enlace`, `gestor`, `ia`, `mcp`, `memoria`, `pdf`,
-`qr`, `tareas`, `usb`, `partida`, `clips` y `disco`.
+Los 16 que ya son lanzadores de Rust: `bench`, `bt-agente`, `dictar`, `enlace`, `gestor`, `ia`, `mcp`, `memoria`, `pdf`,
+`qr`, `tareas`, `usb`, `partida`, `clips`, `disco` y `guardados`.
 
 ## Por qué ese orden
 
