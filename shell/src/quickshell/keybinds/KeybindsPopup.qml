@@ -52,7 +52,8 @@ Item {
 
     function coincide(atajo) {
         if (filtro.trim() === "") return true;
-        let f = normalizar(filtro.trim());
+        // «super+f», «super + f» y «super f» buscan lo mismo
+        let f = normalizar(filtro.trim()).replace(/\s*\+\s*/g, " ");
         return normalizar(texto(atajo)).indexOf(f) !== -1 || normalizar(teclasDe(atajo).join(" ")).indexOf(f) !== -1;
     }
 
@@ -222,7 +223,10 @@ Item {
                         font.pixelSize: window.s(14)
                         color: ThemeBackend.text
                         clip: true
-                        onTextChanged: window.filtro = text
+                        onTextChanged: {
+                                window.filtro = text;
+                                lista.contentY = 0; // si no, lo encontrado queda arriba, fuera de la vista
+                            }
 
                         Text {
                             anchors.fill: parent
