@@ -6,10 +6,53 @@
 # (vortex-gpu.service, al arrancar con red) la atiende: pone al día pacman, corre «chwd -a», borra la
 # marca y avisa en el escritorio. Sin marca no hace nada; si falla (sin red otra vez), la marca
 # se queda y el servicio lo vuelve a intentar.
+#
+#   vortex-gpu comprobar   después de cualquier «chwd -a»: ¿el driver de NVIDIA de verdad quedó?
+#
+# Lo llaman también el instalador de la ISO (vortex-post-instalacion) e install.sh (install/20-sistema.sh).
+# VORTEX_RAIZ: otra raíz, para las pruebas.
 set -uo pipefail
 
 MARCA="${VORTEX_GPU_MARCA:-/var/lib/vortex/chwd-pendiente}"
 log() { printf 'vortex-gpu: %s\n' "$*"; }
+
+# chwd dice que sí aunque no haya módulo: a las NVIDIA viejas (GTX 600/700, driver 470xx) no les instala los
+# headers del kernel, y si DKMS no compila pacman no falla. Como nvidia-utils apaga nouveau, la PC arrancaba
+# en negro. Aquí se revisa kernel por kernel, se intenta compilar y, si no hay modo, se quita el driver de
+# NVIDIA para que quede nouveau (el abierto, que ya está en el kernel): menos rápido, pero se ve.
+sin_modulo() { # los kernels de CachyOS sin nvidia.ko: «versión paquete», uno por línea
+  local dir base
+  for dir in "${VORTEX_RAIZ:-}"/usr/lib/modules/*/; do
+    read -r base 2>/dev/null <"$dir/pkgbase" || continue
+    [[ "$base" == linux-cachyos* ]] || continue
+    [[ -n "$(find "$dir" -name 'nvidia.ko*' -print -quit)" ]] && continue
+    dir="${dir%/}"
+    echo "${dir##*/} $base"
+  done
+}
+comprobar() {
+  local version base faltan driver
+  pacman -Qq 2>/dev/null | grep -qE '^nvidia-([0-9]+xx-)?utils$' || return 0   # sin NVIDIA (o con nouveau)
+  faltan="$(sin_modulo)"
+  [[ -n "$faltan" ]] || return 0
+  log "el driver de NVIDIA no quedó para: $(cut -d' ' -f1 <<<"$faltan" | paste -sd' '); lo compilo"
+  while read -r version base; do
+    pacman -S --needed --noconfirm "$base-headers" </dev/null || log "no pude instalar $base-headers"
+    command -v dkms >/dev/null && dkms autoinstall -k "$version" </dev/null
+  done <<<"$faltan"
+  if [[ -z "$(sin_modulo)" ]]; then
+    log "driver de NVIDIA compilado"
+  else
+    # linux-firmware-nvidia NO se toca: lo usa nouveau.
+    mapfile -t driver < <(pacman -Qq | grep -E '^((lib32-)?(opencl-)?nvidia(-open|-[0-9]+xx)?(-(dkms|utils|settings))?|(lib32-)?opencl-nvidia(-[0-9]+xx)?|linux-cachyos.*-nvidia(-open)?)$')
+    log "no se pudo compilar: quito el driver de NVIDIA y sigue nouveau (${driver[*]})"
+    pacman -Rdd --noconfirm "${driver[@]}" || return 1
+    rm -f "${VORTEX_RAIZ:-}/etc/mkinitcpio.conf.d/10-chwd-kms.conf" "${VORTEX_RAIZ:-}/etc/modprobe.d/chwd-nvidia.conf"
+  fi
+  mkinitcpio -P || log "mkinitcpio avisó de errores"
+  return 0
+}
+if [[ "${1:-}" == comprobar ]]; then comprobar; exit; fi
 
 [[ -e "$MARCA" ]] || exit 0
 command -v chwd >/dev/null || { log "no hay chwd: no hay nada que instalar"; rm -f "$MARCA"; exit 0; }
@@ -37,6 +80,7 @@ if ! chwd -a; then
   log "chwd no pudo instalar los drivers: se reintenta"
   exit 1
 fi
+comprobar || true
 rm -f "$MARCA"
 log "drivers de la GPU instalados"
 # El kernel, o los módulos de la GPU, pueden haber cambiado: con un reinicio quedan en uso.

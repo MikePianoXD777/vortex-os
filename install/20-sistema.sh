@@ -84,6 +84,8 @@ if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run sudo chwd -a
 else
   sudo chwd -a || aviso "chwd no pudo instalar los drivers: revisa con «chwd --list»."
+  # ¿Una NVIDIA se quedó sin módulo? Se compila o se regresa a nouveau: si no, arrancaría en negro.
+  sudo "$VORTEX_DIR/iso/airootfs/usr/local/bin/vortex-gpu" comprobar || aviso "No pude comprobar el driver de NVIDIA."
 fi
 
 # --- Ajustes propios (encima de cachyos-settings) ---

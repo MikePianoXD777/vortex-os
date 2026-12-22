@@ -430,7 +430,7 @@ rc=$?
 probar "con marca y red: termina bien" test "$rc" -eq 0
 probar "con marca y red: borra la marca" test ! -e "$T/marca"
 probar "con marca y red: actualiza los llaveros y el sistema entero antes (nunca -Sy a secas)" \
-  bash -c "mapfile -t l < <(grep -v '^notify\|^runuser' '$T/llamadas'); [[ \${l[0]} == 'pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring' && \${l[1]} == 'pacman -Su --noconfirm' && \${l[2]} == 'chwd -a' && \${#l[@]} -eq 3 ]]"
+  bash -c "mapfile -t l < <(grep -v '^notify\|^runuser\|^pacman -Qq' '$T/llamadas'); [[ \${l[0]} == 'pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring' && \${l[1]} == 'pacman -Su --noconfirm' && \${l[2]} == 'chwd -a' && \${#l[@]} -eq 3 ]]"
 probar "con marca y red: avisa en el escritorio de quien tiene sesión con bus" contiene "$T/llamadas" "notify-send unix:path=$T/run/1000/bus -a Vortexine's OS -i video-display Drivers de video instalados Reinicia para usarlos."
 probar "con marca y red: no avisa a quien no tiene bus de sesión" no_contiene "$T/llamadas" "1001"
 touch "$T/marca"
@@ -444,6 +444,41 @@ rc=$?
 probar "chwd falla: termina mal para que el servicio reintente" test "$rc" -ne 0
 probar "chwd falla: la marca se queda y no avisa de nada" bash -c "[[ -e '$T/marca' ]] && ! grep -q '^notify' '$T/llamadas'"
 rm -f "$T/marca"
+
+echo "== vortex-gpu comprobar: una NVIDIA nunca se queda sin driver de video"
+NV="$T/nv" NR="$T/nv/raiz"
+mkdir -p "$NV/bin"
+cat >"$NV/bin/pacman" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == -Qq ]] && { cat "$T/nv/paquetes"; exit; }
+echo "pacman $*" >>"$T/llamadas"
+EOF
+cat >"$NV/bin/dkms" <<'EOF'
+#!/usr/bin/env bash
+echo "dkms $*" >>"$T/llamadas"
+[[ -n "${FAKE_DKMS_FALLA:-}" ]] || : >"$T/nv/raiz/usr/lib/modules/7.3.9-1-cachyos/nvidia.ko.zst"
+EOF
+printf '#!/bin/sh\necho "mkinitcpio $*" >>"$T/llamadas"\n' >"$NV/bin/mkinitcpio"
+chmod +x "$NV/bin/"*
+nv() { env PATH="$NV/bin:/usr/bin:/bin" VORTEX_RAIZ="$NR" "$@" bash "$GPU" comprobar >"$T/nv.out" 2>&1; }
+nv_raiz() {
+  rm -rf "$NR"; mkdir -p "$NR/usr/lib/modules/7.3.9-1-cachyos" "$NR/usr/lib/modules/7.3.9-arch1-1" "$NR/etc/mkinitcpio.conf.d"
+  echo linux-cachyos >"$NR/usr/lib/modules/7.3.9-1-cachyos/pkgbase"; echo linux >"$NR/usr/lib/modules/7.3.9-arch1-1/pkgbase"
+  : >"$NR/etc/mkinitcpio.conf.d/10-chwd-kms.conf"
+  printf '%s\n' linux-cachyos linux-firmware-nvidia "$@" >"$NV/paquetes"; limpia
+}
+nv_raiz mesa; nv
+probar "sin driver de NVIDIA no hace nada" test ! -s "$T/llamadas"
+nv_raiz nvidia-utils; : >"$NR/usr/lib/modules/7.3.9-1-cachyos/nvidia.ko.zst"; nv
+probar "con el módulo en su lugar no hace nada" test ! -s "$T/llamadas"
+nv_raiz nvidia-470xx-dkms nvidia-470xx-utils; nv
+probar "470xx sin headers: los instala, compila y se queda con el driver" \
+  bash -c 'grep -qx "pacman -S --needed --noconfirm linux-cachyos-headers" "$1" && grep -qx "dkms autoinstall -k 7.3.9-1-cachyos" "$1" && ! grep -q -- -Rdd "$1" && grep -q "mkinitcpio -P" "$1"' _ "$T/llamadas"
+nv_raiz nvidia-470xx-dkms nvidia-470xx-utils nvidia-470xx-settings lib32-nvidia-470xx-utils opencl-nvidia-470xx lib32-opencl-nvidia-470xx libva-nvidia-driver nvidia-prime
+nv FAKE_DKMS_FALLA=1
+probar "si no compila, quita el driver y queda nouveau (con su firmware)" \
+  grep -qx "pacman -Rdd --noconfirm nvidia-470xx-dkms nvidia-470xx-utils nvidia-470xx-settings lib32-nvidia-470xx-utils opencl-nvidia-470xx lib32-opencl-nvidia-470xx" "$T/llamadas"
+probar "y ya no pide sus módulos en el arranque" test ! -e "$NR/etc/mkinitcpio.conf.d/10-chwd-kms.conf"
 
 echo "== vortex-post-instalacion imagen (antes de unpackfs)"
 A="$T/archiso"

@@ -390,7 +390,7 @@ mkdir -p "$T/shim-gpu"
 printf '#!/bin/sh\necho "pacman $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/pacman"
 printf '#!/bin/sh\necho "chwd $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/chwd"
 chmod +x "$T/shim-gpu/pacman" "$T/shim-gpu/chwd"
-gpu_con() { : >"$T/gpu.log"; PATH="$T/shim-gpu:$PATH" VORTEX_RAIZ="$T/raiz-gpu" VORTEX_CHWD_IDS="$T/chwd" VORTEX_LSPCI="$T/shim-nv/lspci" bash "$POST2" gpu >/dev/null 2>&1; }
+gpu_con() { : >"$T/gpu.log"; PATH="$T/shim-gpu:$PATH" VORTEX_RAIZ="$T/raiz-gpu" VORTEX_CHWD_IDS="$T/chwd" VORTEX_GPU=true VORTEX_LSPCI="$T/shim-nv/lspci" bash "$POST2" gpu >/dev/null 2>&1; }
 lspci_falso ''; gpu_con
 probar "paso gpu sin NVIDIA: quita linux-cachyos-nvidia-open y nvidia-utils y luego corre chwd" \
   bash -c 'grep -q "pacman -Rns --noconfirm linux-cachyos-nvidia-open nvidia-utils" "$1" && tail -n1 "$1" | grep -qx "chwd -a"' _ "$T/gpu.log"

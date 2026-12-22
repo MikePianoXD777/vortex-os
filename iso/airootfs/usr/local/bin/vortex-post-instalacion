@@ -196,6 +196,8 @@ paso_gpu() {
   fi
   if chwd -a; then
     rm -f "$marca"
+    # Que el driver de NVIDIA de verdad haya quedado; si no, nouveau (la PC arrancaría en negro).
+    "${VORTEX_GPU:-/usr/local/bin/vortex-gpu}" comprobar || log "no pude comprobar el driver de NVIDIA"
   else
     install -Dm644 /dev/null "$marca"
     log "chwd no pudo instalar los drivers de la GPU (¿sin internet?): quedan pendientes, vortex-gpu.service los instala en cuanto haya red"
