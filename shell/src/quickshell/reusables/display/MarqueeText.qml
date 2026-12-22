@@ -17,7 +17,7 @@ Item {
     readonly property real textWidth: mainText.implicitWidth
     readonly property real scrollDistance: textWidth + marqueeSpacing
     readonly property bool canMarquee: active && (textWidth > width) && (width > 0)
-    readonly property bool isRunning: scrollAnim.running
+    readonly property bool isRunning: scrollTimer.running
     readonly property real alignedX: root.horizontalAlignment === Text.AlignRight
         ? Math.max(0, root.width - root.textWidth)
         : (root.horizontalAlignment === Text.AlignHCenter
@@ -32,11 +32,7 @@ Item {
 
     function resetMarquee() {
         scrollProgress = 0.0;
-        if (canMarquee) {
-            scrollAnim.restart();
-        } else {
-            scrollAnim.stop();
-        }
+        scrollTimer.desde = Date.now();
     }
 
     onCanMarqueeChanged: resetMarquee()
@@ -106,28 +102,23 @@ Item {
         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/marquee_scroll.frag.qsb"
     }
 
-    SequentialAnimation {
-        id: scrollAnim
-        loops: Animation.Infinite
-        running: root.canMarquee
+    // Un Timer y no una animación: una animación de Qt hace redibujar todas las ventanas del shell a la
+    // frecuencia del monitor (200 veces por segundo en uno de 200 Hz) mientras el título se desliza. El texto
+    // avanza de pixel en pixel, así que con un paso por pixel (`speed` ms) se ve igual y solo se redibuja su ventana.
+    Timer {
+        id: scrollTimer
+        interval: Math.max(16, Math.round(root.speed))
+        repeat: true
+        running: root.canMarquee && root.visible
 
-        PauseAnimation {
-            duration: root.pauseDuration
-        }
+        property double desde: 0
 
-        NumberAnimation {
-            target: root
-            property: "scrollProgress"
-            from: 0.0
-            to: 1.0
-            duration: Math.max(1000, Math.round(root.scrollDistance * root.speed))
-            easing.type: Easing.Linear
-        }
-
-        PropertyAction {
-            target: root
-            property: "scrollProgress"
-            value: 0.0
+        onRunningChanged: if (running) root.resetMarquee()
+        onTriggered: {
+            let pausa = root.pauseDuration;
+            let viaje = Math.max(1000, Math.round(root.scrollDistance * root.speed));
+            let t = (Date.now() - desde) % (pausa + viaje);
+            root.scrollProgress = t < pausa ? 0.0 : (t - pausa) / viaje;
         }
     }
 }
