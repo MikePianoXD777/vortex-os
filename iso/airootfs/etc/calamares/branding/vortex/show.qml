@@ -14,6 +14,13 @@ Presentation {
         ["Tus pantallas a toda velocidad", "Cada monitor a su frecuencia más alta, hasta 240 Hz, sin configurar nada."]
     ]
 
+    // Cada Slide ocupa solo el 90 % × 70 % de la ventana, y el fondo del QQuickWidget es blanco (el
+    // stylesheet no le llega): esto tapa el marco blanco.
+    Rectangle {
+        anchors.fill: parent
+        color: "#0b0d1a"
+    }
+
     Timer {
         interval: 7000
         running: presentation.activatedInCalamares

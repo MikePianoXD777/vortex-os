@@ -151,6 +151,8 @@ if p.get("efiSystemPartition") != "/boot":
     mal.append("partition_vortex.conf: la partición EFI se monta en /boot")
 if (p.get("efi") or {}).get("minimumSize") != "300MiB":
     mal.append("partition_vortex.conf: falta efi.minimumSize")
+if p.get("defaultFileSystemType") != "Btrfs" or "Btrfs" not in (p.get("availableFileSystemTypes") or []):
+    mal.append("partition_vortex.conf: el sistema de archivos se escribe «Btrfs» (con «btrfs» Calamares instala en ext4)")
 
 unidades = {u["name"]: u for u in (cargar(cal + "/modules/services-systemd_vortex.conf") or {}).get("units", [])}
 if unidades.get("vortex-gpu", {}).get("action") != "enable":
