@@ -65,7 +65,7 @@ Item {
             id: timeCol
             spacing: -2
 
-            Text {
+            TextoReloj {
                 id: timeText
                 anchors.left: parent.left
                 text: widget ? widget.timeStr : (typeof DateTime !== "undefined" ? DateTime.time : "12:00")

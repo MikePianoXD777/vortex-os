@@ -88,7 +88,9 @@ Item {
     function syncTimer(d) {
         if (!d) d = new Date();
         if (root.hasSeconds) {
-            clockTimer.interval = 1000;
+            // Hasta el siguiente cambio de segundo, no 1000 ms desde ahora: cada paso llegaba unos 25 ms tarde, el
+            // reloj se iba atrasando y, al juntar un segundo entero, se saltaba un número.
+            clockTimer.interval = Math.max(20, 1000 - d.getMilliseconds());
         } else {
             let msToNextMinute = (60 - d.getSeconds()) * 1000 - d.getMilliseconds();
             clockTimer.interval = Math.max(500, msToNextMinute);
