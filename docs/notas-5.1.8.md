@@ -26,3 +26,6 @@
 ## Arreglos
 
 - **Miku:** si Claude se estaba actualizando justo al preguntarle, a veces creía que no había sesión.
+- **`vortex actualizar` se destraba solo:** si una actualización de antes dejó archivos que el sistema no tiene
+  anotados, dice cuáles son, revisa que no sean de nadie más y ofrece terminar. Si el problema es que los
+  repositorios van a medias, también lo dice, para que no fuerces nada.
