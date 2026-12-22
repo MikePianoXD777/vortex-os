@@ -126,6 +126,11 @@ Item {
             resetState();
             forceActiveFocus();
             focusTimer.restart();
+            // Siempre se abre en el mes y el día de hoy, no donde se quedó la última vez
+            window.monthOffset = 0;
+            window.targetMonthOffset = 0;
+            window.weatherView = 0;
+            window.targetWeatherView = 0;
             window.gridDay = DateTime.now.getDate();
             updateCalendarGrid();
             Weather.refresh(false);

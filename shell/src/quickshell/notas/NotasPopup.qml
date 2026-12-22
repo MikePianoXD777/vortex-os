@@ -31,6 +31,7 @@ Item {
     property bool cargando: false
     property bool sinGuardar: false
     property real guardadoEn: 0
+    property bool falloAlGuardar: false
 
     function guardar() {
         guardarTimer.stop();
@@ -85,6 +86,13 @@ Item {
         path: window.ruta
         printErrors: false
         blockLoading: true
+        // Disco lleno o sin permiso: sigue «sin guardar», y al volver a abrir no se pisa lo escrito
+        // con lo viejo del archivo
+        onSaved: window.falloAlGuardar = false
+        onSaveFailed: {
+            window.falloAlGuardar = true;
+            window.sinGuardar = true;
+        }
         onLoaded: {
             let nuevo = text();
             if (nuevo !== editor.text && !window.sinGuardar) {
@@ -235,7 +243,7 @@ Item {
                     color: ThemeBackend.text
                 }
                 Text {
-                    text: window.pasada ? window.t("moved", "Moved to Obsidian") : window.sinGuardar ? window.t("saving", "Saving…") : window.guardadoEn > 0 ? window.t("saved", "Saved") : ""
+                    text: window.pasada ? window.t("moved", "Moved to Obsidian") : window.falloAlGuardar ? window.t("save_failed", "No se pudo guardar: ¿disco lleno?") : window.sinGuardar ? window.t("saving", "Saving…") : window.guardadoEn > 0 ? window.t("saved", "Saved") : ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
                     color: ThemeBackend.subtext0

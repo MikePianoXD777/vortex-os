@@ -227,6 +227,9 @@ PanelWindow {
         }
     }
 
+    // Lo último que se filtró: si es lo mismo (llegó algo nuevo, se borró o se fijó), la selección no salta
+    property var ultimaConsulta: null
+
     function executeClipFilter(query) {
         clipboardWindow.isKeyboardNav = false;
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
@@ -291,20 +294,32 @@ PanelWindow {
             filtered = pinnedItems.concat(unpinnedItems);
         }
 
+        let misma = q === clipboardWindow.ultimaConsulta;
+        clipboardWindow.ultimaConsulta = q;
+        let antes = clipList.currentIndex;
+        let elegido = (misma && antes >= 0 && antes < clipBoxModel.count) ? String(clipBoxModel.get(antes).id) : "";
+
         syncClipBoxModel(filtered);
 
-        clipList.resetScroll();
+        if (!misma) clipList.resetScroll();
 
-        if (clipBoxModel.count > 0) {
-            clipList.currentIndex = 0;
-        } else {
-            clipList.currentIndex = -1;
-        }
+        let indice = -1;
+        if (elegido !== "") indice = filtered.findIndex(item => String(item.id) === elegido);
+        if (indice < 0) indice = misma ? Math.max(0, Math.min(antes, clipBoxModel.count - 1)) : 0;
+        clipList.currentIndex = clipBoxModel.count > 0 ? indice : -1;
+    }
+
+    function ponerAlDia() {
+        if (!filterDebounceTimer.running) return;
+        filterDebounceTimer.stop();
+        executeClipFilter(pendingQuery);
     }
 
     function filterClips(query) {
         clipboardWindow.pendingQuery = query;
         filterDebounceTimer.restart();
+        // La búsqueda es en todo el historial, no solo en la página que ya se cargó
+        if ((query || "").trim() !== "") fetchNextClipPage();
     }
 
     Timer {
@@ -319,6 +334,7 @@ PanelWindow {
     Process {
         id: clipFetcherProc
         running: false
+        property int pedidos: 60
         stdout: StdioCollector {
             onStreamFinished: {
                 if (clipboardWindow.fetchPending) {
@@ -333,7 +349,7 @@ PanelWindow {
                     let txt = this.text.trim();
                     if (txt.length > 0) {
                         let items = JSON.parse(txt);
-                        if (items.length < clipboardWindow.clipPageSize) {
+                        if (items.length < clipFetcherProc.pedidos) {
                             clipboardWindow.hasMoreClips = false;
                         }
 
@@ -353,6 +369,8 @@ PanelWindow {
                         }
                         clipboardWindow.clipOffset = clipboardWindow.allFetchedClips.length;
                         clipboardWindow.executeClipFilter(searchInput.text);
+                        // Se empezó a buscar mientras llegaba una página suelta: falta el resto
+                        if (searchInput.text.trim() !== "" && clipboardWindow.hasMoreClips) Qt.callLater(clipboardWindow.fetchNextClipPage);
                     } else {
                         clipboardWindow.hasMoreClips = false;
                         if (clipboardWindow.clipOffset === 0) {
@@ -385,7 +403,8 @@ PanelWindow {
     function fetchNextClipPage() {
         if (clipFetcherProc.running || !clipboardWindow.hasMoreClips) return;
         let cacheDir = (typeof Caching !== "undefined" && Caching.getCacheDir) ? Caching.getCacheDir("clipboard") : "";
-        let command = ["serpantinum-core", "clipboard", "list", clipboardWindow.clipOffset.toString(), clipboardWindow.clipPageSize.toString()];
+        clipFetcherProc.pedidos = searchInput.text.trim() !== "" ? 2000 : clipboardWindow.clipPageSize;
+        let command = ["serpantinum-core", "clipboard", "list", clipboardWindow.clipOffset.toString(), String(clipFetcherProc.pedidos)];
         clipFetcherProc.command = cacheDir ? command.concat(["--cache-dir", cacheDir]) : command;
         clipFetcherProc.running = true;
     }
@@ -401,8 +420,8 @@ PanelWindow {
     }
 
     function pinClip(id, index) {
-        clipActionProc.command = ["serpantinum-core", "clipboard", "pin", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")];
-        clipActionProc.running = true;
+        // Cada uno en su proceso: con uno compartido, el segundo seguido se perdía
+        Quickshell.execDetached(["serpantinum-core", "clipboard", "pin", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")]);
         for (let i = 0; i < clipboardWindow.allFetchedClips.length; i++) {
             if (clipboardWindow.allFetchedClips[i].id.toString() === id.toString()) {
                 clipboardWindow.allFetchedClips[i].pinned = !clipboardWindow.allFetchedClips[i].pinned;
@@ -413,8 +432,7 @@ PanelWindow {
     }
 
     function deleteClip(id, index) {
-        clipActionProc.command = ["serpantinum-core", "clipboard", "delete", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")];
-        clipActionProc.running = true;
+        Quickshell.execDetached(["serpantinum-core", "clipboard", "delete", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")]);
         clipboardWindow.allFetchedClips = clipboardWindow.allFetchedClips.filter(item => item.id.toString() !== id.toString());
         clipBoxModel.remove(index);
     }
@@ -557,6 +575,7 @@ PanelWindow {
             focusTimer.restart();
         } else {
             clipList.resetScroll();
+            clipboardWindow.ultimaConsulta = null;
             clipboardWindow.expandedClipId = "";
             filterDebounceTimer.stop();
             focusTimer.stop();
@@ -678,6 +697,7 @@ PanelWindow {
                         onCleared: filterClips("")
 
                         Keys.onDownPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             clipboardWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (clipList.currentIndex < clipBoxModel.count - 1) {
@@ -686,6 +706,7 @@ PanelWindow {
                             event.accepted = true;
                         }
                         Keys.onUpPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             clipboardWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (clipList.currentIndex > 0) {
@@ -702,10 +723,17 @@ PanelWindow {
                             event.accepted = true;
                         }
                         Keys.onReturnPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
+                            activateIndex(clipList.currentIndex);
+                            event.accepted = true;
+                        }
+                        Keys.onEnterPressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             activateIndex(clipList.currentIndex);
                             event.accepted = true;
                         }
                         Keys.onDeletePressed: function(event) {
+                            clipboardWindow.ponerAlDia();
                             if (clipList.currentIndex >= 0 && clipList.currentIndex < clipBoxModel.count) {
                                 let item = clipBoxModel.get(clipList.currentIndex);
                                 if (item) {
@@ -779,6 +807,7 @@ PanelWindow {
                                 clipboardWindow.grabInputFocus();
                                 if (searchInput.text.length > 0) {
                                     searchInput.text = searchInput.text.slice(0, -1);
+                                    clipboardWindow.filterClips(searchInput.text);
                                 }
                                 event.accepted = true;
                                 return;
@@ -786,6 +815,7 @@ PanelWindow {
                             if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab && event.key !== Qt.Key_Delete) {
                                 clipboardWindow.grabInputFocus();
                                 searchInput.text += event.text;
+                                clipboardWindow.filterClips(searchInput.text);
                                 event.accepted = true;
                             }
                         }
