@@ -50,6 +50,7 @@ members = [
     "apps/vortex-mcp",
     "apps/vortex-bench",
     "apps/vortex-ia",
+    "apps/vortex-juegos",
     "apps/vortex-shell",
     "apps/vortex-qr",
     "apps/vortex-qr/qt",

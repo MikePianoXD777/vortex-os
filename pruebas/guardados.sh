@@ -6,6 +6,10 @@
 #   pruebas/guardados.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# bin/vortex-guardados solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-guardados-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-juegos) || exit 1
 VG="$AQUI/bin/vortex-guardados"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-guardados.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
@@ -18,7 +22,7 @@ mkdir -p "$T/bin" "$T/home" "$T/steam/steamapps" "$T/proc"
 printf '#!/bin/sh\necho "$*" >>"%s/avisos"\n' "$T" >"$T/bin/notify-send"
 chmod +x "$T/bin/notify-send"
 export PATH="$T/bin:$PATH" HOME="$T/home" XDG_DATA_HOME="$T/home/datos" VORTEX_STEAM="$T/steam" VORTEX_PROC="$T/proc"
-export VORTEX_GUARDADOS_MINUTOS=0
+export VORTEX_GUARDADOS_MINUTOS=0 USER="${USER:-$(id -un)}"
 printf '"AppState"\n{\n\t"appid"\t"1234"\n\t"name"\t"Mi Juego: Edición Épica"\n}\n' >"$T/steam/steamapps/appmanifest_1234.acf"
 U="$T/steam/steamapps/compatdata/1234/pfx/drive_c/users/steamuser"
 mkdir -p "$U/Documents/My Games" "$U/AppData/Local/Cache" "$U/AppData/Local/MiJuego" "$U/AppData/Roaming/Otra Cosa" "$U/Desktop"
@@ -81,7 +85,7 @@ before="$(ls "$D" | wc -l)"
 "$VG" antes "" 0
 probar "un juego del que no sabe nada: no hace nada" "[[ \$(ls '$D' | wc -l) == $before ]]"
 probar "los guardados enormes no se respaldan" "VORTEX_GUARDADOS_LIMITE_MB=0 '$VG' antes steam_app_1234 0; true"
-probar "la prioridad de disco y CPU más baja" "grep -q 'ionice -c3' '$AQUI/bin/vortex-guardados'"
+probar "la prioridad de disco y CPU más baja" "grep -q 'salida(.ionice., &\[.-c3.' '$AQUI/rust/apps/vortex-juegos/src/guardados.rs'"
 probar "el gestor lo llama al empezar un juego" "grep -q 'segundo_plano(&guardados, &\[\"antes\".into()' '$AQUI/rust/apps/vortex-gestor/src/gestor.rs'"
 probar "se instala con los demás comandos" "grep -q 'COMANDOS_VORTEX=.*vortex-guardados' '$AQUI/bin/vortex' && grep -q 'vortex-guardados' '$AQUI/install/30-escritorio.sh'"
 

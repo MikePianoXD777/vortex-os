@@ -2516,6 +2516,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-juegos"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "vortex-core",
+]
+
+[[package]]
 name = "vortex-limpieza"
 version = "0.1.0"
 dependencies = [

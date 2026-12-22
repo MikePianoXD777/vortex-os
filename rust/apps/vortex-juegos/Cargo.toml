@@ -1,0 +1,41 @@
+[package]
+name = "vortex-juegos"
+description = "Lo que cuida tus partidas: el resumen (vortex-partida), los clips (vortex-clips), el disco (vortex-disco) y las copias de tus guardados (vortex-guardados)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "vortex_juegos"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vortex-partida-rs"
+path = "src/bin/partida.rs"
+
+[[bin]]
+name = "vortex-clips-rs"
+path = "src/bin/clips.rs"
+
+[[bin]]
+name = "vortex-disco-rs"
+path = "src/bin/disco.rs"
+
+[[bin]]
+name = "vortex-guardados-rs"
+path = "src/bin/guardados.rs"
+
+[dependencies]
+vortex-core.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+# La huella de los guardados (la misma que daba sha256sum).
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
