@@ -1,6 +1,6 @@
 # Pruebas fijas de Vortexine's OS en cada push a main y en cada pull request, en un contenedor de Arch
 # (los mismos paquetes que el sistema): shellcheck, las claves de idioma del shell, la config de Hyprland
-# y las pruebas de Miku que no necesitan pantalla, micrófono ni Claude de verdad.
+# y las pruebas de la parte de Miku que está en Python (la voz natural y ElevenLabs).
 name: Pruebas
 
 on:
@@ -14,7 +14,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Paquetes
-        run: pacman -Syu --noconfirm --needed git python python-numpy pyside6 ffmpeg shellcheck hyprland
+        run: pacman -Syu --noconfirm --needed git python python-numpy shellcheck hyprland
       - uses: actions/checkout@v4
       # En el contenedor el repo es de otro usuario y git no lo lee («dubious ownership»).
       - name: git confía en el repo
@@ -31,11 +31,8 @@ jobs:
         run: runuser -u prueba -- env HOME=/home/prueba bash pruebas/hyprland-config.sh
       - name: Aviso de actualizaciones al entrar
         run: runuser -u prueba -- env HOME=/home/prueba bash pruebas/actualizaciones.sh
-      - name: Miku, acciones
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: runuser -u prueba -- env HOME=/home/prueba python3 -I apps/miku/pruebas/acciones.py
-      - name: Miku, mejores momentos
-        run: runuser -u prueba -- env HOME=/home/prueba python3 -I apps/miku/pruebas/momentos.py
-      - name: Miku, otra IA e IA local
-        run: runuser -u prueba -- env HOME=/home/prueba python3 -I apps/miku/pruebas/ia.py
+      # Lo que Miku tiene en Python. Lo demás (la ventana, las acciones, la IA…) se prueba en rust-linux.yml.
+      - name: Miku, la voz natural
+        run: runuser -u prueba -- env HOME=/home/prueba python3 -I apps/miku/pruebas/natural.py
+      - name: Miku, ElevenLabs
+        run: runuser -u prueba -- env HOME=/home/prueba python3 -I apps/miku/pruebas/elevenlabs.py

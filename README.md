@@ -370,11 +370,11 @@ Claude), así que no gasta RAM cuando no la usas.
 Las pruebas corren sin VM ni pantalla: `pruebas/miku.sh` (el comando, la ISO y el instalador),
 `pruebas/miku-qml.sh` (el interruptor de Ajustes, con el quickshell de verdad) y `pruebas/atajos.sh` (Super+O y
 las reglas de su ventana). Falta probar la ventana transparente sobre una sesión real de Hyprland.
-Las acciones (con la grabadora falsa) y los mejores momentos (con un video hecho por ffmpeg y un Claude
-falso) se prueban con `apps/miku/pruebas/acciones.py` y `apps/miku/pruebas/momentos.py`, y la otra IA y la
-local (con una IA, un Ollama y un servidor MCP falsos) con `apps/miku/pruebas/ia.py`; en GitHub corren
-solas en cada push, junto con shellcheck, las claves de idioma y `Hyprland --verify-config`
-(`.github/workflows/pruebas.yml`).
+Miku es de Rust (`rust/apps/miku`): su ventana, las acciones, los mejores momentos y las IAs (con una grabadora, un
+video, un Claude, un Ollama y un servidor MCP falsos) se prueban con `cargo test -p vortex-miku -p vortex-miku-voz
+-p vortex-miku-qt`; la voz natural y ElevenLabs, que siguen en Python, con `apps/miku/pruebas/natural.py` y
+`elevenlabs.py`. En GitHub corren solas (`.github/workflows/rust-linux.yml` y `pruebas.yml`), junto con shellcheck, las
+claves de idioma y `Hyprland --verify-config`.
 
 ## ¿Cuánto más ligero?
 
@@ -419,7 +419,8 @@ bin/vortex-gestor    gestor de recursos automático (ejecuta vortex-gestor-rs, d
 bin/vortex-bench     medidor de ligereza
 bin/vortex-otaku     modo otaku (easter egg): fondo de Wallhaven + toque de personalización
 bin/vortex-mcp       servidor MCP para Claude
-apps/miku/           Miku, el asistente de voz (app de Qt con el modelo 3D; la empaqueta packaging/vortex-miku)
+apps/miku/           los datos de Miku, el asistente de voz (persona, 3D, voces) y sus voces en Python (packaging/vortex-miku);
+                     el programa está en rust/apps/miku
 iso/                 la ISO: perfil de archiso, instalador gráfico (Calamares) y repo local [vortex]; sus pruebas: pruebas/iso.sh
 vm/                  VM de pruebas con QEMU, mediciones y previews
 pruebas/             pruebas que corren sin VM (gestor de recursos, atajos, modo otaku y Miku)
