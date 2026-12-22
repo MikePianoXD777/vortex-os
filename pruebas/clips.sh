@@ -6,6 +6,12 @@
 #   pruebas/clips.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# bin/vortex-clips solo ejecuta el binario de Rust: se usa el de la compilación de desarrollo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-clips-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-juegos) || exit 1
+# Con tu Hyprland a la vista, el binario le preguntaría a él y no al hyprctl falso.
+unset HYPRLAND_INSTANCE_SIGNATURE
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-clips.XXXXXX")"
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }

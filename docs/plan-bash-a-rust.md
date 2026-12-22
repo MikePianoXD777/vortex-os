@@ -30,7 +30,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | Script | Líneas | Qué hace | Prueba | Dificultad | Orden |
 |---|---:|---|---|---|---|
 | `vortex-partida` | 208 | Resumen de la partida: temperaturas, FPS, tirones, clips e historial en CSV | `partida.sh` | media | hecho |
-| `vortex-clips` | 166 | Los últimos 30 s: maneja gpu-screen-recorder y sigue al monitor enfocado | `clips.sh` | media | 1 |
+| `vortex-clips` | 166 | Los últimos 30 s: maneja gpu-screen-recorder y sigue al monitor enfocado | `clips.sh` | media | hecho |
 | `vortex-disco` | 246 | Avisos de disco casi lleno y salud SMART | `disco.sh` | media | 1 |
 | `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | 1 |
 | `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | no propia | baja | 2 |
@@ -54,8 +54,8 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-firmar` | 167 | Secure Boot: firma kernels y systemd-boot (root, hook de pacman) | no | alta | se queda |
 | `vortex` | 3213 | El comando principal: actualizar, configurar, modo juego, sonidos, fondos… (121 funciones) | muchas | muy alta | al final, por partes |
 
-Los 13 que ya son lanzadores de Rust: `bench`, `bt-agente`, `dictar`, `enlace`, `gestor`, `ia`, `mcp`, `memoria`, `pdf`,
-`qr`, `tareas`, `usb` y `partida`.
+Los 14 que ya son lanzadores de Rust: `bench`, `bt-agente`, `dictar`, `enlace`, `gestor`, `ia`, `mcp`, `memoria`, `pdf`,
+`qr`, `tareas`, `usb`, `partida` y `clips`.
 
 ## Por qué ese orden
 
@@ -63,7 +63,8 @@ Los 13 que ya son lanzadores de Rust: `bench`, `bt-agente`, `dictar`, `enlace`, 
    lanzando `jq`, `hyprctl` y `sed`; `disco` y `guardados` los llama `vortex-gestor`, que ya es de Rust. Aquí es donde
    puede bajar el gasto (hay que medirlo antes y después) y todos tienen prueba.
    Hecho en `rust/apps/vortex-juegos`. Medido 50 s con el mismo escritorio falso, por minuto: `partida` pasó de
-   428 ms de CPU y 355 procesos a 34 ms y 13 (12 son `nvidia-smi`).
+   428 ms de CPU y 355 procesos a 34 ms y 13 (12 son `nvidia-smi`), y `clips` de 311 ms y 228 procesos a
+   13 ms y 2.
 2. **Lo que habla con Hyprland.** Los tres leen el JSON de `hyprctl` y comparten código con el gestor.
 3. **Lo que trata con JSON y la red.** `mods` y `otaku` son casi todo `jq` y `curl`.
 4. **Los que tocan tu configuración.** `restore` y `arreglar` son los que usas cuando algo va mal: un error ahí cuesta
