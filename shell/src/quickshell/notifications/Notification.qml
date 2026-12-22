@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import "../"
 import "../reusables"
+import "Texto.js" as Texto
 
 Rectangle {
 
@@ -72,6 +73,8 @@ Rectangle {
     function playPopupSound() {
         if (_soundPlayed) return;
         if (!typeRoot.isPopup) return;
+        // Callado (juego, concentración, pantalla compartida): tampoco suena; lo urgente sí.
+        if (delegateWrapper && delegateWrapper.isSuppressedByDnd === true) return;
         if (Math.abs(Date.now() - typeRoot.timestamp) > 3000) return;
         let cfg = Config.getSetting("notifications", { "sound": true, "soundFile": "", "dnd": false });
         if (cfg.dnd === true) return;
@@ -673,6 +676,7 @@ Rectangle {
                             width: Math.max(0, Math.min(implicitWidth, parent.width - typeRoot.expandBtnSpace - timeMetrics.width - typeRoot.dotSpace))
                             horizontalAlignment: I18n.textAlignment
                             text: typeRoot.fullSummary
+                            textFormat: Text.PlainText
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: typeRoot.isPopup ? s(13) : s(12)
@@ -724,6 +728,7 @@ Rectangle {
                                 width: parent.width
                                 horizontalAlignment: I18n.textAlignment
                                 text: typeRoot.summaryPrefix
+                                textFormat: Text.PlainText
                                 font.family: ThemeBackend.fontFamily
                                 font.weight: Font.Bold
                                 font.pixelSize: typeRoot.isPopup ? s(13) : s(12)
@@ -739,6 +744,7 @@ Rectangle {
 
                                 Text {
                                     text: typeRoot.summaryLastWord
+                                    textFormat: Text.PlainText
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Bold
                                     font.pixelSize: typeRoot.isPopup ? s(13) : s(12)
@@ -797,11 +803,14 @@ Rectangle {
                             anchors.right: parent.right
                             horizontalAlignment: I18n.textAlignment
                             text: typeRoot.fullSummary
+                            textFormat: Text.PlainText
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: typeRoot.isPopup ? s(13) : s(12)
                             color: ThemeBackend.text
                             wrapMode: Text.Wrap
+                            maximumLineCount: 6
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -823,7 +832,8 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             horizontalAlignment: I18n.textAlignment
-                            text: typeRoot.fullBody
+                            text: Texto.plano(typeRoot.fullBody)
+                            textFormat: Text.PlainText
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Normal
                             font.pixelSize: typeRoot.isPopup ? s(12) : s(11)
@@ -840,13 +850,16 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             horizontalAlignment: I18n.textAlignment
-                            text: typeRoot.fullBody
+                            text: Texto.formato(typeRoot.fullBody)
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Normal
                             font.pixelSize: typeRoot.isPopup ? s(12) : s(11)
                             color: typeRoot.bodyText
                             wrapMode: Text.Wrap
                             textFormat: Text.StyledText
+                            // Un cuerpo enorme hacía una tarjeta más alta que la pantalla.
+                            maximumLineCount: 12
+                            elide: Text.ElideRight
                             opacity: Math.max(0.0, (typeRoot.expandProgress - 0.2) / 0.8)
                             visible: opacity > 0.001
                         }
