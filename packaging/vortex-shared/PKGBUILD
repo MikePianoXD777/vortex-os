@@ -13,7 +13,7 @@ arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 # sendme manda los archivos cifrados; libnotify, el aviso para aceptar; hyprland abre la carpeta desde el aviso.
-depends=('qt6-declarative' 'qt6-svg' 'sendme' 'libnotify' 'glib2' 'xdg-utils' 'xdg-user-dirs')
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'sendme' 'libnotify' 'glib2' 'xdg-utils' 'xdg-user-dirs')
 optdepends=('tailscale: mandar de lejos con la IP o el nombre, y ver tus compus')
 
 package() {

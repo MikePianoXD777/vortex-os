@@ -28,7 +28,7 @@ license=('MIT')
 # (trae ffmpeg y ggml); pipewire trae pw-record (el micrófono) y pw-play (el altavoz). gpu-screen-recorder graba
 # las partidas y ffmpeg busca sus mejores momentos. ollama + ollama-vulkan son la IA local (sin cuenta): el
 # motor Vulkan sirve en NVIDIA, AMD e Intel y pesa ~5 MB (ollama-cuda y ollama-rocm, casi 1 GB cada uno).
-depends=('vortex-rust>=0.1.0-45' 'python' 'qt6-webengine' 'qt6-webchannel' 'qt6-wayland' 'python-numpy' 'python-onnxruntime-cpu'
+depends=('vortex-rust>=0.1.0-46' 'python' 'qt6-webengine' 'qt6-webchannel' 'qt6-wayland' 'python-numpy' 'python-onnxruntime-cpu'
          'whisper-cpp' 'pipewire' 'gpu-screen-recorder' 'ffmpeg' 'ollama' 'ollama-vulkan'
          'wtype' 'ydotool' 'grim')   # 4.0: Miku escribe por ti (wtype) y hace clic (ydotool; grim, el recorte del permiso)
 optdepends=("claude-code: el cerebro de Miku (en Vortexine's se activa con «vortex claude activar»)"

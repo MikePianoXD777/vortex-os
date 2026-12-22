@@ -7,14 +7,14 @@
 #   cd packaging/vortex-local-ai && makepkg -si
 pkgname=vortex-local-ai
 pkgver=1.0.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Vortexine's Local AI: modelos de IA en tu PC y un vault de notas como Obsidian"
 arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 # ollama corre los modelos (la versión con CUDA o ROCm la elige otro comando de Vortexine's);
 # qt6-declarative y qt6-svg dibujan la interfaz; xdg-utils abre los enlaces. El programa mismo es de vortex-rust.
-depends=('qt6-declarative' 'qt6-svg' 'ollama' 'xdg-utils')
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'ollama' 'xdg-utils')
 optdepends=('nvidia-utils: saber cuánta memoria tiene tu tarjeta NVIDIA (nvidia-smi)')
 
 package() {

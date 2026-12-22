@@ -15,7 +15,7 @@ license=('MIT')
 # qt6-declarative es Qt Quick/QML (la interfaz: QtQuick, Controls.Basic y Layouts); qt6-svg, para los
 # íconos vectoriales y el logo; flatpak, el programa que instala (con el progreso real). El programa mismo
 # es de vortex-rust.
-depends=('qt6-declarative' 'qt6-svg' 'flatpak')
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'flatpak')
 
 package() {
     local origen="$startdir/../../apps/shop"

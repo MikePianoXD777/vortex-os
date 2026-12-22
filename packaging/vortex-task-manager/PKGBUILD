@@ -15,7 +15,7 @@ url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 # El programa (de vortex-rust) lee procesos, discos y red de /proc y /sys; systemd (systemctl) los servicios; polkit (pkexec) pide permiso para
 # los procesos del sistema; procps-ng trae renice; hyprland (hyprctl) dice qué ventana es de qué proceso.
-depends=('qt6-declarative' 'qt6-svg' 'systemd' 'polkit' 'procps-ng'
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'systemd' 'polkit' 'procps-ng'
          'util-linux' 'xdg-utils' 'glib2')
 optdepends=('hyprland: agrupar los procesos por ventana (Apps)'
             'nvidia-utils: la gráfica de la tarjeta NVIDIA y la VRAM de cada app (nvidia-smi)'

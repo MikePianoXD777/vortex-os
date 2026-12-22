@@ -12,7 +12,7 @@ arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 # qt6-multimedia-ffmpeg lee la cámara y codifica el video; sin él no hay imagen. El programa mismo es de vortex-rust.
-depends=('qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'xdg-utils')
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'xdg-utils')
 optdepends=('ffmpeg: la miniatura del último video')
 
 package() {

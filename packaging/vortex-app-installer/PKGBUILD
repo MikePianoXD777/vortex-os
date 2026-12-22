@@ -15,7 +15,7 @@ url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
 # libarchive trae bsdtar (casi todos los comprimidos); xdg-utils, para abrir carpetas;
 # desktop-file-utils, para que el lanzador vea lo que instala o quita.
-depends=('qt6-declarative' 'qt6-svg' 'libarchive' 'flatpak' 'xdg-utils'
+depends=('vortex-rust>=0.1.0-46' 'qt6-declarative' 'qt6-svg' 'libarchive' 'flatpak' 'xdg-utils'
          'desktop-file-utils')
 optdepends=('7zip: 7z y zip cifrados'
             'unrar: RAR cifrados'
