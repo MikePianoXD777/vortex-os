@@ -97,6 +97,8 @@ struct Opciones {
     arranque: Arranque,
     retener: bool,
     voz: bool,
+    /// La orden de verdad para la voz (`voz::comando_de_voz`) en vez de la de mentira.
+    voz_real: bool,
     ahora: &'static str,
     /// Qué tan rápido «suena» cada frase (50 = casi al instante, 0.005 = ~0,8 s).
     velocidad: f64,
@@ -114,6 +116,7 @@ impl Default for Opciones {
             arranque: Arranque::default(),
             retener: false,
             voz: true,
+            voz_real: false,
             ahora: "2026-11-19T15:00",
             velocidad: 50.0,
         }
@@ -188,25 +191,27 @@ impl Banco {
             salida_prueba: Some((dir.path().join("altavoz"), o.velocidad)),
             // Sin voz: una que no carga (como sin modelo). No se deja el comando de verdad: en un equipo con
             // miku-voz y el modelo bajados, la voz sí cargaría.
-            comando_voz: Some(if o.voz {
-                (
-                    which("python3"),
-                    vec![
-                        "-I".into(),
-                        guion.to_string_lossy().into(),
-                        rutas.temporales().to_string_lossy().into(),
-                    ],
-                    vec![],
-                )
-            } else {
-                (
-                    which("sh"),
-                    vec![
-                        "-c".into(),
-                        r#"echo '{"error": "La voz no está instalada."}'"#.into(),
-                    ],
-                    vec![],
-                )
+            comando_voz: (!o.voz_real).then(|| {
+                if o.voz {
+                    (
+                        which("python3"),
+                        vec![
+                            "-I".into(),
+                            guion.to_string_lossy().into(),
+                            rutas.temporales().to_string_lossy().into(),
+                        ],
+                        vec![],
+                    )
+                } else {
+                    (
+                        which("sh"),
+                        vec![
+                            "-c".into(),
+                            r#"echo '{"error": "La voz no está instalada."}'"#.into(),
+                        ],
+                        vec![],
+                    )
+                }
             }),
             reproductor: None,
             oido: Some(Arc::new(oido)),
@@ -1015,4 +1020,77 @@ fn banco_con_oido(f: &Path, arranque: Arranque) -> Banco {
         asistente,
         companera,
     }
+}
+
+/// La visita mientras juegas, con la voz natural elegida y una GPU chica: «sentir jugando» abre a Miku con
+/// `VORTEX_MIKU_VOZ=supertonic-f1` (el id de la voz ligera) y así tiene que hablar. Sin GPU ni sonido: `miku-voz` es
+/// un guion que anota cómo lo llamaron y habla el mismo protocolo. Como el ayudante se busca junto al ejecutable y la
+/// orden llega por el entorno, esta prueba se copia a otra carpeta y se corre a sí misma ahí.
+#[test]
+fn la_visita_con_gpu_chica_habla_con_la_voz_ligera() {
+    const DENTRO: &str = "PRUEBA_VISITA_DENTRO";
+    let yo = std::env::current_exe().unwrap();
+    if std::env::var_os(DENTRO).is_none() {
+        let d = tempfile::tempdir().unwrap();
+        let copia = d.path().join("prueba");
+        std::fs::copy(&yo, &copia).unwrap();
+        let o = std::process::Command::new(&copia)
+            .args([
+                "--exact",
+                "la_visita_con_gpu_chica_habla_con_la_voz_ligera",
+                "--nocapture",
+            ])
+            .env(DENTRO, "1")
+            .env("VORTEX_MIKU_VISITA", "Llevas 2 horas. Suerte.")
+            .env("VORTEX_MIKU_VOZ", "supertonic-f1")
+            .env_remove("VORTEX_MIKU_VOZ_BIN")
+            .env_remove("VORTEX_MIKU_VOZ_PYTHON")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        return;
+    }
+    let mut cfg = Config {
+        seguir_escuchando: false,
+        ..Config::default()
+    };
+    cfg.voz = "miku-natural".into();
+    let b = Banco::nuevo(Opciones {
+        cfg,
+        arranque: Arranque::del_entorno(),
+        voz_real: true,
+        ..Default::default()
+    });
+    let catalogo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/miku/voces.json");
+    std::fs::create_dir_all(b.rutas.catalogo_voces.parent().unwrap()).unwrap();
+    std::fs::copy(catalogo, &b.rutas.catalogo_voces).unwrap();
+    let anota = b.dir.path().join("miku-voz.log");
+    let falsa = yo.with_file_name("miku-voz");
+    std::fs::write(
+        &falsa,
+        format!(
+            "#!/bin/sh\necho \"$@\" >> '{}'\nexec python3 -I '{}' '{}'\n",
+            anota.display(),
+            b.dir.path().join("voz.py").display(),
+            b.rutas.temporales().display()
+        ),
+    )
+    .unwrap();
+    vortex_miku::sistema::permisos(&falsa, 0o755).unwrap();
+    b.asistente.iniciar();
+    assert!(
+        b.esperar(|v| v.iter().any(|s| matches!(s, Senal::Boca(..))), 10),
+        "la visita no sonó: {:?}",
+        b.vistas()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&anota).unwrap(),
+        "--voz supertonic-f1 --estilo miku\n"
+    );
+    b.asistente.cerrar_todo();
 }

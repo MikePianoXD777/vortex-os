@@ -508,6 +508,18 @@ fn decir_a_un_wav_con_la_voz_falsa_y_sus_errores() {
             && llamada.trim_end().ends_with("hola mundo"),
         "{llamada}"
     );
+    // El nombre de ahora para el ayudante, junto a la voz forzada (un id, lo que siempre quiso decir en Python).
+    std::fs::remove_file(&anota).unwrap();
+    c.extra.retain(|(k, _)| k != "VORTEX_MIKU_VOZ");
+    c.env("VORTEX_MIKU_VOZ_BIN", rust.to_str().unwrap());
+    c.env("VORTEX_MIKU_VOZ", "supertonic-f1");
+    let (cod, _, err) = c.correr(&["decir", "hola", "-o", wav.to_str().unwrap()]);
+    assert_eq!(cod, 0, "{err}");
+    assert!(
+        std::fs::read_to_string(&anota)
+            .unwrap()
+            .starts_with("--voz supertonic-f1 ")
+    );
     // «--voz ID»: otra voz solo esta vez (la compañera usa la rápida) y no se dice en voz alta.
     std::fs::remove_file(&anota).unwrap();
     let (cod, _, err) = c.correr(&[
@@ -1158,4 +1170,22 @@ fn sentir_partida_y_jugando_con_sus_condiciones() {
     assert_eq!(c.correr(&["sentir", "preguntar", "¿Cómo te fue?", "0"]).0, 0);
     assert!(esperar(5.0, || c.aperturas().len() == 1));
     c.correr(&["alternar"]);
+}
+
+#[test]
+fn sentir_jugando_con_voz_natural_y_gpu_chica_abre_con_la_voz_ligera() {
+    // (memoria de la GPU en MiB, voz con la que se abre)
+    for (vram, voz) in [("4096", "supertonic-f1"), ("12288", "")] {
+        let mut c = Caja::nueva();
+        c.app_falsa();
+        c.falso("notify-send", "true");
+        c.falso("nvidia-smi", &format!("echo {vram}"));
+        c.escribir_config(r#"{"platicadora": true, "voz": "miku-natural"}"#);
+        assert_eq!(c.correr(&["sentir", "jugando", "Roblox", "350", "20", "40"]).0, 0);
+        assert!(esperar(5.0, || c.aperturas().len() == 1));
+        let abierta = &c.aperturas()[0];
+        assert!(abierta.contains("Roblox"), "{abierta}");
+        assert!(abierta.ends_with(&format!(" voz={voz}")), "{vram}: {abierta}");
+        c.correr(&["alternar"]);
+    }
 }

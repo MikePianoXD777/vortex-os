@@ -112,7 +112,7 @@ impl Arranque {
             visita: sacar("VORTEX_MIKU_VISITA"),
             pregunta_inicial: sacar("VORTEX_MIKU_PREGUNTA"),
             companera: sacar("VORTEX_MIKU_COMPANERA"),
-            voz_forzada: Some(sacar("VORTEX_MIKU_VOZ")).filter(|v| !v.is_empty()),
+            voz_forzada: voz::forzada_del_entorno(),
             chat: sacar("VORTEX_MIKU_CHAT") == "1",
         }
     }

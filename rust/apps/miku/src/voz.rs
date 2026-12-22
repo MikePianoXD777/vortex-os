@@ -274,13 +274,29 @@ pub fn leer_mensaje(linea: &str) -> Option<MensajeVoz> {
     None
 }
 
-/// La voz en Rust (`miku-voz`, Supertonic sobre onnxruntime), si está: `VORTEX_MIKU_VOZ`, junto a este
+/// Lo que trae `VORTEX_MIKU_VOZ`: el id de una voz (con ella habla Miku esta vez; así lo usa también el Python) o, como
+/// valía antes de `VORTEX_MIKU_VOZ_BIN`, la ruta del binario `miku-voz`. Una ruta lleva «/» y un id nunca.
+fn variable_voz(ruta: bool) -> Option<String> {
+    std::env::var("VORTEX_MIKU_VOZ")
+        .ok()
+        .filter(|v| !v.is_empty() && v.contains('/') == ruta)
+}
+
+/// La voz forzada por el entorno (la visita con GPU chica: la ligera).
+pub fn forzada_del_entorno() -> Option<String> {
+    variable_voz(false)
+}
+
+/// La voz en Rust (`miku-voz`, Supertonic sobre onnxruntime), si está: `VORTEX_MIKU_VOZ_BIN`, junto a este
 /// binario o en `/usr/lib/vortex`. `VORTEX_MIKU_VOZ_PYTHON=1` vuelve a la de Python (`miku/voz_worker.py`).
 pub fn voz_rust() -> Option<PathBuf> {
     if std::env::var_os("VORTEX_MIKU_VOZ_PYTHON").is_some_and(|v| !v.is_empty()) {
         return None;
     }
-    if let Some(p) = std::env::var_os("VORTEX_MIKU_VOZ").filter(|v| !v.is_empty()) {
+    if let Some(p) = std::env::var_os("VORTEX_MIKU_VOZ_BIN").filter(|v| !v.is_empty()) {
+        return Some(p.into());
+    }
+    if let Some(p) = variable_voz(true) {
         return Some(p.into());
     }
     let junto = std::env::current_exe()

@@ -16,10 +16,6 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
 
 ### Fallas que se notan
 
-2. **La visita con voz natural y GPU chica se queda sin voz.** `VORTEX_MIKU_VOZ` significa dos cosas:
-   `cli/sentir.rs::abrir_con` pone ahí el *id* de la voz ligera (`supertonic-f1`) y `voz.rs::voz_rust` lo lee como la
-   *ruta* del binario `miku-voz`, así que intenta correr un programa que se llama «supertonic-f1». Visto en el código,
-   no ejecutado. Hay que separar los nombres.
 3. **Una respuesta cortada a medias pasa por completa** (`cerebro_abierto.rs::una_vuelta`): si la red se cae cuando ya
    había llegado texto, Python avisa «Se cortó la respuesta de…»; Rust solo avisa si no había llegado nada.
 4. **Botones del panel de solo voz** (`Panel.qml`): van en un `Row` sin desplazamiento a los lados. Los tres de la
@@ -30,6 +26,10 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
 - **«Mejores momentos» se caía al mandar el primer aviso.** `momentos::correr_con_limite` pedía siempre la entrada del
   programa que lanza, y `notify-send` va sin ella. Ningún otro aviso del crate tenía ese problema. Prueba:
   `tests/momentos.rs::con_avisos_termina_y_avisa_al_empezar_y_al_final`.
+- **La visita con voz natural y GPU chica se quedaba sin voz.** `VORTEX_MIKU_VOZ` quería decir dos cosas: la voz con la que
+  habla (el id, como en Python) y la ruta de `miku-voz`. Ahora la ruta es `VORTEX_MIKU_VOZ_BIN`; una ruta en
+  `VORTEX_MIKU_VOZ` (con «/») sigue valiendo. Pruebas: `la_visita_con_gpu_chica_habla_con_la_voz_ligera`
+  (`tests/asistente.rs`) y las de `sentir jugando` y `decir` (`tests/cli.rs`).
 
 ### Diferencias menores
 
