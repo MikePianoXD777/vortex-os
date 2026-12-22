@@ -106,6 +106,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use serde_json::json;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use vortex_codify::correr::{self, Evento, Proceso};
@@ -113,7 +114,9 @@ use vortex_codify::proyecto::{self, Recuerdos};
 use vortex_codify::{asistente, bloques, guias, lenguajes};
 
 /// Lo que llega de los hilos y espera a pasar a la ventana.
-type Buzon = Arc<Mutex<Vec<(&'static str, Evento)>>>;
+type Buzon = Arc<Mutex<Vec<(Origen, Evento)>>>;
+/// El canal («correr» o «terminal») y a cuál de sus programas pertenece.
+type Origen = (&'static str, u64);
 
 pub struct CodifyRust {
     carpeta: QString,
@@ -123,6 +126,9 @@ pub struct CodifyRust {
     inicio: QString,
     proceso: Option<Proceso>,
     terminal: Option<Proceso>,
+    /// Suben con cada programa nuevo: lo que todavía mande el anterior se ignora.
+    turno_correr: u64,
+    turno_terminal: u64,
     carpeta_terminal: PathBuf,
     recuerdos: Recuerdos,
     archivo_recuerdos: PathBuf,
@@ -141,11 +147,22 @@ impl Default for CodifyRust {
             inicio: q(&std::env::var("VORTEX_CODIFY_ABRIR").unwrap_or_default()),
             proceso: None,
             terminal: None,
+            turno_correr: 0,
+            turno_terminal: 0,
             carpeta_terminal: casa,
             recuerdos: Recuerdos::cargar(&archivo_recuerdos),
             archivo_recuerdos,
             buzon: Arc::default(),
             catalogo: bloques::catalogo_json(),
+        }
+    }
+}
+
+/// Al cerrar Codify, lo que estaba corriendo se termina (si no, un ciclo sin fin seguía gastando procesador).
+impl Drop for CodifyRust {
+    fn drop(&mut self) {
+        for p in [&self.proceso, &self.terminal].into_iter().flatten() {
+            p.matar();
         }
     }
 }
@@ -163,34 +180,25 @@ impl cxx_qt::Initialize for qobject::Codify {
         // El cartero: cada 40 ms pasa lo que juntó el buzón, con los pedazos seguidos ya unidos.
         let buzon = self.rust().buzon.clone();
         let hilo = self.qt_thread();
+        // La ventana todavía no pinta el lote anterior: no se le apilan más (se siguen juntando en el buzón).
+        let pintando = Arc::new(AtomicBool::new(false));
         std::thread::spawn(move || {
             loop {
                 std::thread::sleep(Duration::from_millis(40));
-                let eventos: Vec<_> = std::mem::take(&mut *buzon.lock().unwrap_or_else(|p| p.into_inner()));
-                if eventos.is_empty() {
+                if pintando.load(Ordering::SeqCst) {
                     continue;
                 }
-                let mut juntos: Vec<(&'static str, Evento)> = Vec::new();
-                for (canal, ev) in eventos {
-                    if let (
-                        Some((c, Evento::Salida { texto, error })),
-                        Evento::Salida {
-                            texto: nuevo,
-                            error: e2,
-                        },
-                    ) = (juntos.last_mut(), &ev)
-                        && *c == canal
-                        && error == e2
-                    {
-                        texto.push_str(nuevo);
-                        continue;
-                    }
-                    juntos.push((canal, ev));
+                let juntos: Vec<_> = std::mem::take(&mut *buzon.lock().unwrap_or_else(|p| p.into_inner()));
+                if juntos.is_empty() {
+                    continue;
                 }
+                pintando.store(true, Ordering::SeqCst);
+                let listo = pintando.clone();
                 let enviado = hilo.queue(move |mut obj| {
-                    for (canal, ev) in juntos {
-                        obj.as_mut().entregar(canal, ev);
+                    for (origen, ev) in juntos {
+                        obj.as_mut().entregar(origen, ev);
                     }
+                    listo.store(false, Ordering::SeqCst);
                 });
                 if enviado.is_err() {
                     break; // la ventana ya se cerró
@@ -201,7 +209,16 @@ impl cxx_qt::Initialize for qobject::Codify {
 }
 
 impl qobject::Codify {
-    fn entregar(mut self: Pin<&mut Self>, canal: &'static str, ev: Evento) {
+    fn entregar(mut self: Pin<&mut Self>, (canal, turno): Origen, ev: Evento) {
+        let actual = if canal == "correr" {
+            self.rust().turno_correr
+        } else {
+            self.rust().turno_terminal
+        };
+        // Lo de un programa que ya se cambió por otro (F5 dos veces) no toca al nuevo.
+        if turno != actual {
+            return;
+        }
         match ev {
             Evento::Inicio(c) => self
                 .as_mut()
@@ -228,7 +245,18 @@ impl qobject::Codify {
 
     fn cartero(&self, canal: &'static str) -> correr::Enviar {
         let buzon = self.rust().buzon.clone();
-        Arc::new(move |ev| buzon.lock().unwrap_or_else(|p| p.into_inner()).push((canal, ev)))
+        let turno = if canal == "correr" {
+            self.rust().turno_correr
+        } else {
+            self.rust().turno_terminal
+        };
+        Arc::new(move |ev| {
+            correr::juntar(
+                &mut buzon.lock().unwrap_or_else(|p| p.into_inner()),
+                (canal, turno),
+                ev,
+            );
+        })
     }
 
     fn abrir_carpeta(mut self: Pin<&mut Self>, ruta: &QString) -> QString {
@@ -340,6 +368,7 @@ impl qobject::Codify {
         if let Some(p) = self.as_mut().rust_mut().proceso.take() {
             p.detener();
         }
+        self.as_mut().rust_mut().turno_correr += 1;
         let enviar = self.cartero("correr");
         match correr::correr_archivo(Path::new(&ruta.to_string()), &texto.to_string(), enviar) {
             Ok(p) => {
@@ -347,7 +376,10 @@ impl qobject::Codify {
                 self.as_mut().set_corriendo(true);
                 QString::default()
             }
-            Err(e) => q(&e),
+            Err(e) => {
+                self.as_mut().set_corriendo(false);
+                q(&e)
+            }
         }
     }
 
@@ -380,6 +412,10 @@ impl qobject::Codify {
 
     fn terminal(mut self: Pin<&mut Self>, linea: &QString) {
         let linea = linea.to_string();
+        // «cd» no cambia de programa: el que esté corriendo se sigue viendo y se puede detener.
+        if correr::interpretar_cd(&linea, &self.rust().carpeta_terminal).is_none() {
+            self.as_mut().rust_mut().turno_terminal += 1;
+        }
         let enviar = self.cartero("terminal");
         let cwd = self.rust().carpeta_terminal.clone();
         enviar(Evento::Salida {
@@ -394,10 +430,12 @@ impl qobject::Codify {
                     error: true,
                 }),
             }
-            enviar(Evento::Termino {
-                codigo: Some(0),
-                ms: 0,
-            });
+            if self.rust().terminal.is_none() {
+                enviar(Evento::Termino {
+                    codigo: Some(0),
+                    ms: 0,
+                });
+            }
             return;
         }
         let p = correr::correr_comando(&linea, &cwd, enviar);
