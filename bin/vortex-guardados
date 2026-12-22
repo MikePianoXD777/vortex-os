@@ -104,8 +104,9 @@ copiar() { # NOMBRE ID_SEGURO CARPETAS...
     --exclude='*/[Cc]ache*' --exclude='*/GPUCache' --exclude='*/[Ss]hader[Cc]ache*' --exclude='*/Crashes' \
     --exclude='*/Temp' --exclude='*/Microsoft' --exclude='*/Packages' --exclude='*/CrashDumps' \
     "${@#/}" 2>/dev/null; then
-    # tar sale con error si un archivo cambió mientras se leía; si dejó algo usable, sirve
-    [[ -s "$tmp" ]] || { rm -f "$tmp"; return 0; }
+    # tar sale con error si un archivo cambió mientras se leía: eso sirve. Con el disco lleno también sale con error,
+    # pero la copia queda cortada: si no se lee entera no cuenta (sale con 1) ni saca a una copia buena.
+    [[ -s "$tmp" ]] && tar -tzf "$tmp" >/dev/null 2>&1 || { rm -f "$tmp"; return 1; }
   fi
   if (($(stat -c %s "$tmp") > LIMITE_MB * 1024 * 1024)); then
     rm -f "$tmp"
@@ -155,7 +156,7 @@ antes() {
     ionice -c3 -p $$ >/dev/null 2>&1 || true
     renice -n 19 -p $$ >/dev/null 2>&1 || true
   }
-  copiar "$nombre" "$(slug "$nombre")${id:+-$id}" "${carpetas[@]}"
+  copiar "$nombre" "$(slug "$nombre")${id:+-$id}" "${carpetas[@]}" || true
 }
 
 lista() {
@@ -207,14 +208,22 @@ restaurar() {
   # Se aparta la copia elegida: al guardar «lo de ahora» la rotación podría borrarla.
   local elegida
   elegida="$(mktemp "${TMPDIR:-/tmp}/vortex-guardados.XXXXXX")" || return 1
-  cp -f "$copia" "$elegida"
+  if ! cp -f "$copia" "$elegida" || ! tar -tzf "$elegida" >/dev/null 2>&1; then
+    unlink "$elegida"
+    dec "Esa copia está dañada o no hay espacio en el disco: no toqué tus partidas."
+    return 1
+  fi
   # Antes de pisar nada, lo que tienes ahora queda guardado como una copia más (por si te arrepientes).
   if [[ -f "$carpetas" ]]; then
     local -a actuales=()
     mapfile -t actuales <"$carpetas"
     # (MIN_ENTRE_COPIAS, no VORTEX_GUARDADOS_MINUTOS: esa variable solo se lee al arrancar el script. Con ella,
     # restaurar menos de una hora después de la última copia perdía lo de ahora sin decir nada.)
-    (MIN_ENTRE_COPIAS=0 copiar "$(cat "$dir/.nombre")" "$(basename "$dir")" "${actuales[@]}") || true
+    if ! (MIN_ENTRE_COPIAS=0 copiar "$(cat "$dir/.nombre")" "$(basename "$dir")" "${actuales[@]}"); then
+      unlink "$elegida"
+      dec "No pude guardar lo que tienes ahora (¿el disco está lleno?), así que no lo pisé. Libera espacio y vuelve a intentarlo."
+      return 1
+    fi
   fi
   if ! tar -C / -xzf "$elegida"; then
     unlink "$elegida"

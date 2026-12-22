@@ -85,6 +85,26 @@ probar "la prioridad de disco y CPU más baja" "grep -q 'ionice -c3' '$AQUI/bin/
 probar "el gestor lo llama al empezar un juego" "grep -q 'GUARDADOS.*antes' '$AQUI/bin/vortex-gestor'"
 probar "se instala con los demás comandos" "grep -q 'COMANDOS_VORTEX=.*vortex-guardados' '$AQUI/bin/vortex' && grep -q 'vortex-guardados' '$AQUI/install/30-escritorio.sh'"
 
+echo "== El disco lleno o una copia dañada no se llevan tus partidas =="
+J="$T/juego-lleno"
+D2="$D/lleno"
+mkdir -p "$J" "$D2"
+echo vieja >"$J/partida"
+tar -C / -czf "$D2/2026-01-01_10-00-00.tar.gz" "${J#/}"
+printf '%s\n' "$J" >"$D2/2026-01-01_10-00-00.carpetas"
+printf Lleno >"$D2/.nombre"
+echo ACTUAL >"$J/partida"
+# Un tar que se queda sin espacio al copiar: deja el archivo cortado y sale con error (leer sí puede).
+mkdir -p "$T/sin-espacio"
+printf '#!/usr/bin/env bash\nif [[ " $* " == *" -czf "* ]]; then for a; do [[ "$a" == *.tar.gz ]] && printf cortado >"$a"; done; exit 2; fi\nexec %s "$@"\n' "$(command -v tar)" >"$T/sin-espacio/tar"
+chmod +x "$T/sin-espacio/tar"
+probar "si no cabe lo de ahora, no lo pisa" "! PATH='$T/sin-espacio:$PATH' '$VG' restaurar Lleno 1 >/dev/null 2>&1 && grep -qx ACTUAL '$J/partida'"
+probar "(y la copia cortada no se queda)" "[[ \$(ls '$D2'/*.tar.gz | wc -l) == 1 ]]"
+head -c 60 "$D2/2026-01-01_10-00-00.tar.gz" >"$T/corta" && cp "$D2/2026-01-01_10-00-00.tar.gz" "$T/sana" && cp "$T/corta" "$D2/2026-01-01_10-00-00.tar.gz"
+probar "una copia dañada no se restaura" "! '$VG' restaurar Lleno 1 >/dev/null 2>&1 && grep -qx ACTUAL '$J/partida'"
+cp "$T/sana" "$D2/2026-01-01_10-00-00.tar.gz"
+probar "con espacio y la copia sana, sí restaura" "'$VG' restaurar Lleno 1 >/dev/null 2>&1 && grep -qx vieja '$J/partida'"
+
 echo
 if ((FALLOS)); then echo "Fallaron $FALLOS"; exit 1; fi
 echo "Todas las pruebas pasaron."
