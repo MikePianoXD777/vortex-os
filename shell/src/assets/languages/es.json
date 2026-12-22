@@ -1671,6 +1671,8 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Contraseña incorrecta",
+      "enterprise": "Esta red pide usuario y contraseña. Configúrala una vez con «nmtui» en la terminal y después conéctate desde aquí.",
       "no_ip": "Sin IP",
       "unknown": "Desconocido",
       "calculating": "Calculando...",

@@ -7,6 +7,7 @@ import "../../"
 import "../"
 import "../../reusables"
 import "../../notifications"
+import "../../notifications/Texto.js" as Texto
 
 Item {
     id: root
@@ -837,11 +838,12 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: {
-                                                    if (latestSummary && latestBody) return latestSummary + ": " + latestBody;
-                                                    if (latestBody) return latestBody;
+                                                    if (latestSummary && latestBody) return latestSummary + ": " + Texto.plano(latestBody);
+                                                    if (latestBody) return Texto.plano(latestBody);
                                                     if (latestSummary) return latestSummary;
                                                     return "";
                                                 }
+                                                textFormat: Text.PlainText
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: root.s(11)
                                                 color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.subtext0

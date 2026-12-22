@@ -1671,6 +1671,8 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Wrong password",
+      "enterprise": "This network needs a username and password. Set it up once with “nmtui” in the terminal, then connect from here.",
       "no_ip": "No IP",
       "unknown": "Unknown",
       "calculating": "Calculating...",
