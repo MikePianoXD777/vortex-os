@@ -415,7 +415,7 @@ packaging/           PKGBUILD del shell (vortex-shell) y de la tienda (vortex-sh
 apps/shop/           Vortexine's Shop: el lanzador y el .desktop (el programa, en rust/apps/vortex-shop); sus pruebas: pruebas/tienda.sh
 config/              Hyprland, ajustes iniciales del shell, fondos, gamemode y ajustes del sistema
 bin/vortex           comando principal (fondo, java, modo-juego, gestor, claude, bench, actualizar)
-bin/vortex-gestor    gestor de recursos automático (con src/vortex-eventos.c, su ayudante en C)
+bin/vortex-gestor    gestor de recursos automático (ejecuta vortex-gestor-rs, de rust/apps/vortex-gestor)
 bin/vortex-bench     medidor de ligereza
 bin/vortex-otaku     modo otaku (easter egg): fondo de Wallhaven + toque de personalización
 bin/vortex-mcp       servidor MCP para Claude

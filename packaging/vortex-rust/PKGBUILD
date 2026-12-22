@@ -2,22 +2,22 @@
 # Se COMPILA aquí mismo desde rust/ de este repo; no se baja ningún binario ya hecho.
 #
 # Por ahora trae:
-#   - vortex-bt-agente: el agente de Bluetooth (~4,6 MB de RAM contra ~33 MB del de Python). El script de
-#     /usr/local/bin/vortex-bt-agente salta a este binario si existe, así el servicio no cambia.
+#   - vortex-bt-agente: el agente de Bluetooth (~4,6 MB de RAM contra ~33 MB del de Python, ya retirado). El
+#     script de /usr/local/bin/vortex-bt-agente solo ejecuta este binario, así el servicio no cambia.
 #   - vortex-tareas-rs y vortex-usb-rs: los ayudantes que siempre corren (las tareas de la barra, ~1 MB en vez de
-#     ~22; el montador de memorias USB, ~1 MB en vez de ~12). Sin Qt. bin/vortex-tareas (Python) y bin/vortex-usb (bash)
-#     saltan a estos binarios si existen; con VORTEX_TAREAS_PYTHON=1 / VORTEX_USB_BASH=1 se fuerzan los viejos.
-#   - vortex-enlace-rs (lo escribió Mike): «bajar con copiar el enlace». wl-paste lo corre en cada copia; bin/vortex-enlace
-#     salta a este si existe (VORTEX_ENLACE_PYTHON=1 fuerza el de Python).
-#   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf lo usa si existe; VORTEX_PDF_PYTHON=1 fuerza Python.
+#     ~22; el montador de memorias USB, ~1 MB en vez de ~12). Sin Qt. bin/vortex-tareas y bin/vortex-usb solo
+#     ejecutan estos binarios (el Python y el bash viejos se retiraron).
+#   - vortex-enlace-rs (lo escribió Mike): «bajar con copiar el enlace». wl-paste lo corre en cada copia por
+#     bin/vortex-enlace, que solo ejecuta este.
+#   - vortex-pdf-rs: «Hacer PDF» de Thunar. bin/vortex-pdf solo ejecuta este.
 #   - vortex-memoria-rs (también de Mike): el aviso de poca memoria. El gestor lo llama directo; bin/vortex-memoria
-#     salta a este si existe (VORTEX_MEMORIA_PYTHON=1 fuerza el de Python).
+#     solo ejecuta este.
 #   - vortex-task-manager-rs, vortex-runner-rs, vortex-video-rs, vortex-shop-rs, vortex-app-installer-rs,
 #     vortex-connect-rs y vortex-shared-rs (+ vortex-shared-motor, el servicio sin Qt): las apps con ventana (cxx-qt, los mismos
 #     QML). Su lanzador (/usr/bin/vortex-…, de cada paquete vortex-<app>) ejecuta el de Rust; ya no queda Python.
 #   - vortex-gestor-rs: el gestor de recursos (foco, scopes, modo juego, modo IA, presión de memoria), sin Qt, en un
-#     solo proceso: reemplaza al bash bin/vortex-gestor y a su ayudante en C vortex-eventos. El script
-#     /usr/bin/vortex-gestor salta a este binario si existe; con VORTEX_GESTOR_BASH=1 se fuerza el bash.
+#     solo proceso: reemplazó al bash de bin/vortex-gestor y a su ayudante en C vortex-eventos (ya retirados). El
+#     script /usr/local/bin/vortex-gestor solo ejecuta este binario (y sale con 3 si falta).
 #   - vortex-camera-rs: Vortexine's Camera (cxx-qt). Su lanzador (el que deja «vortex camara instalar») ejecuta este.
 #   - vortex-player-rs: Vortex Player (cxx-qt, los mismos QML del paquete vortex-player). Su lanzador
 #     (/usr/bin/vortex-player) salta a este si existe; VORTEX_PLAYER_PYTHON=1 fuerza la de Python.

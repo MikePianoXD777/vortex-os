@@ -4,12 +4,12 @@
 # findmnt, lsblk, xdg-open) en un PATH temporal y eventos de udev escritos a mano.
 #
 #   pruebas/usb.sh
-#
-# Prueba siempre el de bash (VORTEX_USB_BASH=1). Para correr esta misma batería contra el de Rust:
-#   VORTEX_USB_BASH= VORTEX_RUST_BIN=rust/target/debug pruebas/usb.sh
 set -uo pipefail
-export VORTEX_USB_BASH="${VORTEX_USB_BASH-1}"
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# El programa es el de Rust (vortex-rust): se prueba por el comando de siempre con el binario compilado del repo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-usb-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-usb) || exit 1
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-usb-prueba.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 FALLOS=0

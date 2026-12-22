@@ -49,7 +49,8 @@ vivo "$vecino" && bien "el proceso vecino (fuera del árbol) sigue vivo" || mal 
 kill "$vecino" 2>/dev/null
 
 echo "Gestor: los scopes nuevos esperan 5 s, no 90"
-grep -q 'TimeoutStopUSec t 5000000' bin/vortex-gestor && grep -q '"$unidad" fail 7' bin/vortex-gestor \
+G=rust/apps/vortex-gestor/src/gestor.rs
+grep -A2 '"TimeoutStopUSec",' "$G" | grep -q '"5000000",' && grep -A2 '^ *unidad,$' "$G" | grep -q '"7",' \
   && bien "scope_systemd pide TimeoutStopSec=5s (7 propiedades)" || mal "scope_systemd sin TimeoutStopSec o con la cuenta mal"
 grep -q 'cerrar-app' shell/src/quickshell/popouts/DockAppMenu.qml && bien "el menú del dock tiene «Cerrar por completo»" || mal "falta el botón en el dock"
 grep -q 'vortex-cerrar-app' install/30-escritorio.sh && bien "el instalador copia el comando" || mal "el instalador no copia el comando"

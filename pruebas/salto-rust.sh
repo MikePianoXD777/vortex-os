@@ -36,55 +36,48 @@ for a in "${RETIRADAS[@]}"; do
     bien "sin el binario de Rust, lo dice y sale con error" || mal "sin Rust no avisó: ($codigo) $r"
 done
 
-for a in connect player tareas enlace memoria pdf; do
+for a in connect player; do
   echo "vortex-$a"
   lanzador="apps/vortex-$a/vortex-$a"
-  [[ -f "$lanzador" ]] || lanzador="apps/$a/vortex-$a"
-  # Los scripts de Python de bin/ necesitan el intérprete de verdad para comprobar el salto.
   py="$tmp/bin"
   salida_py="python*"
-  if [[ "$a" == tareas || "$a" == enlace || "$a" == pdf ]]; then
-    lanzador="bin/vortex-$a"
-    py="$tmp/sin-python"
-    salida_py="vortex-$a (Vortex 2.5)*"
-    mkdir -p "$py"
-  fi
-  # vortex-memoria no tiene orden de «uso»: con --ver solo dice qué avisaría (nunca manda el aviso), y con un
-  # /proc vacío no lee nada de esta PC.
   arg="--hola"
-  if [[ "$a" == pdf ]]; then
-    arg="--help"
-  fi
-  if [[ "$a" == memoria ]]; then
-    lanzador="bin/vortex-memoria"
-    py="$tmp/sin-python"
-    salida_py="Quedan 0 MB.*"
-    arg="--ver"
-    mkdir -p "$py" "$tmp/proc-vacio"
-  fi
   var="VORTEX_$(echo "$a" | tr 'a-z-' 'A-Z_')_PYTHON"
   printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/vortex-$a-rs"
   chmod +x "$tmp/lib/vortex-$a-rs"
-  r="$(PATH="$py:$PATH" VORTEX_MEMORIA_PROC="$tmp/proc-vacio" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" "$arg" 2>&1)"
+  r="$(PATH="$py:$PATH" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" "$arg" 2>&1)"
   [[ "$r" == "rust $arg" ]] && bien "con el binario de Rust, salta a él (y le pasa los argumentos)" || mal "no saltó a Rust: $r"
-  r="$(PATH="$py:$PATH" VORTEX_MEMORIA_PROC="$tmp/proc-vacio" VORTEX_RUST_BIN="$tmp/lib" env "$var=1" "$lanzador" "$arg" 2>&1)"
+  r="$(PATH="$py:$PATH" VORTEX_RUST_BIN="$tmp/lib" env "$var=1" "$lanzador" "$arg" 2>&1)"
   [[ "$r" == $salida_py ]] && bien "$var=1 obliga a usar la de Python" || mal "$var=1 no forzó Python: $r"
   rm "$tmp/lib/vortex-$a-rs"
-  r="$(PATH="$py:$PATH" VORTEX_MEMORIA_PROC="$tmp/proc-vacio" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" "$arg" 2>&1)"
+  r="$(PATH="$py:$PATH" VORTEX_RUST_BIN="$tmp/lib" "$lanzador" "$arg" 2>&1)"
   [[ "$r" == $salida_py ]] && bien "sin el binario de Rust, sigue con la de Python" || mal "sin Rust no usó Python: $r"
 done
 
-echo "vortex-usb (bash)"
-# --eventos con la entrada vacía: el de bash no hace nada (nunca se pone a escuchar a udev de verdad)
-printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/vortex-usb-rs"
-chmod +x "$tmp/lib/vortex-usb-rs"
-r="$(VORTEX_RUST_BIN="$tmp/lib" bin/vortex-usb --eventos </dev/null 2>&1)"
-[[ "$r" == "rust --eventos" ]] && bien "con el binario de Rust, salta a él (y le pasa los argumentos)" || mal "no saltó a Rust: $r"
-r="$(VORTEX_RUST_BIN="$tmp/lib" VORTEX_USB_BASH=1 bin/vortex-usb --eventos </dev/null 2>&1)"
-[[ -z "$r" ]] && bien "VORTEX_USB_BASH=1 obliga a usar el de bash" || mal "VORTEX_USB_BASH=1 no forzó bash: $r"
-rm "$tmp/lib/vortex-usb-rs"
-r="$(VORTEX_RUST_BIN="$tmp/lib" bin/vortex-usb --eventos </dev/null 2>&1)"
-[[ -z "$r" ]] && bien "sin el binario de Rust, sigue con el de bash" || mal "sin Rust no usó bash: $r"
+# Los ayudantes de bin/ ya sin Python ni bash viejo: solo ejecutan su binario de Rust (el del gestor sale con 3
+# si falta, para que systemd no lo reintente).
+for par in bt-agente:vortex-bt-agente tareas:vortex-tareas-rs usb:vortex-usb-rs enlace:vortex-enlace-rs \
+  pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs; do
+  a="${par%%:*}" binario="${par#*:}"
+  echo "bin/vortex-$a (solo Rust)"
+  printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/$binario"
+  chmod +x "$tmp/lib/$binario"
+  r="$(VORTEX_RUST_BIN="$tmp/lib" "bin/vortex-$a" --hola </dev/null 2>&1)"
+  [[ "$r" == "rust --hola" ]] && bien "ejecuta el binario de Rust (y le pasa los argumentos)" || mal "no ejecutó Rust: $r"
+  for var in "VORTEX_$(echo "$a" | tr 'a-z-' 'A-Z_')_PYTHON" "VORTEX_$(echo "$a" | tr 'a-z-' 'A-Z_')_BASH"; do
+    r="$(VORTEX_RUST_BIN="$tmp/lib" env "$var=1" "bin/vortex-$a" --hola </dev/null 2>&1)"
+    [[ "$r" == "rust --hola" ]] || mal "$var cambió algo: $r"
+  done
+  bien "VORTEX_…_PYTHON / VORTEX_…_BASH ya no hacen nada"
+  rm "$tmp/lib/$binario"
+  r="$(VORTEX_RUST_BIN="$tmp/lib" "bin/vortex-$a" --hola </dev/null 2>&1)"
+  codigo=$?
+  esperado=1
+  [[ "$a" == gestor ]] && esperado=3
+  [[ $codigo -eq $esperado && "$r" == *"falta $tmp/lib/$binario"* ]] &&
+    bien "sin el binario, lo dice y sale con $esperado" || mal "sin Rust no avisó: ($codigo) $r"
+  head -1 "bin/vortex-$a" | grep -q python && mal "bin/vortex-$a sigue siendo de Python"
+done
 
 echo "vortex-shared: el servicio va al motor sin Qt"
 printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/vortex-shared-rs"
@@ -94,24 +87,6 @@ r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" apps/vortex-shared/vortex-
 [[ "$r" == "motor escuchar" ]] && bien "«escuchar» (el socket) lo atiende vortex-shared-motor" || mal "escuchar no fue al motor: $r"
 r="$(PATH="$tmp/bin:$PATH" VORTEX_RUST_BIN="$tmp/lib" apps/vortex-shared/vortex-shared foto.png 2>&1)"
 [[ "$r" == "rust foto.png" ]] && bien "con archivos abre la ventana de Rust" || mal "con archivos no abrió la ventana: $r"
-
-echo "vortex-gestor: el servicio de recursos (sin python: el de bash es el viejo)"
-# El de bash, si corriera de verdad, buscaría el Hyprland de la sesión: aquí no hay ninguno (carpeta temporal),
-# así que sale enseguida con su aviso. Nada toca tu sesión.
-mkdir -p "$tmp/run-gestor" "$tmp/home-gestor"
-gestor() { # los comandos corren con el entorno de mentira y sin el Hyprland de verdad
-  env -u HYPRLAND_INSTANCE_SIGNATURE PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR="$tmp/run-gestor" HOME="$tmp/home-gestor" \
-    XDG_CONFIG_HOME="$tmp/home-gestor/c" XDG_STATE_HOME="$tmp/home-gestor/s" "$@" 2>&1
-}
-printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/vortex-gestor-rs"
-chmod +x "$tmp/lib/vortex-gestor-rs"
-r="$(gestor VORTEX_RUST_BIN="$tmp/lib" bin/vortex-gestor --hola)"
-[[ "$r" == "rust --hola" ]] && bien "con el binario de Rust, salta a él (y le pasa los argumentos)" || mal "no saltó a Rust: $r"
-r="$(gestor VORTEX_RUST_BIN="$tmp/lib" VORTEX_GESTOR_BASH=1 bin/vortex-gestor)"
-[[ "$r" == *"no encuentro Hyprland"* || "$r" == *"falta vortex-eventos"* ]] && bien "VORTEX_GESTOR_BASH=1 obliga a usar el de bash" || mal "VORTEX_GESTOR_BASH=1 no forzó bash: $r"
-rm "$tmp/lib/vortex-gestor-rs"
-r="$(gestor VORTEX_RUST_BIN="$tmp/lib" bin/vortex-gestor)"
-[[ "$r" == *"no encuentro Hyprland"* || "$r" == *"falta vortex-eventos"* ]] && bien "sin el binario de Rust, sigue con el de bash" || mal "sin Rust no usó bash: $r"
 
 echo "Paquete vortex-rust"
 grep -q 'vortex-shared-motor' packaging/vortex-rust/PKGBUILD && bien "instala vortex-shared-motor" || mal "no instala vortex-shared-motor"

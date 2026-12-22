@@ -8,19 +8,7 @@ for comando in vortex vortex-bench vortex-mcp vortex-gestor vortex-otaku vortex-
 done
 
 # Gestor de recursos automático: prioridad a la ventana enfocada, modo juego solo al abrir
-# un juego y respuesta a la presión de memoria. Su ayudante en C (escucha a Hyprland y al
-# kernel sin despertar la CPU) se compila aquí; el compilador viene en base-devel (paso 10).
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run cc -O2 -s -o /usr/local/bin/vortex-eventos "$VORTEX_DIR/src/vortex-eventos.c"
-else
-  tmp_eventos="$(mktemp -d)"
-  if cc -O2 -s -o "$tmp_eventos/vortex-eventos" "$VORTEX_DIR/src/vortex-eventos.c"; then
-    srun install -Dm755 "$tmp_eventos/vortex-eventos" /usr/local/bin/vortex-eventos
-  else
-    aviso "No se pudo compilar vortex-eventos: el gestor de recursos automático no funcionará"
-  fi
-  rm -rf "$tmp_eventos"
-fi
+# un juego y respuesta a la presión de memoria. El programa (vortex-gestor-rs) viene en vortex-rust.
 escribir_sistema /etc/systemd/user/vortex-gestor.service <"$VORTEX_DIR/config/systemd/vortex-gestor.service"
 if [[ "$VORTEX_DRY_RUN" != 1 ]]; then
   # Si ya estaba corriendo (reinstalación), que tome la versión nueva.

@@ -4,13 +4,15 @@
 # acción «Hacer PDF» de Thunar en un uca.xml temporal. HOME y XDG_* temporales; notify-send y xdg-open son
 # falsos (anotan lo que les piden y contestan el botón de RESPUESTA).
 #
-#   pruebas/pdf.sh                           (prueba el respaldo Python)
-#   VP="$PWD/bin/vortex-pdf" pruebas/pdf.sh   (prueba el comando con vortex-rust instalado)
+#   pruebas/pdf.sh
 # GUARDAR=carpeta deja ahí las fotos y las páginas, para verlas.
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-[[ -n "${VP:-}" ]] || export VORTEX_PDF_PYTHON=1
-VP="${VP:-$AQUI/bin/vortex-pdf}"
+# El programa es el de Rust (vortex-rust): se prueba por el comando de siempre con el binario compilado del repo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-pdf-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-pdf) || exit 1
+VP="${VP:-$AQUI/bin/vortex-pdf}"   # VP=… para probar otro programa directo
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }

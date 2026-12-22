@@ -16,10 +16,10 @@ Slice=session.slice
 ExecStart=/usr/local/bin/vortex-gestor
 Restart=on-failure
 RestartSec=3
-# 3 = falta su ayudante (vortex-eventos): reintentar no lo arregla.
+# 3 = falta el programa (vortex-gestor-rs, del paquete vortex-rust): reintentar no lo arregla.
 RestartPreventExitStatus=3
 TimeoutStopSec=15
-# Vortex: es diminuto (un bash y un programa en C dormidos, ~5 MB) y debe seguir así. El
+# Vortex: es diminuto (un solo proceso de Rust dormido, unos pocos MB) y debe seguir así. El
 # margen es para lo que lanza de vez en cuando (busctl, quickshell ipc, vortex modo-juego).
 MemoryHigh=32M
 MemoryMax=64M

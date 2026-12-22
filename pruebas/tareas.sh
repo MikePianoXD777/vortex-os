@@ -8,6 +8,10 @@
 #   pruebas/tareas.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# El programa es el de Rust (vortex-rust): se prueba por el comando de siempre con el binario compilado del repo
+# (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-tareas-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-tareas) || exit 1
 FALLOS=0
 bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }

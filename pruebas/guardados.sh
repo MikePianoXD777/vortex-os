@@ -82,7 +82,7 @@ before="$(ls "$D" | wc -l)"
 probar "un juego del que no sabe nada: no hace nada" "[[ \$(ls '$D' | wc -l) == $before ]]"
 probar "los guardados enormes no se respaldan" "VORTEX_GUARDADOS_LIMITE_MB=0 '$VG' antes steam_app_1234 0; true"
 probar "la prioridad de disco y CPU más baja" "grep -q 'ionice -c3' '$AQUI/bin/vortex-guardados'"
-probar "el gestor lo llama al empezar un juego" "grep -q 'GUARDADOS.*antes' '$AQUI/bin/vortex-gestor'"
+probar "el gestor lo llama al empezar un juego" "grep -q 'segundo_plano(&guardados, &\[\"antes\".into()' '$AQUI/rust/apps/vortex-gestor/src/gestor.rs'"
 probar "se instala con los demás comandos" "grep -q 'COMANDOS_VORTEX=.*vortex-guardados' '$AQUI/bin/vortex' && grep -q 'vortex-guardados' '$AQUI/install/30-escritorio.sh'"
 
 echo

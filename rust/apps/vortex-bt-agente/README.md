@@ -1,7 +1,7 @@
 # vortex-bt-agente (Rust)
 
-El agente de Bluetooth de Vortexine's OS, reescrito en Rust. Reemplaza a `bin/vortex-bt-agente` (Python + Gio);
-la app de Python **sigue siendo la oficial** hasta que esta la iguale en el sistema.
+El agente de Bluetooth de Vortexine's OS, en Rust. **Es el oficial**: `bin/vortex-bt-agente` (el que corre el
+servicio de usuario) solo ejecuta `/usr/lib/vortex/vortex-bt-agente`. El de Python (Python + Gio) se retiró.
 
 ## Qué hace (igual que el de Python)
 
@@ -40,12 +40,11 @@ CARGO_BUILD_JOBS=4 systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMa
 (`AgentManager1`, `Adapter1`, `Device1`) y un `notify-send` falso; el bus real nunca se toca. La variable
 `VORTEX_BT_AGENTE_ESPERA_S` solo existe para acortar la espera en la prueba del vencimiento.
 
-## Qué falta para que reemplace al de Python
+También `pruebas/bt-agente.py` (las 16 pruebas que eran del de Python) corre contra este agente, por
+`bin/vortex-bt-agente`.
 
-- Empaquetar: que el PKGBUILD instale el binario como `/usr/local/bin/vortex-bt-agente` (o ajustar `ExecStart`
-  de la unidad que escribe `bt_agente_al_iniciar` en `bin/vortex`), y quitar `python-gobject` de las
-  dependencias si ya nada más lo usa (`bin/vortex`, línea del 2.8.1).
-- `install/30-escritorio.sh` y `COMANDOS_VORTEX` tratan `vortex-bt-agente` como script de `bin/`: habría que
-  distinguirlo.
+## Qué falta
+
 - Probarlo en la VM con un BlueZ y un adaptador reales (aquí solo con BlueZ falso).
 - Decidir si `Pairable = true` permanente es lo que se quiere (BlueZ lo deja así hasta que se apague).
+- `python-gobject` sigue en `PAQUETES_NUEVOS` de `bin/vortex` porque powerprofilesctl también lo usa.
