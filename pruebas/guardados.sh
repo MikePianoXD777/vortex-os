@@ -20,7 +20,11 @@ probar() { if eval "$2"; then bien "$1"; else mal "$1"; fi; }
 
 mkdir -p "$T/bin" "$T/home" "$T/steam/steamapps" "$T/proc"
 printf '#!/bin/sh\necho "$*" >>"%s/avisos"\n' "$T" >"$T/bin/notify-send"
-chmod +x "$T/bin/notify-send"
+# Que no llegue a lo de tu PC: ni el «vortex jugando» de verdad ni bajarle la prioridad a un proceso tuyo.
+printf '#!/bin/sh\nexit 1\n' >"$T/bin/vortex"
+printf '#!/bin/sh\nexit 0\n' >"$T/bin/renice"
+cp "$T/bin/renice" "$T/bin/ionice"
+chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH" HOME="$T/home" XDG_DATA_HOME="$T/home/datos" VORTEX_STEAM="$T/steam" VORTEX_PROC="$T/proc"
 export VORTEX_GUARDADOS_MINUTOS=0 USER="${USER:-$(id -un)}"
 printf '"AppState"\n{\n\t"appid"\t"1234"\n\t"name"\t"Mi Juego: Edición Épica"\n}\n' >"$T/steam/steamapps/appmanifest_1234.acf"
