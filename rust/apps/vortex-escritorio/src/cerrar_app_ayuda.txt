@@ -1,0 +1,15 @@
+vortex-cerrar-app: cierra una app POR COMPLETO y libera su memoria al instante (4.0).
+
+Cerrar la ventana no siempre cierra la app: Discord, Steam, Spotify y muchas más se quedan en la
+bandeja o con procesos sueltos, y su RAM sigue ocupada. Esto cierra todo lo que es de esa app:
+  - Flatpak: «flatpak kill» de su id.
+  - Si la app tiene su propio scope de systemd (el gestor de Vortex mete ahí cada app con ventana) y
+    en ese scope solo hay procesos de ella: se para el scope entero.
+  - Si no (abierta desde una terminal, gestor apagado): se cierra su árbol de procesos.
+Primero se le pide que cierre (SIGTERM) y, si a los 5 s sigue, se fuerza. Nunca toca Hyprland, el
+shell, la sesión ni procesos de otro usuario.
+
+  vortex cerrar-app 0xDIRECCION…   las ventanas de Hyprland de la app (lo manda el menú del dock)
+  vortex cerrar-app --pid PID      por número de proceso
+  --nombre NOMBRE                  cómo se llama la app, para el aviso
+  --explicar                       solo dice qué haría, sin cerrar nada (para pruebas)

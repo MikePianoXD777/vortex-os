@@ -2494,6 +2494,20 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "vortex-core",
+ "vortex-gestor",
+]
+
+[[package]]
+name = "vortex-extras"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "vortex-core",
+ "vortex-escritorio",
+ "vortex-gestor",
 ]
 
 [[package]]

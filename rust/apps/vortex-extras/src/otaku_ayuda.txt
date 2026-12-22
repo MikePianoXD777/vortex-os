@@ -1,0 +1,15 @@
+Uso: vortex otaku <comando>
+
+  on                 enciende el modo otaku: 10 fondos de las quintillizas y un toque de personalización
+  off                lo apaga y devuelve tu fondo y tus ajustes de antes
+  alternar           enciende o apaga, según esté
+  estado             dice si está encendido y qué fondo tiene
+  otro               cambia al siguiente fondo (con el modo encendido)
+  elegir             abre el selector de fondos para elegir uno de los 10 (también Super+Shift+W)
+  bajar              baja los fondos otaku sin encender el modo (para el modo normal)
+  borrar             borra los fondos otaku bajados (con el modo apagado)
+  reparar            si el modo está apagado pero los ajustes se quedaron con los suyos, los devuelve
+
+Los fondos se descargan de Wallhaven al encender, a Imágenes/Fondos otaku, y se quedan ahí al
+apagar: en el modo normal los eliges en Ajustes > Tema > Carpeta de fondos. Sin red se usa un
+fondo original de Vortex (audífonos). Con el modo encendido, Ajustes > Tema lo muestra.

@@ -12,13 +12,24 @@
 
 pub mod apariencia;
 pub mod apps;
+pub mod cerrar_app;
 pub mod comunes;
 pub mod consumo;
 pub mod estilos;
+pub mod hypr;
 pub mod ini;
+pub mod pantallas;
+pub mod sesiones;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+
+/// Escribe en la salida de una sola vez; si quien lee ya cerró (`| head`), no pasa nada.
+pub fn decir(texto: &str) {
+    use std::io::Write;
+    let mut s = std::io::stdout().lock();
+    let _ = s.write_all(texto.as_bytes()).and_then(|()| s.flush());
+}
 
 pub const WAYLAND: &str = "/usr/share/wayland-sessions";
 pub const X11: &str = "/usr/share/xsessions";

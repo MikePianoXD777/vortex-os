@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::estilos::Rutas;
+use crate::hypr::{self, hyprctl};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct App {
@@ -83,7 +84,7 @@ fn desktops(dirs: &[PathBuf]) -> Vec<PathBuf> {
     v
 }
 
-fn valor(texto: &str, clave: &str) -> Option<String> {
+pub(crate) fn valor(texto: &str, clave: &str) -> Option<String> {
     let mut entrada = false;
     for l in texto.lines() {
         let t = l.trim();
@@ -101,35 +102,41 @@ fn valor(texto: &str, clave: &str) -> Option<String> {
     None
 }
 
-/// El lanzador de una ventana por su clase (app_id): por `StartupWMClass` y, si no, por el nombre del
-/// archivo (`org.kde.dolphin` → `org.kde.dolphin.desktop`; `firefox` → `firefox.desktop`).
+fn tallo(p: &Path) -> String {
+    p.file_stem()
+        .map(|s| s.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
+}
+
+/// El lanzador que es justo el de esa clase: por `StartupWMClass` y, si no, por el nombre del archivo.
+pub fn desktop_exacto(clase: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+    if clase.is_empty() {
+        return None;
+    }
+    let mut todos = desktops(dirs);
+    let clase = clase.to_lowercase();
+    let i = todos
+        .iter()
+        .position(|p| {
+            fs::read_to_string(p)
+                .ok()
+                .and_then(|t| valor(&t, "StartupWMClass"))
+                .is_some_and(|c| c.to_lowercase() == clase)
+        })
+        .or_else(|| todos.iter().position(|p| tallo(p) == clase))?;
+    Some(todos.swap_remove(i))
+}
+
+/// El lanzador de una ventana por su clase (app_id): el suyo (`desktop_exacto`) y, si no hay, uno que termine en su
+/// nombre (`dolphin` → `org.kde.dolphin.desktop`).
 pub fn desktop_de_clase(clase: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     if clase.is_empty() {
         return None;
     }
-    let todos = desktops(dirs);
-    let clase_min = clase.to_lowercase();
-    for p in &todos {
-        if let Ok(t) = fs::read_to_string(p)
-            && valor(&t, "StartupWMClass").is_some_and(|c| c.to_lowercase() == clase_min)
-        {
-            return Some(p.clone());
-        }
-    }
-    let tallo = |p: &PathBuf| {
-        p.file_stem()
-            .map(|s| s.to_string_lossy().to_lowercase())
-            .unwrap_or_default()
-    };
-    todos
-        .iter()
-        .find(|p| tallo(p) == clase_min)
-        .or_else(|| {
-            todos
-                .iter()
-                .find(|p| tallo(p).ends_with(&format!(".{clase_min}")))
-        })
-        .cloned()
+    desktop_exacto(clase, dirs).or_else(|| {
+        let fin = format!(".{}", clase.to_lowercase());
+        desktops(dirs).into_iter().find(|p| tallo(p).ends_with(&fin))
+    })
 }
 
 /// Quita el escape de systemd (`\x2d` → `-`).
@@ -221,32 +228,13 @@ fn agregar(lista: &mut Vec<App>, a: App) {
     }
 }
 
-fn hyprctl(args: &[&str]) -> Option<String> {
-    let mut c = Command::new("hyprctl");
-    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
-        c.args(["-i", "0"]);
-    }
-    let o = c.args(args).stderr(Stdio::null()).output().ok()?;
-    o.status
-        .success()
-        .then(|| String::from_utf8_lossy(&o.stdout).into_owned())
-}
-
 /// Las ventanas de Hyprland que cuentan como apps: (dirección, clase, pid).
 fn ventanas_hyprland() -> Vec<(String, String, u32)> {
-    let Some(t) = hyprctl(&["clients", "-j"]) else {
-        return vec![];
-    };
-    let Ok(serde_json::Value::Array(v)) = serde_json::from_str::<serde_json::Value>(&t) else {
-        return vec![];
-    };
-    v.iter()
-        .filter_map(|w| {
-            let clase = w.get("class")?.as_str()?.to_string();
-            let dir = w.get("address")?.as_str()?.to_string();
-            let pid = w.get("pid").and_then(|p| p.as_u64()).unwrap_or(0) as u32;
-            (!NO_GUARDAR.contains(&clase.as_str())).then_some((dir, clase, pid))
-        })
+    hypr::ventanas()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|w| !w.direccion.is_empty() && !NO_GUARDAR.contains(&w.clase.as_str()))
+        .map(|w| (w.direccion, w.clase, w.pid))
         .collect()
 }
 

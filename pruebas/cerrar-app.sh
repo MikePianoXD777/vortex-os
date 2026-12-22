@@ -5,6 +5,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 CMD="$PWD/bin/vortex-cerrar-app"
+# El binario de Rust que prueba: el compilado en rust/target (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$PWD/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-cerrar-app-rs" ]] || (cd "$PWD/rust" && cargo build -q -p vortex-escritorio) || exit 1
 export VORTEX_CERRAR_ESPERA=2
 fallos=0
 bien() { printf '  ok  %s\n' "$1"; }
@@ -47,6 +50,19 @@ sleep 0.3
 ! vivo "$app2" && ! vivo "$hijo2" && bien "la app y su hijo terco se cerraron" || mal "quedó algo de la segunda app"
 vivo "$vecino" && bien "el proceso vecino (fuera del árbol) sigue vivo" || mal "cerró un proceso que no era de la app"
 kill "$vecino" 2>/dev/null
+
+echo "Lo que no es de la app aunque cuelgue de ella"
+cp "$(command -v sleep)" "$tmp/quickshell"   # un «shell» de mentira, abierto desde la app
+bash -c 'echo $$ >"'"$tmp"'/app3"; "'"$tmp"'/quickshell" 300 & echo $! >"'"$tmp"'/shell3"; sleep 300 & wait' &
+esperar_pid "$tmp/app3" && esperar_pid "$tmp/shell3" || mal "no arrancó la tercera app"
+sleep 0.3
+app3="$(cat "$tmp/app3")"; shell3="$(cat "$tmp/shell3")"
+"$CMD" --pid "$shell3" 2>/dev/null; vivo "$shell3" && bien "no cierra el shell" || mal "cerró el shell"
+"$CMD" --pid "$app3" && ! vivo "$app3" && vivo "$shell3" && bien "cierra la app y deja el shell que se abrió desde ella" || mal "la app o el shell quedaron mal"
+kill -9 "$shell3" 2>/dev/null
+# El comando escrito en una terminal que se pide cerrar: el abuelo del comando sigue vivo y acaba su trabajo.
+bash -c 'echo $$ >"'"$tmp"'/abuelo"; bash -c "\"'"$CMD"'\" --pid $$; true" 2>"'"$tmp"'/err"; echo sigo >"'"$tmp"'/sigo"'
+[[ -e "$tmp/sigo" ]] && grep -q 'no cierro' "$tmp/err" && bien "no cierra aquello de lo que cuelga el propio comando" || mal "se cerró a sí mismo"
 
 echo "Gestor: los scopes nuevos esperan 5 s, no 90"
 G=rust/apps/vortex-gestor/src/gestor.rs

@@ -33,12 +33,12 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-clips` | 166 | Los últimos 30 s: maneja gpu-screen-recorder y sigue al monitor enfocado | `clips.sh` | media | hecho |
 | `vortex-disco` | 246 | Avisos de disco casi lleno y salud SMART | `disco.sh` | media | hecho |
 | `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | hecho |
-| `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | no propia | baja | 2 |
-| `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | 2 |
-| `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | 2 |
-| `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | 3 |
-| `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | 3 |
-| `vortex-otaku` | 540 | Modo otaku: baja fondos de Wallhaven y cambia y devuelve los ajustes del shell | `otaku.sh` | media | 3 |
+| `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | `pantallas.sh` | baja | hecho (`vortex-escritorio`) |
+| `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | hecho (`vortex-escritorio`) |
+| `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | hecho (`vortex-escritorio`) |
+| `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | hecho (`vortex-extras`) |
+| `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | hecho (`vortex-extras`) |
+| `vortex-otaku` | 540 | Modo otaku: baja fondos de Wallhaven y cambia y devuelve los ajustes del shell | `otaku.sh` | media | hecho (`vortex-extras`) |
 | `vortex-restore` | 253 | Puntos de restauración de la configuración, sobre un repo git aparte | `restore.sh` | alta | 4 |
 | `vortex-arreglar` | 562 | «Algo no funciona»: revisa sonido, red, disco, pacman… y arregla lo que puede | `arreglar.sh` | alta | 4 |
 | `vortex-reporte` | 147 | Junta el reporte del equipo y le quita usuario, IP, MAC y correos | `reporte.sh` | media | 4 |
