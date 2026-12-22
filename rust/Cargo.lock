@@ -2347,6 +2347,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-bench"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "regex",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "vortex-bt-agente"
 version = "0.1.0"
 dependencies = [

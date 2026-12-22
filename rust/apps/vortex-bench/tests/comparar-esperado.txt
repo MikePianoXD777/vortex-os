@@ -1,0 +1,13 @@
+A: CachyOS (2026-01-01T10:00:00)
+B: Vortexine's OS (2026-01-02T10:00:00)
+
+                                                      A          B   B frente a A
+  RAM usada en reposo (total − disponible)         1500        900   1.67x más ligero
+  RAM ocupada en reposo (como htop)                1200       1300   0.92x más pesado
+  RAM del escritorio                              400.5     200.25   2.00x más ligero
+  RAM de toda la sesión del usuario               900.0          0   
+  Procesos                                          300        250   1.20x más ligero
+  Servicios del sistema activos                      40         40   1.00x más ligero
+  Servicios de usuario activos                       20         25   0.80x más pesado
+  Paquetes instalados                              1200       1100   1.09x más ligero
+  Disco usado en /                                 20.1       18.0   1.12x más ligero

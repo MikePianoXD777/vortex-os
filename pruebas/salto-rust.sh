@@ -57,7 +57,7 @@ done
 # Los ayudantes de bin/ ya sin Python ni bash viejo: solo ejecutan su binario de Rust (el del gestor sale con 3
 # si falta, para que systemd no lo reintente).
 for par in bt-agente:vortex-bt-agente tareas:vortex-tareas-rs usb:vortex-usb-rs enlace:vortex-enlace-rs \
-  pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs mcp:vortex-mcp-rs; do
+  pdf:vortex-pdf-rs memoria:vortex-memoria-rs gestor:vortex-gestor-rs mcp:vortex-mcp-rs bench:vortex-bench-rs; do
   a="${par%%:*}" binario="${par#*:}"
   echo "bin/vortex-$a (solo Rust)"
   printf '#!/bin/sh\necho "rust $*"\n' >"$tmp/lib/$binario"
