@@ -120,6 +120,47 @@ fn el_panel_de_voz() {
     assert!(d.path().join("panel-respuesta.png").is_file());
 }
 
+/// Con la letra del sistema y con la escala que sea, los tres botones se ven completos (el cuerpo del panel recorta
+/// lo que se sale, y no se desplaza a los lados).
+#[test]
+fn los_tres_botones_de_la_bienvenida_caben() {
+    for escala in ["1.0", "0.85", "1.5"] {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("config/serpantinum")).unwrap();
+        std::fs::write(
+            d.path().join("config/serpantinum/settings.json"),
+            format!(r#"{{"general": {{"uiScale": {escala}}}}}"#),
+        )
+        .unwrap();
+        let r = ventana(d.path(), &[], 120);
+        let b = &r["bienvenida"];
+        eprintln!("escala {escala}: {b}");
+        let (ancho, alto) = (b["ancho"].as_f64().unwrap(), b["alto"].as_f64().unwrap());
+        let botones = b["botones"].as_array().unwrap();
+        assert_eq!(botones.len(), 3, "{b}");
+        for x in botones {
+            let n = |k: &str| x[k].as_f64().unwrap();
+            assert!(
+                n("x") >= -0.5 && n("x") + n("ancho") <= ancho + 0.5,
+                "escala {escala}: se sale a lo ancho ({ancho}): {x}"
+            );
+            assert!(
+                n("y") >= -0.5 && n("y") + n("alto") <= alto + 0.5,
+                "escala {escala}: no queda a la vista ({alto}): {x}"
+            );
+            assert_eq!(x["recortado"], false, "escala {escala}: {x}");
+        }
+        // Ninguno encima de otro (sin acomodar, todos caen en 0,0 y «caben»).
+        for par in botones.windows(2) {
+            let n = |i: usize, k: &str| par[i][k].as_f64().unwrap();
+            assert!(
+                n(1, "x") >= n(0, "x") + n(0, "ancho") || n(1, "y") >= n(0, "y") + n(0, "alto"),
+                "escala {escala}: {par:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn con_ui_scale_085_el_panel_mide_357x204() {
     let d = tempfile::tempdir().unwrap();

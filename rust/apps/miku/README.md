@@ -12,12 +12,8 @@ paquete**: aquí abajo está lo que falta para poder quitarlo.
 
 ## Lo que hay que igualar
 
-Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates. Lo que ya se arregló está en «Arreglado».
-
-### Fallas que se notan
-
-4. **Botones del panel de solo voz** (`Panel.qml`): van en un `Row` sin desplazamiento a los lados. Los tres de la
-   bienvenida del modo compañera parecen no caber en el ancho del panel; en Python salía una barra. Falta medirlo.
+Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates. Las cuatro fallas que se notaban ya
+están arregladas; quedan las diferencias menores.
 
 ### Arreglado
 
@@ -34,6 +30,9 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
   final y, con los tres proveedores conocidos, que se cierre sin «[DONE]» ni `finish_reason`. De «otra» no se sabe si
   los manda, así que ahí un cierre limpio se acepta. Prueba:
   `tests/ia.rs::una_respuesta_cortada_no_pasa_por_completa`.
+- **Los botones de la bienvenida del modo compañera no cabían** en el panel de solo voz: medían 682 px en un cuerpo de 392 y
+  el «No» quedaba fuera, sin forma de llegar a él. Ahora pasan a otra fila. Prueba:
+  `qt/tests/interfaz.rs::los_tres_botones_de_la_bienvenida_caben` (escalas 0.85, 1 y 1.5).
 
 ### Diferencias menores
 
@@ -96,8 +95,8 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
 - **La persona** (`persona/*.txt`), `voces.json` y **la página web** del avatar (`web/`, three.js y VRM) no son Python:
   son datos que usan las dos versiones y se quedan en `apps/miku`.
 
-Para quitar PySide6 basta con retirar la ventana de Python (`app.py`, `asistente.py`, `ui_*.py`, `colores.py`), después de
-arreglar las cuatro fallas de arriba. Las voces de esta lista no usan PySide6. El `.so` de onnxruntime que carga `miku-voz`
+Para quitar PySide6 basta con retirar la ventana de Python (`app.py`, `asistente.py`, `ui_*.py`, `colores.py`).
+Las voces de esta lista no usan PySide6. El `.so` de onnxruntime que carga `miku-voz`
 viene hoy en `python-onnxruntime-cpu`.
 
 ## Pruebas

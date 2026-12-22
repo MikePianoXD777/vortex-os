@@ -110,6 +110,7 @@ Window {
             // El cuerpo
             Flickable {
                 id: cuerpo
+                objectName: "cuerpo"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -226,8 +227,11 @@ Window {
                         }
                     }
                     // Botones bajo la respuesta (Activar Claude / Iniciar sesión).
-                    Row {
+                    // En varias filas si no caben en una (los tres de la bienvenida del modo compañera).
+                    Flow {
+                        id: botones
                         objectName: "botones"
+                        width: parent.width
                         visible: botonesRep.count > 0
                         spacing: w.px(8)
                         topPadding: w.px(2)
@@ -238,6 +242,7 @@ Window {
                                 objectName: "boton" + index
                                 property string texto: modelData.texto
                                 property string idAccion: modelData.id
+                                width: Math.min(implicitWidth, botones.width)
                                 height: w.px(34)
                                 hoverEnabled: true
                                 leftPadding: w.px(16)
@@ -246,6 +251,7 @@ Window {
                                 contentItem: Text {
                                     text: parent.texto
                                     verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
                                     color: w.pal.sobreAcento
                                     font.pixelSize: w.px(13)
                                     font.weight: Font.DemiBold
