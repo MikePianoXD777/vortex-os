@@ -2,10 +2,11 @@
 """Prueba de la voz de ElevenLabs contra un servidor falso (sin internet, sin cuenta, sin gastar créditos).
 
 HOME temporal y sin bus de sesión (secret-tool falla y la clave va al archivo 0600 del HOME de prueba):
-no toca tu llavero ni tu miku.json. Comprueba: etiquetas fuera del texto y emociones, el comando
-«vortex-miku elevenlabs ID» (revisa la clave sin gastar, la guarda 0600 y elige la voz), «decir» con la
-voz de ElevenLabs (pide PCM 24 kHz con las etiquetas y eleven_v4_turbo), el respaldo a eleven_v3 si la
-cuenta no tiene el v4, y que una clave mala se explique.
+no toca tu llavero ni tu miku.json. Comprueba: etiquetas fuera del texto, «vortex-miku elevenlabs ID» (revisa
+la clave sin gastar, la guarda 0600 y elige la voz), la voz (voz_worker.py, como la lanzan la ventana y «decir»:
+pide PCM 24 kHz con las etiquetas y eleven_v4_turbo), el respaldo a eleven_v3 si la cuenta no tiene el v4, que
+una clave mala se explique y que Miku se vuelva a abrir con la voz nueva (con un comando de Rust de mentira; el paso
+desde el de verdad se prueba en rust/apps/miku/tests/cli.rs).
 
   python3 -I apps/miku/pruebas/elevenlabs.py
 """
@@ -76,15 +77,23 @@ def main() -> int:
                VORTEX_MIKU_ELEVENLABS_API=f"http://127.0.0.1:{srv.server_address[1]}/v1", VORTEX_MIKU_RAIZ=str(RAIZ))
     (tmp / "rt").mkdir(mode=0o700)
     os.environ.update(env)
-    from miku import asistente, elevenlabs  # noqa: E402  (después de fijar HOME y la API falsa)
+    from miku import elevenlabs  # noqa: E402  (después de fijar HOME y la API falsa)
 
-    print("== Etiquetas y emociones")
+    print("== Etiquetas")
     probar("quita las etiquetas del texto", elevenlabs.quitar_etiquetas("[sighs] Hola... [whispers] ya casi.") == "Hola... ya casi.")
     probar("no toca corchetes que no son etiquetas", elevenlabs.quitar_etiquetas("usa [1] y [x](y)") == "usa [1] y [x](y)")
-    probar("[laughs softly] pone cara alegre", asistente.emocion_de("[laughs softly] Qué bueno.")[0] == "happy")
-    probar("[sighs] pone cara triste", asistente.emocion_de("[sighs] Bueno...")[0] == "sad")
 
-    vortex_miku = [sys.executable, "-I", str(RAIZ / "vortex-miku")]
+    # El comando de Rust: anota lo que le piden y dice que Miku estaba abierta.
+    comando = tmp / "vortex-miku-rs"
+    comando.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp}/comando.log\n")
+    comando.chmod(0o755)
+    env["VORTEX_MIKU_COMANDO"] = str(comando)
+    vortex_miku = [sys.executable, "-I", str(RAIZ / "vortex-miku-python")]
+
+    def decir(texto: str):
+        return subprocess.run([sys.executable, "-I", str(RAIZ / "miku/voz_worker.py"), "--voz", "elevenlabs", "--estilo",
+                               "normal", "--salida", str(wav), texto], env=env, capture_output=True, text=True, check=False)
+
     print("== vortex-miku elevenlabs")
     r = subprocess.run(vortex_miku + ["elevenlabs", VOZ], env={**env, "ELEVENLABS_API_KEY": "clave-mala"},
                        capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -98,12 +107,14 @@ def main() -> int:
            and cfg.get("voz") == "elevenlabs" and cfg.get("elevenlabs_voz") == VOZ and not PEDIDOS)
     probar("la clave queda en un archivo 0600 (sin llavero)", clave.is_file() and (clave.stat().st_mode & 0o777) == 0o600
            and clave.read_text().strip() == "clave-buena")
-    r = subprocess.run(vortex_miku + ["voz"], env=env, capture_output=True, text=True)
-    probar("«vortex-miku voz» la muestra lista y elegida", "* elevenlabs" in r.stdout and "[lista]" in r.stdout.split("* elevenlabs")[1].splitlines()[0])
+    probar("vuelve a abrir a Miku con la voz nueva", (tmp / "comando.log").read_text() == "reabrir\n"
+           and "la volví a abrir" in r.stdout)
+    r = subprocess.run(vortex_miku + ["elevenlabs"], env=env, capture_output=True, text=True)
+    probar("sin nada, dice cómo está", "clave: guardada" in r.stdout and "en uso: sí" in r.stdout and VOZ in r.stdout)
 
     print("== Hablar con ElevenLabs")
     wav = tmp / "frase.wav"
-    r = subprocess.run(vortex_miku + ["decir", "[sighs] Hola... soy Miku.", "-o", str(wav)], env=env, capture_output=True, text=True)
+    r = decir("[sighs] Hola... soy Miku.")
     p = PEDIDOS[-1] if PEDIDOS else {}
     probar("pide PCM 24 kHz con eleven_v4_turbo y las etiquetas", r.returncode == 0 and p.get("model_id") == "eleven_v4_turbo"
            and p.get("ruta", "").endswith(f"/text-to-speech/{VOZ}?output_format=pcm_24000") and p.get("text") == "[sighs] Hola... soy Miku.")
@@ -114,11 +125,16 @@ def main() -> int:
     except (OSError, wave.Error):
         probar("deja un WAV con el audio", False)
     SIN_V4.set()
-    r = subprocess.run(vortex_miku + ["decir", "Otra frase.", "-o", str(wav)], env=env, capture_output=True, text=True)
+    r = decir("Otra frase.")
     probar("si la cuenta no tiene el v4, usa eleven_v3", r.returncode == 0 and [x.get("model_id") for x in PEDIDOS[-2:]] == ["eleven_v4_turbo", "eleven_v3"])
     clave.write_text("clave-mala\n")
-    r = subprocess.run(vortex_miku + ["decir", "Hola.", "-o", str(wav)], env=env, capture_output=True, text=True)
+    r = decir("Hola.")
     probar("clave mala sin voz local de respaldo: lo explica", r.returncode != 0 and "no aceptó la clave" in r.stderr)
+    r = subprocess.run([sys.executable, "-I", str(RAIZ / "miku/voz_worker.py"), "--voz", "elevenlabs"], env=env,
+                       input='{"id": 1, "texto": "Hola."}\n{"cmd": "salir"}\n', capture_output=True, text=True, check=False)
+    r = [json.loads(l) for l in r.stdout.splitlines()]
+    probar("como la lanza la ventana: contesta «listo» y el error de la frase", len(r) == 2 and r[0].get("listo") is True
+           and "no aceptó la clave" in r[1].get("error", ""))
 
     r = subprocess.run(vortex_miku + ["elevenlabs", "quitar"], env=env, capture_output=True, text=True)
     cfg = json.loads((tmp / ".config/vortex/miku.json").read_text())

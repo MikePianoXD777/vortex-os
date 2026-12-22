@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba de la voz (sin reproducir nada): genera la frase de referencia con la voz normal y con tres
+"""Prueba de la voz Supertonic en Python (el respaldo de ElevenLabs), sin reproducir nada: genera la frase de referencia con la voz normal y con tres
 variantes del estilo de Miku, las guarda como .ogg, mide tono, ritmo y volumen, y comprueba con el oído
 (whisper) que se entienden.
 
@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from miku import audio, motor_voz, oido, rutas, voces  # noqa: E402
+from miku import audio, motor_voz, rutas, voces  # noqa: E402
 from miku.voz_worker import Voz  # noqa: E402
 from pruebas.f0 import tono  # noqa: E402
 
@@ -40,9 +40,13 @@ def a_ogg(x: np.ndarray, sr: int, destino: Path) -> None:
 
 def entendido(x: np.ndarray, sr: int) -> str:
     """Pasa el audio por el oído de Miku (16 kHz, 16 bits, mono) y devuelve lo que transcribe."""
-    r = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "-", "-f", "s16le", "-ar", "16000", "-ac", "1", "-"],
+    r = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "-", "-f", "wav", "-ar", "16000", "-ac", "1", "-"],
                        input=audio.a_wav(x, sr), capture_output=True, check=True)
-    return oido.transcribir(r.stdout)
+    # La misma orden que oido.rs.
+    r = subprocess.run([os.environ.get("VORTEX_MIKU_WHISPER") or "whisper-cli", "-m", str(rutas.OIDO / "ggml-small-q5_1.bin"),
+                        "-l", "es", "-t", str(rutas.hilos()), "-bs", "1", "-bo", "1", "-np", "-nt", "-otxt", "-f", "-"],
+                       input=r.stdout, capture_output=True, timeout=90, check=True, cwd=rutas.runtime())
+    return " ".join(r.stdout.decode("utf-8", "replace").split())
 
 
 def palabras(t: str) -> list[str]:

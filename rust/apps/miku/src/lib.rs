@@ -28,5 +28,5 @@ pub mod sha256;
 pub mod sistema;
 pub mod voz;
 
-pub const VERSION: &str = "4.0.0";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const NOMBRE: &str = "Miku";

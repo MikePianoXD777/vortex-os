@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// Para reconocer nuestro proceso por su línea de órdenes: la app de Python y la de Rust.
+/// Para reconocer nuestro proceso por su línea de órdenes. `miku/app.py` era la ventana en Python: al actualizar puede
+/// seguir abierta, y Super+O tiene que cerrarla.
 const MARCAS_CMDLINE: [&str; 2] = ["miku/app.py", "miku-rs"];
 
 /// (ppid, pgrp, estado) de un proceso, o `None` si ya no existe.
@@ -118,49 +119,39 @@ pub fn cerrar_todo(pid: u32) {
     let _ = std::fs::remove_dir_all(crate::rutas::runtime().join("vortex-miku")); // audios temporales de la voz
 }
 
-/// La versión en Rust de la app (`miku-rs`), si está instalada: `VORTEX_RUST_BIN` o `/usr/lib/vortex`.
-fn app_rust() -> Option<PathBuf> {
-    let carpeta = std::env::var_os("VORTEX_RUST_BIN")
+/// Dónde va la ventana (`miku-rs`): `VORTEX_RUST_BIN` o `/usr/lib/vortex`.
+fn ventana() -> PathBuf {
+    std::env::var_os("VORTEX_RUST_BIN")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| "/usr/lib/vortex".into());
-    let b = carpeta.join("miku-rs");
-    sistema::es_ejecutable(&b).then_some(b)
+        .unwrap_or_else(|| "/usr/lib/vortex".into())
+        .join("miku-rs")
 }
 
 /// Cómo se abre la app: (programa, argumentos, variables de más).
 type OrdenApp = (PathBuf, Vec<String>, Vec<(String, String)>);
 
 fn orden_de_la_app(rutas: &crate::rutas::Rutas) -> Result<OrdenApp, String> {
-    let python = || sistema::cual("python3").unwrap_or_else(|| "python3".into());
-    // VORTEX_MIKU_APP: pruebas. Un .py corre con Python; cualquier otra cosa, tal cual.
+    // VORTEX_MIKU_APP: pruebas.
     if let Some(app) = std::env::var_os("VORTEX_MIKU_APP").filter(|v| !v.is_empty()) {
-        let app = PathBuf::from(app);
-        if app.extension().is_some_and(|e| e == "py") {
-            return Ok((python(), vec!["-I".into(), app.to_string_lossy().into()], vec![]));
-        }
-        return Ok((app, vec![], vec![]));
+        return Ok((app.into(), vec![], vec![]));
     }
-    // 4.0: si está la versión en Rust (paquete vortex-rust) se usa esa: la misma Miku (persona, web, voz y
-    // configuración de siempre), menos memoria. VORTEX_MIKU_PYTHON=1 obliga a usar la de Python.
-    if std::env::var_os("VORTEX_MIKU_PYTHON").is_none_or(|v| v.is_empty())
-        && let Some(b) = app_rust()
-    {
-        return Ok((
-            b,
-            vec![],
-            vec![
-                ("VORTEX_MIKU_RAIZ".into(), rutas.raiz.to_string_lossy().into()),
-                ("MALLOC_ARENA_MAX".into(), "2".into()),
-                ("MALLOC_TRIM_THRESHOLD_".into(), "131072".into()),
-            ],
+    let b = ventana();
+    if !sistema::es_ejecutable(&b) {
+        return Err(format!(
+            "falta {}, del paquete vortex-rust: corre «vortex actualizar»",
+            b.display()
         ));
     }
-    let app = rutas.raiz.join("miku/app.py");
-    if !app.is_file() {
-        return Err(format!("no encuentro la app de Miku ({}).", app.display()));
-    }
-    Ok((python(), vec!["-I".into(), app.to_string_lossy().into()], vec![]))
+    Ok((
+        b,
+        vec![],
+        vec![
+            ("VORTEX_MIKU_RAIZ".into(), rutas.raiz.to_string_lossy().into()),
+            ("MALLOC_ARENA_MAX".into(), "2".into()),
+            ("MALLOC_TRIM_THRESHOLD_".into(), "131072".into()),
+        ],
+    ))
 }
 
 /// Abre la app, aparte de este comando: sesión propia, para poder cerrarla entera después.
@@ -173,7 +164,7 @@ pub fn lanzar(cx: &Ctx, extra: &[(&str, &str)]) -> i32 {
     };
     let (programa, args, vars) = match orden_de_la_app(&cx.rutas) {
         Ok(o) => o,
-        Err(e) => return error(&format!("no pude abrir a Miku ({e})"), 1),
+        Err(e) => return error(&format!("no pude abrir a Miku: {e}."), 1),
     };
     let mut c = Command::new(&programa);
     c.args(&args).stdin(Stdio::null());
@@ -275,6 +266,12 @@ pub fn reabrir_si_esta_abierta(cx: &Ctx) -> bool {
     cerrar_todo(pid);
     lanzar(cx, &[]);
     true
+}
+
+/// `reabrir`: lo pide la parte de Python (`natural` y `elevenlabs`) cuando cambia la voz. 0 = estaba abierta y se volvió
+/// a abrir; 3 = estaba cerrada.
+pub fn reabrir(cx: &Ctx) -> i32 {
+    if reabrir_si_esta_abierta(cx) { 0 } else { 3 }
 }
 
 /// Corre algo y espera como mucho `segundos` (después lo mata). `true` si salió bien a tiempo.

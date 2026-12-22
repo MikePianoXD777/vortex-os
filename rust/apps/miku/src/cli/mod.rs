@@ -1,6 +1,5 @@
-//! El comando `vortex-miku` en Rust: los mismos subcomandos, textos, códigos de salida y archivos que el
-//! lanzador de Python (`apps/miku/vortex-miku-python`). Lo que hay que ver con la voz natural y con ElevenLabs
-//! (instalar PyTorch, guardar la clave en el llavero) se queda en Python: aquí solo se le pasa.
+//! El comando `vortex-miku`. Lo que hay que ver con la voz natural y con ElevenLabs (instalar PyTorch, guardar la
+//! clave en el llavero) se queda en Python (`apps/miku/vortex-miku-python`): aquí solo se le pasa.
 //!
 //!   proc      abrir, cerrar y reconocer la app (PID, candado, cerrar todo lo que lanzó)
 //!   ajustes   avatar, internet, estado, modelo, cámara, compañera, platicadora, habla-sola, sentimientos
@@ -62,14 +61,7 @@ pub fn error(texto: &str, codigo: i32) -> i32 {
     codigo
 }
 
-/// El mensaje del sistema sin el « (os error N)» que le pone Rust: «No such file or directory».
-pub fn strerror(e: &std::io::Error) -> String {
-    let t = e.to_string();
-    match t.rfind(" (os error ") {
-        Some(i) => t[..i].to_string(),
-        None => t,
-    }
-}
+pub use crate::sistema::strerror;
 
 /// on/off y sus sinónimos (en minúsculas).
 pub fn si_no(texto: &str) -> Option<bool> {
@@ -112,6 +104,7 @@ pub fn principal(argv: &[String]) -> i32 {
         "habla-sola" | "habla_sola" => ajustes::habla_sola(&cx, args),
         "sentir" => sentir::sentir(&cx, args),
         "mostrar" => proc::mostrar(&cx),
+        "reabrir" => proc::reabrir(&cx),
         "chat" | "mini" => proc::chat(&cx),
         otra => error(&format!("no conozco «{otra}». Mira: vortex-miku ayuda"), 2),
     }

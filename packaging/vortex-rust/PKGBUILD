@@ -28,12 +28,11 @@
 #     (/usr/bin/vortex-local-ai, del paquete vortex-local-ai) ejecuta este; ya no queda Python.
 #   - vortex-miku-rs (miku-rs) y miku-aux: Miku (cxx-qt: el panel de voz y el avatar en QtWebEngine, con los mismos
 #     colores) y sus ayudantes (el servidor MCP de las acciones, el hook de internet y los mejores momentos). La
-#     persona, la página web (web/), el catálogo de voces y la voz en Python (Supertonic, voz natural, ElevenLabs)
-#     siguen en el paquete vortex-miku: el lanzador (/usr/bin/vortex-miku) salta a este binario si existe y le pasa
-#     VORTEX_MIKU_RAIZ; con VORTEX_MIKU_PYTHON=1 se fuerza la de Python.
+#     persona, la página web (web/), el catálogo de voces, la voz natural y ElevenLabs (en Python) siguen en el paquete
+#     vortex-miku. La ventana de Python se retiró.
 #   - vortex-miku-rs: el comando «vortex-miku» en Rust (avatar, estado, modelo, voz, ia, cámara, compañera, habla-sola,
-#     grabar, sentir…), con los mismos textos, códigos y archivos que el de Python. El lanzador /usr/bin/vortex-miku
-#     (paquete vortex-miku) salta a este si existe. Solo «natural» y «elevenlabs» (instalar la voz con pip, la clave en
+#     grabar, sentir…), con los mismos textos, códigos y archivos que tenía el de Python. /usr/bin/vortex-miku
+#     (paquete vortex-miku) solo ejecuta este. Solo «natural» y «elevenlabs» (instalar la voz con pip, la clave en
 #     el llavero) se le pasan a vortex-miku-python.
 #   - miku-voz (vortex-miku-voz): la voz de fábrica de Miku (Supertonic 3) en Rust, con el protocolo de voz_worker.py;
 #     onnxruntime se carga al arrancar (la libonnxruntime.so de python-onnxruntime-cpu), no se baja al compilar.

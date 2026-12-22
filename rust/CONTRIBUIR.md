@@ -13,7 +13,7 @@ oficial hasta que la de Rust la iguale: **no se le quita nada a nadie**.
 | **El tester** | Prueba todo en Vortexine's OS (en la VM) antes de cada unión | — |
 | **Mike** | Revisa, une a `main`, publica y hace las Releases. **Solo él.** | — |
 
-Miku y Vortex Studio no se reescriben por ahora.
+Vortex Studio no se reescribe por ahora.
 
 ## Qué instalar
 

@@ -125,12 +125,11 @@ fn vram_gib() -> f64 {
     if sistema::cual("nvidia-smi").is_none() {
         return 0.0;
     }
-    let Ok(o) = Command::new("nvidia-smi")
-        .args(["--query-gpu=memory.total", "--format=csv,noheader,nounits"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-    else {
+    let Ok(o) = sistema::correr(
+        Command::new("nvidia-smi").args(["--query-gpu=memory.total", "--format=csv,noheader,nounits"]),
+        None,
+        sistema::limite(10),
+    ) else {
         return 0.0;
     };
     String::from_utf8_lossy(&o.stdout)
@@ -200,18 +199,25 @@ fn asomarse_si_toca(cx: &Ctx, cfg: &crate::config::Config) -> bool {
 ///   sentir jugando JUEGO MINUTOS CPU GPU   cada minuto mientras juegas: ¿toca asomarse? (platicadora)
 ///   sentir preguntar TEXTO [ESPERA]        al terminar de jugar: se abre y te pregunta cómo te fue
 ///   sentir decir FRASE [ESPERA]            el aviso en sí (tras ESPERA segundos)
+///
+/// Si sus notas no se pueden leer o guardar, lo dice y sale con 1, sin avisar ni abrir nada (como no queda anotado
+/// que ya avisó, avisaría cada vez).
 pub fn sentir(cx: &Ctx, args: &[String]) -> i32 {
+    sentir_con(cx, args).unwrap_or_else(|e| error(&format!("no pude leer o guardar sus notas: {e}"), 1))
+}
+
+fn sentir_con(cx: &Ctx, args: &[String]) -> Result<i32, String> {
     let cfg = cx.cfg();
     let a = |i: usize| args.get(i).map(String::as_str);
     let orden = a(0).unwrap_or("");
     if orden == "revisar" && asomarse_si_toca(cx, &cfg) {
-        return 0;
+        return Ok(0);
     }
     if orden == "aviso" && args.len() >= 2 {
-        return aviso(cx, &args[1]);
+        return Ok(aviso(cx, &args[1]));
     }
     if !cfg.sentimientos {
-        return 0;
+        return Ok(0);
     }
     // «int(s) if s.isdigit() else 0»
     let numero = |s: Option<&str>| -> i64 {
@@ -225,36 +231,40 @@ pub fn sentir(cx: &Ctx, args: &[String]) -> i32 {
         }
     };
     let corazon = Corazon::real();
+    // Lo que acaba de decir o cambiar su corazón, si sus notas se pudieron leer y guardar.
+    let bien = || corazon.fallo().map_or(Ok(()), Err);
     match orden {
         "partida" if args.len() >= 3 => {
             let (juego, minutos) = (args[1].as_str(), numero(a(2)));
             let (cpu, gpu) = (numero(a(3)), numero(a(4)));
             let frase = corazon.evento_partida(juego, minutos, cpu, gpu);
+            bien()?;
             if cfg.habla_sola {
                 // Que primero salga el resumen de la partida. Si ya te quiere decir lo que siente, este es su
                 // momento: acabas de dejar de jugar (se revisa otra vez que no estés ocupado).
                 if corazon.quiere_declararse() {
                     despues(&["declarar"], 90);
-                    return 0;
+                    return Ok(0);
                 }
                 let pregunta = if cfg.platicadora {
                     corazon.pregunta_partida(juego, minutos, cpu, gpu)
                 } else {
                     String::new()
                 };
+                bien()?;
                 if pregunta.is_empty() {
                     decir_sola(&frase, 90);
                 } else {
                     despues(&["preguntar", &pregunta], 20); // tras el resumen de la partida
                 }
             }
-            0
         }
         "jugando" if args.len() >= 3 => {
             if !cfg.platicadora {
-                return 0;
+                return Ok(0);
             }
             let frase = corazon.visita_jugando(&args[1], numero(a(2)), numero(a(3)), numero(a(4)));
+            bien()?;
             if !frase.is_empty() {
                 if sistema::cual("notify-send").is_some() {
                     proc::correr_con_limite(
@@ -273,43 +283,44 @@ pub fn sentir(cx: &Ctx, args: &[String]) -> i32 {
                 }
                 abrir_con(cx, "VORTEX_MIKU_VISITA", &frase);
             }
-            0
         }
         "preguntar" if args.len() >= 2 => {
             dormir(numero(a(2)));
             if cfg.platicadora && corazon.ocupado().is_empty() {
                 abrir_con(cx, "VORTEX_MIKU_PREGUNTA", &args[1]);
             }
-            0
         }
         "revisar" => {
             if !cfg.habla_sola {
-                return 0;
+                return Ok(0);
             }
             let mut frase = corazon.revisar();
             if frase.is_empty() && corazon.momento_de_declararse() {
                 frase = corazon.invitar_a_declararse();
             }
+            bien()?;
             decir_sola(&frase, 0);
-            0
         }
         "declarar" => {
             dormir(numero(a(1)));
             if cfg.habla_sola && corazon.momento_de_declararse() {
-                decir_sola(&corazon.invitar_a_declararse(), 0);
+                let frase = corazon.invitar_a_declararse();
+                bien()?;
+                decir_sola(&frase, 0);
             }
-            0
         }
         "decir" if args.len() >= 2 => {
             dormir(numero(a(2)));
             if cfg.habla_sola && corazon.ocupado().is_empty() {
                 decir_sola(&args[1], 0);
             }
-            0
         }
-        _ => error(
-            "uso: vortex-miku sentir partida JUEGO MINUTOS CPU GPU | sentir revisar",
-            2,
-        ),
+        _ => {
+            return Ok(error(
+                "uso: vortex-miku sentir partida JUEGO MINUTOS CPU GPU | sentir revisar",
+                2,
+            ));
+        }
     }
+    Ok(0)
 }

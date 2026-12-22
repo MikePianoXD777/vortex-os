@@ -1,8 +1,9 @@
 # Miku en Rust
 
-Reescritura de `apps/miku` (Python + PySide6). El lanzador `/usr/bin/vortex-miku` abre esta si está instalada; con
-`VORTEX_MIKU_PYTHON=1`, o si falta el binario, corre `vortex-miku-python`. **El Python sigue en el repo y en el
-paquete**: aquí abajo está lo que falta para poder quitarlo.
+Miku entera: el comando, la ventana y la voz de fábrica. Reescritura de lo que era `apps/miku` en Python + PySide6, que ya
+se retiró: el paquete `vortex-miku` no pide PySide6. `/usr/bin/vortex-miku` solo ejecuta `vortex-miku-rs`; si falta el
+binario lo dice y sale con 1 (`VORTEX_MIKU_PYTHON` ya no hace nada). En `apps/miku` quedan sus datos y las dos voces que
+siguen en Python.
 
 | Crate | Qué es |
 |---|---|
@@ -10,12 +11,32 @@ paquete**: aquí abajo está lo que falta para poder quitarlo.
 | `vortex-miku-qt` (`qt/`) | La ventana `miku-rs`: el panel de voz y el avatar (cxx-qt y QtWebEngine). |
 | `vortex-miku-voz` (`voz/`) | `miku-voz`: la voz de fábrica, Supertonic 3 sobre onnxruntime. |
 
-## Lo que hay que igualar
+## Se queda en Python
 
-Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates. Las cuatro fallas que se notaban ya
-están arregladas; quedan las diferencias menores.
+- **Voz natural** (`voz_natural.py` y `vortex-miku natural`): PyTorch, Qwen3-TTS y qwentts.cpp en su propio entorno.
+- **ElevenLabs** (`elevenlabs.py`, `voz_worker.py` y `vortex-miku elevenlabs`). Rust solo lee la clave y quita las etiquetas
+  del texto. Es HTTP con curl: se podría portar. `voz_worker.py` conserva Supertonic en Python porque es la voz de
+  respaldo cuando ElevenLabs falla (`VORTEX_MIKU_VOZ_PYTHON=1` la fuerza también como voz de fábrica).
+- Las dos órdenes las atiende `vortex-miku-python`, que llama el comando de Rust; cuando cambia la voz le pide a este que
+  vuelva a abrir a Miku (`vortex-miku-rs reabrir`: 0 = estaba abierta, 3 = cerrada).
+- **La persona** (`persona/*.txt`), `voces.json` y **la página web** del avatar (`web/`, three.js y VRM) no son Python: son
+  datos, y se quedan en `apps/miku`.
+
+Nada de esto usa PySide6. El `.so` de onnxruntime que carga `miku-voz` viene en `python-onnxruntime-cpu`.
+
+## Quien ya tenía la de Python
+
+Todo sigue en su sitio, porque son los mismos archivos: `~/.config/vortex/miku.json`, las claves (el llavero o
+`~/.config/vortex/*.clave`), sus notas en `Documentos/Miku`, y los modelos, la voz natural y el modelo 3D propio en
+`~/.local/share/vortex/miku`. Super+O, el `.desktop`, Ajustes y `vortex-partida` ya llamaban a `vortex-miku`, y
+`vortex-ollama.service` no cambia. Si la ventana de Python quedó abierta al actualizar, Super+O la cierra. El paquete pide
+`vortex-rust>=0.1.0-45`: con uno más viejo, pacman no lo instala y sigue la Miku que había.
+
+## Diferencias con la de Python
 
 ### Arreglado
+
+Primero, las que se notaban:
 
 - **«Mejores momentos» se caía al mandar el primer aviso.** `momentos::correr_con_limite` pedía siempre la entrada del
   programa que lanza, y `notify-send` va sin ella. Ningún otro aviso del crate tenía ese problema. Prueba:
@@ -34,27 +55,45 @@ están arregladas; quedan las diferencias menores.
   el «No» quedaba fuera, sin forma de llegar a él. Ahora pasan a otra fila. Prueba:
   `qt/tests/interfaz.rs::los_tres_botones_de_la_bienvenida_caben` (escalas 0.85, 1 y 1.5).
 
-### Diferencias menores
+Y las que estaban anotadas como menores. Cada prueba falla con el código de antes:
 
-- **Panel**: baja al final con cualquier texto nuevo; en Python solo con las respuestas (los avisos largos se leían
-  desde el principio).
-- **Errores del sistema**: varios avisos traen «(os error 13)» en inglés; Python decía solo la causa.
-- **`corazon`**: si no puede leer o guardar sus notas, Python lo dice y sale con 1; Rust calla y sale con 0.
-- **Sin tiempo límite** en Rust: `nvidia-smi`, `vortex claude activado`, `claude auth status`, `secret-tool`,
-  `xdg-user-dir`, `hyprctl` (al grabar), `ffprobe`, la miniatura de cada momento y `systemctl` de Ollama. Si uno se
-  cuelga, se cuelga lo que lo llamó.
-- **`cerebro`**: al cancelar solo manda SIGTERM; Python fuerza el cierre de `claude` si a los 2 s sigue vivo.
-- **`ia`**: `limpiar_clave` no quita caracteres invisibles que no son de control (U+200B, por ejemplo); una respuesta de
-  Ollama que no es JSON cuenta como buena; el `ollama serve` propio no va en su sesión aparte y se cierra con SIGKILL
-  (Python: SIGTERM); si se corta la descarga del modelo dice «terminó a medias» y no «Se cortó… Mira tu internet».
-- **`acciones`**: al parar una grabación contesta solo el nombre del archivo; Python daba la ruta completa.
-- **`descargas`**: una redirección que no es segura se rechaza igual (curl), pero el mensaje es «sin conexión».
-- **Entorno**: `VORTEX_MIKU_VISITA`, `_PREGUNTA`, `_COMPANERA` y `_VOZ` no se quitan del entorno al leerlas: las heredan
-  los procesos hijos.
-- **`oido`**: el texto de un error del micrófono trae el nombre de Rust y no el de Python.
-- `interfaz::VERSION` dice 1.3.0 y `lib::VERSION`, 4.0.0.
+| Qué | Ahora | Prueba |
+|---|---|---|
+| `nvidia-smi` colgado | 10 s y la visita va con la voz ligera | `cli::un_nvidia_smi_colgado_no_cuelga_la_visita` |
+| `secret-tool` colgado | 5 s (10 al guardar) y se usa el archivo de la clave | `cli::un_llavero_colgado_no_cuelga_la_clave` |
+| `hyprctl` y `xdg-user-dir` colgados al grabar | 5 s | `cli::grabar_no_se_cuelga_con_hyprctl_ni_xdg_user_dir` |
+| `vortex claude activado` y `claude auth status` colgados | 10 s y se pregunta igual | `cerebro::un_auth_status_colgado_no_cuelga_la_pregunta` |
+| `ffprobe` y la miniatura colgados | 60 s (falla y lo dice) y 120 s (sigue sin ella) | `momentos::ffprobe_o_la_miniatura_colgados_no_cuelgan_el_trabajo` |
+| `systemctl` de Ollama colgado | 15 s (5 al parar) y levanta su `ollama serve` | `ia::el_ollama_propio_se_cierra_con_calma_y_luego_a_la_fuerza` |
+| `ollama serve` propio | en su sesión; SIGTERM y, a los 2 s, SIGKILL | la misma |
+| `claude` que no se va al cancelar | SIGKILL a los 2 s, aunque ya haya otra pregunta | `cerebro::cancelar_cierra_a_la_fuerza_a_un_claude_terco`, `la_pregunta_siguiente_no_salva_al_claude_terco` |
+| `claude` vivo al cerrar a Miku | se espera a que se vaya antes de borrar la conversación | `cerebro::olvidar_espera_a_que_claude_se_vaya` |
+| No puede leer o guardar sus notas | lo dice, sale con 1 y no avisa ni abre nada | `cli::si_no_puede_guardar_sus_notas_lo_dice_y_no_avisa` |
+| Respuesta de Ollama que no es JSON | no cuenta como Ollama ni como modelo bajado | `ia::una_respuesta_de_ollama_que_no_es_json_no_vale` |
+| Descarga de la IA local cortada | «Se cortó… Mira tu internet» | `ia::la_descarga_cortada_dice_que_fue_el_internet` |
+| Clave pegada con caracteres invisibles | se quitan | `ia::la_clave_pegada_pierde_lo_que_no_se_ve` |
+| Avisos largos (y permisos) en el panel | se leen desde el principio | `interfaz::el_panel_de_voz` |
+| `VORTEX_MIKU_VISITA`, `_PREGUNTA`, `_COMPANERA`, `_VOZ`, `_CHAT` | no los heredan los hijos | `interfaz::los_hijos_no_heredan_los_encargos_del_comando` |
+| Errores con «(os error 13)» | solo la causa | `cli::los_errores_del_sistema_no_traen_su_numero` |
+| Al parar una grabación | contesta la ruta completa | `acciones::al_parar_una_grabacion_dice_donde_quedo` |
+| Descarga redirigida a http | «redirección no permitida» | `descargas::una_redireccion_a_http_no_se_sigue_y_lo_dice` |
+| La versión | la del paquete, una sola | `interfaz::la_version_es_la_del_paquete` |
 
-### A propósito distinto (no hay que igualarlo)
+De paso, dos cosas que salieron al probar: unas notas que están pero no se pueden leer ya no se pisan con unas nuevas
+(`cli::unas_notas_que_no_se_pueden_leer_no_se_pisan`; la de Python también las pisaba si no tenía permiso), y un video
+largo en el que no pasa nada ya no tumba «mejores momentos».
+
+`VORTEX_MIKU_LIMITE_MAX=segundos` acorta esos tiempos límite: es para las pruebas.
+
+### Se dejan
+
+- **`oido`**: el texto de un error del micrófono trae el nombre de Rust y no el de Python. Los dos son un detalle técnico
+  entre paréntesis; lo que hay que hacer se dice igual.
+- **Los errores del sistema siguen en inglés** («Not a directory»), como en Python.
+- **Sin límite a propósito**, como en Python: decir una frase con `vortex-miku decir` (la voz natural en la CPU tarda lo que
+  tarda), analizar el sonido y el movimiento de un video largo, y el aviso con botón (espera a que lo cierres).
+
+### A propósito distinto
 
 - La misma frase con Supertonic no da los mismos bytes: el ruido inicial no es el de numpy. Sigue siendo repetible.
 - El filtro de agudos rellena hasta una potencia de dos: cambia los primeros y últimos instantes del audio (0,05 como
@@ -62,7 +101,9 @@ están arregladas; quedan las diferencias menores.
 - El contexto de sentimientos pide además hablar «normal: sin «hmph»…», como la persona.
 - Rust tiene cosas que Python no: el chat mini (`vortex-miku chat`) y el rótulo «Cámara» en el panel.
 
-## Igualado
+## Cómo se comparó con la de Python
+
+El código de Python está en git, antes de este cambio (`git log -- apps/miku/miku/asistente.py`).
 
 «Leído»: las dos versiones lado a lado. «Comparado»: nombres de función y textos con un script, sin leer cada línea.
 «Medido»: mismas entradas al azar a las dos y misma salida (unos 16 800 casos entre todas las funciones).
@@ -87,21 +128,11 @@ están arregladas; quedan las diferencias menores.
 | `descargas.py`, `permiso_web.py`, `rutas.py`, `voces.py` | `descargas.rs`, `permiso_web.rs`, `rutas.rs`, `voz.rs` | comparado |
 | `vortex-miku-python` | `cli/` | `sentir` leído; el resto, comparado |
 
-## Se queda en Python
-
-- **Voz natural** (`voz_natural.py` y `vortex-miku natural`): PyTorch, Qwen3-TTS y qwentts.cpp en su propio entorno.
-- **ElevenLabs** (`elevenlabs.py`, la parte de nube de `voz_worker.py` y `vortex-miku elevenlabs`). Rust solo lee la clave
-  y quita las etiquetas del texto. Es HTTP con curl: se podría portar.
-- **La persona** (`persona/*.txt`), `voces.json` y **la página web** del avatar (`web/`, three.js y VRM) no son Python:
-  son datos que usan las dos versiones y se quedan en `apps/miku`.
-
-Para quitar PySide6 basta con retirar la ventana de Python (`app.py`, `asistente.py`, `ui_*.py`, `colores.py`).
-Las voces de esta lista no usan PySide6. El `.so` de onnxruntime que carga `miku-voz`
-viene hoy en `python-onnxruntime-cpu`.
-
 ## Pruebas
 
 ```sh
 cargo test -p vortex-miku -p vortex-miku-voz   # el motor, el comando y la voz, con programas y servidores falsos
 cargo test -p vortex-miku-qt                   # la ventana, offscreen
+python3 -I apps/miku/pruebas/natural.py        # lo que sigue en Python (desde la raíz del repo; pide numpy)
+python3 -I apps/miku/pruebas/elevenlabs.py
 ```

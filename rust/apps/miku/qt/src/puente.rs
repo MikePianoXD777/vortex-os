@@ -103,6 +103,7 @@ pub struct Modo {
     pub avatar: bool,
     pub nota: String,
     pub cfg: Config,
+    pub arranque: Arranque,
 }
 
 pub static MODO: OnceLock<Modo> = OnceLock::new();
@@ -231,15 +232,15 @@ impl cxx_qt::Initialize for qobject::Miku {
         // El asistente (en pruebas no hay: se simula).
         let asistente = (!prueba)
             .then(|| {
-                let cfg = modo.map(|m| m.cfg.clone())?;
+                let modo = modo?;
                 let salida: vortex_miku::asistente::Salida = Arc::new(move |s| {
                     let _ = hilo.queue(move |obj| obj.aplicar(s));
                 });
                 Some(Asistente::nuevo(
-                    cfg,
+                    modo.cfg.clone(),
                     avatar,
                     Entorno::real(rutas),
-                    Arranque::del_entorno(),
+                    modo.arranque.clone(),
                     salida,
                 ))
             })

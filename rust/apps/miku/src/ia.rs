@@ -128,8 +128,15 @@ pub fn limpiar_clave(clave: &str) -> String {
     let re = Regex::new(r"\x1b?\[20[01]~").unwrap();
     re.replace_all(clave, "")
         .chars()
-        .filter(|c| !c.is_control() && !c.is_whitespace())
+        .filter(|c| !c.is_control() && !c.is_whitespace() && !invisible(*c))
         .collect()
+}
+
+/// Los caracteres de formato (Unicode «Cf») que se cuelan al copiar de una página: guion suave, espacios de ancho
+/// cero, marcas de dirección y BOM.
+fn invisible(c: char) -> bool {
+    matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{feff}')
 }
 
 /// Explica un error HTTP en español.
@@ -230,12 +237,13 @@ impl Ia {
         }
         if self.llavero
             && sistema::cual("secret-tool").is_some()
-            && let Ok(o) = Command::new("secret-tool")
-                .arg("lookup")
-                .args(Self::llavero_args(proveedor))
-                .stdin(Stdio::null())
-                .stderr(Stdio::null())
-                .output()
+            && let Ok(o) = sistema::correr(
+                Command::new("secret-tool")
+                    .arg("lookup")
+                    .args(Self::llavero_args(proveedor)),
+                None,
+                sistema::limite(5),
+            )
             && o.status.success()
         {
             let c = limpiar_clave(&String::from_utf8_lossy(&o.stdout));
@@ -254,21 +262,16 @@ impl Ia {
         let archivo = self.archivo_clave(proveedor);
         if self.llavero && sistema::cual("secret-tool").is_some() {
             let nombre = proveedor_base(proveedor, &self.ollama).nombre;
-            if let Ok(mut h) = Command::new("secret-tool")
-                .args(["store", "--label", &format!("{nombre} (Miku de Vortexine's OS)")])
-                .args(Self::llavero_args(proveedor))
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-            {
-                if let Some(mut e) = h.stdin.take() {
-                    let _ = e.write_all(clave.as_bytes());
-                }
-                if h.wait().map(|s| s.success()).unwrap_or(false) {
-                    let _ = std::fs::remove_file(&archivo);
-                    return Ok("llavero".into());
-                }
+            let r = sistema::correr(
+                Command::new("secret-tool")
+                    .args(["store", "--label", &format!("{nombre} (Miku de Vortexine's OS)")])
+                    .args(Self::llavero_args(proveedor)),
+                Some(clave.as_bytes()),
+                sistema::limite(10),
+            );
+            if r.is_ok_and(|o| o.status.success()) {
+                let _ = std::fs::remove_file(&archivo);
+                return Ok("llavero".into());
             }
         }
         std::fs::create_dir_all(&self.rutas.config_dir)?;
@@ -288,13 +291,13 @@ impl Ia {
 
     pub fn borrar_clave(&self, proveedor: &str) {
         if self.llavero && sistema::cual("secret-tool").is_some() {
-            let _ = Command::new("secret-tool")
-                .arg("clear")
-                .args(Self::llavero_args(proveedor))
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            let _ = sistema::correr(
+                Command::new("secret-tool")
+                    .arg("clear")
+                    .args(Self::llavero_args(proveedor)),
+                None,
+                sistema::limite(5),
+            );
         }
         let _ = std::fs::remove_file(self.archivo_clave(proveedor));
     }
@@ -310,7 +313,8 @@ impl Ia {
         if estado >= 400 {
             return Err(format!("HTTP {estado}"));
         }
-        Ok(serde_json::from_str(&cuerpo).unwrap_or(json!({})))
+        // Si no es JSON no es Ollama (otro servicio en su puerto) o la respuesta llegó a medias.
+        serde_json::from_str(&cuerpo).map_err(|_| "la respuesta no es de Ollama".into())
     }
 
     pub fn ollama_instalado(&self) -> bool {
@@ -330,14 +334,12 @@ impl Ia {
         if !self.ollama_instalado() {
             return false;
         }
-        let unidad = Command::new("systemctl")
-            .args(["--user", "start", UNIDAD_OLLAMA])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
+        let unidad = sistema::correr(
+            Command::new("systemctl").args(["--user", "start", UNIDAD_OLLAMA]),
+            None,
+            sistema::limite(15),
+        )
+        .is_ok_and(|o| o.status.success());
         if unidad {
             self.propio.lock().unwrap().unidad = true;
         } else {
@@ -347,8 +349,8 @@ impl Ia {
                 .last()
                 .unwrap_or("127.0.0.1:11434")
                 .to_string();
-            match Command::new("ollama")
-                .arg("serve")
+            let mut c = Command::new("ollama");
+            c.arg("serve")
                 .env("OLLAMA_HOST", host)
                 .env("OLLAMA_VULKAN", "1")
                 .env("OLLAMA_KEEP_ALIVE", "10m")
@@ -357,9 +359,9 @@ impl Ia {
                 .env("OLLAMA_MAX_LOADED_MODELS", "1")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-            {
+                .stderr(Stdio::null());
+            sistema::nueva_sesion(&mut c);
+            match c.spawn() {
                 Ok(h) => self.propio.lock().unwrap().proceso = Some(h),
                 Err(_) => return false,
             }
@@ -415,16 +417,25 @@ impl Ia {
     pub fn parar_ollama_propio(&self) {
         let mut p = self.propio.lock().unwrap();
         if std::mem::take(&mut p.unidad) {
-            let _ = Command::new("systemctl")
-                .args(["--user", "stop", "--no-block", UNIDAD_OLLAMA])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            let _ = sistema::correr(
+                Command::new("systemctl").args(["--user", "stop", "--no-block", UNIDAD_OLLAMA]),
+                None,
+                sistema::limite(5),
+            );
         }
         if let Some(mut h) = p.proceso.take() {
-            let _ = h.kill();
-            let _ = h.wait();
+            // Con SIGTERM Ollama cierra también sus procesos y suelta la GPU. A la fuerza, solo si no hace caso (y
+            // entonces a todo su grupo: es líder de su sesión).
+            sistema::matar(h.id(), libc::SIGTERM);
+            let limite = Instant::now() + Duration::from_secs(2);
+            while matches!(h.try_wait(), Ok(None)) {
+                if Instant::now() > limite {
+                    sistema::matar_grupo(h.id(), libc::SIGKILL);
+                    let _ = h.wait();
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
         }
     }
 
@@ -517,6 +528,12 @@ impl Ia {
                 progreso("Lista", 1.0);
                 return Ok(());
             }
+        }
+        if r.fallo().is_some() {
+            return Err(ErrorIA::nuevo(
+                "internet",
+                "Se cortó la descarga de la IA local (se perdió la conexión). Mira tu internet y vuelve a intentarlo.",
+            ));
         }
         Err(ErrorIA::nuevo(
             "otro",

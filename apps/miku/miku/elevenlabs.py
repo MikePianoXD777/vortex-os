@@ -27,17 +27,6 @@ TASA = 24000                             # pcm_24000: PCM de 16 bits mono, sin d
 ARCHIVO_CLAVE = rutas.CONFIG_DIR / "elevenlabs.clave"
 _LLAVERO = ["service", "vortex-miku", "cuenta", "elevenlabs"]
 
-# Etiquetas de audio que se le enseñan a Claude (en inglés, que es como mejor las entiende el modelo).
-ETIQUETAS = ("sighs", "whispers", "sad", "softly", "laughs softly", "giggles", "excited", "curious",
-             "nervous", "hesitates", "exhales", "happy", "surprised", "sarcastic")
-# Lo que se le suma a la persona de Claude cuando la voz es ElevenLabs.
-PERSONA = (
-    "Tu voz es natural y expresiva: puedes poner etiquetas de emoción en inglés entre corchetes justo antes "
-    "de la parte que afectan, por ejemplo [sighs], [whispers], [softly], [sad], [laughs softly], [nervous], "
-    "[hesitates], [curious] o [excited]. Usa como mucho una o dos por respuesta y solo cuando de verdad se "
-    "sienta esa emoción; no las expliques ni las escribas de otra forma. No se muestran en pantalla: solo "
-    "cambian cómo suena tu voz."
-)
 _RE_ETIQUETA = re.compile(r"\[\s*([a-zA-Z][a-zA-Z ,'-]{1,30})\s*\](?!\()\s*")
 
 
@@ -48,10 +37,6 @@ class ErrorVoz(Exception):
 def quitar_etiquetas(texto: str) -> str:
     """El texto sin [etiquetas] de emoción (para el globo, el oído y Supertonic)."""
     return re.sub(r"\s{2,}", " ", _RE_ETIQUETA.sub("", texto)).strip()
-
-
-def etiquetas_de(texto: str) -> list[str]:
-    return [m.group(1).strip().lower() for m in _RE_ETIQUETA.finditer(texto)]
 
 
 # ---- La clave -------------------------------------------------------------------------------------

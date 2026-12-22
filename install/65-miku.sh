@@ -6,8 +6,8 @@ fi
 
 paso "Miku, el asistente de voz"
 
-# El paquete vortex-miku (packaging/vortex-miku) trae la app, la voz (Supertonic 3) y el oído
-# (whisper.cpp) y pide sus dependencias a los repos oficiales (pyside6, qt6-webengine, whisper-cpp,
+# El paquete vortex-miku (packaging/vortex-miku) trae el comando y los datos de Miku; el programa es de vortex-rust
+# (que ya instaló 30-escritorio.sh). Pide sus dependencias a los repos oficiales (qt6-webengine, whisper-cpp,
 # python-onnxruntime-cpu...); makepkg las instala solo. Los modelos de voz y de oído no vienen en el
 # paquete: la app los baja la primera vez que la abres. Como el shell, se arma desde este repo.
 # Es opcional: si falla se avisa y la instalación sigue; si la rama del asistente todavía no trae su

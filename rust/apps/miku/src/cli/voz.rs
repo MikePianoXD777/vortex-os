@@ -278,7 +278,7 @@ pub fn decir(cx: &Ctx, args: &[String]) -> i32 {
     codigo
 }
 
-/// El lanzador de Python con todo lo de la voz natural y ElevenLabs. Va junto al código de Miku
+/// El guion de Python con todo lo de la voz natural y ElevenLabs. Va junto al código de Miku
 /// (`vortex-miku-python`); `VORTEX_MIKU_CLI_PY` lo cambia (pruebas).
 fn script_python(cx: &Ctx) -> Option<PathBuf> {
     // Con la variable, solo esa (las pruebas no deben encontrar la del sistema).
@@ -302,7 +302,12 @@ pub fn en_python(cx: &Ctx, argv: &[String]) -> i32 {
         );
     };
     let python = crate::sistema::cual("python3").unwrap_or_else(|| "python3".into());
-    match Command::new(python).arg("-I").arg(script).args(argv).status() {
+    let mut c = Command::new(python);
+    c.arg("-I").arg(script).args(argv);
+    if let Ok(yo) = std::env::current_exe() {
+        c.env("VORTEX_MIKU_COMANDO", yo); // para volver a abrir a Miku con la voz nueva («reabrir»)
+    }
+    match c.status() {
         Ok(s) => s.code().unwrap_or(1),
         Err(e) => error(&format!("no pude lanzar Python: {}", strerror(&e)), 1),
     }
