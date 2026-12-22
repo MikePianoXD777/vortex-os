@@ -17,6 +17,8 @@ SettingsBlob {
     }
 
     function save(fmt) {
+        // Vacío (al borrar para escribir otro) no se guarda: el reloj de la barra se quedaba en blanco.
+        if (String(fmt).trim() === "") return;
         section.timeFormat = fmt;
         let current = Config.getSetting("bar", {});
         if (!current.time) current.time = {};
