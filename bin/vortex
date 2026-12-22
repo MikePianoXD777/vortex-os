@@ -1073,10 +1073,12 @@ COMANDOS_VORTEX=(vortex vortex-bench vortex-mcp vortex-gestor vortex-otaku vorte
 instalar_comandos() {
   local destino="${VORTEX_BIN_DESTINO:-/usr/local/bin}" c
   for c in "${COMANDOS_VORTEX[@]}"; do
-    [[ -f "$VORTEX_DIR/bin/$c" ]] || continue
+    [[ -s "$VORTEX_DIR/bin/$c" ]] || continue
     if cmp -s "$VORTEX_DIR/bin/$c" "$destino/$c"; then continue; fi
-    # install borra el destino y crea otro: un vortex que se esté ejecutando sigue con el suyo.
-    sudo install -Dm755 "$VORTEX_DIR/bin/$c" "$destino/$c" \
+    # Se copia al lado y se cambia de un jalón: un vortex que se esté ejecutando sigue con el suyo, y un apagón a
+    # la mitad no deja el comando vacío (pasó con vortex-restore).
+    { sudo install -Dm755 "$VORTEX_DIR/bin/$c" "$destino/.$c.nuevo" && asentar "$destino" &&
+      sudo mv -f "$destino/.$c.nuevo" "$destino/$c"; } \
       || aviso "no pude actualizar $destino/$c (a mano: sudo install -Dm755 $VORTEX_DIR/bin/$c $destino/$c)"
     # El gestor siempre está corriendo: sin esto, lo nuevo no llega hasta volver a entrar.
     if [[ "$c" == vortex-gestor && -z "${VORTEX_BIN_DESTINO:-}" ]]; then
@@ -1122,27 +1124,104 @@ git_vortex() {
   fi
 }
 
+# Pone un historial de git recién bajado en la carpeta de Vortex. Primero se baja aparte: si no hay red o se corta,
+# la carpeta no se toca. Va a tu caché y no a /tmp, que es RAM.
+clonar_codigo() {
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/vortex" g="$VORTEX_DIR/.git" tmp cambios
+  mkdir -p "$cache" && rm -rf "$cache"/clon.* && tmp="$(mktemp -d "$cache/clon.XXXXXX")" || return 1
+  if ! GIT_TERMINAL_PROMPT=0 git clone -q --no-checkout --single-branch --branch main "$URL_VORTEX" "$tmp/r"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  if [[ -w "$VORTEX_DIR" ]]; then
+    if [[ -e "$g" ]]; then
+      # Tu propia carpeta: el historial dañado se guarda, y lo que tenías distinto, también.
+      local d
+      d="$APARTADOS/$(date +%Y%m%d-%H%M%S)-git"
+      mkdir -p "$d" && mv "$g" "$d/git" || return 1
+      mv "$tmp/r/.git" "$g" || return 1
+      rm -rf "$tmp"
+      git_vortex reset -q origin/main || return 1
+      cambios="$(cambios_codigo)"
+      [[ -z "$cambios" ]] || apartar_cambios "$cambios" 0 >/dev/null || return 1
+      return 0
+    fi
+    mv "$tmp/r/.git" "$g" || return 1
+  else
+    # El nuevo se copia al lado y se cambia de un jalón: un corte a la mitad no deja medio historial.
+    sudo rm -rf "$g.nuevo" && sudo cp -r "$tmp/r/.git" "$g.nuevo" && sudo rm -rf "$g" && sudo mv "$g.nuevo" "$g" || return 1
+  fi
+  rm -rf "$tmp"
+  git_vortex reset -q --hard origin/main
+}
+
+# ¿Al historial le faltan piezas? (un apagón deja vacíos los objetos que git acababa de escribir)
+codigo_danado() {
+  local g="$VORTEX_DIR/.git"
+  [[ -n "$(find "$g/objects" -type f -size 0 ! -name 'tmp_*' ! -name '*.keep' ! -name '*.promisor' -print -quit 2>/dev/null)" ]] && return 0
+  ! git_leer ls-tree -r HEAD >/dev/null 2>&1
+}
+
+# 5.1.9: un apagón mientras git escribía dejaba el código sin poder actualizarse nunca más («index.lock: File exists»,
+# «object file is empty») y «vortex actualizar» solo decía que no pudo traer lo nuevo.
+reparar_codigo() {
+  local g="$VORTEX_DIR/.git" f prendio
+  local -a candados=() vacios=()
+  [[ -d "$g" ]] || return 0
+  if [[ -e "$g.nuevo" ]]; then sudo rm -rf "$g.nuevo"; fi   # una copia que se cortó (clonar_codigo)
+  # Candados de un git que ya no existe: de antes de prender la PC o de hace más de 5 minutos.
+  if ! pgrep -x git >/dev/null 2>&1; then
+    prendio="$(($(date +%s) - $(cut -d. -f1 /proc/uptime)))"
+    mapfile -t candados < <(find "$g" -name '*.lock' -type f \( -mmin +5 -o ! -newermt "@$prendio" \) 2>/dev/null)
+    if ((${#candados[@]})); then
+      if [[ -w "$g" ]]; then rm -f -- "${candados[@]}"; else sudo rm -f -- "${candados[@]}"; fi
+    fi
+  fi
+  if codigo_danado; then
+    if [[ -w "$VORTEX_DIR" && -s "$g/HEAD" && "$(cat "$g/HEAD")" != "ref: refs/heads/main" ]]; then
+      aviso "el historial de git de tu carpeta $VORTEX_DIR está dañado y no está en main: no la toco"
+      return 1
+    fi
+    echo "El código de Vortexine's quedó dañado (pasa si la PC se apaga de golpe): lo bajo otra vez…"
+    clonar_codigo
+    return
+  fi
+  # El índice es solo una caché: si quedó vacío o ilegible, se rehace.
+  if [[ ! -s "$g/index" ]] || ! git_leer ls-files >/dev/null 2>&1; then
+    if [[ -w "$g" ]]; then rm -f "$g/index"; else sudo rm -f "$g/index"; fi
+    git_vortex reset -q || true
+  fi
+  # Archivos que quedaron vacíos: no son cambios tuyos, así que se restauran sin preguntarte nada.
+  while IFS= read -r -d '' f; do
+    [[ -f "$VORTEX_DIR/$f" && ! -s "$VORTEX_DIR/$f" ]] || continue
+    [[ "$(git_leer cat-file -s "HEAD:$f" 2>/dev/null || echo 0)" != 0 ]] && vacios+=("$f")
+  done < <(git_leer ls-files -m -z 2>/dev/null)
+  ((${#vacios[@]})) || return 0
+  git_vortex checkout -q HEAD -- "${vacios[@]}" || return 1
+  bien "restauré ${#vacios[@]} archivos del código que un apagón dejó vacíos"
+}
+
+# Lo nuevo de GitHub; si se corta internet, se espera y se intenta otra vez.
+bajar_codigo() {
+  local i
+  for i in 1 2 3; do
+    git_vortex fetch -q origin main && return 0
+    ((i < 3)) || break
+    esperar_red || return 1
+    sleep "${VORTEX_ESPERA:-5}"
+  done
+  return 1
+}
+
 # Trae el código nuevo de Vortex. Las ISO hasta la 1.3 dejaron /usr/share/vortex-os sin .git: la primera
 # vez se convierte en un clon del repo público (lo de la carpeta es una copia de él: se reemplaza).
 traer_vortex() {
   if [[ ! -d "$VORTEX_DIR/.git" ]]; then
     aviso "conecto $VORTEX_DIR con el repo de Vortexine's ($URL_VORTEX), una sola vez"
-    # Primero se clona aparte: si no hay red, la carpeta de Vortex no se toca.
-    local tmp
-    tmp="$(mktemp -d)" || return 1
-    if ! GIT_TERMINAL_PROMPT=0 git clone -q --no-checkout --single-branch --branch main "$URL_VORTEX" "$tmp/r"; then
-      rm -rf "$tmp"
-      return 1
-    fi
-    if [[ -w "$VORTEX_DIR" ]]; then
-      mv "$tmp/r/.git" "$VORTEX_DIR/.git"
-    else
-      sudo cp -r "$tmp/r/.git" "$VORTEX_DIR/.git"
-    fi
-    rm -rf "$tmp"
-    git_vortex reset -q --hard origin/main
+    clonar_codigo
     return
   fi
+  reparar_codigo || return 1
   # 4.1: antes era un «git pull --ff-only» a secas, y cualquier archivo cambiado a mano lo hacía fallar
   # sin explicar nada («¿sin red?»): la actualización no llegaba nunca. Ahora se trae, se revisa qué es
   # distinto de la versión oficial y, si hay algo, se avisa, se guarda en un respaldo y se pone la oficial.
@@ -1155,7 +1234,7 @@ traer_vortex() {
     git_vortex pull --ff-only
     return
   fi
-  git_vortex fetch -q origin main || return 1
+  bajar_codigo || return 1
   revisar_cambios_locales || return
   git_vortex merge -q --ff-only origin/main
 }
@@ -1284,7 +1363,7 @@ apartar_paquetes() {
   echo "Hay archivos de los paquetes instalados que no son los originales:" >&2
   while IFS=$'\t' read -r pkg f; do
     printf '   %-20s %s\n' "$pkg" "$f" >&2
-    [[ -e "$f" ]] && mkdir -p "$d/paquetes$(dirname "$f")" && cp -a "$f" "$d/paquetes$f" 2>/dev/null
+    [[ -s "$f" ]] && mkdir -p "$d/paquetes$(dirname "$f")" && cp -a "$f" "$d/paquetes$f" 2>/dev/null
   done <<<"$alterados"
   [[ -d "$d/paquetes" ]] && echo "Los guardé en ${d/#"$HOME"/\~}/paquetes y reinstalo los originales." >&2
   cut -f1 <<<"$alterados" | sort -u
@@ -1765,8 +1844,12 @@ paquetes_nuevos() {
   # Con iHD instalado libva lo usa solo, y en las Intel muy viejas, que iHD no soporta, sigue con i965.
   if hay_intel && ! pacman -Q intel-media-driver >/dev/null 2>&1; then faltan+=(intel-media-driver); fi
   ((${#faltan[@]})) || return 0
-  sudo pacman -S --needed --noconfirm "${faltan[@]}" ||
-    aviso "no pude instalar ${faltan[*]} (a mano: sudo pacman -S ${faltan[*]})"
+  if ! sudo pacman -S --needed --noconfirm "${faltan[@]}"; then
+    # Con uno que ya no está en los repositorios, pacman no instala ninguno: de uno en uno.
+    for p in "${faltan[@]}"; do
+      sudo pacman -S --needed --noconfirm "$p" || aviso "no pude instalar $p (a mano: sudo pacman -S $p)"
+    done
+  fi
   # 3.5.1: EasyEffects carga los plugins al abrir: con los de LSP recién instalados se reinicia y vuelve a
   # poner el ecualizador guardado (equalizer.sh también lo hace solo la próxima vez que se mueva una banda).
   if [[ " ${faltan[*]} " == *" lsp-plugins-lv2 "* ]] && pacman -Q lsp-plugins-lv2 >/dev/null 2>&1 &&
@@ -2050,9 +2133,8 @@ cmd_novedades() {
 # llegando (recién prendida o cambiando de Wi-Fi). Con VORTEX_URL local (pruebas sin red) no se revisa.
 hay_internet() {
   local i
-  [[ -n "${VORTEX_URL:-}" && "$VORTEX_URL" != http* ]] && return 0
   for i in 1 2 3; do
-    getent ahosts github.com >/dev/null 2>&1 && getent ahosts archlinux.org >/dev/null 2>&1 && return 0
+    con_red && return 0
     ((i < 3)) && { echo "Esperando internet… ($i de 3)"; sleep 5; }
   done
   return 1
@@ -2117,6 +2199,594 @@ preparar_cargo() {
   export CARGO_BUILD_JOBS=$jobs
 }
 
+# ---- Que «vortex actualizar» aguante todo (5.1.9) ------------------------------------------------------
+# Es la única forma en que lo nuevo llega a las PCs, así que lo que se puede arreglar solo se arregla solo:
+# internet que se corta, disco lleno, un candado de pacman abandonado, llaves de firma viejas y, sobre todo,
+# un apagón a la mitad, que deja archivos vacíos (en los paquetes, en la base de pacman, en el código de
+# Vortex y en lo compilado) con los que las siguientes actualizaciones fallaban siempre.
+# VORTEX_RAIZ (otra raíz en vez de /) y VORTEX_ESPERA (segundos entre intentos) son solo para las pruebas.
+RAIZ="${VORTEX_RAIZ:-}"
+HECHO=() PENDIENTE=() REPARADOS=() SIN_REPARAR=()   # para el resumen del final
+CORTE=0      # 1 si la PC se apagó a la mitad de la actualización anterior
+FALLO=0      # 1 si algo importante no se actualizó: «vortex actualizar» sale con error
+
+pendiente() { PENDIENTE+=("$1"$'\t'"$2"); }   # QUÉ NO SE PUDO, QUÉ HACER
+
+# Un paso chico que falla no debe cortar la actualización («set -e» la cortaba antes de llegar a los paquetes de
+# Vortexine's: pasó en la 2.0.2 y en la 4.0.1). Va en una subshell con su propio «set -e»: dentro del paso, un
+# error lo sigue deteniendo ahí mismo (no sigue a ciegas con un archivo a medio escribir).
+paso() {
+  local rc
+  set +e
+  (set -e; "$@")
+  rc=$?
+  set -e
+  ((rc == 0)) || aviso "un paso no terminó ($1); sigo con lo demás"
+}
+
+con_red() {
+  [[ -n "${VORTEX_URL:-}" && "$VORTEX_URL" != http* ]] && return 0
+  getent ahosts github.com >/dev/null 2>&1 && getent ahosts archlinux.org >/dev/null 2>&1
+}
+
+# A media actualización: se espera a que vuelva internet (hasta 3 minutos) para seguir donde iba.
+esperar_red() {
+  local i
+  con_red && return 0
+  echo "Se cortó internet: espero a que vuelva para seguir donde iba…"
+  for ((i = 0; i < 36; i++)); do
+    sleep "${VORTEX_ESPERA:-5}"
+    con_red && { echo "Ya volvió internet: sigo."; return 0; }
+  done
+  return 1
+}
+
+# Lo que salió en la terminal desde cierto punto (actualizar.log, que escribe «script»), sin colores.
+fin_del_registro() {
+  local n=0
+  [[ -n "${VORTEX_ACTUALIZAR_LOG:-}" ]] && n="$(stat -c %s "$ACTUALIZAR_LOG" 2>/dev/null || echo 0)"
+  echo "$n"
+}
+registro_desde() { # BYTE
+  [[ -n "${VORTEX_ACTUALIZAR_LOG:-}" && -r "$ACTUALIZAR_LOG" ]] || return 0
+  sleep 0.3   # lo último todavía va de la terminal al archivo
+  tail -c +"$(($1 + 1))" "$ACTUALIZAR_LOG" | sed $'s/\r//g; s/\x1b\\[[0-9;?]*[a-zA-Z]//g'
+}
+
+# Lo que se acaba de instalar, al disco ya: si la PC se apaga un minuto después, no quedan archivos vacíos.
+asentar() { sync -f "${1:-/usr}" 2>/dev/null || true; }
+
+# --- Disco ---
+mb_libres() { # CARPETA (o la más cercana que exista)
+  local d="$1"
+  while [[ ! -d "$d" ]]; do d="$(dirname "$d")"; done
+  df -BM --output=avail "$d" 2>/dev/null | tail -n1 | tr -dc '0-9'
+}
+mismo_disco() { [[ "$(df --output=source "$1" 2>/dev/null)" == "$(df --output=source "$2" 2>/dev/null)" ]]; }
+en_gb() { awk -v m="${1:-0}" 'BEGIN { printf "%.1f GB", m / 1024 }'; }
+
+# Lo mínimo para empezar: 2 GB si el sistema y tu carpeta están en el mismo disco; si no, 1.5 y 0.7 GB.
+disco_alcanza() {
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}" sistema casa
+  sistema="$(mb_libres "$RAIZ/usr")" || sistema=""
+  casa="$(mb_libres "$cache")" || casa=""
+  [[ -n "$sistema" && -n "$casa" ]] || return 0   # no se pudo medir: no se estorba
+  if mismo_disco "$RAIZ/usr" "$HOME"; then ((sistema >= 2000)); else ((sistema >= 1500 && casa >= 700)); fi
+}
+
+# Solo lo que se vuelve a bajar o a construir solo. Nada tuyo.
+liberar_disco() {
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+  rm -rf "$cache/vortex/construir" "$cache/thumbnails"
+  cache_pacman_ligera
+  sudo journalctl --vacuum-size=200M -q >/dev/null 2>&1 || true
+  # Lo compilado solo ahorra tiempo la próxima vez: es lo último que se borra.
+  disco_alcanza || rm -rf "$cache/vortex/cargo"
+}
+
+revisar_disco() {
+  if ! disco_alcanza; then
+    echo "Queda poco disco. Hago lugar borrando solo descargas viejas y cosas que se rehacen solas…"
+    liberar_disco
+    if ! disco_alcanza; then
+      echo
+      echo "No hay lugar para actualizar: quedan $(en_gb "$(mb_libres "$RAIZ/usr")") libres y hacen falta 2 GB."
+      echo "No cambié nada: tu PC sigue como estaba. Vacía la papelera o borra algo grande (videos, juegos,"
+      echo "descargas) y vuelve a correr «vortex actualizar»."
+      return 1
+    fi
+    echo "Listo: ya hay $(en_gb "$(mb_libres "$RAIZ/usr")") libres."
+  fi
+  # La partición de arranque aparte (la de la ISO): si se llena a la mitad de un kernel, la PC no prende.
+  local boot
+  if ! mismo_disco "$RAIZ/boot" "$RAIZ/usr" && boot="$(mb_libres "$RAIZ/boot")" && [[ -n "$boot" ]] && ((boot < 60)); then
+    aviso "la partición de arranque (/boot) casi está llena: quedan $boot MB. Al final reviso que tu PC pueda prender"
+  fi
+}
+
+# --- El candado de pacman ---
+# pacman tiene abierto db.lck mientras trabaja. Si nadie lo tiene abierto, lo dejó un proceso que murió (un
+# apagón, una terminal cerrada) y no deja instalar nada nunca más (y paru se queda esperándolo para siempre).
+candado_en_uso() { # CANDADO
+  pgrep -x pacman >/dev/null 2>&1 && return 0
+  [[ -n "$(sudo find /proc/[0-9]*/fd -lname "$1" -print -quit 2>/dev/null)" ]]
+}
+candado_pacman() {
+  local c="$RAIZ/var/lib/pacman/db.lck" i
+  for ((i = 0; i < 60; i++)); do
+    [[ -e "$c" ]] || return 0
+    if ! candado_en_uso "$c" && sleep 1 && ! candado_en_uso "$c"; then
+      sudo rm -f "$c" || return 1
+      bien "quité el candado que dejó una instalación que no terminó"
+      return 0
+    fi
+    ((i == 0)) && echo "Otro programa está instalando algo: espero a que termine (hasta 5 minutos)…"
+    sleep "${VORTEX_ESPERA:-5}"
+  done
+  echo
+  echo "Otro programa sigue instalando algo, así que no empecé: no cambié nada."
+  echo "Espera a que termine (o reinicia la PC si lleva mucho) y vuelve a correr «vortex actualizar»."
+  return 1
+}
+
+# Descargas de pacman que quedaron vacías o a medias en un corte: con ellas falla siempre lo mismo.
+limpiar_descargas() {
+  local cache="$RAIZ/var/cache/pacman/pkg" bases="$RAIZ/var/lib/pacman/sync"
+  local -a malas=()
+  mapfile -d '' -t malas < <(
+    find "$cache" -maxdepth 1 \( -type f -size 0 -name '*.pkg.tar*' -o -type d -name 'download-*' \) -print0 2>/dev/null
+    find "$bases" -maxdepth 1 \( -type f -size 0 -o -type d -name 'download-*' \) -print0 2>/dev/null)
+  ((${#malas[@]})) || return 0
+  sudo rm -rf -- "${malas[@]}" || true
+}
+
+# --- Llaves de firma ---
+llaveros_instalados() {
+  local p
+  for p in archlinux-keyring cachyos-keyring chaotic-keyring; do
+    pacman -Q "$p" >/dev/null 2>&1 && echo "$p"
+  done
+  return 0
+}
+# En una PC que lleva meses sin actualizar, pacman no conoce las llaves nuevas y rechaza todo («firma de
+# confianza desconocida»). Los llaveros van primero, y enseguida se actualiza lo demás.
+llaves_al_dia() {
+  local hecho_el
+  hecho_el="$(cat "$RAIZ"/var/lib/pacman/local/archlinux-keyring-*/desc 2>/dev/null | sed -n '/^%BUILDDATE%$/{n;p;}' | head -n1)" || hecho_el=""
+  [[ "$hecho_el" =~ ^[0-9]+$ ]] || return 0
+  (($(date +%s) - hecho_el > 60 * 86400)) || return 0
+  local -a llaveros
+  mapfile -t llaveros < <(llaveros_instalados)
+  echo "Hace tiempo que no se actualiza esta PC: primero pongo al día las llaves de firma…"
+  sudo pacman -Sy --needed --noconfirm "${llaveros[@]}" || true
+}
+renovar_llaves() {
+  local -a llaveros
+  mapfile -t llaveros < <(llaveros_instalados)
+  echo
+  echo "Las llaves con las que se revisan los paquetes están viejas o dañadas: las renuevo y lo intento otra vez…"
+  sudo find "$RAIZ/etc/pacman.d/gnupg" -maxdepth 1 -name '*.gpg' -size 0 -delete 2>/dev/null || true
+  sudo pacman-key --init >/dev/null 2>&1 || true
+  sudo pacman-key --populate >/dev/null 2>&1 || true
+  ((${#llaveros[@]})) && { sudo pacman -Sy --noconfirm "${llaveros[@]}" || true; }
+  return 0
+}
+
+# --- Un apagón a la mitad ---
+# Mientras se actualiza queda una marca con el número de este arranque. Si al volver hay otra marca de otro
+# arranque, la PC se apagó a la mitad.
+revisar_corte() {
+  local marca="$AVISOS_ESTADO/actualizando" antes
+  [[ -e "$marca" ]] || return 0
+  antes="$(cat "$marca" 2>/dev/null)" || antes=""
+  if [[ "$antes" == interrumpida || "$antes" == "$(arranque_actual)" ]]; then
+    echo "La actualización anterior no terminó: sigo desde ahí."
+  else
+    CORTE=1
+    echo "La PC se apagó a la mitad de la actualización anterior. Reviso que nada haya quedado dañado; lo que"
+    echo "encuentre, lo reparo."
+  fi
+}
+arranque_actual() { cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo "?"; }
+
+# La ficha de un paquete en la base de pacman, vacía o incompleta: pacman no se queja, pero ya no sabe qué
+# archivos son de ese paquete ni qué necesita, y ninguna actualización pasa («existe en el sistema de
+# archivos», «no se pudo satisfacer la dependencia»). Una línea «paquete<TAB>versión» por cada una.
+fichas_danadas() {
+  local d b nombre
+  for d in "$RAIZ"/var/lib/pacman/local/*-*-*; do
+    [[ -d "$d" ]] || continue
+    if [[ -s "$d/desc" && -s "$d/files" ]] && { [[ -s "$d/mtree" || ! -e "$d/mtree" ]]; }; then continue; fi
+    # Un paquete sin archivos (base, base-devel…) sí tiene «files» vacío: lo dice su mtree.
+    if [[ -s "$d/desc" && -s "$d/mtree" ]] && ! grep -qE '^\./[^.]' <<<"$(zcat "$d/mtree" 2>/dev/null)"; then continue; fi
+    b="${d##*/}"
+    nombre="${b%-*-*}"
+    printf '%s\t%s\n' "$nombre" "${b#"$nombre"-}"
+  done
+}
+
+# Archivos de /usr y /opt que están vacíos y, según lo que instaló pacman, no deberían. Se compara contra los
+# mtree de todos los paquetes de una vez: ~1 s con 1600 paquetes («pacman -Qkk» lee el disco entero y tarda minutos).
+archivos_vacios() {
+  find "$RAIZ/usr" "$RAIZ/opt" -xdev -path "$RAIZ/usr/local" -prune -o -type f -size 0 -print 2>/dev/null |
+    LC_ALL=C awk -v raiz="$RAIZ" '
+      # mtree escribe los espacios y acentos como \040
+      function ruta(s,   o) {
+        while (match(s, /\\[0-7][0-7][0-7]/)) {
+          o = o substr(s, 1, RSTART - 1) sprintf("%c", substr(s, RSTART + 1, 1) * 64 + substr(s, RSTART + 2, 1) * 8 + substr(s, RSTART + 3, 1))
+          s = substr(s, RSTART + 4)
+        }
+        return o s
+      }
+      FNR == NR { vacio[substr($0, length(raiz) + 1)] = 1; next }
+      / size=[1-9]/ { r = substr($1, 2); if (index(r, "\\")) r = ruta(r); if (r in vacio) print r }
+    ' - <(zcat "$RAIZ"/var/lib/pacman/local/*/mtree 2>/dev/null) |
+    # Los que ya se reinstalaron y siguieron vacíos: así los deja su propio paquete.
+    grep -vxF -f <(cat "$AVISOS_ESTADO/vacios-normales" 2>/dev/null) || true
+}
+
+# Una línea «paquete<TAB>archivo» por cada uno.
+paquetes_danados() {
+  local -a rutas
+  mapfile -t rutas < <(archivos_vacios)
+  ((${#rutas[@]})) || return 0
+  LC_ALL=C pacman -Qo "${rutas[@]}" 2>/dev/null | sed -n 's/^\(.*\) is owned by \([^ ]*\) .*$/\2\t\1/p' || true
+}
+
+es_propio() { [[ " ${PAQUETES_PROPIOS[*]} " == *" $1 "* ]]; }
+
+# Instala otra vez la MISMA versión de un paquete: de lo que ya está bajado o, si el repo sigue en esa versión, de
+# ahí. Nunca una más nueva: con el resto sin actualizar dejaría el sistema a medias.
+reinstalar_mismo() { # PAQUETE VERSIÓN [opciones de pacman]
+  local p="$1" v="$2" f repo="$1" registro="$AVISOS_ESTADO/reparar.log"
+  shift 2
+  for f in "$RAIZ/var/cache/pacman/pkg/$p-$v"-*.pkg.tar.* "${XDG_CACHE_HOME:-$HOME/.cache}/paru/clone/$p/$p-$v"-*.pkg.tar.*; do
+    [[ -s "$f" && "$f" != *.sig && "$f" != *.part ]] || continue
+    sudo pacman -U --noconfirm "$@" "$f" >>"$registro" 2>&1 && return 0
+  done
+  de_reimagined "$p" && repo="vortex-reimagined/$p"
+  [[ "$(LC_ALL=C pacman -Si "$repo" 2>/dev/null | awk '/^Version/ && !v { v = $3 } END { print v }')" == "$v" ]] || return 1
+  sudo pacman -S --noconfirm "$@" "$repo" >>"$registro" 2>&1
+}
+
+# Antes de actualizar: la base de pacman. «*» solo vale para los archivos de ese mismo paquete.
+reparar_base() {
+  local danadas p v
+  danadas="$(fichas_danadas)"
+  [[ -n "$danadas" ]] || return 0
+  mkdir -p "$AVISOS_ESTADO"
+  echo "Reparo lo que un apagón dejó a medias en la lista de programas instalados: $(cut -f1 <<<"$danadas" | paste -sd' ')"
+  while IFS=$'\t' read -r -u 3 p v; do
+    if reinstalar_mismo "$p" "$v" --overwrite '*'; then REPARADOS+=("$p"); else SIN_REPARAR+=("$p"); fi
+  done 3<<<"$danadas"
+}
+
+# Después de actualizar el sistema: los programas con archivos vacíos. Los de Vortexine's los reconstruye su paso.
+reparar_archivos() {
+  local danados p v f
+  local -a pkgs
+  danados="$(paquetes_danados)"
+  [[ -n "$danados" ]] || return 0
+  mkdir -p "$AVISOS_ESTADO"
+  mapfile -t pkgs < <(cut -f1 <<<"$danados" | sort -u)
+  echo "Unos programas tienen archivos vacíos (pasa si la PC se apaga de golpe). Los reparo, sin tocar nada tuyo:"
+  echo "  ${pkgs[*]}"
+  for p in "${pkgs[@]}"; do
+    es_propio "$p" && ! de_reimagined "$p" && continue
+    v="$(pacman -Q "$p" 2>/dev/null | awk '{print $2}')" || v=""
+    if [[ -n "$v" ]] && reinstalar_mismo "$p" "$v"; then
+      REPARADOS+=("$p")
+      while IFS= read -r f; do
+        if [[ -e "$RAIZ$f" && ! -s "$RAIZ$f" ]]; then printf '%s\n' "$f" >>"$AVISOS_ESTADO/vacios-normales"; fi
+      done < <(awk -F'\t' -v p="$p" '$1 == p { print $2 }' <<<"$danados")
+    else
+      SIN_REPARAR+=("$p")
+    fi
+  done
+  return 0
+}
+
+# Lo que no se pudo reparar de lo ya bajado. Ya se actualizó todo: puede que con eso haya bastado; si es del AUR,
+# se construye otra vez.
+reparar_lo_que_falta() {
+  ((${#SIN_REPARAR[@]})) || return 0
+  local p siguen
+  local -a faltan=("${SIN_REPARAR[@]}")
+  siguen="$(paquetes_danados | cut -f1; fichas_danadas | cut -f1)"
+  SIN_REPARAR=()
+  for p in "${faltan[@]}"; do
+    grep -qxF -- "$p" <<<"$siguen" || { REPARADOS+=("$p"); continue; }
+    if [[ -t 0 ]] && pacman -Qmq "$p" >/dev/null 2>&1; then
+      echo "«$p» viene del AUR: lo construyo otra vez para repararlo."
+      if paru -S --aur --rebuild "$p" && ! grep -qxF -- "$p" <<<"$(paquetes_danados | cut -f1)"; then
+        REPARADOS+=("$p")
+        continue
+      fi
+    fi
+    SIN_REPARAR+=("$p")
+    pendiente "«$p» tiene archivos dañados y no lo pude reparar" \
+      "si lo usas, quítalo y vuélvelo a instalar; si no sabes qué es, manda un «vortex reporte»"
+  done
+}
+
+# Que la PC pueda prender: el kernel y su initramfs están en la partición de arranque y no están vacíos (lo que
+# deja un apagón o una partición llena). Mira lo que dice cada preset de mkinitcpio; si falta, reinstala ese kernel.
+# Que un archivo no exista solo cuenta si antes de actualizar sí estaba (o si hubo un apagón): hay PCs que arrancan
+# de otra forma y nunca lo tienen.
+ARRANQUE_BIEN=" "
+arranque_incompleto() { # KERNEL (el nombre de su paquete)
+  local f preset="$RAIZ/etc/mkinitcpio.d/$1.preset"
+  [[ -f "$preset" ]] || return 1
+  while IFS= read -r f; do
+    [[ "$f" == /* ]] || continue
+    sudo test -s "$RAIZ$f" && continue
+    if ((CORTE)) || [[ "$ARRANQUE_BIEN" == *" $1 "* ]] || sudo test -e "$RAIZ$f"; then return 0; fi
+  done < <(sed -nE "s/^(ALL_kver|default_image|default_uki)=[\"']?([^\"' ]+)[\"']?.*/\2/p" "$preset")
+  return 1
+}
+kernels() { cat "$RAIZ"/usr/lib/modules/*/pkgbase 2>/dev/null | sort -u || true; }
+# Antes de actualizar: cuáles tienen todo.
+anotar_arranque() {
+  local k
+  for k in $(kernels); do
+    ARRANQUE_BIEN+="$k "
+    if arranque_incompleto "$k"; then ARRANQUE_BIEN="${ARRANQUE_BIEN% "$k" } "; fi
+  done
+}
+revisar_arranque() {
+  local k v
+  for k in $(kernels); do
+    arranque_incompleto "$k" || continue
+    echo "Al kernel «$k» le falta un archivo para arrancar: lo instalo otra vez…"
+    v="$(pacman -Q "$k" 2>/dev/null | awk '{print $2}')" || v=""
+    if [[ -n "$v" ]] && reinstalar_mismo "$k" "$v" && ! arranque_incompleto "$k"; then
+      REPARADOS+=("$k")
+    else
+      FALLO=1
+      pendiente "NO REINICIES TODAVÍA: el kernel «$k» no quedó completo y la PC podría no prender" \
+        "revisa que haya lugar en /boot, corre «sudo mkinitcpio -P» y pide ayuda antes de apagarla"
+    fi
+  done
+  return 0
+}
+
+# --- El sistema ---
+# Por qué falló pacman o paru, en una palabra (lee por la entrada lo que escribieron, en español o en inglés).
+causa_fallo() {
+  local t
+  t="$(cat)"
+  if grep -qE 'no hay suficiente espacio|not enough free disk space|demasiado llena|too full|No space left|No queda espacio' <<<"$t"; then echo espacio
+  elif grep -qE 'no se pudo bloquear la base|unable to lock database' <<<"$t"; then echo candado
+  elif grep -qE ': .* (existe en el sistema de archivos|exists in filesystem)' <<<"$t"; then echo conflicto
+  elif grep -qiE 'firma PGP|PGP signature|la firma de «|signature from "|clave «[^»]*» desconocida|key "[^"]*" is unknown|(importar|buscar) la clave|could not be (imported|looked up)|keyring not found|missing from keyring|depósito público de claves|presente en el depósito|falta la firma|missing required signature' <<<"$t"; then echo llaves
+  elif grep -qE 'base de datos no válida|invalid or corrupted database|Unrecognized archive format|no se pudo abrir la base de datos|could not open database' <<<"$t"; then echo bases
+  elif grep -qE 'no se pudo (satisfacer|resolver)|se rompe la dependencia|unable to satisfy|cannot resolve|breaks dependency' <<<"$t"; then echo medias
+  elif grep -qE 'paquete no válido o dañado|invalid or corrupted package' <<<"$t"; then echo danado
+  elif grep -qiE 'no se pudo obtener el archivo|failed retrieving file|no se pudieron (descargar|recibir) algunos|failed to (retrieve|synchronize)|biblioteca de descarga|download library|resolve host|error sending request|timed out' <<<"$t"; then echo red
+  fi
+}
+
+# Los paquetes de los repositorios. Si falla por algo que tiene arreglo, se arregla y se sigue (lo ya bajado no se
+# vuelve a bajar). Deja en CAUSA_SISTEMA por qué no se pudo.
+CAUSA_SISTEMA=""
+actualizar_sistema() {
+  local desde trozo vistas=" " causa
+  local -a extra=()
+  trozo="$AVISOS_ESTADO/actualizar-fallo.log"
+  for _ in 1 2 3 4; do
+    desde="$(fin_del_registro)"
+    subir_sistema "${extra[@]}" && { rm -f "$trozo"; CAUSA_SISTEMA=""; return 0; }
+    registro_desde "$desde" >"$trozo" || true
+    causa="$(causa_fallo <"$trozo")"
+    con_red || causa=red
+    CAUSA_SISTEMA="$causa"
+    # Si ya se arregló eso y vuelve a salir, no tiene caso insistir (internet sí puede cortarse otra vez).
+    [[ "$causa" != red && "$vistas" == *" $causa "* ]] && return 1
+    case "$causa" in
+      red)
+        esperar_red || return 1
+        # Con internet y aun así 404: las listas ya no van con lo que tiene el servidor; se bajan de nuevo.
+        [[ "$vistas" == *" red "* ]] && extra=(-y)
+        sleep "${VORTEX_ESPERA:-5}"
+        echo "Lo intento otra vez (lo que ya se bajó no se vuelve a bajar)…" ;;
+      llaves) renovar_llaves ;;
+      bases) sudo find "$RAIZ/var/lib/pacman/sync" -maxdepth 1 -type f -delete || return 1 ;;
+      danado) limpiar_descargas ;;
+      candado) candado_pacman || return 1 ;;
+      espacio) liberar_disco; disco_alcanza || return 1 ;;
+      *) arreglar_actualizacion "$trozo" && { CAUSA_SISTEMA=""; return 0; }; return 1 ;;
+    esac
+    vistas+="$causa "
+  done
+  return 1
+}
+
+# Qué decirle a la persona según la causa.
+explicar_sistema() {
+  local que="los programas del sistema no se actualizaron (siguen como estaban y funcionan)"
+  case "$CAUSA_SISTEMA" in
+    red) pendiente "$que: se cortó internet" "vuelve a correr «vortex actualizar» cuando tengas buena conexión; sigue donde se quedó" ;;
+    espacio) pendiente "$que: no alcanzó el disco" "borra algo grande y vuelve a correr «vortex actualizar»" ;;
+    llaves) pendiente "$que: no se pudo comprobar su firma" "revisa que la fecha y la hora de la PC estén bien y vuelve a intentarlo; si sigue, manda un «vortex reporte»" ;;
+    medias) pendiente "$que: los repositorios van a medias" "no es tu PC; vuelve a intentarlo mañana" ;;
+    candado) pendiente "$que: otro programa estaba instalando algo" "espera a que termine y vuelve a correr «vortex actualizar»" ;;
+    *) pendiente "$que" "si dijiste que no, está bien; si no, vuelve a intentarlo mañana y, si sigue igual, manda un «vortex reporte»" ;;
+  esac
+}
+
+# --- AUR y Flatpak ---
+# Aparte del sistema: uno del AUR que no se deja construir (pasa seguido) ya no cuenta como que falló todo.
+aur_pendientes() { LC_ALL=C paru -Qua 2>/dev/null | awk '!/\[ignored\]/ { print $1 }' || true; }
+
+# Copias de trabajo del AUR que un apagón dejó con archivos vacíos: ese programa fallaba siempre. Se bajan otra vez.
+limpiar_clones_aur() {
+  local d
+  for d in "${XDG_CACHE_HOME:-$HOME/.cache}"/paru/clone/*/; do
+    [[ -d "$d" ]] || continue
+    [[ -n "$(find "$d" -maxdepth 1 -type f -size 0 -print -quit 2>/dev/null
+      find "${d}.git" -type f -size 0 \( -path '*/objects/*' -o -path '*/refs/*' -o -name index -o -name HEAD \) \
+        ! -name 'tmp_*' ! -name '*.keep' ! -name '*.promisor' -print -quit 2>/dev/null)" ]] || continue
+    rm -rf -- "$d"
+  done
+}
+
+actualizar_aur() {
+  paru --version >/dev/null 2>&1 || return 0
+  local antes quedan p desde
+  limpiar_clones_aur
+  antes="$(aur_pendientes)"
+  [[ -n "$antes" ]] || return 0
+  desde="$(fin_del_registro)"
+  if ! paru -Sua; then
+    if ! con_red; then
+      esperar_red && { paru -Sua || true; }
+    elif grep -qE 'could not find all required|no se pudieron encontrar todos' <<<"$(registro_desde "$desde")"; then
+      # A uno le falta algo que ya no existe y paru no construye ninguno: de uno en uno, los demás sí entran.
+      for p in $antes; do paru -S --aur "$p" || true; done
+    fi
+  fi
+  quedan="$(aur_pendientes)"
+  for p in $antes; do
+    grep -qxF -- "$p" <<<"$quedan" || continue
+    pendiente "«$p» (del AUR) no se actualizó" "sigue la versión que ya tenías; casi siempre lo arreglan en unos días"
+  done
+}
+
+# El aviso «Hay actualizaciones» cuenta también tus apps de Flatpak, pero aquí nadie las actualizaba: el aviso volvía
+# siempre con lo mismo.
+actualizar_flatpak() {
+  command -v flatpak >/dev/null || return 0
+  local n
+  n="$( { flatpak remote-ls --updates --user --columns=application; flatpak remote-ls --updates --system --columns=application; } 2>/dev/null | grep -c .)" || n=0
+  ((n)) || return 0
+  if flatpak update -y --noninteractive; then
+    HECHO+=("Apps de Flatpak: $n")
+  else
+    pendiente "algunas apps de Flatpak no se actualizaron" "siguen funcionando; se intenta otra vez en la próxima"
+  fi
+}
+
+# --- Los paquetes de Vortexine's ---
+# Lo compilado que un apagón dejó vacío: cargo cree que está al día y la compilación falla siempre igual.
+compilado_sano() {
+  local c="${XDG_CACHE_HOME:-$HOME/.cache}/vortex/cargo"
+  [[ -d "$c" ]] || return 0
+  if ((CORTE)) || [[ -n "$(find "$c" -type f -size 0 \( -name '*.rlib' -o -name '*.rmeta' -o -name '*.so' -o -name '*.o' -o -name '*.a' \) -print -quit 2>/dev/null)" ]]; then
+    rm -rf "$c"
+  fi
+}
+
+# ¿Cabe la compilación? Las grandes (cargo) piden 2.5 GB menos lo que ya está compilado.
+cabe_compilar() { # PAQUETE
+  local libre pide=500 usado=0
+  libre="$(mb_libres "${XDG_CACHE_HOME:-$HOME/.cache}")" || libre=""
+  [[ -n "$libre" ]] || return 0
+  if [[ "$1" == vortex-rust || "$1" == vortex-web ]]; then
+    usado="$(du -sm "${XDG_CACHE_HOME:-$HOME/.cache}/vortex/cargo/$1" 2>/dev/null | cut -f1)" || usado=0
+    pide=$((2500 - ${usado:-0}))
+    if ((pide < 700)); then pide=700; fi
+  fi
+  ((libre >= pide))
+}
+
+# Construye uno; si se cortó internet o lo compilado estaba dañado, lo arregla y lo intenta una vez más.
+intentar_propio() { # PAQUETE CARPETA
+  local desde
+  desde="$(fin_del_registro)"
+  (cd "$2" && construir_propio "$1") && return 0
+  if ! con_red; then
+    esperar_red || return 1
+  elif grep -qE 'E0786|invalid metadata files|file truncated|file format not recognized|malformed archive|no se pudo bloquear la base|unable to lock database' <<<"$(registro_desde "$desde")"; then
+    candado_pacman || return 1
+    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/vortex/cargo/$1"
+  else
+    return 1
+  fi
+  echo "Lo intento otra vez…"
+  (cd "$2" && construir_propio "$1")
+}
+
+# --- El final ---
+# Compilar tarda más que lo que sudo recuerda la contraseña: al terminar la pedía otra vez, nadie estaba para
+# contestarle y a los 5 minutos se perdía todo lo compilado. Se renueva cada minuto mientras esto siga abierto.
+SUDO_VIVO=""
+mantener_sudo() {
+  [[ -t 0 ]] || return 0
+  sudo -v || { aviso "sin tu contraseña no puedo actualizar: no cambié nada"; exit 1; }
+  local yo=$$
+  (while sleep 50 && kill -0 "$yo" 2>/dev/null; do sudo -n -v || exit 0; done) </dev/null >/dev/null 2>&1 &
+  SUDO_VIVO=$!
+}
+
+al_salir_de_actualizar() {
+  [[ -n "$SUDO_VIVO" ]] && kill "$SUDO_VIVO" 2>/dev/null
+  if [[ -e "$AVISOS_ESTADO/actualizando" ]]; then
+    echo interrumpida >"$AVISOS_ESTADO/actualizando"
+    echo
+    echo "La actualización se detuvo antes de terminar. Corre otra vez «vortex actualizar»: sigue donde se quedó."
+  fi
+  return 0
+}
+
+# Los nombres, para leerse de un vistazo: hasta 6 y «y N más».
+unos_cuantos() {
+  local -a n=("$@")
+  if ((${#n[@]} <= 6)); then
+    printf '%s' "${n[*]}" | sed 's/ /, /g'
+  else
+    printf '%s y %d más' "$(printf '%s' "${n[*]:0:6}" | sed 's/ /, /g')" "$((${#n[@]} - 6))"
+  fi
+}
+
+# Qué se actualizó, qué no y qué hacer. ANTES: «pacman -Q» de cuando empezó.
+resumen_actualizacion() { # ANTES VERSIÓN_ANTES
+  local antes="$1" v_antes="$2" v p que hacer
+  local -a cambiados=() sistema=() propios=() reparados=()
+  v="$(novedades_version)" || v=""
+  mapfile -t cambiados < <(LC_ALL=C comm -13 <(LC_ALL=C sort <<<"$antes") <(pacman -Q 2>/dev/null | LC_ALL=C sort) | cut -d' ' -f1)
+  for p in "${cambiados[@]}"; do
+    [[ -n "$p" ]] || continue
+    if es_propio "$p"; then propios+=("$p"); else sistema+=("$p"); fi
+  done
+  mapfile -t reparados < <(printf '%s\n' "${REPARADOS[@]}" | sort -u | grep .)
+  echo
+  echo "────────────────────────────────────────────────────────"
+  if ((${#PENDIENTE[@]} == 0)); then
+    echo "Listo: tu PC está al día${v:+ con Vortexine's OS $v}."
+  elif ((FALLO)); then
+    echo "La actualización terminó, pero faltó algo importante (abajo dice qué hacer)."
+  else
+    echo "Listo${v:+: ya tienes Vortexine's OS $v}. Solo faltó algo menor."
+  fi
+  echo
+  if ((${#sistema[@]} + ${#propios[@]} + ${#HECHO[@]} + ${#reparados[@]})) || [[ -n "$v_antes" && "$v" != "$v_antes" ]]; then
+    echo "Se actualizó:"
+    [[ -n "$v_antes" && "$v" != "$v_antes" ]] && echo "  • Vortexine's OS: $v_antes → $v"
+    ((${#propios[@]})) && echo "  • De Vortexine's: $(unos_cuantos "${propios[@]}")"
+    ((${#sistema[@]})) && echo "  • Del sistema, ${#sistema[@]}: $(unos_cuantos "${sistema[@]}")"
+    for p in "${HECHO[@]}"; do echo "  • $p"; done
+    ((${#reparados[@]})) && echo "  • Reparados (estaban dañados): $(unos_cuantos "${reparados[@]}")"
+  else
+    echo "No había nada nuevo que instalar."
+  fi
+  if ((${#PENDIENTE[@]})); then
+    echo
+    echo "Faltó:"
+    for p in "${PENDIENTE[@]}"; do
+      IFS=$'\t' read -r que hacer <<<"$p"
+      echo "  • ${que^}."
+      echo "    Qué hacer: $hacer."
+    done
+    [[ -n "${VORTEX_ACTUALIZAR_LOG:-}" ]] && echo "  Todo lo que salió está en ${ACTUALIZAR_LOG/#"$HOME"/\~}"
+  fi
+  if [[ ! -d "$RAIZ/usr/lib/modules/$(uname -r)" ]] || nvidia_desfasado >/dev/null; then
+    echo
+    echo "Reinicia la PC cuando puedas: cambió el kernel o el driver de video, y hasta entonces algo puede fallar"
+    echo "(una memoria USB que no abre, un juego que no arranca)."
+  fi
+  echo "────────────────────────────────────────────────────────"
+}
+
 # 5.1.8: archivos que ya están en el disco pero pacman no tiene anotados (una actualización que se cortó, o que se
 # anotó en otro lado): pacman se niega a actualizar («existe en el sistema de archivos») y así se queda para siempre.
 # De lo que escribió pacman (el archivo $1), saca «paquete<TAB>ruta» de cada uno. Los que son de OTRO paquete dicen
@@ -2170,17 +2840,61 @@ arreglar_actualizacion() { # LOG
   read -r -p "¿Los reemplazo y termino de actualizar? [S/n]: " r
   [[ -z "$r" || "${r,,}" == s* ]] || return 1
   while IFS=$'\t' read -r pkg ruta; do args+=(--overwrite "$(patron_de_ruta "$ruta")"); done <<<"$lista"
-  paru -Syu "${args[@]}"
+  subir_sistema "${args[@]}"
+}
+
+# Los repositorios, con paru; si paru no abre (se dañó o se quedó sin una biblioteca), con pacman: así se repara solo.
+subir_sistema() { # [opciones de pacman]
+  if paru --version >/dev/null 2>&1; then
+    paru -Syu --repo "$@"
+  else
+    sudo pacman -Syu "$@"
+  fi
+}
+
+# La config de Hyprland de Vortex se copia a ~/.config/hypr al instalar (lo tuyo va en
+# ~/.config/vortex/hypr-mio.lua): se pone al día aquí, con respaldo de la que había.
+config_hyprland() {
+  local f respaldo cambio=0
+  respaldo="$CONF/respaldo-$(date +%Y%m%d-%H%M%S)"
+  for f in hyprland.lua atajos.lua; do
+    [[ -s "$VORTEX_DIR/config/hypr/$f" && -f "$HOME/.config/hypr/$f" ]] || continue
+    cmp -s "$VORTEX_DIR/config/hypr/$f" "$HOME/.config/hypr/$f" && continue
+    mkdir -p "$respaldo/.config/hypr"
+    cp -a "$HOME/.config/hypr/$f" "$respaldo/.config/hypr/$f"
+    # Con rename: install borra el archivo y lo vuelve a crear, y Hyprland, que lo vigila, lo leía
+    # justo cuando no existía («cannot open …/hyprland.lua», 22 de 25 veces en la VM).
+    install -m644 "$VORTEX_DIR/config/hypr/$f" "$HOME/.config/hypr/$f.nuevo"
+    mv -f "$HOME/.config/hypr/$f.nuevo" "$HOME/.config/hypr/$f"
+    cambio=1
+  done
+  if ((cambio)); then
+    printf 'vortex: %s\n' "config de Hyprland al día (la anterior quedó en ${respaldo/#"$HOME"/\~})"
+    { hypr_corriendo && hypr reload >/dev/null 2>&1; } || true
+  fi
+  return 0
 }
 
 cmd_actualizar() {
+  # 5.1.9: una a la vez. Dos juntas (el botón del aviso y otra terminal) se peleaban por pacman y por la carpeta
+  # donde se construye. flock suelta el turno solo, aunque la terminal se cierre de golpe; con -o no lo heredan los
+  # programas que se quedan corriendo. Va primero: la segunda no debe ni mover el registro de la primera.
+  if [[ -z "${VORTEX_ACTUALIZAR_TURNO:-}" ]] && command -v flock >/dev/null &&
+    mkdir -p "$AVISOS_ESTADO" 2>/dev/null && : 2>/dev/null >>"$AVISOS_ESTADO/actualizar.turno"; then
+    local rc=0
+    VORTEX_ACTUALIZAR_TURNO=1 flock -n -o -E 75 "$AVISOS_ESTADO/actualizar.turno" bash "${BASH_SOURCE[0]}" actualizar "$@" || rc=$?
+    if ((rc == 75)); then
+      echo "Ya se está actualizando en otra ventana: espera a que termine. Aquí no hice nada."
+    fi
+    exit "$rc"
+  fi
   # 5.1.7: lo que sale en la terminal queda en ~/.local/state/vortex/actualizar.log (y la vez anterior en
   # .log.1), para saber por qué falló sin tener que repetirlo. «script» deja la terminal tal cual: sudo y
   # paru preguntan igual (la contraseña no se escribe en el registro: la terminal no la enseña).
   if [[ -z "${VORTEX_ACTUALIZAR_LOG:-}" && -t 0 && -t 1 ]] && command -v script >/dev/null; then
     mkdir -p "$AVISOS_ESTADO"
     [[ -f "$ACTUALIZAR_LOG" ]] && mv -f "$ACTUALIZAR_LOG" "$ACTUALIZAR_LOG.1"
-    exec env VORTEX_ACTUALIZAR_LOG=1 script -qefc "$(printf '%q ' "$VORTEX_DIR/bin/vortex" actualizar "$@")" "$ACTUALIZAR_LOG"
+    exec env VORTEX_ACTUALIZAR_LOG=1 script -qefc "$(printf '%q ' bash "${BASH_SOURCE[0]}" actualizar "$@")" "$ACTUALIZAR_LOG"
   fi
   if [[ "${1:-}" != --ya-traido ]]; then
     # 4.0: actualizar gasta red y disco; con un juego abierto lo notas en los FPS. Se pregunta (en la terminal).
@@ -2196,26 +2910,42 @@ cmd_actualizar() {
       echo "Revisa tu Wi-Fi o el cable y vuelve a intentarlo."
       exit 1
     fi
+    # 5.1.9: lo que impediría terminar se revisa antes de tocar nada.
+    revisar_disco || exit 1
     # Sin red, sin repo publicado o con historia divergida falla: no debe abortar antes de actualizar
     # los paquetes, ni quedarse pidiendo credenciales.
     local traido=0
     traer_vortex || traido=$?
-    if ((traido == 0)); then
+    if ((traido == 0)) && [[ -s "$VORTEX_DIR/bin/vortex" ]]; then
+      asentar "$VORTEX_DIR"
       # Lo de abajo puede haber cambiado: se sigue con el vortex recién traído.
-      exec "$VORTEX_DIR/bin/vortex" actualizar --ya-traido "$@"
+      exec env VORTEX_ACTUALIZAR_REVISADO=1 "$VORTEX_DIR/bin/vortex" actualizar --ya-traido "$@"
     fi
     if ((traido == 2)); then
       echo "Está bien: no toqué nada y no se actualizó. Cuando quieras, «vortex cambios» te los enseña."
       exit 1
     fi
     aviso "no pude traer lo nuevo de Vortex (¿sin red o sin acceso a GitHub?); sigo con los paquetes"
+    FALLO=1
+    pendiente "no pude bajar lo nuevo de Vortexine's" "revisa tu internet y vuelve a correr «vortex actualizar»"
   else
     shift
+    # Quien viene de una versión de antes llega aquí sin esta revisión.
+    [[ -n "${VORTEX_ACTUALIZAR_REVISADO:-}" ]] || revisar_disco || exit 1
   fi
+  mantener_sudo
+  candado_pacman || exit 1
+  local version_antes programas_antes
+  version_antes="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$VORTEX_RELEASE" 2>/dev/null)" || version_antes=""
+  programas_antes="$(pacman -Q 2>/dev/null)" || programas_antes=""
+  revisar_corte
+  mkdir -p "$AVISOS_ESTADO"
+  trap al_salir_de_actualizar EXIT
+  arranque_actual >"$AVISOS_ESTADO/actualizando"
   instalar_comandos
   # Vortexine Restore: un punto con tu configuración de antes de actualizar (si cambió algo).
   [[ -x "$VORTEX_DIR/bin/vortex-restore" ]] && "$VORTEX_DIR/bin/vortex-restore" auto actualizar || true
-  espejos_cercanos
+  paso espejos_cercanos
   # 4.6: antes de tocar paquetes, un snapshot de btrfs del sistema con su entrada en el menú de arranque
   # («como estaba el …, antes de actualizar»). Sin btrfs o sin systemd-boot no hace nada.
   if command -v vortex-utiles >/dev/null && [[ ! -e /etc/vortex/live ]]; then
@@ -2225,22 +2955,36 @@ cmd_actualizar() {
   # se quedaba en la versión de antes sin decir por qué. Se avisa y se sigue con lo nuestro.
   reimagined_bajar
   # 5.1.7: si falla, se anota: el aviso lo dice y al final se explica dónde quedó lo que pasó.
-  if paru -Syu || { [[ -n "${VORTEX_ACTUALIZAR_LOG:-}" ]] && arreglar_actualizacion "$ACTUALIZAR_LOG"; }; then
+  paso limpiar_descargas
+  anotar_arranque
+  reparar_base
+  paso llaves_al_dia
+  if actualizar_sistema; then
     rm -f "$AVISOS_ESTADO/sistema-fallo"
   else
-    mkdir -p "$AVISOS_ESTADO" && : >"$AVISOS_ESTADO/sistema-fallo"
-    aviso "no se pudieron actualizar algunos paquetes del sistema (arriba dice cuál); sigo con lo de Vortexine's"
+    : >"$AVISOS_ESTADO/sistema-fallo"
+    FALLO=1
+    explicar_sistema
+    aviso "no se pudieron actualizar los paquetes del sistema (arriba dice por qué); sigo con lo de Vortexine's"
   fi
+  asentar
   reimagined_instalar
-  cache_pacman_ligera
-  version_sistema
+  reparar_archivos
+  actualizar_aur
+  reparar_lo_que_falta
+  revisar_arranque
+  paso cache_pacman_ligera
+  paso version_sistema
   # Con el gestor de ventanas «kde», la barra de título se compila otra vez si Hyprland cambió y el dock
   # hace de barra de tareas (también si se eligió kde en la 1.7.5, que no lo encendía).
-  [[ "$(modo_ventanas)" == kde ]] && { barras_titulo || true; dock_ventanas kde; }
-  diseno_mezcla
-  paquetes_nuevos
+  if [[ "$(modo_ventanas)" == kde ]]; then
+    barras_titulo || true
+    paso dock_ventanas kde
+  fi
+  paso diseno_mezcla
+  paso paquetes_nuevos
   # La primera vez cachyos-rate-mirrors llega en paquetes_nuevos: se miden aquí y ya sirven la próxima.
-  espejos_cercanos
+  paso espejos_cercanos
   # checkupdates (para el aviso de actualizaciones) viene en pacman-contrib, que la ISO no traía.
   pacman -Q pacman-contrib >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm pacman-contrib ||
     aviso "no pude instalar pacman-contrib (el aviso de actualizaciones no verá los del sistema)"
@@ -2248,15 +2992,15 @@ cmd_actualizar() {
   # últimas versiones de cada paquete). Lo de tu usuario lo limpia vortex-limpieza (limpieza_semanal_al_iniciar).
   systemctl is-enabled -q paccache.timer 2>/dev/null || sudo systemctl enable --now paccache.timer >/dev/null 2>&1 ||
     aviso "no pude encender la limpieza semanal de la caché de pacman"
-  limpieza_semanal_al_iniciar
-  quitar_celular_viejo
-  avisos_primera_vez
-  fondos_nuevos
-  proteger_apps
-  wifi_mediatek
-  servicio_gestor
-  pantalla_inicio
-  android_red
+  paso limpieza_semanal_al_iniciar
+  paso quitar_celular_viejo
+  paso avisos_primera_vez
+  paso fondos_nuevos
+  paso proteger_apps
+  paso wifi_mediatek
+  paso servicio_gestor
+  paso pantalla_inicio
+  paso android_red
   # El saludo de la terminal (1.7.1), una sola vez: cambia el de Caelestia que traían las instalaciones.
   bash "$VORTEX_DIR/config/terminal/poner-saludo.sh" || true
   # 4.0.6: la unidad de OneDrive de antes reintentaba cada 20 s para siempre si la cuenta estaba rota.
@@ -2270,12 +3014,14 @@ cmd_actualizar() {
   # Los paquetes propios (shell, tienda, App Installer, Vortex Player, Task Manager, Video, Shared, Miku y Vortex Studio) vienen de packaging/ de este repo: se
   # reconstruye el que falte o cuya versión (pkgver-pkgrel) no sea la del PKGBUILD. Con --forzar, todos.
   # Vortex Studio (1.10) llega una sola vez a quien no lo tenga: si luego lo quitas, no vuelve.
-  local pkg instalado
+  local pkg instalado ofrecido
   # 4.1: un paquete con archivos cambiados a mano se reinstala aunque su versión sea la misma.
   local -A reinstalar=()
   while IFS= read -r pkg; do [[ -n "$pkg" ]] && reinstalar["$pkg"]=1; done < <(apartar_paquetes)
+  compilado_sano
   preparar_cargo
   for pkg in "${PAQUETES_PROPIOS[@]}"; do
+    ofrecido=""
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""
@@ -2283,11 +3029,16 @@ cmd_actualizar() {
     [[ "$pkg" == vortex-studio && -z "$instalado" ]] && es_lite && continue
     # Vortex Studio (1.10), Vortexine's Local AI (3.1) y Vortex Web llegan una sola vez: si los quitas, no vuelven.
     if [[ ( "$pkg" == vortex-studio || "$pkg" == vortex-local-ai || "$pkg" == vortex-web ) && -z "$instalado" ]]; then
-      local marca_ofrecido="$AVISOS_ESTADO/${pkg#vortex-}-ofrecido"
-      [[ -e "$marca_ofrecido" ]] && continue
-      mkdir -p "$AVISOS_ESTADO" && : >"$marca_ofrecido"
+      # 5.1.9: la marca se pone al quedar instalado: antes, si fallaba esa única vez (internet), ya no llegaba nunca.
+      ofrecido="$AVISOS_ESTADO/${pkg#vortex-}-ofrecido"
+      [[ -e "$ofrecido" ]] && continue
     fi
     [[ "$instalado" != "$(version_pkgbuild "$pkg")" || "${1:-}" == --forzar || -n "${reinstalar[$pkg]:-}" ]] || continue
+    if ! cabe_compilar "$pkg"; then
+      FALLO=1
+      pendiente "«$pkg» no se actualizó: no hay lugar en el disco para construirlo" "borra algo grande y vuelve a correr «vortex actualizar»"
+      continue
+    fi
     # makepkg no corre como root ni escribe en una carpeta de root (/usr/share/vortex-os): ahí se
     # construye en una copia en tu caché.
     local base="$VORTEX_DIR"
@@ -2295,63 +3046,59 @@ cmd_actualizar() {
       base="${XDG_CACHE_HOME:-$HOME/.cache}/vortex/construir"
       rm -rf "$base" && mkdir -p "$base" &&
         tar -C "$VORTEX_DIR" --exclude=./.git -cf - . | tar -C "$base" -xf - ||
-        { aviso "no pude copiar el código para construir $pkg"; continue; }
+        { aviso "no pude copiar el código para construir $pkg"; FALLO=1
+          pendiente "«$pkg» no se actualizó: no pude copiar su código" "revisa que haya lugar en el disco y vuelve a intentarlo"; continue; }
     fi
     # Sin check(): las pruebas son para quien programa; en tu PC una que dependa de la máquina tumbaba
     # la instalación (y vortex-rust tardaba el doble compilándolas).
-    (cd "$base/packaging/$pkg" && construir_propio "$pkg") || aviso "no se pudo actualizar $pkg"
+    if intentar_propio "$pkg" "$base/packaging/$pkg"; then
+      if [[ -n "$ofrecido" ]]; then : >"$ofrecido"; fi
+      if [[ -n "${reinstalar[$pkg]:-}" ]]; then REPARADOS+=("$pkg"); fi
+    else
+      aviso "no se pudo actualizar $pkg"
+      FALLO=1
+      if con_red; then
+        pendiente "«$pkg» no se pudo construir (sigue la versión que tenías)" "vuelve a correr «vortex actualizar»; si falla otra vez, manda un «vortex reporte»"
+      else
+        pendiente "«$pkg» no se actualizó: se cortó internet" "vuelve a correr «vortex actualizar» cuando tengas buena conexión"
+      fi
+    fi
     rm -rf "$base/packaging/$pkg/"{pkg,src} "$base/packaging/$pkg/"*.pkg.tar.*
     # Mientras pacman reemplaza los archivos del shell, Hyprland puede recargar su config justo
     # cuando faltan (y quedarse en modo de emergencia, sin atajos): se recarga al terminar.
     [[ "$pkg" == vortex-shell ]] && { hypr_corriendo && hypr reload >/dev/null 2>&1; } || true
   done
+  asentar
   # Vortexine's Camera (2.4) no viene de fábrica: se pone al día solo si la instalaste (Shop o
   # «vortex camara instalar»); a quien no la tiene no le llega.
   "$VORTEX_DIR/bin/vortex-camara" actualizar || aviso "no se pudo poner al día Vortexine's Camera"
   # Igual Vortexine's Runner (3.2): solo si la instalaste.
   "$VORTEX_DIR/bin/vortex-exe" actualizar || aviso "no se pudo poner al día Vortexine's Runner"
-  asociar_app_installer
-  navegador_predeterminado
-  # La config de Hyprland de Vortex se copia a ~/.config/hypr al instalar (lo tuyo va en
-  # ~/.config/vortex/hypr-mio.lua): se pone al día aquí, con respaldo de la que había.
-  local f respaldo cambio=0
-  respaldo="$CONF/respaldo-$(date +%Y%m%d-%H%M%S)"
-  for f in hyprland.lua atajos.lua; do
-    [[ -f "$VORTEX_DIR/config/hypr/$f" && -f "$HOME/.config/hypr/$f" ]] || continue
-    cmp -s "$VORTEX_DIR/config/hypr/$f" "$HOME/.config/hypr/$f" && continue
-    mkdir -p "$respaldo/.config/hypr"
-    cp -a "$HOME/.config/hypr/$f" "$respaldo/.config/hypr/$f"
-    # Con rename: install borra el archivo y lo vuelve a crear, y Hyprland, que lo vigila, lo leía
-    # justo cuando no existía («cannot open …/hyprland.lua», 22 de 25 veces en la VM).
-    install -m644 "$VORTEX_DIR/config/hypr/$f" "$HOME/.config/hypr/$f.nuevo"
-    mv -f "$HOME/.config/hypr/$f.nuevo" "$HOME/.config/hypr/$f"
-    cambio=1
-  done
-  if ((cambio)); then
-    printf 'vortex: %s\n' "config de Hyprland al día (la anterior quedó en ${respaldo/#"$HOME"/\~})"
-    { hypr_corriendo && hypr reload >/dev/null 2>&1; } || true
-  fi
+  actualizar_flatpak
+  paso asociar_app_installer
+  paso navegador_predeterminado
+  paso config_hyprland
   # Lo que dijo la última revisión del sistema ya no vale: la próxima pregunta de nuevo.
   rm -f "$AVISOS_SISTEMA"
   # 1.8: lo que hyprland.lua arranca al entrar (aviso de USB, fondos que cambian solos) también
   # ahora, para no esperar al próximo inicio de sesión. Cada uno tiene su candado: si ya corre, sale.
   if hypr_corriendo; then
-    command -v vortex-usb >/dev/null && setsid -f vortex-usb </dev/null >/dev/null 2>&1
-    command -v vortex-enlace >/dev/null && setsid -f vortex-enlace </dev/null >/dev/null 2>&1
-    setsid -f vortex fondos-auto correr </dev/null >/dev/null 2>&1
+    { command -v vortex-usb >/dev/null && setsid -f vortex-usb </dev/null >/dev/null 2>&1; } || true
+    { command -v vortex-enlace >/dev/null && setsid -f vortex-enlace </dev/null >/dev/null 2>&1; } || true
+    setsid -f vortex fondos-auto correr </dev/null >/dev/null 2>&1 || true
   fi
   # 2.5: «Hacer PDF» en el clic derecho de Thunar (bin/vortex-pdf), también para quien ya tenía Vortex.
   command -v vortex-pdf >/dev/null && { vortex-pdf accion || true; }
   # 2.8.1: sin agente, Bluetooth no guarda la llave de los aparatos nuevos y los audífonos se caen a los segundos.
-  bt_agente_al_iniciar
+  paso bt_agente_al_iniciar
   # 4.0: la salud de los discos (SMART), una vez al día con un temporizador.
-  disco_salud_al_iniciar
+  paso disco_salud_al_iniciar
   # 4.6: vortex-utiles (recién construido en vortex-rust): sus vigilancias, el firmware y el DNS sin anuncios.
-  utiles_al_iniciar
-  utiles_del_sistema
-  swap_en_disco
+  paso utiles_al_iniciar
+  paso utiles_del_sistema
+  paso swap_en_disco
   # 4.6.1: en PCs con poca RAM, el perfil «bajo» de una vez (si la persona no eligió otro).
-  perfil_segun_ram
+  paso perfil_segun_ram
   # 2.7: «Pasar al cel» en el clic derecho de Thunar (bin/vortex-qr).
   command -v vortex-qr >/dev/null && { vortex-qr accion || true; }
   # 4.0: sesiones de trabajo: «Guardar sesión de trabajo» y las «Sesión: …» en el lanzador.
@@ -2368,23 +3115,24 @@ cmd_actualizar() {
   fi
   # 5.1.7: el aviso de antes ya no vale (su botón abriría otra actualización): se cierra, y la próxima
   # revisión (en 10 min como mucho, con la lista del sistema nueva) avisa solo si todavía falta algo.
-  cerrar_aviso_actualizaciones
+  paso cerrar_aviso_actualizaciones
   rm -f "$AVISOS_ESTADO/actualizaciones-avisadas"
-  if [[ -e "$AVISOS_ESTADO/sistema-fallo" ]]; then
-    aviso "los paquetes del sistema no se actualizaron. Lo que pasó quedó en ${ACTUALIZAR_LOG/#"$HOME"/\~}"
-  fi
   # Siempre al final, cambie o no el paquete del shell: así lo nuevo (código del repo, fondos,
   # config) se ve de inmediato y no hasta el próximo inicio de sesión.
   # 5.1.7: pero no si pacman dejó a medias la instalación del shell de Reimagined: reiniciar con paquetes a medias
   # solo mezcla lo viejo con lo nuevo; se reinicia en la próxima actualización que sí termine.
   if ((REIMAGINED_FALLO)); then
-    aviso "no reinicié el shell porque lo de Vortex Reimagined no terminó de instalarse"
+    FALLO=1
+    pendiente "lo de Vortex Reimagined no terminó de instalarse (por eso no reinicié el shell)" "vuelve a correr «vortex actualizar»"
   else
     reiniciar_shell
   fi
   # 2.7: lo nuevo de esta versión, ya con el shell de nuevo arriba. No espera: la terminal termina ya.
-  hypr_corriendo && setsid -f "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar </dev/null >/dev/null 2>&1
-  return 0
+  { hypr_corriendo && setsid -f "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar </dev/null >/dev/null 2>&1; } || true
+  asentar
+  rm -f "$AVISOS_ESTADO/actualizando"
+  resumen_actualizacion "$programas_antes" "$version_antes"
+  return "$FALLO"
 }
 
 # ---- Aviso de actualizaciones ----------------------------------------------------------------------
@@ -3090,6 +3838,9 @@ cmd_actualizaciones() {
       # 4.0: con una partida en curso no se revisa (ni red ni disco ni aviso encima del juego): se hace en
       # la próxima vuelta del temporizador, 10 min después. A mano (--siempre) sí.
       [[ "${2:-}" != --siempre ]] && partida_en_curso && return 0
+      # 5.1.9: ni mientras ya se está actualizando (su botón abría otra).
+      [[ -e "$AVISOS_ESTADO/actualizar.turno" ]] && command -v flock >/dev/null &&
+        ! flock -n "$AVISOS_ESTADO/actualizar.turno" true && return 0
       pendientes="$(avisos_pendientes | sort)"
       [[ -n "$pendientes" ]] || return 0
       # Solo se avisa una vez de lo mismo: si sale algo nuevo, otra vez.

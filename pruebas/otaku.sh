@@ -413,13 +413,25 @@ probar "la ayuda de vortex lo lista" "grep -q 'otaku' '$T/salida'"
 
 echo "== vortex actualizar deja los comandos al día"
 export VORTEX_URL="$T/repo-que-no-existe"     # sin red: no se conecta a GitHub ni toca el repo de prueba
+# «actualizar» completo: nada de esto puede llegar a la PC de verdad (el 22/12/2026 una corrida actualizó los
+# Flatpak de Mike). Sin su bus ni su carpeta de sesión, y con estos comandos de mentira.
+unset DBUS_SESSION_BUS_ADDRESS
+export XDG_RUNTIME_DIR="$T/run" VORTEX_ESPERA=0
+mkdir -p "$T/run" "$T/raiz"
+for c in flatpak systemctl pkill pgrep vortex vortex-usb vortex-enlace vortex-shared vortex-pdf vortex-qr vortex-sesiones \
+  vortex-utiles vortex-limpieza vortex-bt-agente vortex-disco vortex-android vortex-licencia xdg-mime xdg-settings nmcli ufw \
+  easyeffects cachyos-rate-mirrors paccache journalctl pacman-key plymouth-set-default-theme mkinitcpio; do
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"$T/falsos.log"\nexit 1\n' "$c" >"$T/bin/$c"
+  chmod +x "$T/bin/$c"
+done
+export VORTEX_RAIZ="$T/raiz" VORTEX_INICIO_RAIZ="$T/raiz" VORTEX_NM_CONF="$T/raiz/nm" VORTEX_SYS="$T/raiz/sys"
 mkdir -p "$T/destino" "$T/repo/bin" "$T/repo/shell"
 for c in vortex vortex-bench vortex-mcp vortex-gestor vortex-otaku; do
   cp "$AQUI/bin/$c" "$T/repo/bin/$c"
 done
 cp "$AQUI/install.sh" "$T/repo/install.sh"
 cp "$AQUI/shell/version.txt" "$T/repo/shell/version.txt"
-printf '#!/usr/bin/env bash\nexec "$@"\n' >"$T/bin/sudo"
+printf '#!/usr/bin/env bash\necho "sudo $*" >>"$T/falsos.log"\ncase "$*" in *"$T"*) exec "$@" ;; pacman*) exec "$@" ;; esac\nexit 1\n' >"$T/bin/sudo"
 printf '#!/usr/bin/env bash\necho "paru $*" >>"$T/paru.log"\n' >"$T/bin/paru"
 printf '#!/usr/bin/env bash\necho "vortex-shell $(cat "$T/repo/shell/version.txt")-1"\n' >"$T/bin/pacman"
 chmod +x "$T/bin/sudo" "$T/bin/paru" "$T/bin/pacman"
@@ -427,7 +439,8 @@ printf '#!/usr/bin/env bash\n# viejo\n' >"$T/destino/vortex"
 chmod 755 "$T/destino/vortex"
 salida="$(env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_DESTINO="$T/destino" "$T/repo/bin/vortex" actualizar 2>&1)"; rc=$?
 printf '%s\n' "$salida" >"$T/salida"
-probar "actualizar termina bien y sigue con los paquetes" "((rc == 0)) && grep -q 'paru -Syu' '$T/paru.log'"
+probar "sin poder bajar el código, sigue con los paquetes, lo dice al final y sale con error" \
+  "((rc == 1)) && grep -q 'No pude bajar lo nuevo de Vortexine' '$T/salida' && grep -q 'paru -Syu' '$T/paru.log'"
 probar "copia los comandos que faltaban (vortex-otaku) y reemplaza los viejos (vortex)" \
   "cmp -s '$AQUI/bin/vortex-otaku' '$T/destino/vortex-otaku' && cmp -s '$AQUI/bin/vortex' '$T/destino/vortex' && [[ -x '$T/destino/vortex-otaku' ]]"
 mtime_antes="$(stat -c %Y.%y "$T/destino/vortex-otaku")"
@@ -451,14 +464,14 @@ case "\$2" in
 esac
 EOF
 # Solo cuenta las construcciones: desde la 4.0.1 también se pregunta «makepkg --packagelist».
-printf '#!/usr/bin/env bash\n[[ "$1" == --packagelist ]] && exit 0\nbasename "$PWD" >>"$T/makepkg.log"\n' >"$T/bin/makepkg"
+printf '#!/usr/bin/env bash\n[[ "$1" == --packagelist ]] && { echo "$PWD/hecho.pkg.tar.zst"; exit 0; }\n: >hecho.pkg.tar.zst\nbasename "$PWD" >>"$T/makepkg.log"\n' >"$T/bin/makepkg"
 # En una línea: «actualizar» reinicia el shell con un «hyprctl eval» de varias líneas, y cada línea
 # suelta se contaría como un paquete reconstruido (pasaba al correr la prueba dentro de Hyprland).
 printf '#!/usr/bin/env bash\necho "hyprctl ${*//$'"'"'\\n'"'"'/ }" >>"$T/makepkg.log"\n' >"$T/bin/hyprctl"
 chmod +x "$T/bin/pacman" "$T/bin/makepkg" "$T/bin/hyprctl"
 env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_DESTINO="$T/destino" "$T/repo/bin/vortex" actualizar >/dev/null 2>&1; rc=$?
 probar "reconstruye la tienda (otro pkgrel) e instala Miku (faltaba), no el shell al día" \
-  "((rc == 0)) && [[ \"\$(grep -v hyprctl '$T/makepkg.log' | sort | tr '\n' ' ')\" == 'vortex-miku vortex-shop ' ]]"
+  "[[ \"\$(grep -v hyprctl '$T/makepkg.log' | sort | tr '\n' ' ')\" == 'vortex-miku vortex-shop ' ]]"
 : >"$T/makepkg.log"
 env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_DESTINO="$T/destino" "$T/repo/bin/vortex" actualizar --forzar >/dev/null 2>&1
 probar "con --forzar reconstruye los tres" "[[ \"\$(grep -vc hyprctl '$T/makepkg.log')\" == 3 ]]"
@@ -486,7 +499,7 @@ env HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_BIN_
 # shellcheck disable=SC2034  # rc lo lee probar (eval)
 rc=$?
 probar "pone al día ~/.config/hypr/hyprland.lua y respalda la vieja" \
-  "((rc == 0)) && cmp -s '$AQUI/config/hypr/hyprland.lua' '$H/.config/hypr/hyprland.lua' && grep -rqx -- '-- vieja' '$H/.config/vortex/'respaldo-*/.config/hypr/hyprland.lua"
+  "cmp -s '$AQUI/config/hypr/hyprland.lua' '$H/.config/hypr/hyprland.lua' && grep -rqx -- '-- vieja' '$H/.config/vortex/'respaldo-*/.config/hypr/hyprland.lua"
 probar "no crea atajos.lua si no lo tenías" "[[ ! -e '$H/.config/hypr/atajos.lua' ]]"
 
 lista_instalador="$(sed -n 's/^for comando in \(.*\); do$/\1/p' "$AQUI/install/30-escritorio.sh")"

@@ -153,7 +153,8 @@ rev_hora() {
 
 rev_actualizaciones() {
   [[ -e "$CANDADO" ]] || { item pacman "Actualizaciones" bien "Nada trabado."; return; }
-  if pgrep -x 'pacman|paru|yay|pamac' >/dev/null 2>&1; then
+  # Solo pacman: paru y yay se quedan esperando para siempre un candado abandonado, y ese es justo el caso a arreglar.
+  if pgrep -x pacman >/dev/null 2>&1; then
     item pacman "Actualizaciones" aviso "Se está instalando algo ahora mismo: espera a que termine."
   else
     item pacman "Actualizaciones" mal "Una actualización quedó a medias y no deja instalar nada más." pacman
@@ -530,8 +531,16 @@ arreglar() {
       echo "Listo: la próxima vez el escritorio no esperará a internet para encender."
       ;;
     pacman)
-      pgrep -x 'pacman|paru|yay|pamac' >/dev/null 2>&1 && { echo "Hay una instalación corriendo: espera a que termine." >&2; return 1; }
-      pkexec rm -f "$CANDADO"
+      # Quien está instalando tiene abierto el candado (pacman, la tienda, lo que sea); solo root lo puede ver.
+      # shellcheck disable=SC2016
+      pkexec sh -c 'pgrep -x pacman >/dev/null && exit 3
+        [ -z "$(find /proc/[0-9]*/fd -lname "$1" -print -quit 2>/dev/null)" ] || exit 3
+        rm -f "$1"' _ "$CANDADO"
+      case $? in
+        0) echo "Listo. Corre «vortex actualizar» para terminar lo que se quedó a medias." ;;
+        3) echo "Hay una instalación corriendo: espera a que termine." >&2; return 1 ;;
+        *) return 1 ;;
+      esac
       ;;
     disco)
       # Lo tuyo no se toca: cachés que se rehacen solas, apps de Flatpak que nadie usa y, con tu

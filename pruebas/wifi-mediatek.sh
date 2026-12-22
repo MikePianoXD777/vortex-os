@@ -79,7 +79,7 @@ wifi_mediatek
 probar "pone el archivo" "[[ -f '$ARCHIVO' ]]"
 
 echo "== Quién lo llama"
-probar "«vortex actualizar» llama a wifi_mediatek" "grep -qx '  wifi_mediatek' <<<\"\$(sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex')\""
+probar "«vortex actualizar» llama a wifi_mediatek" "grep -qx '  paso wifi_mediatek' <<<\"\$(sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex')\""
 probar "install.sh lo pone en las PCs nuevas" "grep -q 'config/sistema/wifi-mediatek.conf' '$AQUI/install/20-sistema.sh' && grep -q '/etc/NetworkManager/conf.d/90-vortex-wifi-mediatek.conf' '$AQUI/install/20-sistema.sh'"
 probar "sin avisos de error" "[[ ! -e '$T/avisos.log' ]]"
 

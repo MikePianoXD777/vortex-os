@@ -160,7 +160,7 @@ probar "vortex-greeter cae a tuigreet" "grep -q 'exec tuigreet' '$AQUI/config/gr
 probar "solo sale bien si el login entregó la sesión (rc 0)" "grep -q '\"\$rc\" == 0' '$AQUI/config/greeter/vortex-greeter'"
 
 echo "== Llega a todos"
-probar "«vortex actualizar» lo llama" "sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex' | grep '^  pantalla_inicio$' >/dev/null"
+probar "«vortex actualizar» lo llama" "sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex' | grep '^  paso pantalla_inicio$' >/dev/null"
 probar "el instalador lo llama" "grep -q 'vortex\" inicio-sistema' '$AQUI/install/20-sistema.sh'"
 probar "plymouth está en los paquetes nuevos" "grep -q '^  plymouth #' '$AQUI/bin/vortex'"
 
