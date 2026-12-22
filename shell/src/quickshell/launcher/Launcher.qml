@@ -1248,8 +1248,10 @@ PanelWindow {
         if (item.isCommand) {
             if (item.command && item.command.trim().length > 0) {
                 let term = launcherWindow.terminalCommand ? launcherWindow.terminalCommand.trim() : "";
-                let fullCmd = term !== "" ? (term + " " + item.command) : item.command;
-                Quickshell.execDetached(["bash", "-c", fullCmd]);
+                // El comando entero va dentro de la terminal: con «a && b» o «a | b», lo de después
+                // del operador se quedaba fuera
+                if (term !== "") Quickshell.execDetached(["bash", "-c", term + " bash -c \"$1\"", "_", item.command]);
+                else Quickshell.execDetached(["bash", "-c", item.command]);
             }
             closeLauncher();
             return;
