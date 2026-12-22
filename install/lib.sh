@@ -119,6 +119,55 @@ cambiar_jre_por_jdk() {
   con_reintentos srun pacman -S --needed --noconfirm --ask 4 jdk-openjdk
 }
 
+# Construye e instala uno de los paquetes propios (packaging/PAQUETE). Devuelve 1 si no se pudo.
+#   --nocheck: las pruebas de cada paquete son para quien programa Vortex; aquí tardaban lo mismo que compilar
+#     y una que dependiera de la máquina tumbaba la instalación («vortex actualizar» también se las salta).
+#   Los reintentos compilan de a un archivo: con poca RAM, cargo se queda sin memoria con dos.
+instalar_propio() {
+  local p="$1" intento jobs=""
+  if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
+    run makepkg -sif --noconfirm --nocheck "(en $VORTEX_DIR/packaging/$p)"
+    return 0
+  fi
+  # Sin vortex-rust no se pueden instalar los que dependen de él: ni se intenta.
+  if [[ " ${FALTAN_PROPIOS[*]} " == *" vortex-rust "* ]] && grep -q "'vortex-rust[>=']" "$VORTEX_DIR/packaging/$p/PKGBUILD"; then
+    FALTAN_PROPIOS+=("$p")
+    return 1
+  fi
+  (($(ram_mb) >= 6000)) || jobs=1
+  for intento in 1 2 3; do
+    if (cd "$VORTEX_DIR/packaging/$p" && { [[ -z "$jobs" ]] || export CARGO_BUILD_JOBS=$jobs; } \
+      && makepkg -sif --noconfirm --nocheck); then
+      limpiar_propio "$p"
+      return 0
+    fi
+    ((intento < 3)) || break
+    aviso "No se pudo instalar $p (intento $intento de 3). Reintento en 10 s…"
+    jobs=1
+    sleep 10
+    sudo pacman -Syy >/dev/null || true
+  done
+  limpiar_propio "$p"
+  FALTAN_PROPIOS+=("$p")
+  return 1
+}
+FALTAN_PROPIOS=()   # los que no se pudieron instalar: install/90-final.sh lo dice al terminar
+limpiar_propio() { rm -rf "$VORTEX_DIR/packaging/$1/"{pkg,src} "$VORTEX_DIR/packaging/$1/"*.pkg.tar.*; }
+
+# El shell aunque falten piezas suyas ($@): se instala dándolas por puestas. Abre, bloquea y lanza apps; lo que
+# hacían esas piezas no sirve hasta que «vortex actualizar» las construya (las busca y las instala solo).
+instalar_shell_incompleto() {
+  local p faltan=() hechos=()
+  for p in "$@"; do faltan+=(--assume-installed "$p=9999"); done
+  (
+    cd "$VORTEX_DIR/packaging/vortex-shell" || exit 1
+    makepkg -df --noconfirm --nocheck || exit 1
+    mapfile -t hechos < <(makepkg --packagelist | grep -v -- '-debug-')
+    con_reintentos sudo pacman -U --noconfirm "${faltan[@]}" "${hechos[@]}"
+  ) || { limpiar_propio vortex-shell; return 1; }
+  limpiar_propio vortex-shell
+}
+
 # --removemake: borra las dependencias de compilación al terminar de construir (cmake, meson,
 # ninja, headers…), para no dejar cientos de MiB de herramientas que ya no hacen falta.
 # Si ya tienes la app en otra variante (heroic-games-launcher en vez de -bin, foo-git...), se deja

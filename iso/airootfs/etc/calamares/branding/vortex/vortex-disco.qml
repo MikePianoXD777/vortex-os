@@ -19,6 +19,8 @@ Rectangle {
 
     // «erase», «alongside», «replace», «manual» o vacío si no se sabe. Las pruebas la cambian.
     property string eleccion: ""
+    // Cuánto mide la partición EFI que ya hay (0: no hay o no se sabe). La escribe vortex-instalador al abrir.
+    property int efiMb: 0
 
     readonly property color texto: "#e8ebff"
     readonly property color textoSuave: "#a3aad6"
@@ -42,6 +44,12 @@ Rectangle {
             cuerpo: "Vortexine's OS se instala junto a lo que hay en el disco. Windows y tus archivos no se borran, y al prender la PC eliges con cuál entrar.",
             consejo: "Para hacer espacio se achica una partición, y eso siempre tiene algo de riesgo: respalda antes lo que no quieras perder."
         },
+        "alongside-efi-chica": {
+            color: pagina.ambar, signo: "!",
+            titulo: "Así no va a caber: elige «Particionado manual»",
+            cuerpo: "La partición de arranque que ya tiene tu disco mide " + pagina.efiMb + " MB y Vortexine's OS necesita 300 o más: la instalación se cortaría casi al final.",
+            consejo: "Regresa con «Atrás» y elige «Particionado manual». La guía «Junto a Windows» dice paso por paso cómo crear una partición de arranque propia de 1 GB; Windows no se toca."
+        },
         "replace": {
             color: pagina.ambar, signo: "!",
             titulo: "Se borra solo la partición que elegiste",
@@ -61,7 +69,7 @@ Rectangle {
             consejo: "Si algo no te cuadra, no instales: regresa y vuelve a elegir."
         }
     })
-    readonly property var mensaje: mensajes[eleccion] ?? mensajes[""]
+    readonly property var mensaje: mensajes[eleccion === "alongside" && efiMb > 0 && efiMb < 300 ? "alongside-efi-chica" : eleccion] ?? mensajes[""]
 
     function leer() {
         try {

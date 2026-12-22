@@ -143,7 +143,7 @@ idioma_del_shell() {
 # «eDP-1» apagado). Solo si no existen: después se cambian desde la app de Ajustes y Vortex no
 # los vuelve a tocar.
 ajustes="$HOME/.config/serpantinum/settings.json"
-if [[ -f "$ajustes" ]]; then
+if [[ -s "$ajustes" ]]; then
   info "se conservan tus ajustes del shell (~/.config/serpantinum/settings.json)"
 else
   # PC de escritorio: se bloquea y apaga la pantalla, pero nunca se suspende.
@@ -160,7 +160,8 @@ else
     jq -s --arg fondos "$fondos" --argjson suspender "$suspender" --arg idioma "$idioma" --argjson inactividad "$inactividad" \
       '(.[0] * .[1]) | .wallpaperDir = $fondos | .general.language = $idioma | .idle.actions.suspend.enabled = $suspender | (if $inactividad then . else .idle.enabled = false end) | .display.monitors = {}' \
       "$serpantinum/config/serpantinum/settings.json" "$VORTEX_DIR/config/serpantinum/semilla.json" \
-      >"$ajustes"
+      >"$ajustes.nuevo" && mv -f "$ajustes.nuevo" "$ajustes" \
+      || { rm -f "$ajustes.nuevo"; aviso "No se pudieron crear los ajustes del shell: quedan los de fábrica de Serpantinum"; }
   fi
   bien "Ajustes del shell creados (idioma: $idioma; suspender en inactividad: $suspender)"
 fi
@@ -177,7 +178,8 @@ if command -v gsettings >/dev/null; then
 fi
 
 # Terminal (kitty) con los colores que genera matugen a partir del fondo.
-[[ -e "$HOME/.config/kitty/kitty.conf" ]] || copiar_config "$serpantinum/config/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+[[ -e "$HOME/.config/kitty/kitty.conf" ]] || copiar_config "$serpantinum/config/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf" \
+  || aviso "No se pudo copiar la configuración de kitty"
 
 # Habilitado para este usuario: el mismo enlace que crea «systemctl --user enable», hecho a
 # mano para no depender de que haya una sesión de systemd (el instalador de la ISO no la tiene).

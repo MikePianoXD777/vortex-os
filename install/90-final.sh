@@ -22,6 +22,11 @@ EOF
 info "Registro completo: $VORTEX_LOG"
 
 printf '\n%s¡Vortexine'\''s OS instalado!%s\n' "$C_VERDE" "$C_FIN"
+if ((${#FALTAN_PROPIOS[@]})); then
+  aviso "Pero no se pudo instalar: ${FALTAN_PROPIOS[*]}"
+  printf '      El escritorio abre y puedes usar la PC; lo que falta no va a servir todavía.\n'
+  printf '      Al entrar, con internet, corre «vortex actualizar»: lo intenta otra vez.\n'
+fi
 cat <<'EOF'
     Después de reiniciar:
       vortex bench               mide RAM, servicios y arranque

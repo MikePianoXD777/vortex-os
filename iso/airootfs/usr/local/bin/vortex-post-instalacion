@@ -2,6 +2,7 @@
 # vortex-post-instalacion: lo corre Calamares dentro del sistema recién copiado al disco.
 #
 #   vortex-post-instalacion kernel          antes de generar el initramfs
+#   vortex-post-instalacion teclado         el teclado de la contraseña del disco (lo llama «kernel»)
 #   vortex-post-instalacion final USUARIO   al final, antes del gestor de arranque
 #   vortex-post-instalacion arranque        después del gestor de arranque (entradas «Vortexine's OS»)
 #   vortex-post-instalacion espejos RAIZ    antes de instalar las apps, desde el USB (RAIZ = el disco nuevo)
@@ -9,6 +10,7 @@
 #   vortex-post-instalacion grub            el menú de GRUB, solo en BIOS (lo llama «final»)
 #   vortex-post-instalacion gpu             drivers de la GPU con chwd (lo llama «final»)
 #   vortex-post-instalacion actualizar      espera a tener internet y actualiza todo (antes de los paquetes)
+#   vortex-post-instalacion wifi            el ajuste del Wi-Fi MediaTek (también lo usa vortex-live)
 #   vortex-post-instalacion edicion RAIZ            con «Lite» en el instalador, deja /etc/vortex/lite
 #   vortex-post-instalacion edicion-paquetes        la Completa instala Vortex Studio
 #   vortex-post-instalacion reimagined-clave RAIZ   pasa la clave de Reimagined del USB al disco nuevo
@@ -82,7 +84,40 @@ paso_imagen() {
   log "la imagen estaba en la RAM (copytoram): unpackfs la toma de $copia"
 }
 
+# El teclado de la pantalla que pide la contraseña del disco cifrado. Plymouth lo saca de XKBLAYOUT en
+# /etc/vconsole.conf; Calamares (y archinstall) solo escriben KEYMAP, que es el de la consola, y sin XKBLAYOUT
+# usa «us»: con teclado latinoamericano, una contraseña con ñ, @ o guion no entraba nunca. Se copia lo que se
+# eligió (el mismo 00-keyboard.conf de localed) o, si no hay, el que corresponde a KEYMAP en la tabla de systemd.
+# También lo llama install/20-sistema.sh. VORTEX_KBD_MAPA: otra tabla, para las pruebas.
+paso_teclado() {
+  local raiz="${VORTEX_RAIZ:-}" vc x11 mapa="${VORTEX_KBD_MAPA:-/usr/share/systemd/kbd-model-map}"
+  local layout="" modelo="" variante="" keymap
+  vc="$raiz/etc/vconsole.conf" x11="$raiz/etc/X11/xorg.conf.d/00-keyboard.conf"
+  grep -q '^XKBLAYOUT=.' "$vc" 2>/dev/null && return 0
+  if [[ -r "$x11" ]]; then
+    opcion() { sed -nE "s/^[[:space:]]*Option[[:space:]]+\"$1\"[[:space:]]+\"([^\"]*)\".*/\1/p" "$x11" | tail -n1; }
+    layout="$(opcion XkbLayout)" modelo="$(opcion XkbModel)" variante="$(opcion XkbVariant)"
+  fi
+  if [[ -z "$layout" ]]; then
+    keymap="$(sed -n 's/^KEYMAP=//p' "$vc" 2>/dev/null | tail -n1 | tr -d "\"'")"
+    read -r layout modelo variante < <(awk -v k="$keymap" 'k != "" && $1 == k { print $2, $3, $4; exit }' "$mapa" 2>/dev/null) || true
+    [[ "$modelo" == - ]] && modelo=""
+    [[ "$variante" == - ]] && variante=""
+  fi
+  # Solo lo que puede llevar un nombre de XKB: el archivo lo leen el arranque y localed.
+  [[ "$layout" =~ ^[A-Za-z0-9_,]+$ && "$modelo$variante" =~ ^[A-Za-z0-9_,-]*$ ]] || return 0
+  {
+    [[ ! -s "$vc" || -z "$(tail -c1 "$vc")" ]] || echo
+    echo "XKBLAYOUT=$layout"
+    [[ -z "$modelo" ]] || echo "XKBMODEL=$modelo"
+    [[ -z "$variante" ]] || echo "XKBVARIANT=$variante"
+  } >>"$vc"
+  log "teclado del arranque: $layout${variante:+ ($variante)}"
+}
+
 paso_kernel() {
+  # Antes de initcpio, que mete /etc/vconsole.conf en el arranque.
+  paso_teclado
   local raiz="${VORTEX_RAIZ:-}" boot
   boot="$raiz/boot"
   # Sin los hooks de archiso; los pasos initcpiocfg e initcpio de Calamares arman el normal.
@@ -101,6 +136,15 @@ paso_kernel() {
     [[ -n "${imagen[$pkgbase]:-}" ]] || bases+=("$pkgbase")
     imagen[$pkgbase]="$vmlinuz"
   done
+
+  # Otro Arch en la misma partición EFI ya tiene ahí su vmlinuz-linux e initramfs-linux.img: copiar el nuestro
+  # encima dejaría a ese otro sistema sin arrancar. Entonces el de respaldo no se instala. (Si es lo que quedó
+  # de un Vortexine's anterior, está su entrada vortex-os-arch.conf: ese sí se reemplaza.)
+  if [[ -e "$boot/vmlinuz-linux" && ! -e "$boot/loader/entries/vortex-os-arch.conf" && -n "${imagen[linux]:-}" && -n "${imagen[linux-cachyos]:-}" ]]; then
+    log "la partición EFI ya tiene el kernel de otro Linux: no lo toco (me quedo solo con linux-cachyos)"
+    quitar_kernel linux
+    bases=(linux-cachyos)
+  fi
 
   # Junto a Windows, la partición EFI que ya existe (100-260 MB) es también /boot: ahí caben los
   # kernels con sus initramfs, pero a veces no los dos. Si no caben, el de respaldo (el de Arch)
@@ -196,6 +240,8 @@ paso_gpu() {
   fi
   if chwd -a; then
     rm -f "$marca"
+    # Que el driver de NVIDIA de verdad haya quedado; si no, nouveau (la PC arrancaría en negro).
+    "${VORTEX_GPU:-/usr/local/bin/vortex-gpu}" comprobar || log "no pude comprobar el driver de NVIDIA"
   else
     install -Dm644 /dev/null "$marca"
     log "chwd no pudo instalar los drivers de la GPU (¿sin internet?): quedan pendientes, vortex-gpu.service los instala en cuanto haya red"
@@ -218,7 +264,7 @@ paso_final() {
     /etc/modprobe.d/vortex-live-gpu.conf \
     /etc/systemd/system-preset/05-vortex-live.preset \
     /etc/systemd/system/systemd-firstboot.service
-  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios
+  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios /usr/lib/calamares/modules/vortex-btrfs
   # Calamares y lo que solo usa el arranque del USB (sus dependencias de KDE se van con él).
   local sobran=()
   mapfile -t sobran < <(paquetes_del_live)
@@ -231,6 +277,8 @@ paso_final() {
 
   # --- Drivers de la GPU (como install.sh): NVIDIA, AMD, Intel, híbridas ---
   paso_gpu
+
+  paso_wifi || true
 
   # --- Servicios según el equipo (como install/20-sistema.sh) ---
   if [[ -d /sys/class/bluetooth && -n "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]]; then
@@ -307,10 +355,22 @@ paso_inicio_automatico() {
   # Quita un [initial_session] anterior (hasta la siguiente cabecera) y agrega el de este usuario.
   tmp="$(mktemp)" || return 1
   awk '/^\[initial_session\][[:space:]]*$/ { salta = 1; next } /^\[/ { salta = 0 } !salta' "$cfg" >"$tmp"
-  printf '\n[initial_session]\ncommand = "vortex-sesion"\nuser = "%s"\n' "$usuario" >>"$tmp"
+  printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"\n' "$usuario" >>"$tmp"
   cat "$tmp" >"$cfg"   # cat y no mv: conserva dueño y permisos
   rm -f "$tmp"
   log "inicio de sesión automático para $usuario (greetd)"
+}
+
+# ¿El vmlinuz-KERNEL de /boot es de este sistema? (Puede ser de otro Linux con la misma partición EFI.)
+kernel_nuestro() {
+  local modulos="${VORTEX_RAIZ:-}/usr/lib/modules"
+  [[ -d "$modulos" ]] || return 0
+  grep -qxF -- "$1" "$modulos"/*/pkgbase 2>/dev/null
+}
+# ¿Está completo? Con /boot lleno puede faltar o quedar cortado; lsinitcpio lo lee entero.
+initramfs_bien() {
+  [[ -s "$1" ]] || return 1
+  ! command -v lsinitcpio >/dev/null || lsinitcpio "$1" >/dev/null 2>&1
 }
 
 paso_arranque() {
@@ -337,6 +397,12 @@ paso_arranque() {
   fi
   [[ -d "$entradas" ]] || { log "no hay $entradas: no toco el arranque"; return 0; }
   opciones="$(cat "$raiz/etc/kernel/cmdline" 2>/dev/null || true)"
+  mid="$(cat "$raiz/etc/machine-id" 2>/dev/null || true)"
+  # Primero las entradas que acaba de crear Calamares (llevan el machine-id): si la partición EFI es
+  # compartida, la primera de la lista puede ser la de otro Linux.
+  if [[ -z "$opciones" && -n "$mid" ]]; then
+    opciones="$(sed -n 's/^options[[:space:]]*//p' "$entradas/$mid"*.conf 2>/dev/null | head -n1)"
+  fi
   if [[ -z "$opciones" ]]; then
     opciones="$(sed -n 's/^options[[:space:]]*//p' "$entradas"/*.conf 2>/dev/null | head -n1)"
   fi
@@ -344,12 +410,29 @@ paso_arranque() {
   opciones="$(tr ' ' '\n' <<<"$opciones" | awk 'NF && !visto[$0]++' | grep -vx 'splash' | paste -sd ' ')"
   [[ "$opciones" == *root=* ]] || { log "no encontré root= en las opciones del kernel: no toco el arranque"; return 0; }
   printf '%s\n' "$opciones" >"$raiz/etc/kernel/cmdline"
-  mid="$(cat "$raiz/etc/machine-id" 2>/dev/null || true)"
-  rm -f "$entradas"/*.conf
+  # Solo las entradas de este sistema (las de Calamares, las nuestras o las que usan la misma raíz): antes se
+  # borraban todas, y otro Linux que compartiera la partición EFI desaparecía del menú de arranque.
+  local entrada suya
+  suya="$(tr ' ' '\n' <<<"$opciones" | grep -m1 '^root=')"
+  for entrada in "$entradas"/*.conf; do
+    [[ -e "$entrada" ]] || continue
+    case "${entrada##*/}" in
+      vortex-os.conf | vortex-os-arch.conf | "${mid:-sin-id}"*) rm -f "$entrada" ;;
+      *) if grep '^options' "$entrada" | tr -s ' \t' '\n' | grep -qxF -- "$suya"; then rm -f "$entrada"; fi ;;
+    esac
+  done
   [[ -n "$mid" && -d "$boot/$mid" ]] && rm -rf "${boot:?}/$mid"
   local nombre kernel titulo
   for kernel in linux-cachyos linux; do
-    [[ -e "$boot/vmlinuz-$kernel" ]] || continue
+    [[ -e "$boot/vmlinuz-$kernel" ]] && kernel_nuestro "$kernel" || continue
+    if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
+      log "AVISO: falta initramfs-$kernel.img (o está cortado): lo rehago"
+      mkinitcpio -p "$kernel" || true
+      if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
+        log "AVISO: $kernel no puede arrancar sin su initramfs: no lo pongo en el menú (¿/boot lleno? $(df -Pm "$boot" 2>/dev/null | awk 'NR == 2 {print $4}') MB libres)"
+        continue
+      fi
+    fi
     if [[ "$kernel" == linux-cachyos ]]; then
       nombre=vortex-os titulo="Vortexine's OS"
     else
@@ -365,6 +448,10 @@ paso_arranque() {
     printf 'title   %s\nlinux   /vmlinuz-%s\ninitrd  /initramfs-%s.img\noptions %s\n' \
       "$titulo" "$kernel" "$kernel" "$opciones" >"$entradas/$nombre.conf"
   done
+  if [[ ! -e "$entradas/vortex-os.conf" && ! -e "$entradas/vortex-os-arch.conf" ]]; then
+    echo "Vortexine's OS quedó en el disco pero no puede arrancar: no cupo su arranque en la partición EFI. Tus otros sistemas no se tocaron. Vuelve a instalar con «Particionado manual» y una partición EFI propia de 1 GB montada en /boot." >&2
+    return 1
+  fi
   local defecto=vortex-os.conf
   [[ -e "$entradas/$defecto" ]] || defecto=vortex-os-arch.conf
   printf 'default %s\ntimeout 3\nconsole-mode keep\n' "$defecto" >"$boot/loader/loader.conf"
@@ -418,32 +505,68 @@ hay_internet() {
   return 1
 }
 
-# Antes de bajar el resto del sistema (en el disco nuevo, chroot). Con la ISO general la instalación no
-# sirve sin internet: si se cayó desde la bienvenida, se espera hasta 3 min a que vuelva y, si no, se dice
-# claro qué pasó (Calamares enseña este texto en «Falló la instalación»). Luego los llaveros y el -Syu,
-# con 3 intentos (un espejo atrasado da 404 de vez en cuando). VORTEX_ESPERA_RED y VORTEX_PAUSA (segundos):
-# para las pruebas.
-paso_actualizar() {
-  local espera="${VORTEX_ESPERA_RED:-180}" pausa="${VORTEX_PAUSA:-10}" i intento
-  for ((i = 0; ; i += 5)); do
-    hay_internet && break
-    if ((i >= espera)); then
+# Espera a que haya internet. VORTEX_ESPERA_RED (segundos): para las pruebas.
+esperar_red() {
+  local espera="${VORTEX_ESPERA_RED:-900}" hasta=$SECONDS avisado=0
+  while ! hay_internet; do
+    if ((SECONDS - hasta >= espera)); then
       echo "Se perdió la conexión a internet. Vortexine's OS baja de internet buena parte del sistema al instalarse, así que sin red no se puede terminar. Revisa el Wi-Fi o el cable y vuelve a empezar la instalación (el disco se puede volver a usar)." >&2
       return 1
     fi
-    ((i == 0)) && log "no hay internet: espero hasta $espera s a que vuelva"
+    ((avisado)) || log "no hay internet: espero hasta $espera s a que vuelva"
+    avisado=1
     sleep 5
   done
+}
+
+# Antes de instalar el resto del sistema (en el disco nuevo, chroot). Con la ISO general la instalación no
+# sirve sin internet: si se cae, se espera hasta 15 min a que vuelva y, si no, se dice claro qué pasó
+# (Calamares enseña este texto en «Falló la instalación»). Los llaveros y el -Syu, con 3 intentos (un espejo
+# atrasado da 404 de vez en cuando). Después se baja, sin instalar, la lista de iso/paquetes-red.txt: lo
+# instala el módulo packages, que solo reintenta 2 veces y sin esperar, y un corte del Wi-Fi a la mitad echaba
+# a perder la instalación con el disco ya formateado. pacman sigue donde se quedó cada archivo.
+# VORTEX_PAUSA (segundos) y VORTEX_LISTA_RED: para las pruebas.
+paso_actualizar() {
+  local pausa="${VORTEX_PAUSA:-10}" intento listo=0 lista="${VORTEX_LISTA_RED:-/usr/share/vortex-os/iso/paquetes-red.txt}" red=()
   for intento in 1 2 3; do
+    esperar_red || return 1
     if pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring &&
       pacman -Syu --noconfirm --noprogressbar; then
-      return 0
+      listo=1
+      break
     fi
     log "la actualización falló (intento $intento de 3)"
     sleep "$pausa"
   done
-  echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
-  return 1
+  if ((!listo)); then
+    echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
+    return 1
+  fi
+  mapfile -t red < <(sed 's/#.*//; s/[[:space:]]*$//' "$lista" 2>/dev/null | grep -v '^$')
+  ((${#red[@]})) || return 0
+  for intento in 1 2 3 4 5; do
+    esperar_red || return 1
+    pacman -Sw --noconfirm --noprogressbar --needed "${red[@]}" && return 0
+    log "la descarga se cortó (intento $intento de 5): sigo donde se quedó"
+    sleep "$pausa"
+  done
+  # No se detiene aquí: packages lo intenta una vez más y, si tampoco puede, dice qué paquete fue.
+  return 0
+}
+
+# El Wi-Fi MediaTek (ASUS Vivobook Go y muchas laptops) se cae con el ahorro de energía: se apaga solo si hay
+# una tarjeta así. Lo mismo que install/20-sistema.sh; lo llaman vortex-live (en el USB) y «final».
+paso_wifi() {
+  local raiz="${VORTEX_RAIZ:-}" sys="${VORTEX_SYS:-/sys}" d v
+  for d in "$sys"/bus/pci/devices/* "$sys"/bus/sdio/devices/*; do
+    v="$(cat "$d/vendor" 2>/dev/null)" || continue
+    if [[ "$v" == 0x037a || ("$v" == 0x14c3 && "$(cat "$d/class" 2>/dev/null)" == 0x0280*) ]]; then
+      install -Dm644 "${VORTEX_DIR:-/usr/share/vortex-os}/config/sistema/wifi-mediatek.conf" \
+        "$raiz/etc/NetworkManager/conf.d/90-vortex-wifi-mediatek.conf" && log "Wi-Fi MediaTek: sin ahorro de energía"
+      return
+    fi
+  done
+  return 0
 }
 
 # Edición, paso 1 (fuera del chroot). La página «Edición» (branding/vortex/vortex-edicion.qml) deja
@@ -542,6 +665,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   case "${1:-}" in
     imagen) paso_imagen ;;
     kernel) paso_kernel ;;
+    teclado) paso_teclado ;;
     final) shift; paso_final "$@" ;;
     arranque) paso_arranque ;;
     espejos) shift; paso_espejos "$@" ;;
@@ -549,10 +673,11 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     grub) paso_grub ;;
     gpu) paso_gpu ;;
     actualizar) paso_actualizar ;;
+    wifi) paso_wifi ;;
     edicion) shift; paso_edicion "$@" ;;
     edicion-paquetes) paso_edicion_paquetes ;;
     reimagined-clave) shift; paso_reimagined_clave "$@" ;;
     reimagined) shift; paso_reimagined "$@" ;;
-    *) echo "uso: vortex-post-instalacion imagen | kernel | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
+    *) echo "uso: vortex-post-instalacion imagen | kernel | teclado | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | wifi | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
   esac
 fi

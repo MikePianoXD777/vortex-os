@@ -328,6 +328,26 @@ probar "un solo kernel en la imagen (linux-cachyos): nunca lo quita aunque no qu
   test -f "$T/raiz/boot/vmlinuz-linux-cachyos" -a ! -s "$T/llamadas"
 
 # ---------------------------------------------------------------------------------------------
+hacer_kernels; echo otro >"$T/raiz/boot/vmlinuz-linux"; kernel 2000
+probar "otro Arch en la misma partición EFI: su kernel no se pisa" bash -c '[[ "$(cat "$1")" == otro ]]' _ "$T/raiz/boot/vmlinuz-linux"
+probar "y el de respaldo se quita (lo pisaría en la próxima actualización)" contiene "$T/llamadas" "-Rdd --noconfirm linux"
+hacer_kernels; echo viejo >"$T/raiz/boot/vmlinuz-linux"; mkdir -p "$T/raiz/boot/loader/entries"; : >"$T/raiz/boot/loader/entries/vortex-os-arch.conf"; kernel 2000
+probar "lo que quedó de un Vortexine's anterior sí se reemplaza" bash -c '[[ "$(head -c5 "$1" | tr -d "\0")" != viejo ]]' _ "$T/raiz/boot/vmlinuz-linux"
+
+echo "== vortex-post-instalacion teclado: la contraseña del disco se pide con el teclado elegido"
+teclado() { VORTEX_RAIZ="$T/raiz" en_shim bash "$POST" teclado >"$T/teclado.out" 2>&1; }
+V="$T/raiz/etc/vconsole.conf"
+rm -rf "$T/raiz"; mkdir -p "$T/raiz/etc/X11/xorg.conf.d"
+printf 'KEYMAP=la-latin1' >"$V"
+printf 'Section "InputClass"\n        Option "XkbLayout" "latam"\n        Option "XkbModel" "pc105"\n        Option "XkbVariant" "deadtilde"\nEndSection\n' >"$T/raiz/etc/X11/xorg.conf.d/00-keyboard.conf"
+teclado
+probar "copia lo elegido en Calamares (latam) para Plymouth" bash -c '[[ "$(paste -sd" " "$1")" == "KEYMAP=la-latin1 XKBLAYOUT=latam XKBMODEL=pc105 XKBVARIANT=deadtilde" ]]' _ "$V"
+teclado
+probar "una sola vez" bash -c '[[ $(grep -c XKBLAYOUT "$1") == 1 ]]' _ "$V"
+rm "$T/raiz/etc/X11/xorg.conf.d/00-keyboard.conf"; printf 'la-latin1 latam pc105 - x\nus us pc105+inet - x\n' >"$T/mapa"; echo KEYMAP=la-latin1 >"$V"
+VORTEX_KBD_MAPA="$T/mapa" teclado
+probar "sin 00-keyboard.conf lo saca del teclado de la consola" bash -c '[[ "$(paste -sd" " "$1")" == "KEYMAP=la-latin1 XKBLAYOUT=latam XKBMODEL=pc105" ]]' _ "$V"
+
 echo "== vortex-post-instalacion grub / arranque: BIOS con GRUB, UEFI con systemd-boot"
 hacer_boot() { # hacer_boot uefi|bios
   rm -rf "$T/raiz"
@@ -336,7 +356,12 @@ hacer_boot() { # hacer_boot uefi|bios
   mkdir -p "$T/raiz/sys/firmware"
   [[ "$1" == uefi ]] && mkdir -p "$T/raiz/sys/firmware/efi"
   touch "$T/raiz/boot/vmlinuz-linux-cachyos" "$T/raiz/boot/vmlinuz-linux"
+  echo bien | tee "$T/raiz/boot/initramfs-linux-cachyos.img" >"$T/raiz/boot/initramfs-linux.img"
 }
+# lsinitcpio falso: un initramfs que dice «cortado» está mal; mkinitcpio falso: lo arregla si puede.
+printf '#!/bin/sh\n! grep -q cortado "$1"\n' >"$T/shim/lsinitcpio"
+printf '#!/bin/sh\necho "mkinitcpio $*" >>"$T/llamadas"; [ -n "$FAKE_MKINITCPIO_FALLA" ] || echo bien >"$T/raiz/boot/initramfs-$2.img"\n' >"$T/shim/mkinitcpio"
+chmod +x "$T/shim/lsinitcpio" "$T/shim/mkinitcpio"
 grub() { VORTEX_RAIZ="$T/raiz" en_shim bash "$POST" grub >"$T/grub.out" 2>&1; }
 arranque() { limpia; VORTEX_RAIZ="$T/raiz" FAKE_NVIDIA="${1:-}" en_shim bash "$POST" arranque >"$T/arranque.out" 2>&1; }
 
@@ -385,6 +410,23 @@ hacer_uefi; rm "$T/raiz/boot/vmlinuz-linux"; arranque 1
 probar "UEFI sin kernel de Arch (se quitó por espacio): solo la entrada de Vortexine's OS" \
   test -f "$T/raiz/boot/loader/entries/vortex-os.conf" -a ! -e "$T/raiz/boot/loader/entries/vortex-os-arch.conf"
 
+hacer_uefi; echo cortado >"$T/raiz/boot/initramfs-linux-cachyos.img"; arranque
+probar "UEFI con un initramfs cortado: lo rehace" bash -c 'grep -qx "mkinitcpio -p linux-cachyos" "$1" && [[ -e "$2" ]]' _ "$T/llamadas" "$T/raiz/boot/loader/entries/vortex-os.conf"
+hacer_uefi; rm "$T/raiz/boot/initramfs-linux-cachyos.img"; FAKE_MKINITCPIO_FALLA=1 arranque
+probar "si no se puede, no lo pone en el menú y arranca el de Arch" \
+  bash -c '[[ ! -e "$1/entries/vortex-os.conf" ]] && grep -qx "default vortex-os-arch.conf" "$1/loader.conf"' _ "$T/raiz/boot/loader"
+hacer_uefi; rm "$T/raiz/boot/"initramfs-*; FAKE_MKINITCPIO_FALLA=1 arranque; rc=$?
+probar "sin ninguno que arranque, la instalación falla y dice qué hacer (no «listo» y pantalla negra)" \
+  bash -c '[[ $1 != 0 ]] && grep -q "Particionado manual" "$2"' _ "$rc" "$T/arranque.out"
+hacer_uefi
+printf 'title Fedora\nlinux /f\noptions root=UUID=9999 rw\n' >"$T/raiz/boot/loader/entries/aaa-fedora.conf"
+echo abc123 >"$T/raiz/etc/machine-id"
+printf 'title Arch Linux\nlinux /x\noptions root=UUID=1234 rw quiet\n' >"$T/raiz/boot/loader/entries/abc123-7.3.conf"
+arranque
+probar "otro Linux en la misma partición EFI: su entrada se queda" test -e "$T/raiz/boot/loader/entries/aaa-fedora.conf"
+probar "las de Calamares sí se quitan" test ! -e "$T/raiz/boot/loader/entries/abc123-7.3.conf" -a ! -e "$T/raiz/boot/loader/entries/arch.conf"
+probar "y no se toma la raíz del otro Linux" contiene "$T/raiz/boot/loader/entries/vortex-os.conf" "root=UUID=1234"
+
 hacer_boot bios; rmdir "$T/raiz/sys/firmware" "$T/raiz/sys"; grub
 probar "sin /sys montado no se supone BIOS (no toca GRUB)" test ! -e "$T/raiz/etc/default/grub.d"
 mkdir -p "$T/raiz/boot/loader/entries"; printf 'options root=UUID=1 rw\n' >"$T/raiz/boot/loader/entries/a.conf"; arranque
@@ -430,7 +472,7 @@ rc=$?
 probar "con marca y red: termina bien" test "$rc" -eq 0
 probar "con marca y red: borra la marca" test ! -e "$T/marca"
 probar "con marca y red: actualiza los llaveros y el sistema entero antes (nunca -Sy a secas)" \
-  bash -c "mapfile -t l < <(grep -v '^notify\|^runuser' '$T/llamadas'); [[ \${l[0]} == 'pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring' && \${l[1]} == 'pacman -Su --noconfirm' && \${l[2]} == 'chwd -a' && \${#l[@]} -eq 3 ]]"
+  bash -c "mapfile -t l < <(grep -v '^notify\|^runuser\|^pacman -Qq' '$T/llamadas'); [[ \${l[0]} == 'pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring' && \${l[1]} == 'pacman -Su --noconfirm' && \${l[2]} == 'chwd -a' && \${#l[@]} -eq 3 ]]"
 probar "con marca y red: avisa en el escritorio de quien tiene sesión con bus" contiene "$T/llamadas" "notify-send unix:path=$T/run/1000/bus -a Vortexine's OS -i video-display Drivers de video instalados Reinicia para usarlos."
 probar "con marca y red: no avisa a quien no tiene bus de sesión" no_contiene "$T/llamadas" "1001"
 touch "$T/marca"
@@ -444,6 +486,80 @@ rc=$?
 probar "chwd falla: termina mal para que el servicio reintente" test "$rc" -ne 0
 probar "chwd falla: la marca se queda y no avisa de nada" bash -c "[[ -e '$T/marca' ]] && ! grep -q '^notify' '$T/llamadas'"
 rm -f "$T/marca"
+
+echo "== vortex-gpu comprobar: una NVIDIA nunca se queda sin driver de video"
+NV="$T/nv" NR="$T/nv/raiz"
+mkdir -p "$NV/bin"
+cat >"$NV/bin/pacman" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == -Qq ]] && { cat "$T/nv/paquetes"; exit; }
+echo "pacman $*" >>"$T/llamadas"
+EOF
+cat >"$NV/bin/dkms" <<'EOF'
+#!/usr/bin/env bash
+echo "dkms $*" >>"$T/llamadas"
+[[ -n "${FAKE_DKMS_FALLA:-}" ]] || : >"$T/nv/raiz/usr/lib/modules/7.3.9-1-cachyos/nvidia.ko.zst"
+EOF
+printf '#!/bin/sh\necho "mkinitcpio $*" >>"$T/llamadas"\n' >"$NV/bin/mkinitcpio"
+chmod +x "$NV/bin/"*
+nv() { env PATH="$NV/bin:/usr/bin:/bin" VORTEX_RAIZ="$NR" "$@" bash "$GPU" comprobar >"$T/nv.out" 2>&1; }
+nv_raiz() {
+  rm -rf "$NR"; mkdir -p "$NR/usr/lib/modules/7.3.9-1-cachyos" "$NR/usr/lib/modules/7.3.9-arch1-1" "$NR/etc/mkinitcpio.conf.d"
+  echo linux-cachyos >"$NR/usr/lib/modules/7.3.9-1-cachyos/pkgbase"; echo linux >"$NR/usr/lib/modules/7.3.9-arch1-1/pkgbase"
+  : >"$NR/etc/mkinitcpio.conf.d/10-chwd-kms.conf"
+  printf '%s\n' linux-cachyos linux-firmware-nvidia "$@" >"$NV/paquetes"; limpia
+}
+nv_raiz mesa; nv
+probar "sin driver de NVIDIA no hace nada" test ! -s "$T/llamadas"
+nv_raiz nvidia-utils; : >"$NR/usr/lib/modules/7.3.9-1-cachyos/nvidia.ko.zst"; nv
+probar "con el módulo en su lugar no hace nada" test ! -s "$T/llamadas"
+nv_raiz nvidia-470xx-dkms nvidia-470xx-utils; nv
+probar "470xx sin headers: los instala, compila y se queda con el driver" \
+  bash -c 'grep -qx "pacman -S --needed --noconfirm linux-cachyos-headers" "$1" && grep -qx "dkms autoinstall -k 7.3.9-1-cachyos" "$1" && ! grep -q -- -Rdd "$1" && grep -q "mkinitcpio -P" "$1"' _ "$T/llamadas"
+nv_raiz nvidia-470xx-dkms nvidia-470xx-utils nvidia-470xx-settings lib32-nvidia-470xx-utils opencl-nvidia-470xx lib32-opencl-nvidia-470xx libva-nvidia-driver nvidia-prime
+nv FAKE_DKMS_FALLA=1
+probar "si no compila, quita el driver y queda nouveau (con su firmware)" \
+  grep -qx "pacman -Rdd --noconfirm nvidia-470xx-dkms nvidia-470xx-utils nvidia-470xx-settings lib32-nvidia-470xx-utils opencl-nvidia-470xx lib32-opencl-nvidia-470xx" "$T/llamadas"
+probar "y ya no pide sus módulos en el arranque" test ! -e "$NR/etc/mkinitcpio.conf.d/10-chwd-kms.conf"
+
+echo "== vortex-firmar: si no puede firmar, la PC sigue arrancando"
+if [[ -d /sys/firmware/efi ]]; then
+  SB="$T/sb"; mkdir -p "$SB/bin"
+  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = --output ] && s="$2"; shift; done\n[ -z "$FAKE_FIRMA_FALLA" ] || exit 1\n{ echo firmado; cat "$1"; } >"$s"\n' >"$SB/bin/sbsign"
+  printf '#!/bin/sh\nexit 1\n' >"$SB/bin/sbverify"; cp "$SB/bin/sbverify" "$SB/bin/mokutil"
+  chmod +x "$SB/bin/"*
+  firmar() { # firmar [VAR=valor…]
+    rm -rf "$SB/raiz"; mkdir -p "$SB/raiz/boot/EFI/BOOT" "$SB/raiz/usr/share/shim-signed" "$SB/raiz/usr/lib/systemd/boot/efi"
+    echo shim >"$SB/raiz/usr/share/shim-signed/shimx64.efi"; echo mm >"$SB/raiz/usr/share/shim-signed/mmx64.efi"
+    echo sdboot | tee "$SB/raiz/usr/lib/systemd/boot/efi/systemd-bootx64.efi" >"$SB/raiz/boot/EFI/BOOT/BOOTX64.EFI"
+    echo kernel >"$SB/raiz/boot/vmlinuz-linux-cachyos"
+    env PATH="$SB/bin:/usr/bin:/bin" VORTEX_RAIZ="$SB/raiz" VORTEX_SB_LLAVE_DIR="$SB/raiz/llave" "$@" bash "$AQUI/bin/vortex-firmar" preparar >"$T/firmar.out" 2>&1
+  }
+  firmar
+  probar "firma todo y pone shim al frente" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == shim && "$(head -1 "$1/grubx64.efi")" == firmado ]]' _ "$SB/raiz/boot/EFI/BOOT"
+  firmar FAKE_FIRMA_FALLA=1
+  probar "si la firma falla, no deja un shim sin nada que abrir" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == sdboot && "$(cat "$1/../../vmlinuz-linux-cachyos")" == kernel ]]' _ "$SB/raiz/boot/EFI/BOOT"
+else
+  echo "  --  sin UEFI: se salta vortex-firmar"
+fi
+
+echo "== vortex-post-instalacion actualizar: el Wi-Fi se cae a media descarga"
+W="$T/wifi"; mkdir -p "$W/bin"
+printf '#!/bin/sh\n[ -e "%s/red" ]\n' "$W" >"$W/bin/curl"
+# La primera descarga corta la red; vuelve sola «después».
+printf '#!/bin/sh\necho "pacman $*" >>"$T/llamadas"\ncase "$1" in -Sw) [ -e "%s/ya" ] && exit 0; : >"%s/ya"; rm "%s/red"; exit 1;; esac\n' "$W" "$W" "$W" >"$W/bin/pacman"
+printf '#!/bin/sh\n: >"%s/red"\n' "$W" >"$W/bin/sleep"   # la espera es lo que «arregla» el Wi-Fi
+chmod +x "$W/bin/"*; : >"$W/red"; echo firefox >"$W/lista"; limpia
+PATH="$W/bin:/usr/bin:/bin" VORTEX_LISTA_RED="$W/lista" bash "$POST" actualizar >"$T/wifi.out" 2>&1; rc=$?
+probar "espera y sigue donde se quedó" test "$rc" -eq 0 -a "$(grep -c -- '-Sw' "$T/llamadas")" -eq 2
+mkdir -p "$W/sys/bus/pci/devices/a" "$W/sys/bus/pci/devices/b" "$W/raiz"
+echo 0x14c3 >"$W/sys/bus/pci/devices/a/vendor"; echo 0x010802 >"$W/sys/bus/pci/devices/a/class"; echo 0x8086 >"$W/sys/bus/pci/devices/b/vendor"
+wifi() { VORTEX_RAIZ="$W/raiz" VORTEX_SYS="$W/sys" VORTEX_DIR="$AQUI" bash "$POST" wifi >/dev/null 2>&1; }
+wifi
+probar "sin Wi-Fi MediaTek no pone nada" test ! -e "$W/raiz/etc"
+echo 0x028000 >"$W/sys/bus/pci/devices/a/class"; wifi
+probar "con Wi-Fi MediaTek apaga su ahorro de energía" cmp -s "$AQUI/config/sistema/wifi-mediatek.conf" "$W/raiz/etc/NetworkManager/conf.d/90-vortex-wifi-mediatek.conf"
+probar "el live lo hace antes de prender el Wi-Fi" bash -c 'grep -q "vortex-post-instalacion wifi" "$1" && grep -q "^Before=.*NetworkManager.service" "$2"' _ "$AQUI/iso/airootfs/usr/local/bin/vortex-live" "$AQUI/iso/airootfs/etc/systemd/system/vortex-live.service"
 
 echo "== vortex-post-instalacion imagen (antes de unpackfs)"
 A="$T/archiso"

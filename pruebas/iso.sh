@@ -180,10 +180,12 @@ with tempfile.TemporaryDirectory() as t:
     log = t + "/llamadas.log"
     # PACMAN_FALLA=n: los primeros n «-Syu» fallan (cuenta en un archivo).
     falso("pacman", f'echo "pacman $*" >>{log}; if [ "$2" = --noconfirm ] && [ "$1" = -Syu ]; then n=$(cat {t}/n 2>/dev/null || echo 0); n=$((n+1)); echo $n >{t}/n; [ $n -gt "${{PACMAN_FALLA:-0}}" ]; fi')
+    open(t + "/lista", "w").write("# red\nfirefox  # navegador\n\nrust\n")
+    W = "pacman -Sw --noconfirm --noprogressbar --needed firefox rust"
     S, U = "pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring", "pacman -Syu --noconfirm --noprogressbar"
     for red, falla, esperado, rc in (
-        (0, 0, [S, U], 0),
-        (0, 1, [S, U, S, U], 0),
+        (0, 0, [S, U, W], 0),
+        (0, 1, [S, U, S, U, W], 0),
         (0, 3, [S, U] * 3, 1),
         (1, 0, [], 1),
     ):
@@ -191,7 +193,7 @@ with tempfile.TemporaryDirectory() as t:
         open(log, "w").close()
         if os.path.exists(t + "/n"): os.remove(t + "/n")
         r = subprocess.run([raiz + "/iso/airootfs/usr/local/bin/vortex-post-instalacion", "actualizar"], capture_output=True, text=True,
-                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA=str(falla), VORTEX_ESPERA_RED="0", VORTEX_PAUSA="0"))
+                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA=str(falla), VORTEX_ESPERA_RED="0", VORTEX_PAUSA="0", VORTEX_LISTA_RED=t + "/lista"))
         llamadas = [l for l in open(log).read().splitlines() if not l.startswith("curl")]
         caso = f"red={'sí' if red == 0 else 'no'}, fallan {falla}"
         if llamadas != esperado:
@@ -390,7 +392,7 @@ mkdir -p "$T/shim-gpu"
 printf '#!/bin/sh\necho "pacman $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/pacman"
 printf '#!/bin/sh\necho "chwd $*" >>"%s/gpu.log"\n' "$T" >"$T/shim-gpu/chwd"
 chmod +x "$T/shim-gpu/pacman" "$T/shim-gpu/chwd"
-gpu_con() { : >"$T/gpu.log"; PATH="$T/shim-gpu:$PATH" VORTEX_RAIZ="$T/raiz-gpu" VORTEX_CHWD_IDS="$T/chwd" VORTEX_LSPCI="$T/shim-nv/lspci" bash "$POST2" gpu >/dev/null 2>&1; }
+gpu_con() { : >"$T/gpu.log"; PATH="$T/shim-gpu:$PATH" VORTEX_RAIZ="$T/raiz-gpu" VORTEX_CHWD_IDS="$T/chwd" VORTEX_GPU=true VORTEX_LSPCI="$T/shim-nv/lspci" bash "$POST2" gpu >/dev/null 2>&1; }
 lspci_falso ''; gpu_con
 probar "paso gpu sin NVIDIA: quita linux-cachyos-nvidia-open y nvidia-utils y luego corre chwd" \
   bash -c 'grep -q "pacman -Rns --noconfirm linux-cachyos-nvidia-open nvidia-utils" "$1" && tail -n1 "$1" | grep -qx "chwd -a"' _ "$T/gpu.log"
@@ -518,12 +520,13 @@ import io.calamares.core 1.0
 Window {
     id: v
     width: 860; height: 580; visible: true
-    property var faltan: ["erase", "alongside", "replace", "manual", ""]
+    property var faltan: ["erase", "alongside", "chica", "replace", "manual", ""]
     function buscar(o) { if (o.objectName === "titulo") return o; for (const h of o.children) { const r = buscar(h); if (r) return r } return null }
     function sigue() {
         if (!faltan.length) return Qt.quit();
         const e = faltan.shift();
-        Global.elegido = e; l.item.onActivate();
+        l.item.efiMb = e === "chica" ? 100 : 500;
+        Global.elegido = e === "chica" ? "alongside" : e; l.item.onActivate();
         console.log("DISCO [" + e + "] " + buscar(l.item).text);
         Qt.callLater(() => l.item.grabToImage(r => { r.saveToFile("disco-" + (e || "nada") + ".png"); v.sigue() }));
     }
@@ -536,6 +539,7 @@ EOF
   probar "página Tu disco: se dibuja sin errores de QML" bash -c '[[ -s "$1/disco-nada.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-disco" "$T/qml-disco.out"
   probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"
   probar "página Tu disco: instalar junto dice que lo tuyo se queda" dice alongside "Lo que ya tienes se queda"
+  probar "página Tu disco: junto a Windows con su EFI de 100 MB avisa antes de tocar nada" dice chica "Así no va a caber: elige «Particionado manual»"
   probar "página Tu disco: reemplazar dice qué partición se borra" dice replace "Se borra solo la partición que elegiste"
   probar "página Tu disco: a mano no promete nada de más" dice manual "Se hará justo lo que marcaste"
   probar "página Tu disco: si no sabe qué se eligió, no lo adivina" dice "" "Revisa bien qué se va a borrar"
@@ -1040,8 +1044,8 @@ else
   auto "$(id -gn)" ""
   probar "sin usuario: no hace nada" cmp -s "$T/greetd.antes" "$T/raiz/etc/greetd/config.toml"
   auto "$(id -gn)" "$YO"
-  probar "casilla marcada: agrega [initial_session] con vortex-sesion y el usuario" \
-    toml x "assert d['initial_session'] == {'command': 'vortex-sesion', 'user': '$YO'}"
+  probar "casilla marcada: agrega [initial_session] con «entrar» (la salida de emergencia) y el usuario" \
+    toml x "assert d['initial_session'] == {'command': '/usr/share/vortex/greeter/entrar', 'user': '$YO'}"
   probar "casilla marcada: la pantalla de inicio (vortex-greeter) sigue igual" \
     toml x "assert d['default_session']['user'] == 'greeter' and 'vortex-greeter' in d['default_session']['command'] and d['terminal']['vt'] == 1"
   auto "$(id -gn)" "$YO"

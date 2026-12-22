@@ -59,6 +59,12 @@ firmar() {
   return "$mal"
 }
 
+# Copia entera o nada: sin espacio, un archivo a medias en la partición EFI es una PC que no arranca.
+poner_en_efi() {
+  install -m 644 "$1" "$2.vortex" && mv -f -- "$2.vortex" "$2" ||
+    { rm -f -- "$2.vortex"; log "no cupo $2 en la partición EFI"; return 1; }
+}
+
 sb_activo() { mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; }
 
 # ¿MokManager ya aceptó la llave de esta PC? Por «mokutil --test-key» y, por si acaso, buscando su
@@ -110,12 +116,15 @@ preparar() {
     install -d "$d"
     install -m 644 "$SHIM/mmx64.efi" "$d/mmx64.efi"
   done
-  install -m 644 "$SHIM/shimx64.efi" "$ESP/EFI/vortex-os/shimx64.efi"
-  install -m 644 "$SHIM/shimx64.efi" "$ESP/EFI/BOOT/BOOTX64.EFI"
   # El certificado (público) a la vista en la partición EFI: si MokManager sale sin la petición
   # (p. ej. se activó Secure Boot después), «Enroll key from disk» → EFI → vortex-os → este archivo.
   install -m 644 "$LLAVE/MOK.cer" "$ESP/EFI/vortex-os/llave-de-esta-pc.cer"
-  firmar || return 1
+  # Primero lo que shim abre (grubx64.efi, firmado) y hasta después shim: si la firma falla (partición EFI
+  # llena), BOOTX64.EFI sigue siendo systemd-boot y la PC arranca. Antes quedaba un shim sin nada que abrir.
+  firmar || { log "no quedó firmado: el arranque sigue como estaba (sin Secure Boot)"; return 1; }
+  for d in "$ESP/EFI/vortex-os/shimx64.efi" "$ESP/EFI/BOOT/BOOTX64.EFI"; do
+    poner_en_efi "$SHIM/shimx64.efi" "$d" || return 1
+  done
   # Entrada de arranque «Vortexine's OS» → shim, la primera en el orden.
   if [[ -z "$RAIZ" ]] && command -v efibootmgr >/dev/null; then
     # La partición del ESP por su número de dispositivo (funciona igual dentro del chroot del

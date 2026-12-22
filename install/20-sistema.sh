@@ -84,6 +84,8 @@ if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
   run sudo chwd -a
 else
   sudo chwd -a || aviso "chwd no pudo instalar los drivers: revisa con «chwd --list»."
+  # ¿Una NVIDIA se quedó sin módulo? Se compila o se regresa a nouveau: si no, arrancaría en negro.
+  sudo "$VORTEX_DIR/iso/airootfs/usr/local/bin/vortex-gpu" comprobar || aviso "No pude comprobar el driver de NVIDIA."
 fi
 
 # --- Ajustes propios (encima de cachyos-settings) ---
@@ -118,16 +120,11 @@ if ((VORTEX_AUTOLOGIN)); then
   printf -v greetd_conf '%s\n\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"' "$greetd_conf" "$USER"
 fi
 escribir_sistema /etc/greetd/config.toml <<<"$greetd_conf"
+# Antes de Plymouth: el teclado con el que se pide la contraseña del disco cifrado (si no, sale «us»).
+srun "$VORTEX_DIR/iso/airootfs/usr/local/bin/vortex-post-instalacion" teclado || true
 "$VORTEX_DIR/bin/vortex" inicio-sistema || aviso "no pude instalar la pantalla de inicio de la 4.0"
-dm_actual="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)"
-if [[ -z "$dm_actual" || "$dm_actual" == greetd.service || "$dm_actual" == display-manager.service ]]; then
-  srun systemctl enable greetd.service
-elif preguntar "Ya usas ${dm_actual%.service}. ¿Cambiarlo por greetd (más ligero)?" n; then
-  srun systemctl disable "$dm_actual"
-  srun systemctl enable greetd.service
-else
-  info "Se queda ${dm_actual%.service} como pantalla de inicio."
-fi
+# greetd se enciende al final de 30-escritorio.sh, cuando el escritorio ya está: si la instalación se corta antes,
+# la PC sigue arrancando como estaba (y no en un login que no lleva a ningún lado).
 
 # --- Servicios: solo lo que hace falta ---
 srun systemctl enable NetworkManager.service scx_loader.service

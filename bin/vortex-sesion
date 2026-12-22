@@ -8,7 +8,9 @@
 estado="${XDG_STATE_HOME:-$HOME/.local/state}/vortex"
 mkdir -p "$estado"
 if [[ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/vortex/version" ]]; then
-  vortex configurar-usuario >"$estado/configurar-usuario.log" 2>&1 || true
+  # Sin terminal (setsid) y con límite: si algo adentro pide la contraseña de sudo, aquí nadie la ve ni la
+  # puede escribir, y la primera entrada se quedaba en negro para siempre.
+  setsid -w timeout -k 5 180 vortex configurar-usuario >"$estado/configurar-usuario.log" 2>&1 </dev/null || true
 fi
 if [[ -e /etc/vortex/live ]] && command -v vortex-instalador >/dev/null; then
   vortex-instalador --al-entrar >"$estado/instalador.log" 2>&1 &
