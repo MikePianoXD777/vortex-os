@@ -41,7 +41,10 @@ PanelWindow {
         return nombre !== "" ? base + ", " + nombre : base;
     }
     readonly property string fecha: {
-        let txt = Qt.locale(I18n.currentLang || "es").toString(new Date(), "dddd d 'de' MMMM");
+        let lengua = I18n.currentLang || "es";
+        // El «de» solo va en español y portugués: en inglés salía «Monday 22 de December».
+        let formato = lengua === "es" || lengua === "pt" ? "dddd d 'de' MMMM" : "dddd, d MMMM";
+        let txt = Qt.locale(lengua).toString(new Date(), formato);
         return txt.charAt(0).toUpperCase() + txt.slice(1);
     }
     readonly property bool hayClima: Weather.isReady && Weather.currentTempFormatted !== "--°"
