@@ -520,12 +520,13 @@ import io.calamares.core 1.0
 Window {
     id: v
     width: 860; height: 580; visible: true
-    property var faltan: ["erase", "alongside", "replace", "manual", ""]
+    property var faltan: ["erase", "alongside", "chica", "replace", "manual", ""]
     function buscar(o) { if (o.objectName === "titulo") return o; for (const h of o.children) { const r = buscar(h); if (r) return r } return null }
     function sigue() {
         if (!faltan.length) return Qt.quit();
         const e = faltan.shift();
-        Global.elegido = e; l.item.onActivate();
+        l.item.efiMb = e === "chica" ? 100 : 500;
+        Global.elegido = e === "chica" ? "alongside" : e; l.item.onActivate();
         console.log("DISCO [" + e + "] " + buscar(l.item).text);
         Qt.callLater(() => l.item.grabToImage(r => { r.saveToFile("disco-" + (e || "nada") + ".png"); v.sigue() }));
     }
@@ -538,6 +539,7 @@ EOF
   probar "página Tu disco: se dibuja sin errores de QML" bash -c '[[ -s "$1/disco-nada.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-disco" "$T/qml-disco.out"
   probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"
   probar "página Tu disco: instalar junto dice que lo tuyo se queda" dice alongside "Lo que ya tienes se queda"
+  probar "página Tu disco: junto a Windows con su EFI de 100 MB avisa antes de tocar nada" dice chica "Así no va a caber: elige «Particionado manual»"
   probar "página Tu disco: reemplazar dice qué partición se borra" dice replace "Se borra solo la partición que elegiste"
   probar "página Tu disco: a mano no promete nada de más" dice manual "Se hará justo lo que marcaste"
   probar "página Tu disco: si no sabe qué se eligió, no lo adivina" dice "" "Revisa bien qué se va a borrar"
