@@ -10,6 +10,7 @@
 #   vortex-post-instalacion grub            el menú de GRUB, solo en BIOS (lo llama «final»)
 #   vortex-post-instalacion gpu             drivers de la GPU con chwd (lo llama «final»)
 #   vortex-post-instalacion actualizar      espera a tener internet y actualiza todo (antes de los paquetes)
+#   vortex-post-instalacion wifi            el ajuste del Wi-Fi MediaTek (también lo usa vortex-live)
 #   vortex-post-instalacion edicion RAIZ            con «Lite» en el instalador, deja /etc/vortex/lite
 #   vortex-post-instalacion edicion-paquetes        la Completa instala Vortex Studio
 #   vortex-post-instalacion reimagined-clave RAIZ   pasa la clave de Reimagined del USB al disco nuevo
@@ -263,7 +264,7 @@ paso_final() {
     /etc/modprobe.d/vortex-live-gpu.conf \
     /etc/systemd/system-preset/05-vortex-live.preset \
     /etc/systemd/system/systemd-firstboot.service
-  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios
+  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios /usr/lib/calamares/modules/vortex-btrfs
   # Calamares y lo que solo usa el arranque del USB (sus dependencias de KDE se van con él).
   local sobran=()
   mapfile -t sobran < <(paquetes_del_live)
@@ -276,6 +277,8 @@ paso_final() {
 
   # --- Drivers de la GPU (como install.sh): NVIDIA, AMD, Intel, híbridas ---
   paso_gpu
+
+  paso_wifi || true
 
   # --- Servicios según el equipo (como install/20-sistema.sh) ---
   if [[ -d /sys/class/bluetooth && -n "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]]; then
@@ -352,7 +355,7 @@ paso_inicio_automatico() {
   # Quita un [initial_session] anterior (hasta la siguiente cabecera) y agrega el de este usuario.
   tmp="$(mktemp)" || return 1
   awk '/^\[initial_session\][[:space:]]*$/ { salta = 1; next } /^\[/ { salta = 0 } !salta' "$cfg" >"$tmp"
-  printf '\n[initial_session]\ncommand = "vortex-sesion"\nuser = "%s"\n' "$usuario" >>"$tmp"
+  printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"\n' "$usuario" >>"$tmp"
   cat "$tmp" >"$cfg"   # cat y no mv: conserva dueño y permisos
   rm -f "$tmp"
   log "inicio de sesión automático para $usuario (greetd)"
@@ -502,32 +505,68 @@ hay_internet() {
   return 1
 }
 
-# Antes de bajar el resto del sistema (en el disco nuevo, chroot). Con la ISO general la instalación no
-# sirve sin internet: si se cayó desde la bienvenida, se espera hasta 3 min a que vuelva y, si no, se dice
-# claro qué pasó (Calamares enseña este texto en «Falló la instalación»). Luego los llaveros y el -Syu,
-# con 3 intentos (un espejo atrasado da 404 de vez en cuando). VORTEX_ESPERA_RED y VORTEX_PAUSA (segundos):
-# para las pruebas.
-paso_actualizar() {
-  local espera="${VORTEX_ESPERA_RED:-180}" pausa="${VORTEX_PAUSA:-10}" i intento
-  for ((i = 0; ; i += 5)); do
-    hay_internet && break
-    if ((i >= espera)); then
+# Espera a que haya internet. VORTEX_ESPERA_RED (segundos): para las pruebas.
+esperar_red() {
+  local espera="${VORTEX_ESPERA_RED:-900}" hasta=$SECONDS avisado=0
+  while ! hay_internet; do
+    if ((SECONDS - hasta >= espera)); then
       echo "Se perdió la conexión a internet. Vortexine's OS baja de internet buena parte del sistema al instalarse, así que sin red no se puede terminar. Revisa el Wi-Fi o el cable y vuelve a empezar la instalación (el disco se puede volver a usar)." >&2
       return 1
     fi
-    ((i == 0)) && log "no hay internet: espero hasta $espera s a que vuelva"
+    ((avisado)) || log "no hay internet: espero hasta $espera s a que vuelva"
+    avisado=1
     sleep 5
   done
+}
+
+# Antes de instalar el resto del sistema (en el disco nuevo, chroot). Con la ISO general la instalación no
+# sirve sin internet: si se cae, se espera hasta 15 min a que vuelva y, si no, se dice claro qué pasó
+# (Calamares enseña este texto en «Falló la instalación»). Los llaveros y el -Syu, con 3 intentos (un espejo
+# atrasado da 404 de vez en cuando). Después se baja, sin instalar, la lista de iso/paquetes-red.txt: lo
+# instala el módulo packages, que solo reintenta 2 veces y sin esperar, y un corte del Wi-Fi a la mitad echaba
+# a perder la instalación con el disco ya formateado. pacman sigue donde se quedó cada archivo.
+# VORTEX_PAUSA (segundos) y VORTEX_LISTA_RED: para las pruebas.
+paso_actualizar() {
+  local pausa="${VORTEX_PAUSA:-10}" intento listo=0 lista="${VORTEX_LISTA_RED:-/usr/share/vortex-os/iso/paquetes-red.txt}" red=()
   for intento in 1 2 3; do
+    esperar_red || return 1
     if pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring &&
       pacman -Syu --noconfirm --noprogressbar; then
-      return 0
+      listo=1
+      break
     fi
     log "la actualización falló (intento $intento de 3)"
     sleep "$pausa"
   done
-  echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
-  return 1
+  if ((!listo)); then
+    echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
+    return 1
+  fi
+  mapfile -t red < <(sed 's/#.*//; s/[[:space:]]*$//' "$lista" 2>/dev/null | grep -v '^$')
+  ((${#red[@]})) || return 0
+  for intento in 1 2 3 4 5; do
+    esperar_red || return 1
+    pacman -Sw --noconfirm --noprogressbar --needed "${red[@]}" && return 0
+    log "la descarga se cortó (intento $intento de 5): sigo donde se quedó"
+    sleep "$pausa"
+  done
+  # No se detiene aquí: packages lo intenta una vez más y, si tampoco puede, dice qué paquete fue.
+  return 0
+}
+
+# El Wi-Fi MediaTek (ASUS Vivobook Go y muchas laptops) se cae con el ahorro de energía: se apaga solo si hay
+# una tarjeta así. Lo mismo que install/20-sistema.sh; lo llaman vortex-live (en el USB) y «final».
+paso_wifi() {
+  local raiz="${VORTEX_RAIZ:-}" sys="${VORTEX_SYS:-/sys}" d v
+  for d in "$sys"/bus/pci/devices/* "$sys"/bus/sdio/devices/*; do
+    v="$(cat "$d/vendor" 2>/dev/null)" || continue
+    if [[ "$v" == 0x037a || ("$v" == 0x14c3 && "$(cat "$d/class" 2>/dev/null)" == 0x0280*) ]]; then
+      install -Dm644 "${VORTEX_DIR:-/usr/share/vortex-os}/config/sistema/wifi-mediatek.conf" \
+        "$raiz/etc/NetworkManager/conf.d/90-vortex-wifi-mediatek.conf" && log "Wi-Fi MediaTek: sin ahorro de energía"
+      return
+    fi
+  done
+  return 0
 }
 
 # Edición, paso 1 (fuera del chroot). La página «Edición» (branding/vortex/vortex-edicion.qml) deja
@@ -634,10 +673,11 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     grub) paso_grub ;;
     gpu) paso_gpu ;;
     actualizar) paso_actualizar ;;
+    wifi) paso_wifi ;;
     edicion) shift; paso_edicion "$@" ;;
     edicion-paquetes) paso_edicion_paquetes ;;
     reimagined-clave) shift; paso_reimagined_clave "$@" ;;
     reimagined) shift; paso_reimagined "$@" ;;
-    *) echo "uso: vortex-post-instalacion imagen | kernel | teclado | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
+    *) echo "uso: vortex-post-instalacion imagen | kernel | teclado | final USUARIO | arranque | espejos RAIZ | inicio-automatico USUARIO | grub | gpu | actualizar | wifi | edicion RAIZ | edicion-paquetes | reimagined-clave RAIZ | reimagined USUARIO" >&2; exit 1 ;;
   esac
 fi

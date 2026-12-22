@@ -36,6 +36,8 @@ driver_live() {
 # Se puede cargar con source (pruebas/iso.sh prueba tipo_nvidia) sin correr nada.
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 driver_live
+# El Wi-Fi MediaTek se cae con el ahorro de energía, y aquí todo el sistema se baja por él.
+/usr/local/bin/vortex-post-instalacion wifi || true
 
 usuario=liveuser
 if ! id "$usuario" >/dev/null 2>&1; then
@@ -45,5 +47,6 @@ fi
 install -Dm440 /dev/stdin /etc/sudoers.d/90-vortex-live <<<"$usuario ALL=(ALL:ALL) NOPASSWD: ALL"
 # La sesión entra sola; al cerrarla vuelve tuigreet (por si quieres probar otro usuario).
 if ! grep -q '^\[initial_session\]' /etc/greetd/config.toml; then
-  printf '\n[initial_session]\ncommand = "vortex-sesion"\nuser = "%s"\n' "$usuario" >>/etc/greetd/config.toml
+  # Con «entrar» (y no vortex-sesion directo): si el escritorio no abre, sale el menú que lo explica.
+  printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"\n' "$usuario" >>/etc/greetd/config.toml
 fi

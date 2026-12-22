@@ -543,6 +543,24 @@ else
   echo "  --  sin UEFI: se salta vortex-firmar"
 fi
 
+echo "== vortex-post-instalacion actualizar: el Wi-Fi se cae a media descarga"
+W="$T/wifi"; mkdir -p "$W/bin"
+printf '#!/bin/sh\n[ -e "%s/red" ]\n' "$W" >"$W/bin/curl"
+# La primera descarga corta la red; vuelve sola «después».
+printf '#!/bin/sh\necho "pacman $*" >>"$T/llamadas"\ncase "$1" in -Sw) [ -e "%s/ya" ] && exit 0; : >"%s/ya"; rm "%s/red"; exit 1;; esac\n' "$W" "$W" "$W" >"$W/bin/pacman"
+printf '#!/bin/sh\n: >"%s/red"\n' "$W" >"$W/bin/sleep"   # la espera es lo que «arregla» el Wi-Fi
+chmod +x "$W/bin/"*; : >"$W/red"; echo firefox >"$W/lista"; limpia
+PATH="$W/bin:/usr/bin:/bin" VORTEX_LISTA_RED="$W/lista" bash "$POST" actualizar >"$T/wifi.out" 2>&1; rc=$?
+probar "espera y sigue donde se quedó" test "$rc" -eq 0 -a "$(grep -c -- '-Sw' "$T/llamadas")" -eq 2
+mkdir -p "$W/sys/bus/pci/devices/a" "$W/sys/bus/pci/devices/b" "$W/raiz"
+echo 0x14c3 >"$W/sys/bus/pci/devices/a/vendor"; echo 0x010802 >"$W/sys/bus/pci/devices/a/class"; echo 0x8086 >"$W/sys/bus/pci/devices/b/vendor"
+wifi() { VORTEX_RAIZ="$W/raiz" VORTEX_SYS="$W/sys" VORTEX_DIR="$AQUI" bash "$POST" wifi >/dev/null 2>&1; }
+wifi
+probar "sin Wi-Fi MediaTek no pone nada" test ! -e "$W/raiz/etc"
+echo 0x028000 >"$W/sys/bus/pci/devices/a/class"; wifi
+probar "con Wi-Fi MediaTek apaga su ahorro de energía" cmp -s "$AQUI/config/sistema/wifi-mediatek.conf" "$W/raiz/etc/NetworkManager/conf.d/90-vortex-wifi-mediatek.conf"
+probar "el live lo hace antes de prender el Wi-Fi" bash -c 'grep -q "vortex-post-instalacion wifi" "$1" && grep -q "^Before=.*NetworkManager.service" "$2"' _ "$AQUI/iso/airootfs/usr/local/bin/vortex-live" "$AQUI/iso/airootfs/etc/systemd/system/vortex-live.service"
+
 echo "== vortex-post-instalacion imagen (antes de unpackfs)"
 A="$T/archiso"
 imagen() { VORTEX_ARCHISO="$A" bash "$POST" imagen >>"$T/imagen.out" 2>&1; }

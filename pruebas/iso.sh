@@ -180,10 +180,12 @@ with tempfile.TemporaryDirectory() as t:
     log = t + "/llamadas.log"
     # PACMAN_FALLA=n: los primeros n «-Syu» fallan (cuenta en un archivo).
     falso("pacman", f'echo "pacman $*" >>{log}; if [ "$2" = --noconfirm ] && [ "$1" = -Syu ]; then n=$(cat {t}/n 2>/dev/null || echo 0); n=$((n+1)); echo $n >{t}/n; [ $n -gt "${{PACMAN_FALLA:-0}}" ]; fi')
+    open(t + "/lista", "w").write("# red\nfirefox  # navegador\n\nrust\n")
+    W = "pacman -Sw --noconfirm --noprogressbar --needed firefox rust"
     S, U = "pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring", "pacman -Syu --noconfirm --noprogressbar"
     for red, falla, esperado, rc in (
-        (0, 0, [S, U], 0),
-        (0, 1, [S, U, S, U], 0),
+        (0, 0, [S, U, W], 0),
+        (0, 1, [S, U, S, U, W], 0),
         (0, 3, [S, U] * 3, 1),
         (1, 0, [], 1),
     ):
@@ -191,7 +193,7 @@ with tempfile.TemporaryDirectory() as t:
         open(log, "w").close()
         if os.path.exists(t + "/n"): os.remove(t + "/n")
         r = subprocess.run([raiz + "/iso/airootfs/usr/local/bin/vortex-post-instalacion", "actualizar"], capture_output=True, text=True,
-                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA=str(falla), VORTEX_ESPERA_RED="0", VORTEX_PAUSA="0"))
+                           env=dict(os.environ, PATH=bin_ + ":/usr/bin:/bin", PACMAN_FALLA=str(falla), VORTEX_ESPERA_RED="0", VORTEX_PAUSA="0", VORTEX_LISTA_RED=t + "/lista"))
         llamadas = [l for l in open(log).read().splitlines() if not l.startswith("curl")]
         caso = f"red={'sí' if red == 0 else 'no'}, fallan {falla}"
         if llamadas != esperado:
@@ -1040,8 +1042,8 @@ else
   auto "$(id -gn)" ""
   probar "sin usuario: no hace nada" cmp -s "$T/greetd.antes" "$T/raiz/etc/greetd/config.toml"
   auto "$(id -gn)" "$YO"
-  probar "casilla marcada: agrega [initial_session] con vortex-sesion y el usuario" \
-    toml x "assert d['initial_session'] == {'command': 'vortex-sesion', 'user': '$YO'}"
+  probar "casilla marcada: agrega [initial_session] con «entrar» (la salida de emergencia) y el usuario" \
+    toml x "assert d['initial_session'] == {'command': '/usr/share/vortex/greeter/entrar', 'user': '$YO'}"
   probar "casilla marcada: la pantalla de inicio (vortex-greeter) sigue igual" \
     toml x "assert d['default_session']['user'] == 'greeter' and 'vortex-greeter' in d['default_session']['command'] and d['terminal']['vt'] == 1"
   auto "$(id -gn)" "$YO"
