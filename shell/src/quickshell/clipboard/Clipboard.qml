@@ -227,6 +227,9 @@ PanelWindow {
         }
     }
 
+    // Lo último que se filtró: si es lo mismo (llegó algo nuevo, se borró o se fijó), la selección no salta
+    property var ultimaConsulta: null
+
     function executeClipFilter(query) {
         clipboardWindow.isKeyboardNav = false;
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
@@ -291,20 +294,32 @@ PanelWindow {
             filtered = pinnedItems.concat(unpinnedItems);
         }
 
+        let misma = q === clipboardWindow.ultimaConsulta;
+        clipboardWindow.ultimaConsulta = q;
+        let antes = clipList.currentIndex;
+        let elegido = (misma && antes >= 0 && antes < clipBoxModel.count) ? String(clipBoxModel.get(antes).id) : "";
+
         syncClipBoxModel(filtered);
 
-        clipList.resetScroll();
+        if (!misma) clipList.resetScroll();
 
-        if (clipBoxModel.count > 0) {
-            clipList.currentIndex = 0;
-        } else {
-            clipList.currentIndex = -1;
-        }
+        let indice = -1;
+        if (elegido !== "") indice = filtered.findIndex(item => String(item.id) === elegido);
+        if (indice < 0) indice = misma ? Math.max(0, Math.min(antes, clipBoxModel.count - 1)) : 0;
+        clipList.currentIndex = clipBoxModel.count > 0 ? indice : -1;
+    }
+
+    function ponerAlDia() {
+        if (!filterDebounceTimer.running) return;
+        filterDebounceTimer.stop();
+        executeClipFilter(pendingQuery);
     }
 
     function filterClips(query) {
         clipboardWindow.pendingQuery = query;
         filterDebounceTimer.restart();
+        // La búsqueda es en todo el historial, no solo en la página que ya se cargó
+        if ((query || "").trim() !== "") fetchNextClipPage();
     }
 
     Timer {
@@ -556,6 +571,7 @@ PanelWindow {
             focusTimer.restart();
         } else {
             clipList.resetScroll();
+            clipboardWindow.ultimaConsulta = null;
             clipboardWindow.expandedClipId = "";
             filterDebounceTimer.stop();
             focusTimer.stop();
