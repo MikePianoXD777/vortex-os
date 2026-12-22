@@ -9,6 +9,7 @@ mod arranque;
 mod puente;
 
 use std::path::PathBuf;
+use vortex_miku::asistente::Arranque;
 use vortex_miku::config::Config;
 use vortex_miku::{interfaz, rutas::Rutas, sistema};
 
@@ -28,9 +29,11 @@ fn carpeta_qml() -> Option<PathBuf> {
 fn main() {
     cxx_qt::init_crate!(vortex_miku_qt);
     if std::env::args().any(|a| a == "--version") {
-        println!("Miku {} (Rust)", interfaz::VERSION);
+        println!("Miku {} (Rust)", vortex_miku::VERSION);
         return;
     }
+    // Lo primero, con un solo hilo: sacar del entorno lo que el comando le encarga a esta ventana.
+    let arranque = Arranque::sacar_del_entorno();
     let prueba = std::env::var_os("VORTEX_MIKU_PRUEBA").is_some_and(|v| !v.is_empty());
     let rutas = Rutas::real();
     // Una sola Miku por usuario (las pruebas no la toman: no le quitan el lugar a la de la persona).
@@ -49,9 +52,13 @@ fn main() {
     let _ = vortex_core::registro::iniciar("miku-rs");
     let cfg = Config::cargar(&rutas.config, &rutas);
     // El chat mini (doble clic en la compañera de escritorio) es siempre el panel chico, aunque esté el 3D.
-    let chat = std::env::var("VORTEX_MIKU_CHAT").is_ok_and(|v| v == "1");
-    let (avatar, nota) = interfaz::elegir_modo(cfg.avatar && !chat, &rutas.vendor);
-    let _ = puente::MODO.set(puente::Modo { avatar, nota, cfg });
+    let (avatar, nota) = interfaz::elegir_modo(cfg.avatar && !arranque.chat, &rutas.vendor);
+    let _ = puente::MODO.set(puente::Modo {
+        avatar,
+        nota,
+        cfg,
+        arranque,
+    });
     let codigo = arranque::ffi::vortex_miku_correr(&qml.join("Main.qml").to_string_lossy(), avatar, prueba);
     // Si el comando dejó su PID, solo se quita cuando es el nuestro.
     let pid = vortex_miku::rutas::runtime().join("vortex-miku.pid");

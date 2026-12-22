@@ -274,6 +274,28 @@ static void prueba_panel(QGuiApplication &app, QObject *mk, const QStringList &e
     simular(mk, {"aviso", "No tengo internet, así que no puedo pensar ahora mismo."});
     d["aviso"] = texto(v, "respuesta");
 
+    // Un aviso largo se lee desde el principio; una respuesta larga, por el final (la sigue mientras llega).
+    auto donde = [&] {
+        for (int i = 0; i < 2; i++) {
+            v->grabWindow();
+            QCoreApplication::processEvents();
+        }
+        auto *c = hijo(v, "cuerpo");
+        return c ? QJsonObject{{"y", c->property("contentY").toDouble()},
+                               {"fondo", c->property("contentHeight").toDouble() - c->property("height").toDouble()}}
+                 : QJsonObject();
+    };
+    const QString largo = QStringLiteral("Una frase cualquiera para llenar el panel. ").repeated(30);
+    simular(mk, {"respuesta", largo, true});
+    d["respuesta_larga"] = donde();
+    simular(mk, {"aviso", "Lee esto primero. " + largo});
+    d["aviso_largo"] = donde();
+    simular(mk, {"acciones", pares({{"si", "Sí"}})});
+    d["aviso_largo_con_botones"] = donde();
+    simular(mk, {"acciones", pares({})});
+    simular(mk, {"respuesta", largo + "Fin.", true});
+    d["respuesta_tras_aviso"] = donde();
+
     simular(mk, {"camara", true});
     d["camara_visible"] = visible(v, "camara");
     simular(mk, {"camara", false});

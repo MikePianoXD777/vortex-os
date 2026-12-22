@@ -122,7 +122,13 @@ Window {
                     contentItem: Rectangle { implicitWidth: w.px(6); radius: w.px(3); color: w.pal.borde }
                     background: null
                 }
-                onContentHeightChanged: contentY = Math.max(0, contentHeight - height)
+                // Las respuestas se siguen por el final; un aviso (o un permiso) se lee desde el principio.
+                function acomodar() { contentY = mk.esAviso ? 0 : Math.max(0, contentHeight - height) }
+                onContentHeightChanged: if (!mk.esAviso) acomodar()
+                Connections {
+                    target: mk
+                    function onRespuestaChanged() { cuerpo.acomodar() }
+                }
 
                 Column {
                     id: columna
