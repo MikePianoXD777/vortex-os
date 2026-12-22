@@ -50,6 +50,7 @@ members = [
     "apps/vortex-mcp",
     "apps/vortex-bench",
     "apps/vortex-ia",
+    "apps/vortex-shell",
 ]
 
 [workspace.package]

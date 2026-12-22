@@ -1166,9 +1166,9 @@ traer_vortex() {
 # Lo que solo lee va como tú aunque la carpeta sea de root: así «vortex cambios» no pide contraseña.
 git_leer() { GIT_TERMINAL_PROMPT=0 git -c safe.directory="$VORTEX_DIR" -C "$VORTEX_DIR" "$@"; }
 APARTADOS="${XDG_DATA_HOME:-$HOME/.local/share}/vortex/cambios-apartados"
-PAQUETES_PROPIOS=(serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player
-  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust
-  vortex-web)
+# vortex-rust va antes que vortex-shell: el shell depende de él (sus ayudantes, vortex-shell-rs).
+PAQUETES_PROPIOS=(serpantinum-core serpantinum-gamma vortex-rust vortex-shell vortex-shop vortex-app-installer vortex-player
+  vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-web)
 
 # Una línea «tipo<TAB>ruta» por cambio del código: modificado, borrado o nuevo (suelto, no es del repo).
 # Lo suelto en packaging/ es lo que baja makepkg (fuentes, tarballs): solo cuenta si choca con un archivo
@@ -1608,7 +1608,7 @@ apps_mezcla() {
   fi
   [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/icons/Vortex" ]] \
     && gsettings set org.gnome.desktop.interface icon-theme Vortex 2>/dev/null
-  python3 /usr/share/serpantinum/src/scripts/theming/apptheme.py apply >/dev/null 2>&1 || true
+  "${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shell-rs" apptheme apply >/dev/null 2>&1 || true
   fondo_mezcla
 }
 
@@ -2876,7 +2876,7 @@ avisos_pendientes() {
     [[ "$remoto" == "$local_" ]] || echo "vortex $remoto"
   fi
   # El código ya está al día pero falta reconstruir algún paquete propio (shell, tienda, Miku, Studio).
-  for pkg in serpantinum-core serpantinum-gamma vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-rust vortex-web; do
+  for pkg in serpantinum-core serpantinum-gamma vortex-rust vortex-shell vortex-shop vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-miku vortex-studio vortex-local-ai vortex-web; do
     [[ -f "$VORTEX_DIR/packaging/$pkg/PKGBUILD" ]] || continue
     de_reimagined "$pkg" && continue
     instalado="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')" || instalado=""

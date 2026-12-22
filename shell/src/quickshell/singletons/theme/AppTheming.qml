@@ -19,7 +19,7 @@ Item {
     property bool _colorSchemePending: false
     property string _pendingEnabled: ""
 
-    readonly property string scriptPath: ((typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : (Quickshell.env("HOME") + "/.local/share/serpantinum/src")) + "/scripts/theming/apptheme.py"
+    readonly property var engine: [Caching.ayudantes, "--src", Caching.serpantinumDir || (Quickshell.env("HOME") + "/.local/share/serpantinum/src"), "apptheme"]
     readonly property var processEnv: ({
         "QS_STATE_DIR": (typeof Caching !== "undefined" && Caching.stateDir) ? Caching.stateDir : (Quickshell.env("HOME") + "/.local/state/serpantinum"),
         "QS_SETTINGS": Config.settingsJsonPath
@@ -49,7 +49,7 @@ Item {
     }
 
     function _startApply() {
-        let cmd = ["python3", scriptPath, "apply"];
+        let cmd = engine.concat(["apply"]);
         if (_pendingEnabled !== "") {
             cmd.push("--enabled=" + (_pendingEnabled === "-" ? "" : _pendingEnabled));
             _pendingEnabled = "";
@@ -100,7 +100,7 @@ Item {
     function _runAction(kind, args) {
         if (actionProcess.running) return false;
         actionProcess.kind = kind;
-        actionProcess.command = ["python3", scriptPath].concat(args);
+        actionProcess.command = engine.concat(args);
         actionProcess.running = true;
         return true;
     }
@@ -136,7 +136,7 @@ Item {
 
     Process {
         id: listProcess
-        command: ["python3", root.scriptPath, "list"]
+        command: root.engine.concat(["list"])
         environment: root.processEnv
         stdout: StdioCollector {
             id: listOut

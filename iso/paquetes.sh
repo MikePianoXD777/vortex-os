@@ -27,9 +27,10 @@ RAIZ="$(dirname "$AQUI")"
 # gráfico) se compila aquí porque los de CachyOS están enlazados a un boost viejo (no arrancan
 # con el de Arch).
 # 4.0: también las apps propias que hasta la 3.x llegaban solo con «vortex actualizar» (la misma lista que
-# él arma) y vortex-rust (las apps y servicios en Rust).
-PROPIOS=(serpantinum-core serpantinum-gamma vortex-shell vortex-studio vortex-flatpaks vortex-claude vortex-shop vortex-miku vortex-miku-internet
-         vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-local-ai vortex-rust)
+# él arma) y vortex-rust (las apps y servicios en Rust), antes del shell, que depende de él. makepkg -s busca esas
+# dependencias en la PC que construye: tiene que traer instalados serpantinum-core, serpantinum-gamma y vortex-rust.
+PROPIOS=(serpantinum-core serpantinum-gamma vortex-rust vortex-shell vortex-studio vortex-flatpaks vortex-claude vortex-shop vortex-miku vortex-miku-internet
+         vortex-app-installer vortex-player vortex-task-manager vortex-video vortex-shared vortex-connect vortex-local-ai)
 AUR=(calamares shim-signed)
 AUR_URL="${VORTEX_AUR_URL:-https://aur.archlinux.org}"
 

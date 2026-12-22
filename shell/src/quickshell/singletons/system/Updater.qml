@@ -76,8 +76,10 @@ Item {
         if (typeof Caching === "undefined" || !Caching.serpantinumDir) return;
         let stateDir = Caching.getStateDir();
         Quickshell.execDetached([
-            "python3",
-            Caching.serpantinumDir + "/scripts/updater.py",
+            Caching.ayudantes,
+            "--src",
+            Caching.serpantinumDir,
+            "updater",
             "--state-dir",
             stateDir,
             "--save-notified",
@@ -189,8 +191,10 @@ Item {
         id: checkDelayProc
         running: false
         command: [
-            "python3",
-            (typeof Caching !== "undefined" ? Caching.serpantinumDir : "") + "/scripts/updater.py",
+            (typeof Caching !== "undefined" ? Caching.ayudantes : ""),
+            "--src",
+            (typeof Caching !== "undefined" ? Caching.serpantinumDir : ""),
+            "updater",
             "--state-dir",
             (typeof Caching !== "undefined" ? Caching.getStateDir() : ""),
             "--delay"
@@ -213,8 +217,10 @@ Item {
         id: updateProc
         running: false
         command: [
-            "python3",
-            (typeof Caching !== "undefined" ? Caching.serpantinumDir : "") + "/scripts/updater.py",
+            (typeof Caching !== "undefined" ? Caching.ayudantes : ""),
+            "--src",
+            (typeof Caching !== "undefined" ? Caching.serpantinumDir : ""),
+            "updater",
             "--state-dir",
             (typeof Caching !== "undefined" ? Caching.getStateDir() : "")
         ]

@@ -45,8 +45,10 @@ instalar_pacman "${pkgs[@]}"
 # El shell: Serpantinum con los parches de Vortex, empaquetado desde shell/ de este repo.
 # Antes van serpantinum-core (el demonio y la CLI en Rust que el shell 2.5 necesita para casi todo) y
 # serpantinum-gamma (la luz azul): se COMPILAN desde su código fuente, sin binarios ya hechos.
+# También antes, vortex-rust (4.0): los programas ya reescritos en Rust. Sin él no hay shell (usa vortex-shell-rs) y
+# la tienda y las demás apps no abren: sus lanzadores solo ejecutan el binario de Rust.
 # makepkg instala solo las dependencias (todas de los repos oficiales).
-for paquete in serpantinum-core serpantinum-gamma vortex-shell; do
+for paquete in serpantinum-core serpantinum-gamma vortex-rust vortex-shell; do
   if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
     run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/$paquete)"
   else
@@ -55,7 +57,7 @@ for paquete in serpantinum-core serpantinum-gamma vortex-shell; do
     rm -rf "$VORTEX_DIR/packaging/$paquete/"{pkg,src} "$VORTEX_DIR/packaging/$paquete/"*.pkg.tar.*
   fi
 done
-bien "Shell de Vortex instalado"
+bien "Shell de Vortex y programas en Rust instalados"
 
 # Vortexine's Shop: la tienda de apps (Flathub, se instalan para tu usuario sin contraseña).
 # Igual que el shell: empaquetada desde apps/shop de este repo (el programa, en Rust, lo trae vortex-rust);
@@ -103,18 +105,6 @@ else
     aviso "No se pudo instalar Vortexine Task Manager (packaging/vortex-task-manager)"
   fi
   rm -rf "$VORTEX_DIR/packaging/vortex-task-manager/"{pkg,src} "$VORTEX_DIR/packaging/vortex-task-manager/"*.pkg.tar.*
-fi
-# 4.0: los programas ya reescritos en Rust (la tienda, el App Installer, el Task Manager, los ayudantes…).
-# Sin este paquete esas apps no abren: sus lanzadores solo ejecutan el binario de Rust.
-if [[ "$VORTEX_DRY_RUN" == 1 ]]; then
-  run makepkg -sif --noconfirm "(en $VORTEX_DIR/packaging/vortex-rust)"
-else
-  if (cd "$VORTEX_DIR/packaging/vortex-rust" && con_reintentos makepkg -sif --noconfirm); then
-    bien "Programas en Rust instalados (vortex-rust)"
-  else
-    aviso "No se pudieron compilar los programas en Rust (packaging/vortex-rust): la tienda y las demás apps de Vortexine's no abren hasta que «vortex actualizar» lo logre"
-  fi
-  rm -rf "$VORTEX_DIR/packaging/vortex-rust/"{pkg,src} "$VORTEX_DIR/packaging/vortex-rust/"*.pkg.tar.*
 fi
 # Vortex Web: el navegador ligero (Rust + WebKitGTK). Si no compila, se queda Firefox: nada se pierde.
 if [[ "$VORTEX_DRY_RUN" == 1 ]]; then

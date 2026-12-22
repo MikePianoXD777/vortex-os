@@ -385,7 +385,7 @@ cli_monitors() {
 
 cli_check_updates() {
     local out
-    out="$(python3 "$SERPANTINUM_DIR/scripts/updater.py")"
+    out="$("${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shell-rs" --src "$SERPANTINUM_DIR" updater)"
     [ -n "$out" ] || exit 1
     if [[ "$1" == "--json" ]]; then
         echo "$out"
@@ -444,10 +444,10 @@ cli_set_theme() {
 
 cli_app_theme() {
     local id="$1" listing current next enabled
-    local engine="$SERPANTINUM_DIR/scripts/theming/apptheme.py"
+    local engine=("${VORTEX_RUST_BIN:-/usr/lib/vortex}/vortex-shell-rs" --src "$SERPANTINUM_DIR" apptheme)
     [ -n "$id" ] || cli_usage "set theme app <id> [on|off|toggle]"
     export QS_STATE_DIR="${QS_STATE_DIR:-$HOME/.local/state/serpantinum}" QS_SETTINGS="$CONFIG_SETTINGS_JSON"
-    listing="$(python3 "$engine" list)" || exit 1
+    listing="$("${engine[@]}" list)" || exit 1
     if ! jq -e --arg i "$id" '.apps | any(.id == $i)' <<< "$listing" >/dev/null; then
         echo "$(t "cli.error_unknown_app" ID="$id")" >&2
         exit 1
@@ -461,7 +461,7 @@ cli_app_theme() {
     esac
     enabled="$(jq -c --arg i "$id" --argjson on "$next" '[.apps[] | select(.enabled and .id != $i) | .id] + (if $on then [$i] else [] end) | sort' <<< "$listing")"
     cli_cfg_apply '.theme = ((.theme // {}) + {apps: $a})' --argjson a "$enabled"
-    python3 "$engine" apply --enabled="$(jq -r 'join(",")' <<< "$enabled")" >/dev/null || true
+    "${engine[@]}" apply --enabled="$(jq -r 'join(",")' <<< "$enabled")" >/dev/null || true
 }
 
 cli_set_lang() {

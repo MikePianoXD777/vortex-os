@@ -5,7 +5,7 @@
 #   cd packaging/vortex-shell && makepkg -si
 pkgname=vortex-shell
 pkgver=2.5.1
-pkgrel=52
+pkgrel=53
 pkgdesc="Shell de Vortexine's OS (Serpantinum con parches de Vortex)"
 arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -24,6 +24,9 @@ depends=(
     'adwaita-icon-theme' 'kitty' 'playerctl'
     # 2.5: casi todo lo que eran scripts lo hace serpantinum-core, y la luz azul, serpantinum-gamma (los dos se
     # compilan desde su fuente en packaging/); tesseract es el OCR de la captura.
+    # vortex-rust trae vortex-shell-rs: lo que eran scripts de Python (updater, musica, apptheme, theme_sorter y
+    # get_ddg_links).
+    'vortex-rust>=0.1.0-45'
     'serpantinum-core' 'serpantinum-gamma' 'tesseract' 'tesseract-data-spa' 'tesseract-data-eng'
 )
 optdepends=(

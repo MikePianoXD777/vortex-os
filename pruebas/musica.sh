@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015
-# Prueba del metrónomo y el afinador (1.10, shell/src/quickshell/musica/musica.py) sin bocinas ni
-# micrófono: pw-cat falso que guarda lo que sonaría y pw-record falso que «canta» notas generadas.
+# Prueba del metrónomo y el afinador (1.10, «vortex-shell-rs musica», rust/apps/vortex-shell) sin bocinas
+# ni micrófono: pw-cat falso que guarda lo que sonaría y pw-record falso que «canta» notas generadas.
 #
-#   pruebas/musica.sh
+#   pruebas/musica.sh          (VORTEX_RUST_BIN=… prueba otro binario; MUSICA=programa, otro programa)
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MUSICA="$AQUI/shell/src/quickshell/musica/musica.py"
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+if [[ -z "${MUSICA:-}" && ! -x "$VORTEX_RUST_BIN/vortex-shell-rs" ]]; then
+  (cd "$AQUI/rust" && cargo build -q -p vortex-shell-ayudantes) || exit 1
+fi
+if [[ -n "${MUSICA:-}" ]]; then MUSICA=("$MUSICA"); else MUSICA=("$VORTEX_RUST_BIN/vortex-shell-rs" musica); fi
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-musica-prueba.XXXXXX")"
 trap 'pkill -f "$T/run" 2>/dev/null; rm -rf "$T"' EXIT
 FALLOS=0
@@ -14,8 +18,8 @@ bien() { printf '  ok  %s\n' "$*"; }
 mal() { printf '  MAL %s\n' "$*"; FALLOS=$((FALLOS + 1)); }
 mkdir -p "$T/bin"
 falso() { printf '#!/usr/bin/env bash\n%s\n' "$2" >"$T/bin/$1"; chmod +x "$T/bin/$1"; }
-musica() { PATH="$T/bin:$PATH" python3 "$MUSICA" "$@"; }
-musica_t() { PATH="$T/bin:$PATH" timeout 10 python3 "$MUSICA" "$@"; }
+musica() { PATH="$T/bin:$PATH" "${MUSICA[@]}" "$@"; }
+musica_t() { PATH="$T/bin:$PATH" timeout 10 "${MUSICA[@]}" "$@"; }
 
 # Dónde empieza cada golpe en lo que «sonó» y qué tan fuerte es: A acento, n normal, s suave.
 golpes() {
@@ -79,7 +83,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$DAEMON" 2>/dev/null || break; sleep 
 ! kill -0 "$DAEMON" 2>/dev/null && [[ "$(jq -r .sonando "$T/run/metronomo.json")" == false ]] && bien "«parar» lo detiene" || { mal "no se detuvo"; kill "$DAEMON"; }
 musica "$T/sin-carpeta" parar && [[ ! -e "$T/sin-carpeta" ]] && bien "«parar» sin nada sonando no hace nada" || mal "parar en vacío"
 rm -f "$T/bin/pw-cat"
-PATH="$T/bin:/nada" /usr/bin/timeout 5 /usr/bin/python3 "$MUSICA" "$T/run2" metronomo 100 4 2>/dev/null
+PATH="$T/bin:/nada" /usr/bin/timeout 5 "${MUSICA[@]}" "$T/run2" metronomo 100 4 2>/dev/null
 [[ "$(jq -r '"\(.sonando) \(.error)"' "$T/run2/metronomo.json" 2>/dev/null)" == "false pw-cat" ]] &&
   bien "sin pw-cat lo dice" || mal "sin pw-cat: $(cat "$T/run2/metronomo.json" 2>&1)"
 
@@ -106,7 +110,7 @@ r="$(tono "$(python3 -c 'print(329.63 * 2 ** (-30 / 1200))')")"
 head -c 32000 /dev/zero >"$T/tono.raw"
 musica afinador | tail -n 1 | jq -e '.hz == 0 and .nivel == 0' >/dev/null && bien "en silencio no inventa notas" || mal "silencio: $(musica afinador | tail -n 1)"
 rm -f "$T/bin/pw-record"
-[[ "$(PATH="$T/bin:/nada" /usr/bin/python3 "$MUSICA" afinador | jq -r .error)" == pw-record ]] && bien "sin pw-record lo dice" || mal "sin pw-record"
+[[ "$(PATH="$T/bin:/nada" "${MUSICA[@]}" afinador | jq -r .error)" == pw-record ]] && bien "sin pw-record lo dice" || mal "sin pw-record"
 
 echo
 ((FALLOS)) && { echo "$FALLOS pruebas fallaron."; exit 1; }
