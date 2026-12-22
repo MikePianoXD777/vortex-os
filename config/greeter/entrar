@@ -4,17 +4,222 @@
 # heredara la terminal, un programa del inicio que pregunte algo se quedaría esperando para siempre.
 # 4.0: con un argumento (el que elegiste en el login: plasma, gnome…) arranca ese escritorio
 # (vortex-escritorio); sin nada o con «vortex», Vortex Shell.
-# Lo que quedó de una sesión gráfica que se cortó de golpe (Plasma corre como servicios del usuario y
-# sobrevive a su sesión) se detiene antes de arrancar la nueva; si no, la nueva no arranca o carga con eso.
-if systemctl --user -q is-active graphical-session.target 2>/dev/null; then
-  systemctl --user stop graphical-session.target 2>/dev/null
+#
+# La salida de emergencia: antes, si el escritorio no abría (falta un paquete, la gráfica no puede, una
+# configuración rota), se regresaba al inicio de sesión una y otra vez, o se quedaba en negro. Ahora:
+#   - si falta una pieza, ni se intenta: sale el menú de texto que dice cuál y cómo arreglarlo;
+#   - si el escritorio se cierra antes de aparecer, o se corta 3 veces seguidas en menos de un minuto, el menú;
+#   - si en 2 min no aparece (Hyprland colgado, o start-hyprland abriéndolo sin parar), se cierra y el menú;
+#   - si Hyprland abre pero el panel no, se dice en una terminal, sin cerrarte nada.
+# Al prender la PC se entra sin contraseña a una pantalla bloqueada (entrar-bloqueado, VORTEX_SIN_CLAVE=1). Si
+# ahí falla algo no hay menú, que daría una terminal sin contraseña: se sale y greetd muestra el login.
+# Es sh, y no Rust, a propósito: tiene que servir justo cuando lo que falta es vortex-rust.
+
+uid="$(id -u)"
+corridas="${TMPDIR:-/tmp}/vortex-cortadas-$uid"   # cuántas sesiones seguidas se cortaron (se borra al reiniciar)
+tmp="${XDG_RUNTIME_DIR:-/tmp}"
+arriba="$tmp/vortex-escritorio-arriba"            # lo deja vigilar() cuando el escritorio ya apareció
+colgado="$tmp/vortex-escritorio-colgado"          # lo deja vigilar() si tuvo que cerrarlo
+limite="${VORTEX_ENTRAR_LIMITE:-120}"             # segundos que se espera al escritorio (las pruebas lo acortan)
+sin_clave="${VORTEX_SIN_CLAVE:-}"
+unset VORTEX_SIN_CLAVE                            # que no la hereden las apps
+
+tiene() { command -v "$1" >/dev/null 2>&1; }
+
+# ¿A qué escritorio se va? Lo elegido en el login o, sin eso, en Ajustes.
+destino() {
+  if [ -n "$1" ]; then echo "$1"
+  elif tiene vortex-escritorio; then vortex-escritorio estado 2>/dev/null || echo vortex
+  else echo vortex; fi
+}
+
+# ¿Usa el panel de Vortex? Quien cambió su hyprland.lua por otro sin él no necesita ni aviso ni menú.
+con_panel() {
+  conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+  [ ! -e "$conf" ] || grep -q serpantinumd "$conf" 2>/dev/null
+}
+
+# Lo que le falta a Vortex Shell para abrir (nada si está completo).
+falta() {
+  tiene start-hyprland || { echo "Falta Hyprland, el programa que dibuja el escritorio (paquete hyprland)."; return; }
+  con_panel || return 0
+  tiene serpantinumd || { echo "Falta el escritorio de Vortex (paquete vortex-shell): no se terminó de instalar."; return; }
+  tiene quickshell || echo "Falta Quickshell, el programa que dibuja el panel (paquete quickshell)."
+}
+
+hypr_responde() { timeout 3 hyprctl -i 0 version >/dev/null 2>&1; }
+
+cerrar_hyprland() {
+  # Primero start-hyprland: si no, lo vuelve a abrir.
+  pkill -TERM -u "$uid" -x start-hyprland
+  pkill -TERM -u "$uid" -x Hyprland
+  sleep 3
+  pkill -KILL -u "$uid" -x start-hyprland
+  pkill -KILL -u "$uid" -x Hyprland
+}
+
+# Corre al lado de la sesión de Vortex Shell hasta saber si apareció.
+vigilar() {
+  con_panel || { : >"$arriba"; return; }
+  vivo=0 solo=0 hasta=$(($(date +%s) + limite))
+  while [ "$(date +%s)" -lt "$hasta" ]; do
+    sleep 1
+    # La primera vez se deja lista la configuración del usuario antes de abrir Hyprland: ese rato no cuenta.
+    if pgrep -u "$uid" -f 'vortex configurar-usuario' >/dev/null 2>&1; then
+      hasta=$(($(date +%s) + limite))
+      continue
+    fi
+    if pgrep -u "$uid" -x quickshell >/dev/null 2>&1; then
+      vivo=$((vivo + 1)) solo=0
+      [ "$vivo" -ge 5 ] && { : >"$arriba"; return; }
+      continue
+    fi
+    vivo=0
+    # Hyprland contesta y ni el panel ni quien lo arranca están: ya no va a salir.
+    if ! pgrep -u "$uid" -f 'serpantinumd start' >/dev/null 2>&1 && hypr_responde; then
+      solo=$((solo + 1))
+      [ "$solo" -ge 15 ] && break
+    else
+      solo=0
+    fi
+  done
+  if [ -z "$sin_clave" ] && hypr_responde; then
+    : >"$arriba"
+    hyprctl -i 0 notify 3 20000 "rgb(ffffff)" "El panel de Vortexine's no abrió. Super+T abre una terminal." >/dev/null 2>&1
+    hyprctl -i 0 dispatch "hl.dsp.exec_cmd(\"kitty --title 'El panel no abrió' $0 --ayuda\")" >/dev/null 2>&1
+    return
+  fi
+  # Sin contraseña y sin panel no hay quien bloquee la pantalla: se cierra también (sale el login).
+  : >"$colgado"
+  cerrar_hyprland
+}
+
+abrir() {
+  # Lo que quedó de una sesión gráfica que se cortó de golpe (Plasma corre como servicios del usuario y
+  # sobrevive a su sesión) se detiene antes de arrancar la nueva; si no, la nueva no arranca o carga con eso.
+  if systemctl --user -q is-active graphical-session.target 2>/dev/null; then
+    systemctl --user stop graphical-session.target 2>/dev/null
+  fi
+  # 4.8: la sesión la lleva vortex-escritorio: entra al escritorio elegido (Vortex Shell, Mac, Windows 11 o KDE
+  # Plasma) y, si lo cambias, entra al nuevo sin volver a pedir la contraseña.
+  # Siempre en primer plano: con «&», sh deja Ctrl+C ignorado y todas las terminales del escritorio lo heredan.
+  if tiene vortex-escritorio; then
+    vortex-escritorio sesion "$1" </dev/null
+  elif tiene vortex-sesion; then
+    vortex-sesion </dev/null
+  else
+    start-hyprland </dev/null
+  fi
+}
+
+# Entra al escritorio y, al terminar, deja en $motivo por qué hay que enseñar el menú (vacío: todo bien).
+intentar() {
+  motivo=""
+  a="$(destino "$1")"
+  if [ "$a" = vortex ]; then
+    motivo="$(falta)"
+    [ -z "$motivo" ] || return
+  fi
+  rm -f "$arriba" "$colgado"
+  desde="$(date +%s)"
+  guardia=""
+  if [ "$a" = vortex ]; then vigilar & guardia=$!; fi
+  abrir "$1"
+  duro=$(($(date +%s) - desde))
+  if [ -e "$colgado" ]; then
+    wait "$guardia" 2>/dev/null
+    motivo="El escritorio no apareció después de $((limite / 60)) minutos."
+  elif [ "$a" = vortex ] && [ ! -e "$arriba" ]; then
+    motivo="El escritorio se cerró antes de aparecer."
+  elif [ "$a" != vortex ] && [ "$duro" -lt 15 ]; then
+    motivo="El escritorio «$a» se cerró a los $duro segundos."
+  elif [ "$duro" -lt 60 ]; then
+    n="$(cat "$corridas" 2>/dev/null)"
+    case "$n" in '' | *[!0-9]*) n=0 ;; esac
+    n=$((n + 1))
+    echo "$n" 2>/dev/null >"$corridas"
+    [ "$n" -ge 3 ] && motivo="El escritorio se cerró $n veces seguidas en menos de un minuto."
+  else
+    rm -f "$corridas"
+  fi
+  [ -z "$guardia" ] || kill "$guardia" 2>/dev/null
+  rm -f "$arriba" "$colgado"
+}
+
+# La configuración del escritorio como recién instalada; la de ahora se guarda.
+de_fabrica() {
+  c="${XDG_CONFIG_HOME:-$HOME/.config}"
+  r="$c/vortex/respaldo-emergencia-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$r" || return
+  for f in hypr serpantinum vortex/hypr-mio.lua vortex/hypr-comunes.lua vortex/rendimiento vortex/ventanas; do
+    [ -e "$c/$f" ] || continue
+    mkdir -p "$r/$(dirname "$f")" && mv "$c/$f" "$r/$f"
+  done
+  if vortex configurar-usuario; then
+    echo "Listo. Lo que tenías quedó en $r"
+  else
+    echo "No se pudo dejar completa (arriba dice por qué). Lo que tenías quedó en $r"
+  fi
+}
+
+pausa() { printf '\nEnter para seguir. '; read -r _ || true; }
+
+# El menú de texto. Sale con 0 para intentar entrar otra vez y con 1 para regresar al inicio de sesión.
+menu() {
+  while :; do
+    stty sane 2>/dev/null
+    printf '\033c'
+    printf "\n  Vortexine's OS no pudo abrir el escritorio\n\n  %s\n" "$motivo"
+    printf '  Tus archivos están bien: esto es solo el escritorio.\n\n'
+    lspci 2>/dev/null | sed -n 's/^[^ ]* \(VGA\|3D\|Display\)[^:]*: /  Gráfica: /p'
+    printf '\n   1  Intentar otra vez\n'
+    if [ -e /etc/vortex/live ]; then
+      printf '\n  Estás en la USB. Si no abre ni intentando otra vez, tómale foto a esta pantalla y mándala a\n'
+      printf '  github.com/MikePianoXD777/vortex-os/issues\n\n'
+    else
+      printf '   2  Reparar: baja e instala lo que falte (necesita internet y tu contraseña)\n'
+      printf '   3  Volver a una configuración anterior (puntos de restauración)\n'
+      printf '   4  Empezar con la configuración de fábrica (la tuya se guarda)\n'
+      printf '   5  Conectarme al Wi-Fi\n'
+      if [ "$a" != vortex ] && tiene vortex-escritorio; then printf '   6  Entrar a Vortex Shell\n'; fi
+    fi
+    printf '   t  Terminal (con «exit» regresas aquí)\n'
+    printf '   r  Reiniciar      a  Apagar\n'
+    printf '\n  Escribe tu opción, o solo Enter para regresar al inicio de sesión: '
+    read -r op || return 1
+    echo
+    case "$op" in
+      '') return 1 ;;
+      1) return 0 ;;
+      2) vortex actualizar; pausa ;;
+      3) vortex emergencia; pausa ;;
+      4) de_fabrica; pausa ;;
+      5) nmtui ;;
+      6) quiero=vortex; return 0 ;;
+      t | T) bash -l ;;
+      r | R) systemctl reboot; return 1 ;;
+      a | A) systemctl poweroff; return 1 ;;
+    esac
+  done
+}
+
+# Dentro del escritorio, en una terminal, cuando Hyprland abrió pero el panel no.
+if [ "$1" = --ayuda ]; then
+  printf "\n  El panel de Vortexine's OS no abrió, pero el escritorio sí funciona.\n\n"
+  printf '  Casi siempre se arregla con:   vortex actualizar\n'
+  printf '  Si empezó al cambiar algo:     vortex emergencia\n'
+  printf '  Sin internet:                  nmtui\n'
+  printf '  Para pedir ayuda:              vortex reporte\n\n'
+  printf '  Super+T abre otra terminal, Super+Q cierra la ventana y Super+E abre tus archivos.\n\n'
+  exec bash
 fi
-# 4.8: la sesión la lleva vortex-escritorio: entra al escritorio elegido (Vortex Shell, Mac, Windows 11 o KDE
-# Plasma) y, si lo cambias, entra al nuevo sin volver a pedir la contraseña.
-if command -v vortex-escritorio >/dev/null 2>&1; then
-  exec vortex-escritorio sesion "$1" </dev/null
-fi
-if command -v vortex-sesion >/dev/null 2>&1; then
-  exec vortex-sesion </dev/null
-fi
-exec start-hyprland </dev/null
+
+quiero="$1"
+while :; do
+  intentar "$quiero"
+  [ -n "$motivo" ] || exit 0
+  echo "vortex: $motivo" >&2
+  # Sin contraseña no se da una terminal; sin teclado delante no hay a quién preguntarle.
+  [ -z "$sin_clave" ] && [ -t 0 ] || exit 1
+  menu || exit 1
+done

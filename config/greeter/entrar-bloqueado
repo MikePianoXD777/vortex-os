@@ -18,4 +18,5 @@ if [ -n "$ultima" ] && [ "$ultima" != vortex ] &&
 fi
 d="${XDG_RUNTIME_DIR:-/tmp}"
 : >"$d/vortex-bloquear-al-entrar"
-exec "$(dirname "$0")/entrar"
+# Todavía nadie ha puesto su contraseña: si el escritorio no abre, «entrar» sale en vez de enseñar su menú.
+VORTEX_SIN_CLAVE=1 exec "$(dirname "$0")/entrar"

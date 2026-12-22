@@ -138,7 +138,7 @@ else
   echo "  --  sin vortex-escritorio compilado (cargo build -p vortex-escritorio): se saltan 2"
 fi
 ENT="$AQUI/config/greeter/entrar"
-probar "entrar deja la sesión a vortex-escritorio (con lo elegido en el login)" "grep -q 'exec vortex-escritorio sesion \"\$1\"' '$ENT'"
+probar "entrar deja la sesión a vortex-escritorio (con lo elegido en el login)" "grep -q 'vortex-escritorio sesion \"\$1\"' '$ENT'"
 probar "entrar detiene lo que quedó de una sesión gráfica cortada" "grep -q 'systemctl --user stop graphical-session.target' '$ENT'"
 probar "el login lista los escritorios y recuerda el de cada quien" \
   "grep -q 'vortex-escritorio\", \"sesiones' '$AQUI/config/greeter/shell.qml' && grep -q '/sesion-' '$AQUI/config/greeter/shell.qml' && grep -q '/.config/vortex/escritorio' '$AQUI/config/greeter/shell.qml'"
@@ -158,6 +158,77 @@ for f in entrar entrar-bloqueado; do
 done
 probar "vortex-greeter cae a tuigreet" "grep -q 'exec tuigreet' '$AQUI/config/greeter/vortex-greeter'"
 probar "solo sale bien si el login entregó la sesión (rc 0)" "grep -q '\"\$rc\" == 0' '$AQUI/config/greeter/vortex-greeter'"
+
+echo "== La salida de emergencia (todo falso: el PATH solo tiene lo de la prueba, nada toca tu sesión)"
+E="$T/emergencia"
+mkdir -p "$E/bin" "$E/vacio" "$E/rt" "$E/tmp" "$E/casa" "$E/drm/card0-DP-1"
+for b in sh bash cat date dirname grep head id kill ls mkdir mv rm sed sleep stty timeout tr; do ln -s "$(command -v "$b")" "$E/bin/$b"; done
+falso() { printf '#!/bin/sh\n%s\n' "$2" >"$E/bin/$1"; chmod +x "$E/bin/$1"; }
+falso lspci 'echo "01:00.0 VGA compatible controller: Gráfica de prueba"'
+falso systemctl 'exit 1'
+falso serpantinumd ':'
+falso quickshell ':'
+falso kitty ':'
+falso vortex 'echo "$@" >>"$REG/vortex"'
+# Hyprland contesta si existe «arriba»; pgrep ve lo que haya en «vivos».
+falso hyprctl 'case "$*" in *version*) [ -e "$REG/arriba" ];; *layers*) cat "$REG/capas" 2>/dev/null;; *) echo "$*" >>"$REG/hyprctl";; esac'
+falso pgrep 'for x; do :; done; grep -qx "$x" "$REG/vivos" 2>/dev/null'
+falso pkill 'echo "$*" >>"$REG/pkill"; [ -e "$REG/pid" ] && kill "$(cat "$REG/pid")" 2>/dev/null; :'
+falso start-hyprland 'echo $$ >"$REG/pid"; echo inicio >>"$REG/inicios"; exec sleep "${DURA:-0}"'
+falso tuigreet 'echo texto >>"$REG/texto"'
+falso Hyprland 'exec sleep "${DURA:-0}"'
+export REG="$E/reg"
+entrar() { # entrar «teclas» [VAR=valor…]: corre «entrar» en una terminal de mentira y guarda lo que se ve
+  local teclas="$1"; shift
+  printf "$teclas" | timeout 40 script -qec "env -i PATH=$E/bin REG=$REG HOME=$E/casa TMPDIR=$E/tmp XDG_RUNTIME_DIR=$E/rt $* sh $ENT $CUAL" /dev/null >"$E/ve" 2>&1
+}
+limpio() { rm -rf "$REG" "$E/tmp"/*; mkdir -p "$REG"; CUAL=""; }
+
+limpio; mv "$E/bin/serpantinumd" "$E/guardado"
+entrar '\n'
+probar "sin vortex-shell: dice qué falta y ni lo intenta" "grep -q 'paquete vortex-shell' '$E/ve' && [[ ! -e '$REG/inicios' ]]"
+probar "el menú dice la gráfica y que no se borró nada" "grep -q 'Gráfica de prueba' '$E/ve' && grep -q 'archivos están bien' '$E/ve'"
+entrar '2\n\n\n'
+probar "«Reparar» corre vortex actualizar" "grep -qx actualizar '$REG/vortex'"
+limpio
+entrar '' VORTEX_SIN_CLAVE=1
+probar "sin contraseña puesta no enseña el menú (daría una terminal)" "! grep -q 'Escribe tu opción' '$E/ve'"
+mkdir -p "$E/casa/.config/hypr"; echo 'hl.monitor({})' >"$E/casa/.config/hypr/hyprland.lua"
+limpio
+entrar '\n'
+probar "quien usa su propio hyprland.lua sin el panel entra como siempre" "grep -q inicio '$REG/inicios' && ! grep -q 'Escribe tu opción' '$E/ve'"
+rm -rf "$E/casa/.config"; mv "$E/guardado" "$E/bin/serpantinumd"
+
+limpio
+entrar '1\n\n'
+probar "se cierra antes de aparecer: sale el menú y «1» intenta otra vez" "grep -q 'antes de aparecer' '$E/ve' && [[ \$(wc -l <'$REG/inicios') == 2 ]]"
+limpio; echo quickshell >"$REG/vivos"
+entrar '\n' DURA=8
+probar "con el panel arriba, salir pronto no es una falla" "! grep -q 'Escribe tu opción' '$E/ve'"
+entrar '\n' DURA=8; entrar '\n' DURA=8
+probar "a la tercera cortada seguida sí sale el menú" "grep -q '3 veces seguidas' '$E/ve'"
+limpio
+entrar '\n' DURA=30 VORTEX_ENTRAR_LIMITE=3
+probar "Hyprland colgado: lo cierra (primero start-hyprland) y sale el menú" \
+  "head -1 '$REG/pkill' | grep -q start-hyprland && grep -q 'no apareció' '$E/ve'"
+limpio; : >"$REG/arriba"
+entrar '\n' DURA=20 VORTEX_ENTRAR_LIMITE=3
+probar "Hyprland sí, panel no: lo avisa ahí mismo sin cerrar nada" "grep -q -- '--ayuda' '$REG/hyprctl' && [[ ! -e '$REG/pkill' ]] && ! grep -q 'Escribe tu opción' '$E/ve'"
+limpio; : >"$REG/arriba"
+entrar '\n' DURA=30 VORTEX_ENTRAR_LIMITE=3 VORTEX_SIN_CLAVE=1
+probar "Hyprland sin panel y sin contraseña: se cierra (sale el login)" "[[ -e '$REG/pkill' ]] && ! grep -q 'Escribe tu opción' '$E/ve'"
+
+# El login gráfico que se queda en negro.
+mkdir -p "$E/dir"; sed "s#^dir=.*#dir=$E/dir#" "$AQUI/config/greeter/vortex-greeter" >"$E/vortex-greeter"; : >"$E/dir/shell.qml"
+login() { timeout 30 env -i PATH="$E/bin" REG="$REG" XDG_RUNTIME_DIR="$E/rt" VORTEX_DRM="$E/drm" VORTEX_GREETER_LIMITE=2 "$@" bash "$E/vortex-greeter"; }
+echo connected >"$E/drm/card0-DP-1/status"
+limpio; login DURA=20
+probar "login en negro: se cierra y sale el de texto" "[[ -e '$REG/texto' ]]"
+limpio; echo '  Layer 1: xywh: 0 0 1 1, namespace: vortex-greeter, pid: 1' >"$REG/capas"
+printf 0 >"$E/rt/rc"; falso Hyprland 'sleep "${DURA:-0}"; echo 0 >"$XDG_RUNTIME_DIR/vortex-greeter.rc"'
+login DURA=6
+probar "login visible: se le espera y sale bien" "[[ ! -e '$REG/texto' ]]"
+unset REG
 
 echo "== Llega a todos"
 probar "«vortex actualizar» lo llama" "sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex' | grep '^  pantalla_inicio$' >/dev/null"
