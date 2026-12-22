@@ -1,0 +1,21 @@
+[package]
+name = "vortex-qr"
+description = "«Pasar al cel»: el servidor que da un archivo por tu wifi, el .zip y la acción de Thunar (sin la ventana)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vortex-core.workspace = true
+libc.workspace = true
+regex.workspace = true
+# Solo guarda sin comprimir (ZIP_STORED): nada de los compresores que trae de fábrica.
+zip = { version = "2", default-features = false }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
