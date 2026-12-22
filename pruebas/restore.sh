@@ -83,5 +83,22 @@ grep -q 'Sugerido: 2' <<<"$salida" && bien "sugiere el inicio de sesión anterio
 [[ "$(cat "$H/.config/hypr/hyprland.lua")" == 'gaps = 7' ]] && bien "con Enter vuelve a ese punto" || mal "hyprland.lua: $(cat "$H/.config/hypr/hyprland.lua")"
 printf 'q\n' | r emergencia >/dev/null 2>&1 && bien "con q sale sin tocar nada" || mal "q"
 
+echo "== un apagón mientras se guardaba"
+D="$H/.local/share/vortex/restore"
+objeto() { printf '%s/objects/%s/%s' "$D" "${1:0:2}" "${1:2}"; }
+antes="$(r lista --json | jq length)"
+ultimo="$(git --git-dir="$D" rev-parse HEAD)"
+chmod u+w "$(objeto "$ultimo")" && : >"$(objeto "$ultimo")"
+echo 'gaps = 9' >"$H/.config/hypr/hyprland.lua"
+salida="$(r crear "Después del apagón" 2>&1)"
+grep -q 'recuperé hasta' <<<"$salida" && grep -q 'guardado' <<<"$salida" && bien "con el último punto vacío, regresa al anterior y guarda" || mal "salida: $salida"
+[[ "$(r lista --json | jq length)" == "$antes" ]] && bien "los puntos de antes siguen (uno perdido, uno nuevo)" || mal "había $antes, hay $(r lista --json | jq length)"
+[[ -z "$(r lista 2>&1 >/dev/null)" ]] && bien "ya sano, no vuelve a avisar" || mal "sigue avisando"
+: >"$D/$(git --git-dir="$D" symbolic-ref HEAD)"
+r crear "Sin rama" >/dev/null 2>&1 && [[ "$(r lista --json | jq length)" == $((antes + 1)) ]] && bien "con la rama vacía también" || mal "rama vacía"
+find "$D/objects" -type f -exec chmod u+w {} + -exec truncate -s 0 {} +
+salida="$(r crear "Desde cero" 2>&1)"
+[[ "$(r lista --json | jq length)" == 1 ]] && ls -d "$D".danado-* >/dev/null 2>&1 && bien "si no queda nada sano, lo aparta y empieza de nuevo" || mal "salida: $salida"
+
 echo
 ((FALLOS == 0)) && echo "Todo bien" || { echo "$FALLOS fallos"; exit 1; }

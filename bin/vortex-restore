@@ -35,7 +35,8 @@ PARTES=(
 aviso() { printf 'vortex restore: %s\n' "$*" >&2; }
 
 G() {
-  git --git-dir="$REPO" --work-tree="$HOME" -c core.quotepath=off -c commit.gpgsign=false \
+  # core.fsync: que cada punto llegue al disco; sin eso, un apagón enseguida lo dejaba vacío.
+  git --git-dir="$REPO" --work-tree="$HOME" -c core.quotepath=off -c commit.gpgsign=false -c core.fsync=committed \
     -c user.name="Vortexine Restore" -c user.email="restore@vortexine.local" "$@"
 }
 
@@ -54,6 +55,35 @@ parte_de() {
       [[ "$1" == "$r" || "$1" == "$r/"* ]] && { printf '%s\n' "${p%%|*}"; return 0; }
     done
   done
+}
+
+# Un apagón mientras se guardaba dejaba archivos vacíos en el repositorio: desde ahí ya no se guardaba ni un punto
+# más, y nadie se enteraba. Se regresa al último punto completo; si no hay ninguno, el dañado se aparta (no se
+# borra) y se empieza de nuevo.
+entero() { G rev-list --objects "$1" >/dev/null 2>&1; }
+sanar() {
+  local c
+  [[ -d "$REPO/objects" ]] || return 0
+  if [[ -z "$(find "$REPO/objects" "$REPO/refs" "$REPO/HEAD" -type f -size 0 -print -quit 2>/dev/null)" ]] &&
+    { hay_puntos || [[ ! -s "$REPO/logs/HEAD" ]]; }; then
+    return 0
+  fi
+  [[ -s "$REPO/HEAD" ]] || echo "ref: refs/heads/master" >"$REPO/HEAD"
+  find "$REPO/objects" "$REPO/refs" -type f -size 0 -delete 2>/dev/null
+  rm -f "$REPO/index" "$REPO/index.lock"   # es una caché: se rehace
+  if ! hay_puntos || ! entero HEAD; then
+    while read -r c; do
+      entero "$c" || continue
+      G update-ref --no-deref "$(G symbolic-ref HEAD)" "$c" 2>/dev/null && break
+    done < <(tac "$REPO/logs/HEAD" 2>/dev/null | tr -d '\0' | awk 'length($2) == 40 { print $2 }')
+  fi
+  if hay_puntos && entero HEAD; then
+    G read-tree HEAD
+    aviso "un apagón dañó los puntos guardados: recuperé hasta el del $(G log -1 --format=%cd --date=format:%d/%m/%Y HEAD)"
+  else
+    c="$REPO.danado-$(date +%Y%m%d-%H%M%S)"
+    mv "$REPO" "$c" && aviso "los puntos guardados se dañaron y no se pueden leer: quedaron en $c; empiezo de nuevo"
+  fi
 }
 
 iniciar() {
@@ -233,6 +263,7 @@ cmd_emergencia() {
   echo "y si hace falta, aquí mismo puedes volver a otro punto con: vortex emergencia"
 }
 
+sanar
 case "${1:-lista}" in
   crear) shift; c="$(guardar manual "${*:-Punto manual}" --siempre)" && echo "Punto $c guardado." ;;
   auto) shift; tipo=auto; [[ "${1:-}" == inicio || "${1:-}" == actualizar ]] && { tipo="$1"; shift; }

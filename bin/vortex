@@ -2494,13 +2494,18 @@ reparar_lo_que_falta() {
   ((${#SIN_REPARAR[@]})) || return 0
   local p siguen
   local -a faltan=("${SIN_REPARAR[@]}")
-  siguen="$(paquetes_danados | cut -f1; fichas_danadas | cut -f1)"
+  local fichas
+  fichas="$(fichas_danadas | cut -f1)"
+  siguen="$(paquetes_danados | cut -f1; echo "$fichas")"
   SIN_REPARAR=()
   for p in "${faltan[@]}"; do
     grep -qxF -- "$p" <<<"$siguen" || { REPARADOS+=("$p"); continue; }
     if [[ -t 0 ]] && pacman -Qmq "$p" >/dev/null 2>&1; then
       echo "«$p» viene del AUR: lo construyo otra vez para repararlo."
-      if paru -S --aur --rebuild "$p" && ! grep -qxF -- "$p" <<<"$(paquetes_danados | cut -f1)"; then
+      # Con la ficha dañada, pacman ya no sabe que sus archivos son suyos: sin --overwrite choca con ellos.
+      local -a encima=()
+      grep -qxF -- "$p" <<<"$fichas" && encima=(--overwrite '*')
+      if paru -S --aur --rebuild "${encima[@]}" "$p" && ! grep -qxF -- "$p" <<<"$(paquetes_danados | cut -f1; fichas_danadas | cut -f1)"; then
         REPARADOS+=("$p")
         continue
       fi
@@ -2637,12 +2642,19 @@ actualizar_aur() {
   local antes quedan p desde
   limpiar_clones_aur
   antes="$(aur_pendientes)"
+  # Los que tienen la ficha dañada van aparte (reparar_lo_que_falta): chocan con sus propios archivos y, por uno,
+  # pacman no instala ninguno de los demás.
+  local -a menos=()
+  if ((${#SIN_REPARAR[@]})); then
+    menos=(--ignore "$(IFS=,; echo "${SIN_REPARAR[*]}")")
+    antes="$(grep -vxF -f <(printf '%s\n' "${SIN_REPARAR[@]}") <<<"$antes")" || antes=""
+  fi
   [[ -n "$antes" ]] || return 0
   desde="$(fin_del_registro)"
-  if ! paru -Sua; then
+  if ! paru -Sua "${menos[@]}"; then
     if ! con_red; then
-      esperar_red && { paru -Sua || true; }
-    elif grep -qE 'could not find all required|no se pudieron encontrar todos' <<<"$(registro_desde "$desde")"; then
+      esperar_red && { paru -Sua "${menos[@]}" || true; }
+    elif grep -qE 'could not find all required|no se pudieron encontrar todos|existe en el sistema de archivos|exists in filesystem' <<<"$(registro_desde "$desde")"; then
       # A uno le falta algo que ya no existe y paru no construye ninguno: de uno en uno, los demás sí entran.
       for p in $antes; do paru -S --aur "$p" || true; done
     fi
