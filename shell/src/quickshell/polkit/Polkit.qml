@@ -40,12 +40,17 @@ PanelWindow {
         passwordInput.forceInputFocus();
     }
 
+    // Vacía el campo sin hacer ruido (clear() suena a tecla).
+    function olvidarContrasena() {
+        passwordInput.text = "";
+    }
+
+    // También al cerrarse: si no, la contraseña se quedaba escrita en la memoria del shell hasta el
+    // siguiente permiso.
     onVisibleChanged: {
-        if (visible) {
-            polkitWindow.isAuthenticating = false;
-            passwordInput.clear();
-            focusRetryTimer.restart();
-        }
+        polkitWindow.isAuthenticating = false;
+        polkitWindow.olvidarContrasena();
+        if (visible) focusRetryTimer.restart();
     }
 
     Timer {
@@ -71,8 +76,8 @@ PanelWindow {
 
     function submitPassword() {
         if (!PolkitService.flow || polkitWindow.isAuthenticating) return;
-        polkitWindow.isAuthenticating = true;
-        PolkitService.submit(passwordInput.text);
+        // Si PAM aún no pregunta, no se manda nada: marcarlo como «revisando» dejaba el diálogo trabado.
+        polkitWindow.isAuthenticating = PolkitService.submit(passwordInput.text);
     }
 
     Connections {
@@ -81,6 +86,14 @@ PanelWindow {
         function onRequestStarted() {
             polkitWindow.isAuthenticating = false;
             passwordInput.clear();
+            focusRetryTimer.restart();
+        }
+
+        // Nuevo intento o segundo dato: el campo vuelve vacío, activo y con el teclado (estaba escondido
+        // mientras se revisaba y perdía el foco).
+        function onResponseNeeded() {
+            polkitWindow.isAuthenticating = false;
+            polkitWindow.olvidarContrasena();
             focusRetryTimer.restart();
         }
 
@@ -160,6 +173,7 @@ PanelWindow {
 
                     Text {
                         text: PolkitService.titulo
+                        textFormat: Text.PlainText
                         color: ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: polkitWindow.s(14)
@@ -171,6 +185,7 @@ PanelWindow {
 
                     Text {
                         text: PolkitService.detalle
+                        textFormat: Text.PlainText
                         color: ThemeBackend.subtext0
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: polkitWindow.s(12)
@@ -183,6 +198,8 @@ PanelWindow {
                     Text {
                         visible: PolkitService.comandoCorto !== ""
                         text: PolkitService.comandoCorto
+                        // Texto tal cual: con HTML, un comando podía esconder parte de sí mismo.
+                        textFormat: Text.PlainText
                         color: ThemeBackend.overlay0 !== undefined ? ThemeBackend.overlay0 : ThemeBackend.subtext0
                         font.family: "monospace"
                         font.pixelSize: polkitWindow.s(10.5)

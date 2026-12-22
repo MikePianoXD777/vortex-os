@@ -1,0 +1,5 @@
+module FalsoQs
+Scope 1.0 Scope.qml
+PanelWindow 1.0 PanelWindow.qml
+singleton Quickshell 1.0 Quickshell.qml
+singleton Registro 1.0 Registro.qml

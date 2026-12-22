@@ -98,6 +98,7 @@ Item {
     property bool lockOnSleep: idleSettings && idleSettings.lockOnSleep !== undefined ? idleSettings.lockOnSleep : true
     property bool isDimmed: false
     property bool isLocked: false
+    property bool pantallaApagada: false
 
     property bool isMediaPlaying: {
         try {
@@ -121,7 +122,12 @@ Item {
                 if (line === "inhibit 1") idleRoot.isAppInhibited = true;
                 else if (line === "inhibit 0") idleRoot.isAppInhibited = false;
                 else if (line === "sleep" && idleRoot.lockOnSleep) idleRoot.lockSession(true);
-                else if (line === "wake") idleRoot.reauthLockSession();
+                else if (line === "wake") {
+                    idleRoot.reauthLockSession();
+                    // Si se durmió con la pantalla ya apagada y se despierta con el botón de encendido, no hay
+                    // tecla ni mouse que avise: se prende aquí, o se queda en negro.
+                    if (idleRoot.pantallaApagada) idleRoot.dpmsOn();
+                }
                 else if (line.startsWith("log ")) console.info("idle_helper: " + line.slice(4));
             }
         }
@@ -213,7 +219,9 @@ Item {
         interval: 200
         repeat: false
         onTriggered: {
-            Quickshell.execDetached(["systemctl", "suspend"]);
+            // Espera (hasta 3 s) a que el bloqueo esté en pantalla: con «bloquear al suspender» apagado nadie
+            // más lo espera, y al volver se alcanzaba a ver el escritorio.
+            Quickshell.execDetached(["sh", "-c", "i=0; while [ ! -e \"$1\" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done; exec systemctl suspend", "suspender", Caching.getRunDir("lock") + "/locked"]);
         }
     }
 
@@ -239,6 +247,7 @@ Item {
     }
 
     function dpmsOff() {
+        idleRoot.pantallaApagada = true;
         if (Compositor.name === "niri") {
             Quickshell.execDetached(["niri", "msg", "action", "power-off-monitors"]);
         } else if (Compositor.name === "mango") {
@@ -249,6 +258,7 @@ Item {
     }
 
     function dpmsOn() {
+        idleRoot.pantallaApagada = false;
         if (Compositor.name === "niri") {
             Quickshell.execDetached(["niri", "msg", "action", "power-on-monitors"]);
         } else if (Compositor.name === "mango") {
@@ -317,9 +327,10 @@ Item {
         }
 
         if (id === "suspend") {
-            if (!idleRoot.isLocked) {
-                idleRoot.performLock();
-            }
+            // Siempre: si ya está bloqueada no hace nada. Antes, tras la primera suspensión con «bloquear»
+            // apagado (o un «serpantinum trigger idle lock»), isLocked se quedaba en verdadero y las
+            // siguientes ya no bloqueaban.
+            idleRoot.performLock();
             if (actionObj.command && actionObj.command.trim().length > 0) {
                 idleRoot.runCmd(actionObj.command);
             }
@@ -346,6 +357,7 @@ Item {
             idleRoot.isLocked = false;
         } else if (id === "dpms") {
             if (actionObj.resumeCommand && actionObj.resumeCommand.trim().length > 0) {
+                idleRoot.pantallaApagada = false;
                 idleRoot.runCmd(actionObj.resumeCommand);
             } else {
                 idleRoot.dpmsOn();
@@ -353,6 +365,7 @@ Item {
             return;
         } else if (id === "suspend") {
             suspendTimer.stop();
+            idleRoot.isLocked = false;
             return;
         }
 

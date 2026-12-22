@@ -220,7 +220,10 @@ FocusScope {
 
     property bool powerMenuOpen: false
     property bool inputActive: lockUI.inputActive
-    property bool isPlayingIntro: !root.staticLock
+    // La cortina de entrada es solo al bloquear. Un monitor que se conecta (o que vuelve al despertar: los de
+    // DisplayPort se desconectan al apagarse) entra directo: antes la repetía, enseñaba un momento la
+    // captura del escritorio y se comía las teclas de esos 0.7 s.
+    property bool isPlayingIntro: !root.introDone
 
     property real centerReveal: 0.0
     property real wingsReveal: 0.0
@@ -228,13 +231,16 @@ FocusScope {
     function restoreFocus() {
         if (!rootLock.locked || lockScreenRoot.isUnlocking) return;
         if (lockScreenRoot.inputActive) {
-            if (!passwordInput.activeFocus) {
+            if (passwordInput && !passwordInput.activeFocus) {
                 lockScreenRoot.focus = true;
                 lockScreenRoot.forceActiveFocus();
                 passwordInput.focus = true;
                 passwordInput.forceInputFocus();
             }
         } else {
+            // Con el panel cerrado las teclas llegan aquí, no al campo escondido: si no, la que despierta la
+            // pantalla (el espacio, por ejemplo) se escribía sola y Enter no abría nada.
+            if (passwordInput && passwordInput.activeFocus) passwordInput.focus = false;
             if (!lockScreenRoot.activeFocus) {
                 lockScreenRoot.focus = true;
                 lockScreenRoot.forceActiveFocus();
@@ -248,21 +254,43 @@ FocusScope {
         }
     }
 
+    // Solo letras de verdad: Supr, Ctrl+algo… traen un carácter de control que entraba invisible a la
+    // contraseña, y Super+algo es un atajo.
+    function letraDe(event) {
+        if (event.text.length === 0 || (event.modifiers & Qt.MetaModifier)) return "";
+        if ((event.modifiers & Qt.ControlModifier) && !(event.modifiers & Qt.AltModifier)) return "";
+        let c = event.text.charCodeAt(0);
+        return c < 32 || c === 127 ? "" : event.text;
+    }
+
+    Keys.onReleased: (event) => {
+        if (event.key === Qt.Key_CapsLock) root.revisarMayus();
+    }
+
     Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_CapsLock) root.revisarMayus();
         // A stalled compositor can hold back the key release (e.g. on resume from suspend),
         // and the client-side repeat would then fill the password field. Only Backspace repeats.
         if (event.isAutoRepeat && event.key !== Qt.Key_Backspace) {
             event.accepted = true;
             return;
         }
-        if (!lockScreenRoot.isPlayingIntro && !lockScreenRoot.isUnlocking) {
+        let letra = lockScreenRoot.letraDe(event);
+        if (lockScreenRoot.isPlayingIntro && !lockScreenRoot.isUnlocking) {
+            // Lo que se teclea durante la cortina se guarda; el panel se abre al terminar.
+            if (letra !== "" && !(letra === " " && lockUI.passwordText === "")) {
+                lockUI.passwordText += letra;
+                event.accepted = true;
+            }
+        } else if (!lockScreenRoot.isUnlocking) {
             if (!lockScreenRoot.inputActive) {
                 if (event.key !== Qt.Key_Escape) {
                     lockScreenRoot.inputActive = true;
                     lockScreenRoot.restoreFocus();
-                    if (event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backspace) {
-                        passwordInput.insertText(event.text);
-                    }
+                    // El espacio solo despierta. Cualquier otra letra sí entra (puede ser el inicio de la
+                    // contraseña) y se olvida si no le sigue nada (Lock.qml, teclaDespertarTimer).
+                    if (letra !== "" && letra !== " ") passwordInput.insertText(letra);
+                    if (letra !== "") root.teclaDespertar(letra);
                     event.accepted = true;
                 }
             } else {
@@ -280,8 +308,8 @@ FocusScope {
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                     event.accepted = true;
-                } else if (event.text.length > 0 && event.key !== Qt.Key_Backspace) {
-                    passwordInput.insertText(event.text);
+                } else if (letra !== "") {
+                    passwordInput.insertText(letra);
                     event.accepted = true;
                 }
             }
@@ -407,6 +435,10 @@ FocusScope {
         function onInputActiveChanged() {
             lockScreenRoot.inputActive = lockUI.inputActive;
         }
+        // Se escribe en un monitor: los demás tampoco cierran el panel.
+        function onPasswordTextChanged() {
+            if (idleTimer.running) idleTimer.restart();
+        }
     }
 
     onInputActiveChanged: {
@@ -424,8 +456,8 @@ FocusScope {
         }
     }
 
-    property real panelReveal: root.staticLock ? 1.0 : 0.0
-    property real contentReveal: root.staticLock ? 1.0 : 0.0
+    property real panelReveal: 0.0
+    property real contentReveal: 0.0
     property real mainOpacity: 1.0
 
     property bool isSysSubscribed: false
@@ -506,9 +538,15 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        // Se queda con el valor de este momento: que otro monitor acabe su cortina no corta la de este.
+        lockScreenRoot.isPlayingIntro = !root.introDone;
         lockScreenRoot.updateForecastData();
         lockScreenRoot.restoreFocus();
-        if (freezeWallpaperView.status === Image.Ready) {
+        if (!lockScreenRoot.isPlayingIntro) {
+            panelReveal = 1.0;
+            contentReveal = 1.0;
+            if (lockScreenRoot.inputActive) openDashboardAnim.restart();
+        } else if (freezeWallpaperView.status === Image.Ready) {
             introSequence.start();
         } else {
             introStartDelayTimer.start();
@@ -558,10 +596,13 @@ FocusScope {
 
     Timer {
         id: idleTimer
-        interval: 15000
-        running: lockScreenRoot.inputActive && passwordInput.text.length === 0
+        // Una contraseña a medias también se olvida: antes el panel se cerraba y lo escrito se quedaba
+        // guardado, pegado al principio de lo que se tecleara después.
+        interval: lockUI.passwordText.length === 0 ? 15000 : 30000
+        running: lockScreenRoot.inputActive && !lockUI.authenticating
         repeat: false
         onTriggered: {
+            lockUI.passwordText = "";
             lockScreenRoot.inputActive = false;
             lockScreenRoot.restoreFocus();
         }
@@ -603,6 +644,8 @@ FocusScope {
         PropertyAction { target: lockScreenRoot; property: "isPlayingIntro"; value: false }
         ScriptAction {
             script: {
+                root.introDone = true;
+                if (lockUI.passwordText !== "") lockScreenRoot.inputActive = true;
                 lockScreenRoot.restoreFocus();
             }
         }

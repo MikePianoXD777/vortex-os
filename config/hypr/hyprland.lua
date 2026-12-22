@@ -174,7 +174,10 @@ hl.config({
     -- allow_session_lock_restore: sin esto Hyprland rechaza el bloqueo nuevo si el shell murió con
     -- la pantalla bloqueada y Super+Alt+L (recuperar el bloqueo) no puede hacer nada.
     -- background_color: 4.0, negro mientras el shell arranca (antes se veía un gris de Hyprland un segundo).
-    misc = { font_family = "Sans", allow_session_lock_restore = true, background_color = 0x000000 },
+    -- key_press/mouse_move_enables_dpms: la pantalla la apaga y la prende el shell; si el shell se cae con la
+    -- pantalla apagada, sin esto se quedaba en negro aunque se tocara el teclado.
+    misc = { font_family = "Sans", allow_session_lock_restore = true, background_color = 0x000000,
+        key_press_enables_dpms = true, mouse_move_enables_dpms = true },
 })
 
 -- Teclado del sistema (lo guarda el instalador; Serpantinum fija «us»).
@@ -242,6 +245,12 @@ else
 end
 hl.window_rule({ match = { class = "^(steam_app_.*|gamescope)$" }, opacity = "1.0 override" })
 hl.window_rule({ match = { class = "^(steam_app_.*|gamescope)$" }, immediate = true, idle_inhibit = "always" })
+-- Los demás juegos, solo en pantalla completa: con control no hay teclado ni mouse que avise que estás ahí,
+-- y la pantalla se bloqueaba a media partida (Wine y Lutris, Roblox, Minecraft, emuladores de Android).
+hl.window_rule({
+    match = { class = "^(.+\\.exe|org\\.vinegarhq\\.Sober|sober|Minecraft.*|io\\.mrarm\\.mcpelauncher.*|mcpelauncher.*)$" },
+    idle_inhibit = "fullscreen",
+})
 
 -- Miku, el asistente de voz (vortex-miku, app de Qt con app_id «vortex-miku»): una ventana
 -- flotante sin marco que el atajo abre y cierra. Wayland no deja que la app se coloque ni se

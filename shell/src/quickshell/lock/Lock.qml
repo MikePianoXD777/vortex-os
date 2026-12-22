@@ -31,6 +31,20 @@ Scope {
     property bool fpBlocked: false
     property int fpResumeRetries: 0
     property bool noFpPamReady: false
+    // PAM pide huella (o Howdy, llave USB…) en algún archivo. Sin eso no se abre la sesión de PAM del lector.
+    property bool fpEnPam: true
+    // Lo que dice PAM antes de pedir la contraseña («La cuenta está bloqueada… quedan 10 minutos»).
+    property var pwMensajes: []
+    property bool cuentaBloqueada: false
+    property int pamErrores: 0
+    // Una captura en curso: el bloqueo ya se pidió y falta que termine grim (o su límite de 500 ms).
+    property bool esperandoCaptura: false
+    // La sesión debe estar bloqueada: solo lo apaga completeUnlock. Si el compositor suelta el bloqueo por
+    // su cuenta (o lo niega), se vuelve a pedir en vez de dejar la sesión abierta.
+    property bool debeEstarBloqueado: false
+    property int reintentosBloqueo: 0
+    // La cortina de entrada ya pasó: un monitor que se conecta después entra directo.
+    property bool introDone: false
     property string defaultPamDir: ""
     property string defaultPamConfig: ""
     readonly property string noFpPamDir: Caching.getRunDir("lock") + "/pam"
@@ -59,6 +73,11 @@ Scope {
         root.connectedScreenCount = Quickshell.screens ? Quickshell.screens.length : 1;
     }
 
+    function txt(clave, es, en) {
+        let v = I18n.t(clave, "");
+        return v !== "" ? v : (I18n.currentLang === "es" ? es : en);
+    }
+
     Component.onCompleted: {
         SystemInfo.fetch();
         root.updateScreenCount();
@@ -69,6 +88,7 @@ Scope {
         root.defaultPamDir = pam.configDirectory;
         root.defaultPamConfig = pam.config;
         noFpPamBuilder.running = true;
+        fpProbe.running = true;
         pamServiceProbe.running = true;
     }
 
@@ -98,6 +118,8 @@ Scope {
         target: Quickshell
         function onScreensChanged() {
             root.updateScreenCount();
+            // Se fue un monitor que todavía no pintaba: los que quedan ya pueden contar como bloqueados.
+            root.markLockedWhenShown();
         }
     }
 
@@ -126,6 +148,8 @@ Scope {
         }
 
         onExited: (exitCode) => {
+            // Ya se bloqueó sin esperarla (tardó de más o llegó un bloqueo estático): no repetir doLock.
+            if (!root.esperandoCaptura) return;
             grimTimeoutTimer.stop();
             if (exitCode === 0) {
                 root.freezeTimestamp = timeStamp;
@@ -141,8 +165,8 @@ Scope {
         interval: 500
         repeat: false
         onTriggered: {
-            grimLockSnapProcess.running = false;
             root.doLock();
+            grimLockSnapProcess.running = false;
         }
     }
 
@@ -185,6 +209,14 @@ Scope {
         id: noFpPamBuilder
         command: ["bash", Caching.serpantinumDir + "/scripts/system/pam_without_fingerprint.sh", root.defaultPamDir, root.noFpPamDir, "serpantinum"]
         onExited: (exitCode) => root.noFpPamReady = exitCode === 0
+    }
+
+    // Sin lector en PAM, la sesión de PAM «de la huella» era otra de contraseña: no servía de nada y, con la
+    // cuenta bloqueada por intentos, tomaba el aviso por una huella y se reiniciaba cada segundo.
+    Process {
+        id: fpProbe
+        command: ["grep", "-rqsiE", "fprint|howdy|pam_python|u2f|yubi|biometr|pam_face", root.defaultPamDir || "/etc/pam.d"]
+        onExited: (exitCode) => { if (exitCode === 1) root.fpEnPam = false; }
     }
 
     Timer {
@@ -237,6 +269,114 @@ Scope {
         onTriggered: root.startPassword(false)
     }
 
+    // PAM no pudo ni preguntar: con más calma, para no lanzar procesos sin parar.
+    Timer {
+        id: passwordErrorTimer
+        interval: 2500
+        onTriggered: root.startPassword(true)
+    }
+
+    // PAM colgado (un módulo que no contesta): sin esto el campo se quedaba en «Autenticando…» para siempre.
+    Timer {
+        id: pamColgadoTimer
+        interval: 30000
+        running: lockUI.authenticating
+        onTriggered: {
+            console.warn("lock: PAM no contestó en 30 s; empiezo otra sesión");
+            root.pendingPassword = "";
+            root.abortPassword();
+            lockUI.aviso = root.txt("lock.status.no_answer", "El sistema no respondió. Presiona Enter para intentar otra vez.", "The system did not answer. Press Enter to try again.");
+            root.startPassword(true);
+        }
+    }
+
+    // Con la cuenta bloqueada por intentos (faillock), PAM decide al empezar la sesión: hay que volver a
+    // preguntarle para saber cuánto falta y para que se quite el aviso cuando ya se puede.
+    Timer {
+        interval: 20000
+        repeat: true
+        running: rootLock.locked && root.cuentaBloqueada && !lockUI.authenticating && !root.isUnlocking
+        onTriggered: {
+            root.abortPassword();
+            root.startPassword(true);
+        }
+    }
+
+    // La letra con que se despertó la pantalla: si en 2 s no le sigue otra, era para despertarla y se
+    // olvida. Quien teclea su contraseña de corrido no pierde nada.
+    Timer {
+        id: teclaDespertarTimer
+        property string letra: ""
+        interval: 2000
+        onTriggered: if (!lockUI.authenticating && lockUI.passwordText === letra) lockUI.passwordText = ""
+    }
+
+    // Si el monitor se desconecta a media animación de desbloqueo, nadie llamaba a completeUnlock.
+    Timer {
+        id: unlockSafetyTimer
+        interval: 1500
+        onTriggered: if (root.isUnlocking) root.completeUnlock()
+    }
+
+    // El bloqueo se pidió y no está (el compositor lo negó o lo soltó): se pide otra vez.
+    Timer {
+        id: reintentoBloqueoTimer
+        interval: 700
+        onTriggered: {
+            if (!root.debeEstarBloqueado || rootLock.locked) return;
+            if (root.reintentosBloqueo < 3) {
+                root.reintentosBloqueo++;
+                console.warn("lock: el bloqueo no quedó puesto; intento " + root.reintentosBloqueo);
+                root.staticLock = true;
+                root.freezeTimestamp = "";
+                root.doLock();
+                return;
+            }
+            root.debeEstarBloqueado = false;
+            root.reintentosBloqueo = 0;
+            root.borrarMarca();
+            Quickshell.execDetached(["serpantinum-core", "notify", "--app", I18n.t("syspanel.actions.system_name"), "--urgency", "critical", "--icon", "dialog-warning", "--",
+                root.txt("lock.error.title", "No se pudo bloquear la pantalla", "The screen could not be locked"),
+                root.txt("lock.error.body", "Tu sesión sigue abierta. Intenta otra vez o cierra sesión.", "Your session is still open. Try again or log out.")]);
+        }
+    }
+
+    // La marca «locked» sale cuando todos los monitores pintaron el bloqueo; si uno no pinta (apagado o
+    // recién desconectado) sale de todos modos: sin ella, el shell no retoma el bloqueo si se cae.
+    Timer {
+        id: marcaTimer
+        interval: 3000
+        onTriggered: if (rootLock.secure) root.ponerMarca()
+    }
+
+    // Bloq Mayús: se le pregunta a Hyprland al abrir el panel y cada vez que se toca esa tecla.
+    Process {
+        id: mayusProbe
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    lockUI.capsLock = (JSON.parse(this.text).keyboards || []).some(k => k.capsLock === true);
+                } catch (e) {}
+            }
+        }
+    }
+    Timer {
+        id: mayusTimer
+        interval: 60
+        onTriggered: {
+            if (mayusProbe.running) mayusTimer.restart();
+            else mayusProbe.running = true;
+        }
+    }
+    function revisarMayus() {
+        if (rootLock.locked && Compositor.name === "hyprland") mayusTimer.restart();
+    }
+
+    function esAvisoDeCuenta(mensaje) {
+        return /account is locked|failed login|unlock|bloque|\(\d+ /i.test(String(mensaje || ""));
+    }
+
     function markFingerprintUnsupported() {
         if (root.fpResumeRetries > 0 && !root.fpGotInfo && root.fingerprintEnabled && !root.fpBlocked && rootLock.locked && !root.isUnlocking) {
             root.fpResumeRetries--;
@@ -253,7 +393,7 @@ Scope {
     }
 
     function startFingerprint() {
-        if (!root.fingerprintEnabled) {
+        if (!root.fingerprintEnabled || !root.fpEnPam) {
             root.fpUnsupported = true;
             root.startPassword(true);
             return;
@@ -270,6 +410,12 @@ Scope {
     }
 
     function applyPasswordConfig() {
+        // Dos errores seguidos de PAM con la nuestra: se prueba también con la de «login».
+        if (root.pamErrores >= 2 && root.pamErrores % 2 === 0) {
+            pam.configDirectory = root.defaultPamDir;
+            pam.config = "login";
+            return;
+        }
         if (root.usesNoFpPassword()) {
             pam.configDirectory = root.noFpPamDir;
             pam.config = "serpantinum-nofp";
@@ -286,8 +432,93 @@ Scope {
             return;
         }
         root.pwAborting = false;
+        passwordErrorTimer.stop();
+        root.pwMensajes = [];
         root.applyPasswordConfig();
-        pam.start();
+        if (!pam.start()) passwordErrorTimer.restart();
+    }
+
+    // Corta la sesión de PAM de la contraseña. abort() no avisa con «completed», así que aquí se suelta
+    // también «Autenticando…»: si no, el campo se quedaba bloqueado y no había cómo entrar.
+    function abortPassword() {
+        if (pam.active) {
+            root.pwAborting = true;
+            pam.abort();
+        }
+        if (lockUI.authenticating && root.pendingPassword === "") {
+            lockUI.authenticating = false;
+            lockUI.statusText = I18n.t("lock.status.locked");
+        }
+    }
+
+    function responder() {
+        let text = root.pendingPassword;
+        root.pendingPassword = "";
+        pam.respond(text);
+    }
+
+    function handlePasswordMessage() {
+        if (!pam.responseRequired) {
+            if (pam.message && (pam.messageIsError || !root.fpEnPam || root.esAvisoDeCuenta(pam.message)))
+                root.pwMensajes = root.pwMensajes.concat([String(pam.message).trim()]);
+            return;
+        }
+        root.pamErrores = 0;
+        root.mostrarAvisoDeCuenta();
+        if (root.pendingPassword !== "") {
+            root.responder();
+        } else if (lockUI.authenticating) {
+            // PAM pide un segundo dato (código de verificación, por ejemplo).
+            lockUI.authenticating = false;
+            lockUI.passwordText = "";
+            lockUI.statusText = String(pam.message || "").replace(/:\s*$/, "") || I18n.t("lock.status.enter_pin");
+        }
+    }
+
+    function mostrarAvisoDeCuenta() {
+        if (root.pwMensajes.length > 0) {
+            lockUI.aviso = root.pwMensajes.join(" ");
+            root.cuentaBloqueada = true;
+        } else if (root.cuentaBloqueada) {
+            lockUI.aviso = "";
+            root.cuentaBloqueada = false;
+        }
+    }
+
+    function handlePasswordCompleted(result) {
+        // PAM truenó antes de preguntar: lo que se escribió espera al siguiente intento.
+        if (result === PamResult.Error && root.pendingPassword !== "" && root.pamErrores < 4) {
+            root.pamErrores++;
+            passwordErrorTimer.restart();
+            return;
+        }
+        let enviado = lockUI.authenticating;
+        lockUI.authenticating = false;
+        root.pendingPassword = "";
+        if (root.pwAborting) return;
+        if (result === PamResult.Success) {
+            root.finishUnlock();
+            return;
+        }
+        if (result === PamResult.Error) {
+            // No es una contraseña mala: ni se cuenta ni se borra lo escrito.
+            root.pamErrores++;
+            lockUI.statusText = I18n.t("lock.status.locked");
+            lockUI.aviso = root.txt("lock.status.pam_error", "No se pudo revisar la contraseña. Intenta otra vez.", "The password could not be checked. Try again.");
+            passwordErrorTimer.restart();
+            return;
+        }
+        if (!enviado) {
+            // PAM cerró sin preguntar nada (cuenta bloqueada, sesiones deshabilitadas…): solo se dice por qué.
+            root.mostrarAvisoDeCuenta();
+            passwordErrorTimer.restart();
+            return;
+        }
+        lockUI.failed = true;
+        lockUI.statusText = I18n.t("lock.status.access_denied");
+        lockUI.pwFailures++;
+        if (root.attemptLimitEnabled && lockUI.pwFailures >= root.passwordMaxAttempts) root.startPasswordLockout();
+        else passwordRetryTimer.start();
     }
 
     function beginAuth() {
@@ -302,8 +533,26 @@ Scope {
         lockUI.authenticating = true;
         lockUI.statusText = I18n.t("lock.status.authenticating");
         lockUI.failed = false;
-        if (pam.responseRequired) pam.respond(text);
-        else root.pendingPassword = text;
+        root.pendingPassword = text;
+        if (root.cuentaBloqueada) {
+            // Esta sesión de PAM empezó con la cuenta bloqueada y rechazaría hasta la contraseña buena,
+            // aunque el plazo ya haya pasado: se pregunta con una nueva.
+            root.abortPassword();
+            root.startPassword(true);
+            return;
+        }
+        lockUI.aviso = "";
+        if (pam.active && pam.responseRequired) root.responder();
+    }
+
+    // Lo que se escribió mientras se despertaba la pantalla (lo llama LockScreen con la primera tecla).
+    function teclaDespertar(letra) {
+        if (letra === " ") {
+            lockUI.espacioEn = Date.now();
+            return;
+        }
+        teclaDespertarTimer.letra = letra;
+        teclaDespertarTimer.restart();
     }
 
     function clearPendingPassword() {
@@ -318,18 +567,28 @@ Scope {
         fingerprintSettleTimer.stop();
         passwordStartTimer.stop();
         passwordRetryTimer.stop();
+        passwordErrorTimer.stop();
         root.clearPendingPassword();
+        root.stopFingerprint();
+        root.abortPassword();
+    }
+
+    function stopFingerprint() {
         root.fpAborting = true;
         root.fpHolding = false;
         if (fpPam.active) fpPam.abort();
-        if (pam.active) {
-            root.pwAborting = true;
-            pam.abort();
-        }
     }
 
+    // Al volver de suspender. Si ya se dio Enter, la contraseña que se está revisando no se tira.
     function restartAuth() {
-        root.stopAuth();
+        if (root.isUnlocking) return;
+        if (lockUI.authenticating) {
+            fingerprintRestartTimer.stop();
+            fingerprintSettleTimer.stop();
+            root.stopFingerprint();
+        } else {
+            root.stopAuth();
+        }
         root.fpUnsupported = root.fpBlocked;
         root.fpResumeRetries = 5;
         root.fingerprintAvailable = root.fpBlocked;
@@ -346,9 +605,10 @@ Scope {
         fingerprintSettleTimer.stop();
         if (fpPam.active) fpPam.abort();
         lockUI.fpState = "blocked";
+        // Si se está revisando una contraseña, se deja terminar.
+        if (lockUI.authenticating) return;
         if (pam.active) {
-            root.pwAborting = true;
-            pam.abort();
+            root.abortPassword();
             passwordRetryTimer.restart();
         } else {
             root.startPassword(true);
@@ -364,6 +624,8 @@ Scope {
 
     function handleFingerprintMessage() {
         if (!rootLock.locked || root.isUnlocking || root.fpBlocked || lockUI.fpState === "success") return;
+        // «La cuenta está bloqueada…» no es una lectura del sensor.
+        if (!fpPam.responseRequired && root.esAvisoDeCuenta(fpPam.message)) return;
         if (fpPam.responseRequired) {
             root.fpHolding = false;
             root.fpAborting = true;
@@ -405,15 +667,15 @@ Scope {
 
     function lockStatic() {
         if (rootLock.locked) return;
-        grimLockSnapProcess.running = false;
-        grimTimeoutTimer.stop();
         root.staticLock = true;
         root.freezeTimestamp = "";
         root.doLock();
+        grimLockSnapProcess.running = false;
     }
 
     function lock() {
-        if (rootLock.locked) return;
+        if (rootLock.locked || root.esperandoCaptura) return;
+        root.esperandoCaptura = true;
         root.staticLock = false;
         let ts = Date.now().toString();
         let mons = [];
@@ -433,6 +695,9 @@ Scope {
 
     function doLock() {
         grimTimeoutTimer.stop();
+        root.esperandoCaptura = false;
+        root.debeEstarBloqueado = true;
+        root.introDone = root.staticLock;
         SystemInfo.fetch();
         root.updateScreenCount();
         root.isUnlocking = false;
@@ -445,6 +710,12 @@ Scope {
         lockUI.lockedOut = false;
         lockUI.inputActive = false;
         lockUI.passwordText = "";
+        lockUI.aviso = "";
+        lockUI.espacioEn = 0;
+        root.cuentaBloqueada = false;
+        root.pamErrores = 0;
+        teclaDespertarTimer.stop();
+        unlockSafetyTimer.stop();
         passwordLockoutTimer.stop();
         root.fpBlocked = false;
         root.fpResumeRetries = 0;
@@ -454,6 +725,7 @@ Scope {
         fingerprintUnlockTimer.stop();
         root.shownSurfaces = 0;
         rootLock.locked = true;
+        reintentoBloqueoTimer.restart();
         pamActionTimer.start();
     }
 
@@ -464,8 +736,18 @@ Scope {
 
     function markLockedWhenShown() {
         if (rootLock.secure && root.shownSurfaces >= root.connectedScreenCount) {
-            Quickshell.execDetached(["touch", Caching.getRunDir("lock") + "/locked"]);
+            root.ponerMarca();
         }
+    }
+
+    function ponerMarca() {
+        marcaTimer.stop();
+        Quickshell.execDetached(["touch", Caching.getRunDir("lock") + "/locked"]);
+    }
+
+    function borrarMarca() {
+        marcaTimer.stop();
+        Quickshell.execDetached(["rm", "-f", Caching.getRunDir("lock") + "/locked"]);
     }
 
     function finishUnlock() {
@@ -473,19 +755,25 @@ Scope {
         root.isUnlocking = true;
         fingerprintUnlockTimer.stop();
         root.stopAuth();
+        unlockSafetyTimer.restart();
     }
 
     function completeUnlock() {
         if (!rootLock.locked) return;
+        unlockSafetyTimer.stop();
+        teclaDespertarTimer.stop();
+        root.debeEstarBloqueado = false;
         rootLock.locked = false;
         root.isUnlocking = false;
         passwordLockoutTimer.stop();
         root.stopAuth();
-        Quickshell.execDetached(["rm", "-f", Caching.getRunDir("lock") + "/locked"]);
-        if (root.freezeTimestamp !== "") {
-            Quickshell.execDetached(["bash", "-c", "rm -f " + Caching.getRunDir("screenshot") + "/lock_freeze_*_" + root.freezeTimestamp + ".png"]);
-            root.freezeTimestamp = "";
-        }
+        // La contraseña no se queda en la memoria del shell mientras se usa la PC.
+        lockUI.passwordText = "";
+        lockUI.aviso = "";
+        root.borrarMarca();
+        // Todas las capturas del bloqueo, también las que llegaron tarde y no se usaron.
+        Quickshell.execDetached(["bash", "-c", "rm -f -- \"$1\"/lock_freeze_*.png", "lock", Caching.getRunDir("screenshot")]);
+        root.freezeTimestamp = "";
         if (root.bienvenidaPendiente) {
             root.bienvenidaPendiente = false;
             root.desbloqueoAlEntrar();
@@ -517,6 +805,16 @@ Scope {
         property bool lockedOut: false
         property bool inputActive: false
         property string passwordText: ""
+        property string aviso: ""
+        property bool capsLock: false
+        property double espacioEn: 0
+        onPasswordTextChanged: if (passwordText !== teclaDespertarTimer.letra) teclaDespertarTimer.stop()
+        onInputActiveChanged: if (inputActive) root.revisarMayus()
+        // Quien despierta la pantalla con el espacio suele darle varias veces: los espacios sueltos justo
+        // después tampoco cuentan. Con el panel ya abierto, el espacio es una letra más.
+        function esEspacioDeDespertar(text) {
+            return /^ +$/.test(text) && Date.now() - espacioEn < 3000;
+        }
         function submitPassword(text) {
             root.submitPassword(text);
         }
@@ -549,29 +847,8 @@ Scope {
     PamContext {
         id: pam
 
-        onResponseRequiredChanged: {
-            if (!responseRequired || root.pendingPassword === "") return;
-            let text = root.pendingPassword;
-            root.pendingPassword = "";
-            respond(text);
-        }
-
-        onCompleted: (result) => {
-            lockUI.authenticating = false;
-            if (root.pwAborting) return;
-            if (result === PamResult.Success) {
-                root.finishUnlock();
-            } else {
-                lockUI.failed = true;
-                lockUI.statusText = I18n.t("lock.status.access_denied");
-                lockUI.pwFailures++;
-                if (root.attemptLimitEnabled && lockUI.pwFailures >= root.passwordMaxAttempts) {
-                    root.startPasswordLockout();
-                } else {
-                    passwordRetryTimer.start();
-                }
-            }
-        }
+        onPamMessage: root.handlePasswordMessage()
+        onCompleted: (result) => root.handlePasswordCompleted(result)
     }
 
     Process {
@@ -598,9 +875,18 @@ Scope {
     WlSessionLock {
         id: rootLock
         locked: false
-        onSecureChanged: root.markLockedWhenShown()
+        onSecureChanged: {
+            if (secure) {
+                root.reintentosBloqueo = 0;
+                marcaTimer.restart();
+            }
+            root.markLockedWhenShown();
+        }
         onLockedChanged: {
-            if (!locked) Quickshell.execDetached(["rm", "-f", Caching.getRunDir("lock") + "/locked"]);
+            if (locked) return;
+            // Solo completeUnlock desbloquea; si se soltó sin pedirlo, se vuelve a bloquear.
+            if (root.debeEstarBloqueado) reintentoBloqueoTimer.restart();
+            else root.borrarMarca();
         }
 
         surface: Component {
