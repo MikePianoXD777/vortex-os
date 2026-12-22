@@ -30,7 +30,38 @@ if [[ -z "${LANG:-}" && -r /etc/locale.conf ]]; then
 fi
 # Un registro corto por si hay que ver qué pasó (se reemplaza en cada arranque).
 log="${XDG_RUNTIME_DIR:-/tmp}/vortex-greeter.log"
-Hyprland --config "$dir/hyprland.lua" >"$log" 2>&1 </dev/null
+
+# Hyprland puede seguir vivo sin pintar nada (una gráfica que no puede con el login): se quedaba en negro para
+# siempre, porque solo se caía a la pantalla de texto si Hyprland se moría. Si en un minuto el login no está
+# en pantalla, se cierra y sale el de texto. Sin monitor conectado se espera: ahí no hay dónde pintarlo.
+hay_monitor() { grep -qx connected "${VORTEX_DRM:-/sys/class/drm}"/card*-*/status 2>/dev/null; }
+vigilar() {
+  local pid="$1" limite="${VORTEX_GREETER_LIMITE:-60}" espera=0
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1
+    timeout 3 hyprctl -i 0 layers 2>/dev/null | grep -q 'namespace: vortex-greeter' && return
+    hay_monitor || { espera=0; continue; }
+    ((++espera >= limite)) || continue
+    echo "vortex-greeter: el login no apareció en $limite s; sigue el de texto" >>"$log"
+    kill -TERM "$pid" 2>/dev/null
+    sleep 3
+    kill -KILL "$pid" 2>/dev/null
+    return
+  done
+}
+
+Hyprland --config "$dir/hyprland.lua" >"$log" 2>&1 </dev/null &
+hyprland=$!
+cerrado=0
+trap 'cerrado=1; kill -TERM "$hyprland" 2>/dev/null' TERM HUP INT   # greetd cierra el login con una señal
+vigilar "$hyprland" &
+guardia=$!
+wait "$hyprland"
+# Una señal corta el «wait» antes de tiempo: se espera a que Hyprland suelte la pantalla.
+while kill -0 "$hyprland" 2>/dev/null; do wait "$hyprland"; done
+kill "$guardia" 2>/dev/null
+trap - TERM HUP INT
+((cerrado)) && exit 0
 rc="$(cat "$rc_archivo" 2>/dev/null)"
 # 0: alguien entró y greetd ya tiene su sesión lista.
 [[ "$rc" == 0 ]] && exit 0
