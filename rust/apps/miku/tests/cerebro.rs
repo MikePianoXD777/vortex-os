@@ -18,6 +18,7 @@ fn guion(dir: &Path) -> std::path::PathBuf {
 echo "$@" >> "{d}/args.txt"
 if [ "$1" = auth ]; then
   [ -f "{d}/sin-sesion" ] && exit 1
+  [ -f "{d}/auth-colgado" ] && exec sleep 60
   exit 0
 fi
 modo=$(cat "{d}/modo")
@@ -46,6 +47,12 @@ case "$modo" in
   lento)
     printf '%s\n' '{{"type":"system","subtype":"init","session_id":"s3"}}'
     exec sleep 30
+    ;;
+  terco)
+    trap '' TERM
+    echo $$ > "{d}/pid"
+    printf '%s\n' '{{"type":"system","subtype":"init","session_id":"s4"}}'
+    while :; do sleep 0.2; done
     ;;
 esac
 "#,
@@ -277,5 +284,117 @@ fn cancelar_corta_y_calla() {
             .iter()
             .any(|(_, e)| matches!(e, Evento::Error { .. } | Evento::Listo(_))),
         "tras cancelar ya no avisa: {tipos:?}"
+    );
+}
+
+/// Un `claude` que no hace caso a SIGTERM: cancelar no espera, pero a los 2 s lo cierra a la fuerza.
+#[test]
+fn cancelar_cierra_a_la_fuerza_a_un_claude_terco() {
+    let (d, c, r) = montar("terco");
+    let c = Arc::new(c);
+    let c2 = c.clone();
+    let h = std::thread::spawn(move || c2.preguntar("hola", 1));
+    esperar_inicio(&r);
+    let t0 = std::time::Instant::now();
+    c.cancelar();
+    assert!(t0.elapsed().as_millis() < 500, "cancelar no detiene la ventana");
+    h.join().unwrap();
+    assert!(
+        t0.elapsed().as_secs() < 8,
+        "siguió vivo {:?} tras cancelar",
+        t0.elapsed()
+    );
+    assert!(!vortex_miku::sistema::existe(pid_del_terco(d.path())));
+}
+
+/// Preguntar otra cosa cancela la anterior: el `claude` terco de antes se cierra igual, aunque ya haya otro contestando.
+#[test]
+fn la_pregunta_siguiente_no_salva_al_claude_terco() {
+    let (d, c, r) = montar("terco");
+    let c = Arc::new(c);
+    let c2 = c.clone();
+    let h = std::thread::spawn(move || c2.preguntar("hola", 1));
+    esperar_inicio(&r);
+    let terco = pid_del_terco(d.path());
+    c.cancelar();
+    std::fs::write(d.path().join("modo"), "ok").unwrap();
+    c.preguntar("otra", 2);
+    assert_eq!(
+        r.eventos().last().unwrap(),
+        &(2, Evento::Listo("Hola. Qué tal.".into()))
+    );
+    let t0 = std::time::Instant::now();
+    h.join().unwrap();
+    assert!(t0.elapsed().as_secs() < 8, "siguió vivo {:?}", t0.elapsed());
+    assert!(!vortex_miku::sistema::existe(terco));
+}
+
+/// Al cerrar a Miku se olvida la conversación: `claude` ya no está cuando se borra su transcripción (y no se queda
+/// vivo cuando Miku termina).
+#[test]
+fn olvidar_espera_a_que_claude_se_vaya() {
+    let (d, c, r) = montar("terco");
+    let c = Arc::new(c);
+    let c2 = c.clone();
+    let h = std::thread::spawn(move || c2.preguntar("hola", 1));
+    esperar_inicio(&r);
+    c.olvidar();
+    assert!(
+        !vortex_miku::sistema::existe(pid_del_terco(d.path())),
+        "claude sigue vivo después de olvidar"
+    );
+    h.join().unwrap();
+}
+
+fn esperar_inicio(r: &Recolector) {
+    for _ in 0..200 {
+        if !r.eventos().is_empty() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    panic!("claude no arrancó");
+}
+
+fn pid_del_terco(d: &Path) -> u32 {
+    std::fs::read_to_string(d.join("pid"))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap()
+}
+
+/// `vortex claude activado` y `claude auth status` colgados: no se sabe si hay sesión, así que se pregunta igual (si
+/// falta, `claude` lo dice). Los tiempos se acortan por el entorno: la prueba se corre a sí misma.
+#[test]
+fn un_auth_status_colgado_no_cuelga_la_pregunta() {
+    if std::env::var_os("PRUEBA_COLGADO_DENTRO").is_none() {
+        let d = tempfile::tempdir().unwrap();
+        let vortex = d.path().join("vortex");
+        std::fs::write(&vortex, "#!/bin/sh\nexec sleep 60\n").unwrap();
+        vortex_miku::sistema::permisos(&vortex, 0o755).unwrap();
+        let o = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "un_auth_status_colgado_no_cuelga_la_pregunta",
+                "--nocapture",
+            ])
+            .env("PRUEBA_COLGADO_DENTRO", "1")
+            .env("VORTEX_BIN", &vortex)
+            .env("VORTEX_MIKU_LIMITE_MAX", "1")
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stdout));
+        return;
+    }
+    let (d, c, r) = montar("ok");
+    c.revisar_activado.store(true, Ordering::SeqCst);
+    std::fs::write(d.path().join("auth-colgado"), "").unwrap();
+    let t0 = std::time::Instant::now();
+    c.preguntar("hola", 1);
+    assert!(t0.elapsed().as_secs() < 20, "se colgó {:?}", t0.elapsed());
+    assert_eq!(
+        r.eventos().last().unwrap().1,
+        Evento::Listo("Hola. Qué tal.".into())
     );
 }

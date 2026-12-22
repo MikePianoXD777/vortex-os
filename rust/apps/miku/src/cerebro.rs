@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -65,6 +65,8 @@ pub const VARIABLES_FUERA: [&str; 4] = [
 ];
 pub const SILENCIO_MAXIMO: f64 = 30.0;
 pub const DURACION_MAXIMA: f64 = 180.0;
+/// Lo que se le da a `claude` para irse solo antes de cerrarlo a la fuerza.
+const ESPERA_CANCELAR: Duration = Duration::from_secs(2);
 
 pub const MSG_ACTIVAR: &str = "Para hablar conmigo necesito tu cuenta de Claude.";
 pub const MSG_INSTALANDO: &str =
@@ -103,14 +105,13 @@ pub fn encontrar_vortex() -> Option<PathBuf> {
 /// ¿Está activado Claude en Vortexine's? `None` = no hay comando «vortex» (otra distro): no se puede saber.
 pub fn claude_activado() -> Option<bool> {
     let v = encontrar_vortex()?;
-    let r = Command::new(v)
-        .args(["claude", "activado"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .ok()?;
-    Some(r.success())
+    let r = sistema::correr(
+        Command::new(v).args(["claude", "activado"]),
+        None,
+        sistema::limite(10),
+    )
+    .ok()?;
+    Some(r.status.success())
 }
 
 pub fn encontrar_mcp() -> Option<PathBuf> {
@@ -383,10 +384,12 @@ pub fn mensaje_error(
 struct Estado {
     sesion: Option<String>,
     sesiones_creadas: HashSet<String>,
-    pid: Option<u32>,
     token: Option<Arc<AtomicBool>>,
     ultimo_init: Value,
 }
+
+/// El pid de un `claude`, o `None` si ya terminó.
+type Proceso = Arc<Mutex<Option<u32>>>;
 
 pub struct Cerebro {
     pub avatar: bool,
@@ -395,6 +398,8 @@ pub struct Cerebro {
     persona: Mutex<String>,
     sentimientos: Mutex<String>,
     estado: Mutex<Estado>,
+    /// Los `claude` que siguen vivos, uno por pregunta. Cada pid pasa a `None` en cuanto se recoge su proceso.
+    procesos: Mutex<Vec<Proceso>>,
     sesion_comprobada: AtomicBool,
     /// Preguntar a `vortex claude activado` (las pruebas no lo hacen: no miran el estado real de nadie).
     pub revisar_activado: AtomicBool,
@@ -421,6 +426,7 @@ impl Cerebro {
             persona: Mutex::new(persona),
             sentimientos: Mutex::new(String::new()),
             estado: Mutex::new(Estado::default()),
+            procesos: Mutex::new(vec![]),
             sesion_comprobada: AtomicBool::new(false),
             revisar_activado: AtomicBool::new(true),
             claude_fijo: Mutex::new(None),
@@ -453,10 +459,7 @@ impl Cerebro {
         let c = self.claude()?;
         let (quitar, poner) = entorno_claude();
         let mut cmd = Command::new(c);
-        cmd.args(["auth", "status"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
+        cmd.args(["auth", "status"]);
         for q in quitar {
             cmd.env_remove(q);
         }
@@ -465,8 +468,8 @@ impl Cerebro {
         // solo, o una prueba que lo acaba de crear), exec falla con ETXTBSY: eso no es «no se sabe», así
         // que se reintenta un momento.
         for _ in 0..20 {
-            match cmd.status() {
-                Ok(s) => return Some(s.success()),
+            match sistema::correr(&mut cmd, None, sistema::limite(10)) {
+                Ok(o) => return Some(o.status.success()),
                 Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => {
                     std::thread::sleep(Duration::from_millis(25))
                 }
@@ -476,11 +479,51 @@ impl Cerebro {
         None
     }
 
-    fn matar(&self) {
-        let pid = self.estado.lock().unwrap().pid;
-        if let Some(p) = pid {
-            sistema::matar(p, libc::SIGTERM);
+    /// Le pide a `claude` que termine y, si a los 2 s sigue vivo, lo cierra a la fuerza. Espera a que se vaya con
+    /// `esperar`; si no, lo vigila un hilo aparte (cancelar no detiene la ventana).
+    fn matar(&self, esperar: bool) {
+        let mut hilos = vec![];
+        // Puede haber más de uno: el que se canceló hace un momento y el de la pregunta de ahora.
+        let procesos = self.procesos.lock().unwrap().clone();
+        for lugar in procesos {
+            {
+                let p = lugar.lock().unwrap();
+                let Some(p) = *p else { continue };
+                sistema::matar(p, libc::SIGTERM);
+            }
+            hilos.push(std::thread::spawn(move || {
+                let se_fue = |plazo: Duration| {
+                    let limite = Instant::now() + plazo;
+                    while lugar.lock().unwrap().is_some() {
+                        if Instant::now() >= limite {
+                            return false;
+                        }
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    true
+                };
+                if !se_fue(ESPERA_CANCELAR) {
+                    // Con el candado: mientras el pid siga puesto nadie lo ha recogido, así que no es de otro proceso.
+                    if let Some(p) = *lugar.lock().unwrap() {
+                        sistema::matar(p, libc::SIGKILL);
+                    }
+                    se_fue(Duration::from_millis(500));
+                }
+            }));
         }
+        if esperar {
+            for h in hilos {
+                let _ = h.join();
+            }
+        }
+    }
+
+    /// Corta la pregunta en marcha y ya no avisa de ella.
+    fn cortar(&self, esperar: bool) {
+        if let Some(t) = &self.estado.lock().unwrap().token {
+            t.store(true, Ordering::SeqCst);
+        }
+        self.matar(esperar);
     }
 
     fn preguntar_int(&self, texto: &str, etiqueta: u64, reintento: bool) {
@@ -534,7 +577,15 @@ impl Cerebro {
             });
             return;
         };
-        self.estado.lock().unwrap().pid = Some(hijo.id());
+        let proceso: Proceso = Arc::new(Mutex::new(Some(hijo.id())));
+        {
+            let mut p = self.procesos.lock().unwrap();
+            p.retain(|x| x.lock().unwrap().is_some());
+            p.push(proceso.clone());
+        }
+        if token.load(Ordering::SeqCst) {
+            self.matar(false); // la cancelaron mientras `claude` arrancaba
+        }
         let errores = Arc::new(Mutex::new(String::new()));
         if let Some(mut e) = hijo.stderr.take() {
             let errores = errores.clone();
@@ -620,12 +671,8 @@ impl Cerebro {
                 _ => {}
             }
         }
-        let codigo = hijo.wait().ok().and_then(|s| s.code());
+        let codigo = esperar_y_soltar(&mut hijo, &proceso);
         terminado.store(true, Ordering::SeqCst);
-        {
-            let mut e = self.estado.lock().unwrap();
-            e.pid = None;
-        }
         if token.load(Ordering::SeqCst) {
             return;
         }
@@ -669,6 +716,24 @@ impl Cerebro {
     }
 }
 
+/// Espera a que `claude` termine y quita su pid. Se recoge con el candado puesto: así `matar` nunca le da a un pid
+/// que ya es de otro proceso.
+fn esperar_y_soltar(hijo: &mut Child, pid: &Mutex<Option<u32>>) -> Option<i32> {
+    loop {
+        let mut p = pid.lock().unwrap();
+        match hijo.try_wait() {
+            Ok(None) => {
+                drop(p);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            r => {
+                *p = None;
+                return r.ok().flatten().and_then(|s| s.code());
+            }
+        }
+    }
+}
+
 /// `SILENCIO_MAXIMO`, o lo que ponga `VORTEX_MIKU_SILENCIO_MAXIMO` (las pruebas no esperan 30 s).
 fn silencio_maximo() -> f64 {
     std::env::var("VORTEX_MIKU_SILENCIO_MAXIMO")
@@ -700,14 +765,13 @@ impl CerebroT for Cerebro {
     }
 
     fn cancelar(&self) {
-        if let Some(t) = &self.estado.lock().unwrap().token {
-            t.store(true, Ordering::SeqCst);
-        }
-        self.matar();
+        self.cortar(false);
     }
 
     fn olvidar(&self) {
-        self.cancelar();
+        // Aquí sí se espera: `claude` podría volver a escribir la conversación que se borra, y al cerrar a Miku no
+        // quedaría nadie para cerrarlo.
+        self.cortar(true);
         let base = std::env::var_os("CLAUDE_CONFIG_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| home().join(".claude"))
