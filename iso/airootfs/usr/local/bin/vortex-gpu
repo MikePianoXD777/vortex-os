@@ -32,7 +32,7 @@ sin_modulo() { # los kernels de CachyOS sin nvidia.ko: «versión paquete», uno
 }
 comprobar() {
   local version base faltan driver
-  pacman -Qq 2>/dev/null | grep -qE '^nvidia-([0-9]+xx-)?utils$' || return 0   # sin NVIDIA (o con nouveau)
+  grep -qE '^nvidia-([0-9]+xx-)?utils$' <<<"$(pacman -Qq 2>/dev/null)" || return 0   # sin NVIDIA (o con nouveau)
   faltan="$(sin_modulo)"
   [[ -n "$faltan" ]] || return 0
   log "el driver de NVIDIA no quedó para: $(cut -d' ' -f1 <<<"$faltan" | paste -sd' '); lo compilo"

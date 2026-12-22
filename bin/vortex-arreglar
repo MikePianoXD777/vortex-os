@@ -531,6 +531,7 @@ arreglar() {
       echo "Listo: la próxima vez el escritorio no esperará a internet para encender."
       ;;
     pacman)
+      pgrep -x pacman >/dev/null 2>&1 && { echo "Hay una instalación corriendo: espera a que termine." >&2; return 1; }
       # Quien está instalando tiene abierto el candado (pacman, la tienda, lo que sea); solo root lo puede ver.
       # shellcheck disable=SC2016
       pkexec sh -c 'pgrep -x pacman >/dev/null && exit 3

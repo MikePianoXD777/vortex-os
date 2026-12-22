@@ -11,7 +11,10 @@ pub struct Pc(tempfile::TempDir);
 impl Pc {
     pub fn nueva() -> Self {
         let t = tempfile::tempdir().unwrap();
-        herramientas(&t.path().join("base"), &["sh", "cat", "sleep", "truncate", "tar", "gzip"]);
+        herramientas(
+            &t.path().join("base"),
+            &["sh", "cat", "sleep", "truncate", "tar", "gzip"],
+        );
         Self(t)
     }
 
@@ -45,7 +48,10 @@ impl Pc {
         c.args(args)
             .env_clear()
             .env("HOME", self.ruta("home"))
-            .env("PATH", format!("{}:{}", self.ruta("bin").display(), self.ruta("base").display()))
+            .env(
+                "PATH",
+                format!("{}:{}", self.ruta("bin").display(), self.ruta("base").display()),
+            )
             .env("XDG_RUNTIME_DIR", self.ruta("run"))
             .env("TZ", "UTC")
             .stdin(Stdio::null());

@@ -168,7 +168,7 @@ normal; cambiar BT_ACTIVO=0
 hizo bluetooth "pkexec systemctl enable --now bluetooth" && bien "Bluetooth: enciende el servicio (con pkexec)" || mal "bluetooth"
 normal; hizo hora "pkexec timedatectl set-ntp true" && bien "hora: la pone automática (con pkexec)" || mal "hora"
 normal; touch "$T/raiz/var/lib/pacman/db.lck"
-hizo pacman "pkexec rm -f $T/raiz/var/lib/pacman/db.lck" && bien "actualización trabada: quita el candado (con pkexec)" || mal "candado"
+hizo pacman "pkexec sh -c pgrep -x pacman" && grep -q "_ $T/raiz/var/lib/pacman/db.lck" "$T/registro" && bien "actualización trabada: quita el candado (con pkexec)" || mal "candado"
 cambiar PACMAN_CORRE=1
 hizo pacman "pkexec" && mal "quitó el candado con pacman corriendo" || bien "con pacman corriendo no toca el candado"
 normal; mkdir -p "$T/home/.cache/thumbnails/normal"

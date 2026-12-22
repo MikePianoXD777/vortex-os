@@ -211,7 +211,7 @@ Item {
             tryVerify(() => Registro.vecesBloqueado >= 2, 2000, "lo vuelve a pedir");
             verify(!Registro.hubo("notify"));
             Registro.negarBloqueo = false;
-            tryVerify(() => sesion.secure, 3000);
+            tryVerify(() => sesion.secure && sesion.vivas["A"] && sesion.vivas["A"].sup, 3000);
             // Y si nunca se puede, lo dice
             ui = pantalla("A").lockUI;
             wait(450);

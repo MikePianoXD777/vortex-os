@@ -802,7 +802,9 @@ pub fn aplicar_antes(base: &str, config: &Path, devices: &str) {
     match base {
         HYPRLAND => {
             let _ = fs::create_dir_all(config.join("vortex"));
-            if vortex_core::config::escribir_seguro(&config.join("vortex/hypr-comunes.lua"), lua_hyprland(&c)).is_err() {
+            if vortex_core::config::escribir_seguro(&config.join("vortex/hypr-comunes.lua"), lua_hyprland(&c))
+                .is_err()
+            {
                 return;
             }
             let mio = config.join("vortex/hypr-mio.lua");

@@ -165,7 +165,10 @@ impl Mundo {
         assert!(c.success());
         let hypr = FalsoHypr::nuevo(&hd);
         // Lo que usan los falsos; del resto de la PC, nada.
-        herramientas(&p.join("base"), &["bash", "sh", "cat", "mkdir", "touch", "rm", "awk", "mv"]);
+        herramientas(
+            &p.join("base"),
+            &["bash", "sh", "cat", "mkdir", "touch", "rm", "awk", "mv"],
+        );
         // Los programas falsos, enlazados en una carpeta.
         let bin = p.join("bin");
         for (o, n) in [

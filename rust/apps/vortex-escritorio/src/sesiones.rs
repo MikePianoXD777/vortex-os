@@ -395,8 +395,8 @@ impl Sesiones {
             ("ventanas", J::Lista(lista)),
         ]);
         let archivo = self.archivo(&nombre);
-        let escrito =
-            fs::create_dir_all(&self.datos).and_then(|()| vortex_core::config::escribir_seguro(&archivo, dumps(&j, Some(2)) + "\n"));
+        let escrito = fs::create_dir_all(&self.datos)
+            .and_then(|()| vortex_core::config::escribir_seguro(&archivo, dumps(&j, Some(2)) + "\n"));
         if let Err(e) = escrito {
             dec(&format!(
                 "No pude guardar «{nombre}» en {}: {e}",

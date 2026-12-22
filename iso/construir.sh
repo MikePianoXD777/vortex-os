@@ -249,7 +249,7 @@ fi
 # código (vortex-licencia, el paquete vortex-reimagined o una carpeta reimagined/), la ISO no se arma. Lo
 # que sí va es lo gratis que activa la licencia: la tarjeta de Ajustes, vortex-utiles y la página del
 # instalador.
-if find "$copia" -type d \( -name vortex-licencia -o -name vortex-reimagined -o -name reimagined \) | grep -q .; then
+if [[ -n "$(find "$copia" -type d \( -name vortex-licencia -o -name vortex-reimagined -o -name reimagined \) -print -quit)" ]]; then
   echo "construir: la copia del código trae Vortex Reimagined (no va en la ISO pública):" >&2
   find "$copia" -type d \( -name vortex-licencia -o -name vortex-reimagined -o -name reimagined \) >&2
   exit 1
@@ -327,7 +327,7 @@ grep -rl 'Arch Linux install medium' "$perfil"/efiboot "$perfil"/syslinux "$perf
 entradas="$(grep -rl 'archisobasedir=%INSTALL_DIR%' "$perfil"/efiboot "$perfil"/syslinux "$perfil"/grub 2>/dev/null)"
 [[ -n "$entradas" ]] || { echo "No encontré las entradas de arranque de releng (archisobasedir=%INSTALL_DIR%)." >&2; exit 1; }
 xargs -r sed -i 's/archisobasedir=%INSTALL_DIR%/& copytoram=n/' <<<"$entradas"
-if grep -rh 'archisobasedir=' "$perfil"/efiboot "$perfil"/syslinux "$perfil"/grub | grep -vq 'copytoram=n'; then
+if grep -vq 'copytoram=n' < <(grep -rh 'archisobasedir=' "$perfil"/efiboot "$perfil"/syslinux "$perfil"/grub); then
   echo "Hay entradas de arranque sin copytoram=n (¿cambiaron las plantillas de releng?):" >&2
   grep -rn 'archisobasedir=' "$perfil"/efiboot "$perfil"/syslinux "$perfil"/grub | grep -v 'copytoram=n' >&2
   exit 1

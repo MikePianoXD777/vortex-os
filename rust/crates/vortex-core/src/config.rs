@@ -104,7 +104,10 @@ pub fn escribir_seguro(ruta: &Path, datos: impl AsRef<[u8]>) -> io::Result<()> {
     if previo.as_ref().is_some_and(|m| m.permissions().readonly()) {
         return Err(io::Error::from(io::ErrorKind::PermissionDenied));
     }
-    let carpeta = destino.parent().filter(|c| !c.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let carpeta = destino
+        .parent()
+        .filter(|c| !c.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     let tmp = carpeta.join(format!(
         ".vortex-{}-{}.tmp",
         std::process::id(),

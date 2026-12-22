@@ -33,11 +33,12 @@ touch "$T/sistema/applications/org.kde.ark.desktop"
 printf 'application/zip=org.kde.ark.desktop\napplication/vnd.rar=file-roller-viejo.desktop\n' >"$T/mime.db"
 
 asociar() {
-  HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_DATA_HOME="$H/.local/share" XDG_DATA_DIRS="$T/sistema" \
+  SIN_APP="${SIN_APP:-}" HOME="$H" XDG_STATE_HOME="$H/.local/state" XDG_DATA_HOME="$H/.local/share" XDG_DATA_DIRS="$T/sistema" \
     PATH="$T/bin:$PATH" bash -c '
       set -uo pipefail
       AVISOS_ESTADO="$HOME/.local/state/vortex"
       source <(sed -n "/^APP_INSTALLER_MIME=(/,/)$/p; /^existe_desktop() {/,/^}/p; /^asociar_app_installer() {/,/^}/p" "$1")
+      [[ -z "${SIN_APP:-}" ]] || command() { [[ "$*" != "-v vortex-app-installer" ]] && builtin command "$@"; }
       asociar_app_installer' _ "$AQUI/bin/vortex"
 }
 pide() { sed -n "s|^$1=||p" "$T/mime.db" | tail -1; }
@@ -55,6 +56,7 @@ asociar
 probar "la segunda vez no cambia nada (si luego eliges otra, se queda)" "[[ \$(pide application/x-7z-compressed) == org.kde.ark.desktop ]]"
 rm -rf "$H/.local/state/vortex"
 rm "$T/bin/vortex-app-installer"
+SIN_APP=1   # que tampoco encuentre la de esta PC, si está instalada
 : >"$T/mime.db"
 asociar
 probar "sin la app instalada no asocia nada ni deja marca" "[[ ! -s '$T/mime.db' && ! -e '$H/.local/state/vortex/app-installer-asociado' ]]"

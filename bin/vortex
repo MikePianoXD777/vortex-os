@@ -2442,10 +2442,12 @@ reinstalar_mismo() { # PAQUETE VERSIÓN [opciones de pacman]
   shift 2
   for f in "$RAIZ/var/cache/pacman/pkg/$p-$v"-*.pkg.tar.* "${XDG_CACHE_HOME:-$HOME/.cache}/paru/clone/$p/$p-$v"-*.pkg.tar.*; do
     [[ -s "$f" && "$f" != *.sig && "$f" != *.part ]] || continue
+    # shellcheck disable=SC2024  # el registro es tuyo, no de root
     sudo pacman -U --noconfirm "$@" "$f" >>"$registro" 2>&1 && return 0
   done
   de_reimagined "$p" && repo="vortex-reimagined/$p"
   [[ "$(LC_ALL=C pacman -Si "$repo" 2>/dev/null | awk '/^Version/ && !v { v = $3 } END { print v }')" == "$v" ]] || return 1
+  # shellcheck disable=SC2024
   sudo pacman -S --noconfirm "$@" "$repo" >>"$registro" 2>&1
 }
 
@@ -2730,11 +2732,11 @@ al_salir_de_actualizar() {
 
 # Los nombres, para leerse de un vistazo: hasta 6 y «y N más».
 unos_cuantos() {
-  local -a n=("$@")
-  if ((${#n[@]} <= 6)); then
-    printf '%s' "${n[*]}" | sed 's/ /, /g'
+  local -a lista=("$@")
+  if ((${#lista[@]} <= 6)); then
+    printf '%s' "${lista[*]}" | sed 's/ /, /g'
   else
-    printf '%s y %d más' "$(printf '%s' "${n[*]:0:6}" | sed 's/ /, /g')" "$((${#n[@]} - 6))"
+    printf '%s y %d más' "$(printf '%s' "${lista[*]:0:6}" | sed 's/ /, /g')" "$((${#lista[@]} - 6))"
   fi
 }
 
@@ -2752,11 +2754,11 @@ resumen_actualizacion() { # ANTES VERSIÓN_ANTES
   echo
   echo "────────────────────────────────────────────────────────"
   if ((${#PENDIENTE[@]} == 0)); then
-    echo "Listo: tu PC está al día${v:+ con Vortexine's OS $v}."
+    if [[ -n "$v" ]]; then echo "Listo: tu PC está al día con Vortexine's OS $v."; else echo "Listo: tu PC está al día."; fi
   elif ((FALLO)); then
     echo "La actualización terminó, pero faltó algo importante (abajo dice qué hacer)."
   else
-    echo "Listo${v:+: ya tienes Vortexine's OS $v}. Solo faltó algo menor."
+    if [[ -n "$v" ]]; then echo "Listo: ya tienes Vortexine's OS $v. Solo faltó algo menor."; else echo "Listo. Solo faltó algo menor."; fi
   fi
   echo
   if ((${#sistema[@]} + ${#propios[@]} + ${#HECHO[@]} + ${#reparados[@]})) || [[ -n "$v_antes" && "$v" != "$v_antes" ]]; then

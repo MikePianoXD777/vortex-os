@@ -518,7 +518,7 @@ fn detalle_de(cuerpo: &[u8], llave: Option<&str>) -> String {
         Ok(v) => {
             // Gemini manda sus errores dentro de una lista: [{"error": {…}}].
             let v = v.get(0).unwrap_or(&v);
-            let e = v.get("error").unwrap_or(&v);
+            let e = v.get("error").unwrap_or(v);
             e.get("message")
                 .and_then(Value::as_str)
                 .or_else(|| e.as_str())

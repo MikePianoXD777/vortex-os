@@ -366,8 +366,12 @@ fn reemplazar_un_appimage_con_el_mismo_archivo_no_lo_pierde() {
     c.ejecutar(&c.detectar(&origen), "instalar_appimage", json!({}))
         .unwrap();
     let copia = c.home.join("Applications/Falso-1.0-x86_64.AppImage");
-    c.ejecutar(&c.detectar(&copia), "instalar_appimage", json!({"reemplazar": true}))
-        .unwrap();
+    c.ejecutar(
+        &c.detectar(&copia),
+        "instalar_appimage",
+        json!({"reemplazar": true}),
+    )
+    .unwrap();
     assert!(copia.exists() && es_ejecutable(&copia));
     assert_eq!(c.registro().len(), 1);
 }

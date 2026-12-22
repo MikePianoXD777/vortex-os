@@ -31,7 +31,7 @@ secure_boot_activo() {
   if [[ -r "$variable" ]]; then
     [[ "$(od -An -tu1 -j4 -N1 "$variable" 2>/dev/null | tr -d ' ')" == 1 ]]
   elif command -v mokutil >/dev/null; then
-    mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'
+    grep -qi 'SecureBoot enabled' <<<"$(mokutil --sb-state 2>/dev/null)"
   else
     return 1
   fi

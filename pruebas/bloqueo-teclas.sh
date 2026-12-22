@@ -23,7 +23,8 @@ fi
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-bloqueo-teclas.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
-cp -r "$AQUI/pruebas/bloqueo/." "$T/"
+cp -R "$AQUI/pruebas/bloqueo/." "$T/"
+mkdir -p "$T"/q/{lock/redactor/elements,reusables/inputs,polkit}   # git no guarda carpetas vacías
 # El Quickshell de verdad le ganaría al de mentira: en la copia, sus imports van a «FalsoQs».
 copiar() { sed -E 's/^import Quickshell(\.|$)/import FalsoQs\1/' "$QS/$1" >"$T/q/$2"; }
 for f in Lock LockScreen LockSurface LockDashboard LockClock LockPowerControls; do
