@@ -23,6 +23,10 @@ path = "src/bin/vortex-pantallas-rs.rs"
 name = "vortex-cerrar-app-rs"
 path = "src/bin/vortex-cerrar-app-rs.rs"
 
+[[bin]]
+name = "vortex-sesiones-rs"
+path = "src/bin/vortex-sesiones-rs.rs"
+
 [dependencies]
 vortex-core.workspace = true
 vortex-gestor = { path = "../vortex-gestor" }

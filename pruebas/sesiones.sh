@@ -7,6 +7,9 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VS="$AQUI/bin/vortex-sesiones"
+# El binario de Rust que prueba: el compilado en rust/target (VORTEX_RUST_BIN=… prueba otro). Si falta, se compila.
+export VORTEX_RUST_BIN="${VORTEX_RUST_BIN:-${CARGO_TARGET_DIR:-$AQUI/rust/target}/debug}"
+[[ -x "$VORTEX_RUST_BIN/vortex-sesiones-rs" ]] || (cd "$AQUI/rust" && cargo build -q -p vortex-escritorio) || exit 1
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-sesiones.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 FALLOS=0

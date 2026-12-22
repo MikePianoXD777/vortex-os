@@ -19,6 +19,7 @@ pub mod estilos;
 pub mod hypr;
 pub mod ini;
 pub mod pantallas;
+pub mod sesiones;
 
 use std::fs;
 use std::path::{Path, PathBuf};

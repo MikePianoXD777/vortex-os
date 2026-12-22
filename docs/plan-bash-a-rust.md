@@ -35,7 +35,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | 1 |
 | `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | `pantallas.sh` | baja | hecho (`vortex-escritorio`) |
 | `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | hecho (`vortex-escritorio`) |
-| `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | 2 |
+| `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | hecho (`vortex-escritorio`) |
 | `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | 3 |
 | `vortex-onedrive` | 234 | OneDrive como carpeta, con rclone; estado en JSON para el panel | `onedrive.sh` | media | 3 |
 | `vortex-otaku` | 540 | Modo otaku: baja fondos de Wallhaven y cambia y devuelve los ajustes del shell | `otaku.sh` | media | 3 |
