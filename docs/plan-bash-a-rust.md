@@ -33,7 +33,7 @@ externos), **alta** (mucha superficie, root o arranque).
 | `vortex-clips` | 166 | Los últimos 30 s: maneja gpu-screen-recorder y sigue al monitor enfocado | `clips.sh` | media | 1 |
 | `vortex-disco` | 246 | Avisos de disco casi lleno y salud SMART | `disco.sh` | media | 1 |
 | `vortex-guardados` | 236 | Copias de las partidas guardadas al abrir un juego, y restaurarlas | `guardados.sh` | media | 1 |
-| `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | no propia | baja | 2 |
+| `vortex-pantallas` | 66 | Pone cada monitor a su frecuencia más alta | `pantallas.sh` | baja | hecho (`vortex-escritorio`) |
 | `vortex-cerrar-app` | 143 | Cierra una app completa: Flatpak, scope de systemd o árbol de procesos | `cerrar-app.sh` | media | 2 |
 | `vortex-sesiones` | 235 | Guarda y reabre las apps de una sesión de trabajo en sus escritorios | `sesiones.sh` | media | 2 |
 | `vortex-mods` | 294 | Mods de Minecraft: instancias, búsqueda e instalación desde Modrinth | `mods.sh` | media | 3 |

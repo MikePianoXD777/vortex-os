@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::estilos::Rutas;
+use crate::hypr::{self, hyprctl};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct App {
@@ -221,32 +222,13 @@ fn agregar(lista: &mut Vec<App>, a: App) {
     }
 }
 
-fn hyprctl(args: &[&str]) -> Option<String> {
-    let mut c = Command::new("hyprctl");
-    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
-        c.args(["-i", "0"]);
-    }
-    let o = c.args(args).stderr(Stdio::null()).output().ok()?;
-    o.status
-        .success()
-        .then(|| String::from_utf8_lossy(&o.stdout).into_owned())
-}
-
 /// Las ventanas de Hyprland que cuentan como apps: (dirección, clase, pid).
 fn ventanas_hyprland() -> Vec<(String, String, u32)> {
-    let Some(t) = hyprctl(&["clients", "-j"]) else {
-        return vec![];
-    };
-    let Ok(serde_json::Value::Array(v)) = serde_json::from_str::<serde_json::Value>(&t) else {
-        return vec![];
-    };
-    v.iter()
-        .filter_map(|w| {
-            let clase = w.get("class")?.as_str()?.to_string();
-            let dir = w.get("address")?.as_str()?.to_string();
-            let pid = w.get("pid").and_then(|p| p.as_u64()).unwrap_or(0) as u32;
-            (!NO_GUARDAR.contains(&clase.as_str())).then_some((dir, clase, pid))
-        })
+    hypr::ventanas()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|w| !w.direccion.is_empty() && !NO_GUARDAR.contains(&w.clase.as_str()))
+        .map(|w| (w.direccion, w.clase, w.pid))
         .collect()
 }
 
