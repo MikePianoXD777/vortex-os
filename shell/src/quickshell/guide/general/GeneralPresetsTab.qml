@@ -352,8 +352,23 @@ GuideTab {
 
     Process {
         id: importProc
-        onExited: presetsTabRoot.reloadPresets()
+        onExited: function(codigo) {
+            if (codigo !== 0) {
+                Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", I18n.t("guide.general.presets.import.title", "Import preset"),
+                    I18n.t("guide.general.presets.import.failed", "That file is not a settings preset")]);
+            }
+            presetsTabRoot.reloadPresets();
+        }
     }
+
+    // Solo entra lo que es un preajuste (trae «settings»), y sin pisar uno que ya se llame igual:
+    // entra como «nombre-2».
+    readonly property string importScript:
+        'jq -e ".settings | type == \\"object\\"" "$1" >/dev/null 2>&1 || exit 1\n' +
+        'mkdir -p "$2" || exit 1\n' +
+        'base=$(basename "$1" .json); destino="$2/$base.json"; n=2\n' +
+        'while [ -e "$destino" ] && ! cmp -s "$1" "$destino"; do destino="$2/$base-$n.json"; n=$((n+1)); done\n' +
+        '[ -e "$destino" ] || cp "$1" "$destino"\n' 
 
     FilePicker {
         id: importPicker
@@ -362,7 +377,7 @@ GuideTab {
         nameFilters: ["*.json"]
         onFileSelected: function(filePath, fileName) {
             let path = String(filePath).replace(/^file:\/\//, "");
-            importProc.command = ["bash", "-c", "jq -e . \"$1\" >/dev/null && mkdir -p \"$2\" && cp -f \"$1\" \"$2/\"", "_", path, presetsTabRoot.presetsDir];
+            importProc.command = ["bash", "-c", presetsTabRoot.importScript, "_", path, presetsTabRoot.presetsDir];
             importProc.running = true;
         }
     }
@@ -436,7 +451,8 @@ GuideTab {
                     iconFontSize: rootObj.s(15)
                     textFontSize: rootObj.s(12)
                     onTriggered: {
-                        Quickshell.execDetached(["bash", "-c", "wl-copy < \"$1\"", "_", Config.settingsJsonPath]);
+                        Quickshell.execDetached(["bash", "-c", "wl-copy < \"$1\" && notify-send -a \"Vortexine's OS\" -t 3000 \"$2\"", "_", Config.settingsJsonPath,
+                            I18n.t("guide.general.copysettings.done", "Settings copied to the clipboard")]);
                     }
                 }
             }

@@ -262,11 +262,9 @@ GuideTab {
                                 }
                             }
                         }
-                    } else {
-                        notificationsTabRoot.soundList = [];
-                        notificationsTabRoot.selectedSound = "";
-                        notificationsTabRoot.updateNotifSetting("soundFile", "");
                     }
+                    // Sin salida es que falló la lista (no que no haya sonidos: esa sale como []):
+                    // el sonido elegido se queda.
                 } catch (e) {}
             }
         }
@@ -282,7 +280,7 @@ GuideTab {
             "B=\"" + escapeBash(fileName) + "\"; " +
             "S=\"" + escapeBash(filePath) + "\"; " +
             "mkdir -p \"$D\"; " +
-            "if [ ! -f \"$D/$B\" ]; then cp \"$S\" \"$D/$B\"; fi; " +
+            "if [ ! -f \"$D/$B\" ]; then cp \"$S\" \"$D/$B\" || exit 1; fi; " +
             "NAME=$(basename \"$B\" | sed 's/\\.[^.]*$//'); " +
             "echo \"$NAME|$D/$B\";";
 

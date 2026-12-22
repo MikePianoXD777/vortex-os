@@ -19,7 +19,6 @@ GuideTab {
     }
 
     property var defaultGeneralSettings: {
-        "language": "en",
         "openGuideAtStartup": false,
         "wallpaperDir": "",
         "workspaceCount": 8,

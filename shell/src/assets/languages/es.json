@@ -247,12 +247,14 @@
         "title": "Acciones rápidas",
         "desc": "Habilitar panel flotante de acciones rápidas"
       },
+      "toggle_failed": "No se pudo cambiar",
       "location": {
         "title": "Ubicación",
         "desc": "Configurar ubicación para horario solar automático y clima",
         "popup_title": "Detalles de ubicación",
         "autodetect": "Autodetectar",
         "latitude": "Latitud",
+        "invalid": "Esas coordenadas no sirven: la latitud va de -90 a 90 y la longitud de -180 a 180 (ej. 19.43 y -99.13)",
         "longitude": "Longitud",
         "apply": "Aplicar"
       },
@@ -269,6 +271,7 @@
       },
       "copysettings": {
         "title": "Copiar configuración",
+        "done": "Ajustes copiados al portapapeles",
         "desc": "Copiar JSON de configuración al portapapeles",
         "button": "Copiar configuración"
       },
@@ -294,6 +297,7 @@
           "button": "Importar",
           "desc": "Agrega un preajuste desde un archivo JSON",
           "picker": "Elegir archivo de preajuste",
+          "failed": "Ese archivo no es un preajuste de ajustes",
           "title": "Importar preajuste"
         }
       },
@@ -738,14 +742,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Dato secundario",
+          "desc": "Elige si junto a la canción sale su duración o el autor",
+          "duration": "Duración",
+          "author": "Autor"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Ancho",
+          "desc": "Ancho del espacio del título de la canción"
         },
         "show_icon": {
           "title": "Mostrar icono",
@@ -761,7 +765,7 @@
         },
         "preview": {
           "title": "Título de la canción",
-          "author": "Song author"
+          "author": "Autor de la canción"
         }
       },
       "thickness": {

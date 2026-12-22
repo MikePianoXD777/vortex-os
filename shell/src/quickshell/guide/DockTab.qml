@@ -22,10 +22,9 @@ GuideTab {
         "smartAutohide": true,
         "autohideTimeout": 1000,
         "editing": false,
-        "apps": [
-            { "name": "Kitty", "comment": "Fast, feature-rich, GPU based terminal", "desktop_id": "kitty.desktop", "icon": "kitty" },
-            { "name": "Files", "comment": "Access and organize files", "desktop_id": "ski.desktop", "icon": "ski" }
-        ],
+        // Vacío, como en dock/DockWindowState.qml: Vortex no instala Ski, y con apps de ejemplo aquí,
+        // tocar cualquier interruptor las guardaba y aparecía un dock que nadie puso.
+        "apps": [],
         "overrideBoundsCorrection": false,
         "enableScrolling": false,
         "visibleElements": 7,
@@ -33,7 +32,7 @@ GuideTab {
         "cascadeScale": false,
         "focusRunning": true,
         "showRunningIndicators": true,
-        "showRunningApps": true,
+        "showRunningApps": false,
         "runningScope": "auto"
     })
 

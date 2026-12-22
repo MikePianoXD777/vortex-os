@@ -13,7 +13,8 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SECCION="$AQUI/shell/src/quickshell/guide/general/GeneralMascotaSection.qml"
-RUNNER="$(command -v qmltestrunner6 || command -v qmltestrunner || echo /usr/lib/qt6/bin/qmltestrunner)"
+# El de Qt 6 primero: /usr/bin/qmltestrunner puede ser el de Qt 5 y ese sale sin decir nada.
+RUNNER="$( { [[ -x /usr/lib/qt6/bin/qmltestrunner ]] && echo /usr/lib/qt6/bin/qmltestrunner; } || command -v qmltestrunner6 || command -v qmltestrunner)"
 if [[ ! -x "$RUNNER" ]]; then
   echo "  --  falta qmltestrunner (qt6-declarative): se salta"
   exit 0
@@ -58,13 +59,17 @@ Item {
 EOF
 
 # Quickshell.Io de mentira (como FalsoQs.Io). Registro (singleton) guarda los comandos y la respuesta del estado.
-printf 'module FalsoQs.Io\nProcess 1.0 Process.qml\nStdioCollector 1.0 StdioCollector.qml\nsingleton Registro 1.0 Registro.qml\n' >"$T/imports/FalsoQs/Io/qmldir"
+printf 'module FalsoQs.Io\nProcess 1.0 Process.qml\nStdioCollector 1.0 StdioCollector.qml\nsingleton Registro 1.0 Registro.qml\nsingleton Quickshell 1.0 Quickshell.qml\n' >"$T/imports/FalsoQs/Io/qmldir"
+printf 'pragma Singleton\nimport QtQuick\nQtObject { function execDetached(c) { Registro.avisos = Registro.avisos.concat([c.join(" ")]); } }\n' >"$T/imports/FalsoQs/Io/Quickshell.qml"
 cat >"$T/imports/FalsoQs/Io/Registro.qml" <<'EOF'
 pragma Singleton
 import QtQuick
 QtObject {
     property var comandos: []
     property string respuesta: ""
+    property int codigo: 0
+    property string error: ""
+    property var avisos: []
 }
 EOF
 printf 'import QtQuick\nQtObject { property string text: ""; signal streamFinished() }\n' >"$T/imports/FalsoQs/Io/StdioCollector.qml"
@@ -75,6 +80,8 @@ QtObject {
     property var command: []
     property bool running: false
     property var stdout: null
+    property var stderr: null
+    signal exited(int codigo)
     onRunningChanged: {
         if (!running) return;
         Registro.comandos = Registro.comandos.concat([p.command.join(" ")]);
@@ -83,6 +90,8 @@ QtObject {
                 p.stdout.text = Registro.respuesta;
                 p.stdout.streamFinished();
             }
+            if (p.stderr) p.stderr.text = Registro.error;
+            p.exited(Registro.codigo);
             p.running = false;
         });
     }
@@ -110,7 +119,19 @@ Item {
 
     TestCase {
         name: "mascota"
-        function init() { Registro.comandos = []; }
+        function init() { Registro.comandos = []; Registro.avisos = []; Registro.codigo = 0; Registro.error = ""; }
+
+        function test_si_falla_dice_por_que() {
+            Registro.respuesta = "apagada, aspecto: original\n";
+            const s = createTemporaryObject(hacer, raiz);
+            wait(50);
+            Registro.codigo = 1;
+            Registro.error = "vortex: falta un paquete\n";
+            interruptor(s).toggled(true);
+            tryVerify(function() { return Registro.avisos.length === 1; });
+            verify(Registro.avisos[0].indexOf("falta un paquete") >= 0, Registro.avisos[0]);
+            verify(Registro.avisos[0].indexOf("vortex: ") < 0);
+        }
 
         function test_lee_el_estado_al_abrir() {
             Registro.respuesta = "encendida (PID 42), aspecto: mascota\n";

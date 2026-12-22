@@ -37,8 +37,17 @@ SettingsBlob {
         }
     }
 
+    // Si el comando falla (falta MangoHud o el paquete), se dice por qué en vez de que el
+    // interruptor se regrese solo sin explicación.
     Process {
         id: toggleProc
+        stderr: StdioCollector { id: errores }
+        onExited: function(codigo) {
+            if (codigo === 0) return;
+            let lineas = errores.text.trim().split("\n");
+            let motivo = lineas[lineas.length - 1].replace(/^vortex: /, "");
+            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "Vortexine's OS", motivo !== "" ? motivo : I18n.t("guide.general.toggle_failed", "It couldn't be changed")]);
+        }
         onRunningChanged: {
             if (!running) section.refreshState();
         }

@@ -9,6 +9,7 @@ Item {
     id: contentArea
     required property var popup
     property alias searchInput: searchField
+    property alias pages: body
     property alias searchResults: resultsList
 
     readonly property real searchHeaderHeight: popup.s(64)
@@ -220,7 +221,6 @@ Item {
 
                 onTextEdited: (txt) => {
                     popup.searchQuery = txt;
-                    popup.searchSelectedIndex = 0;
                 }
                 onCleared: {
                     popup.searchQuery = "";

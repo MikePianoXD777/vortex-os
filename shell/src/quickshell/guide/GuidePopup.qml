@@ -8,6 +8,7 @@ import Quickshell.Io
 import "../"
 import "../reusables"
 import "../reusables/buttons"
+import "Busqueda.js" as Busqueda
 
 Item {
     id: root
@@ -105,13 +106,13 @@ Item {
 
     function searchHaystack(item) {
         if (item.hay === undefined) {
-            item.hay = [
+            item.hay = Busqueda.normalizar([
                 item.title, resolveI18nText(item.title),
                 item.desc, resolveI18nText(item.desc),
                 item.section, resolveI18nText(item.section),
                 resolveTabTitle(item.tab), resolveSubtabTitle(item.tab, item.subtab),
                 item.tab, item.subtab, item.keywords
-            ].join("\n").toLowerCase();
+            ].join(" "));
         }
         return item.hay;
     }
@@ -366,23 +367,22 @@ Item {
         searchLoadTimer.restart();
     }
 
+    // La mejor coincidencia: queda elegida (la que abre Enter) aunque no sea la primera de la lista.
+    property string bestSearchKey: ""
+
     readonly property var filteredSearchResults: {
-        let q = searchQuery.trim().toLowerCase();
-        if (q === "" || !searchIndexReady) return [];
-        let hits = [];
-        for (let i = 0; i < searchIndex.length; i++) {
-            let item = searchIndex[i];
-            if (searchHaystack(item).indexOf(q) === -1) continue;
-            let title = String(resolveI18nText(item.title)).toLowerCase();
-            let at = title.indexOf(q);
-            hits.push({ item: item, rank: title === q ? 0 : (at === 0 ? 1 : (at > 0 ? 2 : 3)) });
-        }
-        if (hits.length > 60) {
-            hits.sort((a, b) => a.rank - b.rank);
-            hits = hits.slice(0, 60);
-        }
-        return hits.map(h => h.item);
+        if (searchQuery.trim() === "" || !searchIndexReady) return [];
+        let entries = searchIndex.map(item => ({
+            titulo: Busqueda.normalizar(resolveI18nText(item.title)),
+            texto: searchHaystack(item)
+        }));
+        let hits = Busqueda.buscar(entries, searchQuery);
+        hits.sort((a, b) => a.lugar - b.lugar || a.i - b.i);
+        return hits.slice(0, 60).map(h => searchIndex[h.i]);
     }
+
+    onFilteredSearchResultsChanged: bestSearchKey = filteredSearchResults.length > 0 ? filteredSearchResults[0].key : ""
+    onFlatSearchResultsChanged: searchSelectedIndex = Math.max(0, flatSearchResults.findIndex(i => i.key === bestSearchKey))
 
     function sortBySection(items) {
         return items
@@ -789,6 +789,28 @@ Item {
         if (next && next !== root) next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
     }
 
+    // Enter en la barra lateral: el foco pasa al primer control de la página (antes, sin ratón, no
+    // había manera de entrar). Luego ↑ y ↓ recorren los controles y Esc regresa.
+    function enterContent() {
+        let first = null;
+        let firstPos = null;
+        let queue = [contentArea.pages];
+        while (queue.length > 0) {
+            let it = queue.shift();
+            if (!it.visible || !it.enabled || it.opacity === 0) continue;
+            if (it.activeFocusOnTab === true && it.width > 0 && it.height > 0) {
+                let p = it.mapToItem(contentArea, 0, 0);
+                if (!first || p.y < firstPos.y || (p.y === firstPos.y && p.x < firstPos.x)) {
+                    first = it;
+                    firstPos = p;
+                }
+            }
+            for (let i = 0; i < it.children.length; i++) queue.push(it.children[i]);
+        }
+        if (first) first.forceActiveFocus(Qt.TabFocusReason);
+        return !!first;
+    }
+
     function scrollIntoView(item) {
         if (!item) return;
         let p = item.parent;
@@ -1036,7 +1058,8 @@ Item {
             else root.prevTab();
             event.accepted = true;
         } else if (!root.searchActive && !root.focusInContent()) {
-            if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) root.scrollPage("down");
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.enterContent();
+            else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) root.scrollPage("down");
             else if (event.key === Qt.Key_PageUp) root.scrollPage("up");
             else if (event.key === Qt.Key_Home) root.scrollPage("home");
             else if (event.key === Qt.Key_End) root.scrollPage("end");

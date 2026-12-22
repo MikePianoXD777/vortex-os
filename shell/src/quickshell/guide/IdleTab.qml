@@ -281,6 +281,11 @@ GuideTab {
     function updateRootSetting(propKey, value) {
         let current = JSON.parse(JSON.stringify(Config.getSetting("idle", defaultIdleSettings) || defaultIdleSettings));
         current[propKey] = value;
+        // Puesto desde aquí es «sin límite»: se quitan las horas que dejó el botón de cafeína de la barra.
+        if (propKey === "manualInhibit") {
+            current.caffeineStartTime = 0;
+            current.caffeineEndTime = 0;
+        }
         Config.setSetting("idle", current);
     }
 

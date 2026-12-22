@@ -149,6 +149,7 @@ Rectangle {
             rootObj: monDelegate.rootObj
             icon: "󰖔"
             title: I18n.t("guide.display.gamma.title")
+            searchKeywords: "luz azul nocturna noche brillo calida ojos night light gamma blue filter"
             description: I18n.t("guide.display.gamma.desc")
             expanded: monDelegate.filterEnabled
 
@@ -266,6 +267,7 @@ Rectangle {
             baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
             icon: "󰍍"
             title: I18n.t("guide.display.uiscale.title")
+            searchKeywords: "tamaño letra texto grande chico pequeño zoom escala interfaz font size ui scale dpi"
             description: I18n.t("guide.display.uiscale.desc")
             controlSpacing: rootObj.s(4)
 

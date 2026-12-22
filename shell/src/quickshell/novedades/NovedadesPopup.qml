@@ -13,6 +13,22 @@ Item {
     visible: false
     focus: true
 
+    // Las notas largas también se leen con el teclado.
+    function mover(cuanto) {
+        lista.contentY = Math.max(0, Math.min(Math.max(0, lista.contentHeight - lista.height), lista.contentY + cuanto));
+    }
+    Keys.onUpPressed: mover(-s(60))
+    Keys.onDownPressed: mover(s(60))
+    Keys.onSpacePressed: mover(lista.height * 0.9)
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_PageDown) mover(lista.height * 0.9);
+        else if (event.key === Qt.Key_PageUp) mover(-lista.height * 0.9);
+        else if (event.key === Qt.Key_Home) lista.contentY = 0;
+        else if (event.key === Qt.Key_End) mover(lista.contentHeight);
+        else return;
+        event.accepted = true;
+    }
+
     function s(val) {
         return Scaler.s(val);
     }
@@ -148,6 +164,7 @@ Item {
             }
 
             Flickable {
+                id: lista
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
