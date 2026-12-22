@@ -1288,12 +1288,21 @@ PanelWindow {
         } else {
             Quickshell.execDetached(["qs_manager", "open", widgetTarget]);
         }
+        // Sin apuntarlo, los paneles nunca subían en la lista por usarlos
+        if (Caching.qsDir) Quickshell.execDetached(["serpantinum-core", "launcher", "log", widgetName]);
         closeLauncher();
     }
 
     function launchApp(appName, desktopId) {
         let entry = DesktopEntries.byId(desktopId);
-        if (entry) {
+        if (entry && entry.runInTerminal) {
+            // entry.execute() de Quickshell ignora Terminal=true: htop, nvim o btop no abrían nada
+            let term = launcherWindow.terminalCommand.trim() || "kitty -e";
+            Quickshell.execDetached({
+                command: ["bash", "-c", term + " \"$@\"", "_"].concat(entry.command),
+                workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
+            });
+        } else if (entry) {
             entry.execute();
         }
         if (Caching.qsDir) {
