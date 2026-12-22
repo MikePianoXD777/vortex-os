@@ -8,7 +8,7 @@
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::symlink;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 #[derive(Clone, Copy, Debug)]
@@ -50,6 +50,7 @@ impl Banco {
             // Enlaces, no copias: un archivo recién escrito da «Text file busy» al ejecutarlo.
             symlink(falsos.join(f), t.path().join("bin").join(f)).unwrap();
         }
+        herramientas(&t.path().join("base"), &["bash", "sh", "cat"]);
         Banco { t, l }
     }
 
@@ -94,7 +95,7 @@ impl Banco {
                 format!(
                     "{}:{}",
                     self.t.path().join("bin").display(),
-                    std::env::var("PATH").unwrap_or_default()
+                    self.t.path().join("base").display()
                 ),
             )
             .env("FALSO_DIR", self.t.path())
@@ -314,4 +315,18 @@ fn sin_udisksctl_sale_sin_hacer_nada() {
         .status()
         .unwrap();
     assert!(s.success());
+}
+
+/// Una carpeta con enlaces a las pocas herramientas que de verdad hacen falta: así ninguna prueba alcanza un
+/// programa de la PC (un aviso, una ventana, nvidia-smi…) y dan igual en cualquier equipo.
+fn herramientas(base: &Path, cuales: &[&str]) {
+    std::fs::create_dir_all(base).unwrap();
+    for n in cuales {
+        let real = ["/usr/bin", "/bin"]
+            .iter()
+            .map(|d| Path::new(d).join(n))
+            .find(|r| r.exists())
+            .unwrap_or_else(|| panic!("falta {n}"));
+        std::os::unix::fs::symlink(real, base.join(n)).unwrap();
+    }
 }
