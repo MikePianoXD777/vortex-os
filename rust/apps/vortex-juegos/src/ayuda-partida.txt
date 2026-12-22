@@ -1,0 +1,14 @@
+vortex-partida (1.10): el resumen de la partida. Mientras dura el modo juego (gamemode o el gestor
+lo prenden solos) anota cada 5 s la temperatura de la CPU y de la GPU y qué juego está en pantalla
+completa; al salir avisa con cuánto jugaste, las temperaturas máximas y, si el contador de FPS está
+prendido («vortex fps on»), los FPS promedio y el 1 % bajo. Cada partida queda en partidas.csv.
+
+  vortex-partida empezar    lo llama «vortex modo-juego on»
+  vortex-partida terminar   lo llama «vortex modo-juego off»: avisa con el resumen
+  vortex-partida historial  las últimas partidas
+
+Las partidas de menos de 2 minutos no avisan (abrir y cerrar un juego no es jugar).
+
+4.0: si guardaste clips (Alt+F10, vortex-clips) durante la partida, el aviso los cuenta y trae «Ver clips».
+4.0: si el detector de tirones midió la partida (vortex-tirones, lo arranca el gestor al abrir el juego),
+el aviso dice también cuántos tirones hubo, por qué (memoria, disco, procesador, calor) y qué hacer.
