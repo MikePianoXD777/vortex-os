@@ -271,6 +271,7 @@
       },
       "copysettings": {
         "title": "Copiar configuración",
+        "done": "Ajustes copiados al portapapeles",
         "desc": "Copiar JSON de configuración al portapapeles",
         "button": "Copiar configuración"
       },
@@ -296,6 +297,7 @@
           "button": "Importar",
           "desc": "Agrega un preajuste desde un archivo JSON",
           "picker": "Elegir archivo de preajuste",
+          "failed": "Ese archivo no es un preajuste de ajustes",
           "title": "Importar preajuste"
         }
       },

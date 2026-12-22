@@ -271,6 +271,7 @@
       },
       "copysettings": {
         "title": "Copy settings",
+        "done": "Settings copied to the clipboard",
         "desc": "Copy configuration JSON to clipboard",
         "button": "Copy settings"
       },
@@ -296,7 +297,8 @@
           "title": "Import preset",
           "desc": "Add a preset from a JSON file",
           "button": "Import",
-          "picker": "Select preset file"
+          "picker": "Select preset file",
+          "failed": "That file is not a settings preset"
         }
       },
       "claude": {
