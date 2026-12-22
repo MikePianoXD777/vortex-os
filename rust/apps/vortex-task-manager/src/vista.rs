@@ -212,14 +212,17 @@ impl Vista {
         }
     }
 
-    /// Los PIDs de la fila: los de una app o grupo, o el de un proceso («grupo/pid»).
+    /// Los PIDs de la fila: los de una app o grupo, o el de un proceso («grupo/pid»). Un grupo puede
+    /// llamarse con «/» dentro (lo pone el propio programa): primero se busca la clave entera.
     pub fn pids(&self, clave: &str) -> Vec<i32> {
-        if let Some((_, pid)) = clave.rsplit_once('/') {
-            return pid.parse().into_iter().collect();
+        if let Some((s, i)) = self.por_clave.get(clave) {
+            return self.grupos.seccion(s)[*i].pids.clone();
         }
-        self.por_clave
-            .get(clave)
-            .map_or(Vec::new(), |(s, i)| self.grupos.seccion(s)[*i].pids.clone())
+        clave
+            .rsplit_once('/')
+            .and_then(|(_, pid)| pid.parse().ok())
+            .into_iter()
+            .collect()
     }
 
     /// Lo que muestra el menú de un clic derecho.
@@ -228,7 +231,11 @@ impl Vista {
         let Some(&primero) = pids.first() else {
             return json!({});
         };
-        let base = clave.split('/').next().unwrap_or("");
+        let es_grupo = self.por_clave.contains_key(clave);
+        let base = match clave.rsplit_once('/') {
+            Some((grupo, _)) if !es_grupo => grupo,
+            _ => clave,
+        };
         let g = self.por_clave.get(base).map(|(s, i)| &self.grupos.seccion(s)[*i]);
         let proc = g.and_then(|g| g.procesos.iter().find(|p| p.pid == primero));
         let en_pids: Vec<&procesos::Proceso> = g.map_or(Vec::new(), |g| {
@@ -236,7 +243,7 @@ impl Vista {
         });
         json!({"pids": pids, "pid": primero, "comando": proc.map_or("", |p| &p.comando), "usuario": proc.map_or("", |p| &p.usuario),
             "prioridad": acciones::prioridad_de(primero), "ubicacion": procesos::ubicacion_en(&self.raiz_proc, primero),
-            "ventana": g.is_some_and(|g| !g.ventanas.is_empty()) && !clave.contains('/'),
+            "ventana": g.is_some_and(|g| !g.ventanas.is_empty()) && es_grupo,
             "suspendido": en_pids.iter().all(|p| p.estado == "stopped")})
     }
 
