@@ -170,6 +170,9 @@ pub fn explicar(p: &Proveedor, codigo: u16, cuerpo: &str) -> ErrorIA {
             format!("Ya usé todo el límite de {n} por ahora. Prueba otra vez en un rato."),
         );
     }
+    if codigo >= 500 && p.id == "local" {
+        return fallo_local(cuerpo);
+    }
     if codigo >= 500 {
         return ErrorIA::nuevo(
             "saturado",
@@ -178,6 +181,31 @@ pub fn explicar(p: &Proveedor, codigo: u16, cuerpo: &str) -> ErrorIA {
     }
     let corto: String = cuerpo.chars().take(160).collect();
     ErrorIA::nuevo("otro", format!("{n} contestó con un error ({codigo}): {corto}"))
+}
+
+/// Un error de tu propio Ollama (no es «mucha gente usando»): casi siempre, que el modelo no cabe.
+pub fn fallo_local(detalle: &str) -> ErrorIA {
+    let d = detalle.to_lowercase();
+    let sin_memoria = [
+        "out of memory",
+        "cudamalloc",
+        "requires more system memory",
+        "unable to allocate",
+        "failed to allocate",
+        "signal: killed",
+        "llama runner",
+    ]
+    .iter()
+    .any(|x| d.contains(x));
+    if sin_memoria {
+        return ErrorIA::nuevo(
+            "memoria",
+            "No me cabe la IA local en la memoria de la gráfica ahora mismo. Cierra juegos u otros programas \
+             pesados y pregúntame otra vez.",
+        );
+    }
+    let corto: String = detalle.chars().take(160).collect();
+    ErrorIA::nuevo("otro", format!("La IA local falló: {corto}"))
 }
 
 #[derive(Default)]
@@ -586,7 +614,11 @@ impl Ia {
         )
         .map_err(falla_red)?;
         if r.estado >= 400 {
-            let texto = String::from_utf8_lossy(&r.leer_todo()).into_owned();
+            let mut texto = String::from_utf8_lossy(&r.leer_todo()).into_owned();
+            // Algunos servidores repiten la clave en su error: se tapa antes de recortarlo.
+            for (_, v) in cab.iter().filter(|(k, _)| *k == "Authorization") {
+                texto = texto.replace(v.trim_start_matches("Bearer "), "••••");
+            }
             return Err(explicar(p, r.estado, &texto));
         }
         if let Some(f) = al_abrir {

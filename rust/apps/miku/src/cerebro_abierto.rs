@@ -303,6 +303,9 @@ impl CerebroAbierto {
                     .map(String::from)
                     .unwrap_or_else(|| ev["error"].to_string());
                 *self.cortador.lock().unwrap() = None;
+                if self.proveedor.id == "local" {
+                    return Err(crate::ia::fallo_local(&m));
+                }
                 return Err(ErrorIA::nuevo(
                     "otro",
                     format!("{} contestó con un error: {m}", self.proveedor.nombre),

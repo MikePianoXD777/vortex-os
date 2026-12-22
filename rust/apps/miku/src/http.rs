@@ -1,11 +1,12 @@
 //! HTTP con `curl` (siempre está en el sistema, y habla HTTPS sin traer una crate de TLS). Las peticiones
 //! se pueden leer en flujo (la respuesta de la IA llega en trozos) y se pueden cortar desde otro hilo.
-//! El cuerpo va por la entrada estándar de curl: nunca aparece en la lista de procesos.
+//! El cuerpo va por la entrada estándar de curl: nunca aparece en la lista de procesos. La clave tampoco: va
+//! en un archivo que solo tu usuario puede leer y que se borra en cuanto curl lo mandó.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 pub struct Respuesta {
@@ -82,6 +83,40 @@ impl Drop for Respuesta {
     }
 }
 
+/// El archivo de las cabeceras secretas: se borra solo.
+struct Secretas(std::path::PathBuf);
+
+impl Secretas {
+    fn nuevas(lineas: &str) -> std::io::Result<Secretas> {
+        use std::os::unix::fs::OpenOptionsExt;
+        static N: AtomicU64 = AtomicU64::new(0);
+        // En la memoria de tu sesión (XDG_RUNTIME_DIR), no en el disco.
+        let carpeta = std::env::var_os("XDG_RUNTIME_DIR")
+            .filter(|c| !c.is_empty())
+            .map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+        let ahora = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_nanos());
+        let ruta = carpeta.join(format!(
+            "vortex-miku-{}-{}-{ahora}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&ruta)?;
+        let s = Secretas(ruta);
+        f.write_all(lineas.as_bytes())?;
+        Ok(s)
+    }
+}
+
+impl Drop for Secretas {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 /// Hace la petición y espera las cabeceras. `inactivo`: segundos sin recibir nada antes de darla por caída.
 /// `Err` = no se pudo conectar (el texto de curl).
 pub fn pedir(
@@ -105,9 +140,21 @@ pub fn pedir(
     ])
     .arg(inactivo.max(1).to_string())
     .args(["-X", metodo, "-H", "Expect:", "-H", "User-Agent: vortex-miku"]);
+    let mut secretas = String::new();
     for (k, v) in cabeceras {
-        c.arg("-H").arg(format!("{k}: {v}"));
+        if k.eq_ignore_ascii_case("authorization") || k.eq_ignore_ascii_case("x-api-key") {
+            secretas += &format!("{k}: {v}\n");
+        } else {
+            c.arg("-H").arg(format!("{k}: {v}"));
+        }
     }
+    let _secretas = if secretas.is_empty() {
+        None
+    } else {
+        let s = Secretas::nuevas(&secretas).map_err(|e| format!("no pude preparar la petición: {e}"))?;
+        c.arg("-H").arg(format!("@{}", s.0.display()));
+        Some(s)
+    };
     if cuerpo.is_some() {
         c.args(["--data-binary", "@-"]);
     }
