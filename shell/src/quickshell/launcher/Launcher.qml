@@ -868,7 +868,15 @@ PanelWindow {
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
 
         let search = ensureEmojiSearch();
-        let results = search ? search.search(query ? query.trim() : "", 150) : [];
+        let escrito = query ? query.trim() : "";
+        let results = search ? search.search(escrito, 150) : [];
+        let ingles = Buscar.emojiEnIngles(escrito);
+        if (search && ingles !== "") {
+            let ya = {};
+            for (let i = 0; i < results.length; i++) ya[results[i].emoji] = true;
+            let mas = search.search(ingles, 150).filter(e => !ya[e.emoji]);
+            results = mas.concat(results).slice(0, 150);
+        }
         applyEmojiModelItems(results);
     }
 
