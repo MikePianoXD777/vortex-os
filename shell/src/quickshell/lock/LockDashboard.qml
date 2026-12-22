@@ -89,6 +89,36 @@ Item {
         }
     }
 
+    // Aviso corto debajo del panel: lo que dice PAM (cuenta bloqueada por intentos y cuánto falta) o
+    // Bloq Mayús, que con la pantalla bloqueada no se veía en ningún lado.
+    Rectangle {
+        id: aviso
+        readonly property string texto: screenRoot.lockUI.aviso !== "" ? screenRoot.lockUI.aviso
+            : (screenRoot.lockUI.capsLock ? screenRoot.root.txt("lock.status.caps_lock", "Bloq Mayús activado", "Caps Lock is on") : "")
+        readonly property real panelBottom: (parent.height + LockLayoutStore.refH * dashboard.fit) / 2 - (LockLayoutStore.refH - dashboard.panelTop - LockLayoutStore.panelH) * dashboard.fit
+        width: avisoTexto.width + screenRoot.s(32)
+        height: avisoTexto.implicitHeight + screenRoot.s(16)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.min(panelBottom + screenRoot.s(14), parent.height - height - screenRoot.s(16))
+        radius: Math.min(height / 2, screenRoot.s(20))
+        color: ThemeBackend.surface0
+        opacity: texto !== "" ? screenRoot.centerReveal : 0
+        visible: opacity > 0.01
+
+        Text {
+            id: avisoTexto
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, screenRoot.s(460))
+            text: aviso.texto
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            color: ThemeBackend.text
+            font.family: ThemeBackend.fontFamily
+            font.pixelSize: screenRoot.s(13)
+        }
+    }
+
     Loader {
         id: fallbackPassword
         active: panelView.passwordInput === null

@@ -62,14 +62,17 @@ Item {
     }
 
     signal requestStarted()
+    // PAM pide un dato: el primero, otro intento o un segundo paso (código de verificación).
+    signal responseNeeded()
     signal requestCancelled()
     signal authenticationFailed()
     signal authenticationSucceeded()
 
+    // Falso si PAM todavía no está preguntando nada (entre un intento y el siguiente).
     function submit(response) {
-        if (agent.flow && typeof agent.flow.submit === "function") {
-            agent.flow.submit(response);
-        }
+        if (!agent.flow || typeof agent.flow.submit !== "function" || !agent.flow.isResponseRequired) return false;
+        agent.flow.submit(response);
+        return true;
     }
 
     function cancel() {
@@ -99,6 +102,14 @@ Item {
         function onAuthenticationRequestCancelled() {
             root.errorMessage = "";
             root.requestCancelled();
+        }
+
+        function onIsResponseRequiredChanged() {
+            if (agent.flow && agent.flow.isResponseRequired) root.responseNeeded();
+        }
+
+        function onInputPromptChanged() {
+            if (agent.flow && agent.flow.isResponseRequired) root.responseNeeded();
         }
 
         function onSupplementaryMessageChanged() {

@@ -1,0 +1,2 @@
+import QtQuick
+Item { property real size; property real iconSize; property real cornerRadius; property color accentColor; property color baseColor; property color textColor; property color iconColor; property var drawIcon; property var paintCanvas; property bool action_highlight; property color hoverColor; property bool hovered; property bool isHoveredOrHighlighted; signal clicked(); function requestPaint() {} }

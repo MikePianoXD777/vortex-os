@@ -1,0 +1,2 @@
+module FalsoQs.Services.Mpris
+MprisPlaybackState 1.0 MprisPlaybackState.qml

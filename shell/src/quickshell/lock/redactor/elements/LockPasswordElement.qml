@@ -15,6 +15,10 @@ Item {
         ? Qt.alpha(Qt.lighter(ThemeBackend.surface0, 1.28), 0.45)
         : Qt.lighter(ThemeBackend.surface0, 1.28)
 
+    // El panel pone «ctx» después de crear el elemento: aquí (y no en onCompleted) se copia lo que ya se
+    // llevaba escrito, para que un monitor que se conecta a media contraseña no la empiece de cero.
+    onSrChanged: if (el.sr && field.text !== el.sr.lockUI.passwordText) field.text = el.sr.lockUI.passwordText
+
     PasswordInput {
         id: field
         anchors.fill: parent
@@ -52,10 +56,6 @@ Item {
             el.sr.lockUI.submitPassword(finalText);
         }
 
-        Component.onCompleted: {
-            if (el.sr) field.text = el.sr.lockUI.passwordText;
-        }
-
         Connections {
             target: el.sr ? el.sr.lockUI : null
             function onPasswordTextChanged() {
@@ -70,9 +70,18 @@ Item {
         onTextEdited: (newText) => {
             if (!el.sr) return;
             el.sr.lockUI.passwordText = newText;
+            if (el.sr.lockUI.esEspacioDeDespertar(newText)) {
+                el.sr.lockUI.passwordText = "";
+                return;
+            }
             if (el.sr.lockUI.authenticating || el.sr.isUnlocking || el.sr.lockUI.lockedOut) return;
             if (newText.length > 0 && !el.sr.inputActive) {
                 el.sr.inputActive = true;
+                if (newText.length === 1) el.sr.root.teclaDespertar(newText);
+                if (newText === " ") {
+                    el.sr.lockUI.passwordText = "";
+                    return;
+                }
             }
             el.sr.idleTimer.restart();
             if (newText.length > 0) {

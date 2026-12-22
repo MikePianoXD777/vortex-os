@@ -61,7 +61,8 @@ grep -q 'relockProbe.running = true' <<<"$inicio" && bien "al arrancar busca la 
 ! grep -q 'Component.onDestruction' "$L" && bien "al cerrarse no borra la marca" || mal "onDestruction sigue"
 grep -A4 'id: relockProbe' "$L" | grep -q '"test", "-f"' && bien "revisa el archivo «locked»" || mal "relockProbe raro"
 grep -A6 'id: relockTimer' "$L" | grep -q 'root.lockStatic()' && bien "y bloquea (sin captura)" || mal "relockTimer no bloquea"
-FMT="$(command -v qmlformat6 || command -v qmlformat || echo /usr/lib/qt6/bin/qmlformat)"
+FMT=/usr/lib/qt6/bin/qmlformat   # el de Qt 6: /usr/bin/qmlformat puede ser el de Qt 5
+[[ -x "$FMT" ]] || FMT="$(command -v qmlformat6 || command -v qmlformat)"
 if [[ -x "$FMT" ]]; then
   "$FMT" "$L" >/dev/null 2>"$T/fmt" && bien "Lock.qml se lee sin errores de sintaxis" || mal "sintaxis: $(head -3 "$T/fmt")"
 fi

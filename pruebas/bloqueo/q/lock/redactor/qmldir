@@ -1,0 +1,2 @@
+singleton LockLayoutStore 1.0 LockLayoutStore.qml
+LockLayoutView 1.0 LockLayoutView.qml
