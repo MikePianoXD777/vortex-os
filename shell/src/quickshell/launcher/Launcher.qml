@@ -1312,8 +1312,11 @@ PanelWindow {
         if (entry && entry.runInTerminal) {
             // entry.execute() de Quickshell ignora Terminal=true: htop, nvim o btop no abrían nada
             let term = launcherWindow.terminalCommand.trim() || "kitty -e";
+            // entry.command es una lista de Qt: concat podría meterla como un solo argumento
+            let orden = ["bash", "-c", term + " \"$@\"", "_"];
+            for (let i = 0; i < entry.command.length; i++) orden.push(entry.command[i]);
             Quickshell.execDetached({
-                command: ["bash", "-c", term + " \"$@\"", "_"].concat(entry.command),
+                command: orden,
                 workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
             });
         } else if (entry) {
