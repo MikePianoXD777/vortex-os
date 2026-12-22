@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 regex.workspace = true
 serde_json.workspace = true
+vortex-core.workspace = true
 libc.workspace = true
 
 [dev-dependencies]

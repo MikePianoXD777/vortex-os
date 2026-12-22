@@ -2814,6 +2814,7 @@ dependencies = [
  "regex",
  "serde_json",
  "tempfile",
+ "vortex-core",
 ]
 
 [[package]]
