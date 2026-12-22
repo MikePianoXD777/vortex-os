@@ -278,7 +278,8 @@ impl CerebroAbierto {
             .ia
             .pedir(&self.proveedor, &cuerpo, inactivo, Some(&guardar))?;
         let (mut contenido, mut llamadas): (String, BTreeMap<i64, Value>) = (String::new(), BTreeMap::new());
-        let mut cortada = false;
+        // `acabada`: la IA dijo que terminó («[DONE]» o un `finish_reason`).
+        let (mut cortada, mut acabada) = (false, false);
         while let Some(l) = r.linea() {
             if token.load(Ordering::SeqCst) {
                 cortada = true;
@@ -290,6 +291,7 @@ impl CerebroAbierto {
             };
             let dato = dato.trim();
             if dato == "[DONE]" {
+                acabada = true;
                 break;
             }
             let Ok(ev) = serde_json::from_str::<Value>(dato) else {
@@ -306,6 +308,9 @@ impl CerebroAbierto {
                     format!("{} contestó con un error: {m}", self.proveedor.nombre),
                 ));
             }
+            acabada |= ev["choices"][0]["finish_reason"]
+                .as_str()
+                .is_some_and(|f| !f.is_empty());
             let delta = &ev["choices"][0]["delta"];
             if let Some(c) = delta["content"].as_str().filter(|c| !c.is_empty()) {
                 contenido += c;
@@ -335,11 +340,13 @@ impl CerebroAbierto {
                 ll["function"]["arguments"] = json!(args);
             }
         }
+        // Cortada: la conexión se cayó (curl lo dice) o, con un proveedor que siempre marca el final, se cerró sin
+        // marcarlo. De «otra» no se sabe si lo marca: un cierre limpio se da por bueno. Lo que ya se oyó se queda,
+        // pero ni se guarda como respuesta ni se corre una herramienta que llegó a medias.
         if !cortada
+            && !acabada
             && !token.load(Ordering::SeqCst)
-            && r.fallo().is_some()
-            && contenido.is_empty()
-            && llamadas.is_empty()
+            && (r.fallo().is_some() || self.proveedor.id != "otra")
         {
             *self.cortador.lock().unwrap() = None;
             return Err(ErrorIA::nuevo(

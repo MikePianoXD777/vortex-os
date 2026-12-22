@@ -16,8 +16,6 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
 
 ### Fallas que se notan
 
-3. **Una respuesta cortada a medias pasa por completa** (`cerebro_abierto.rs::una_vuelta`): si la red se cae cuando ya
-   había llegado texto, Python avisa «Se cortó la respuesta de…»; Rust solo avisa si no había llegado nada.
 4. **Botones del panel de solo voz** (`Panel.qml`): van en un `Row` sin desplazamiento a los lados. Los tres de la
    bienvenida del modo compañera parecen no caber en el ancho del panel; en Python salía una barra. Falta medirlo.
 
@@ -30,6 +28,12 @@ Diagnóstico de `apps/miku/miku/*.py` y `vortex-miku-python` contra estos crates
   habla (el id, como en Python) y la ruta de `miku-voz`. Ahora la ruta es `VORTEX_MIKU_VOZ_BIN`; una ruta en
   `VORTEX_MIKU_VOZ` (con «/») sigue valiendo. Pruebas: `la_visita_con_gpu_chica_habla_con_la_voz_ligera`
   (`tests/asistente.rs`) y las de `sentir jugando` y `decir` (`tests/cli.rs`).
+- **Una respuesta cortada a medias pasaba por completa** con la IA local, Gemini, ChatGPT y «otra»: se guardaba en la
+  conversación, y una acción pedida a medias se corría. Ahora dice «Se cortó la respuesta de…». Es más estricto que
+  Python, que solo lo nota si la conexión se rompe o se agota el tiempo: aquí también cuenta que falten bytes o el trozo
+  final y, con los tres proveedores conocidos, que se cierre sin «[DONE]» ni `finish_reason`. De «otra» no se sabe si
+  los manda, así que ahí un cierre limpio se acepta. Prueba:
+  `tests/ia.rs::una_respuesta_cortada_no_pasa_por_completa`.
 
 ### Diferencias menores
 

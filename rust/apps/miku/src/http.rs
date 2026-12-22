@@ -6,6 +6,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 pub struct Respuesta {
     pub estado: u16,
@@ -58,11 +59,17 @@ impl Respuesta {
         v
     }
 
-    /// ¿Se cortó antes de terminar (curl salió con error, por ejemplo por pasar el tiempo sin datos)?
+    /// ¿Se cortó antes de terminar? (curl salió con error: la conexión se cayó, faltan bytes o pasó el tiempo sin
+    /// datos). Se llama cuando `linea` ya dio `None`: curl está saliendo, así que se le espera un momento.
     pub fn fallo(&mut self) -> Option<i32> {
-        match self.hijo.try_wait() {
-            Ok(Some(e)) if !e.success() => e.code().or(Some(-1)),
-            _ => None,
+        let limite = Instant::now() + Duration::from_secs(2);
+        loop {
+            match self.hijo.try_wait() {
+                Ok(Some(e)) if e.success() => return None,
+                Ok(Some(e)) => return e.code().or(Some(-1)),
+                Ok(None) if Instant::now() < limite => std::thread::sleep(Duration::from_millis(5)),
+                _ => return None,
+            }
         }
     }
 }

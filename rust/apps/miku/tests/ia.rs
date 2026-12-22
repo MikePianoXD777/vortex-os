@@ -375,3 +375,170 @@ fn respuesta_entera_para_momentos() {
         .unwrap();
     assert!(t.contains("La remontada"));
 }
+
+/// Cómo se corta (o no) la respuesta después de que ya llegó «La capital de ».
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Fin {
+    /// La conexión se cae a la mitad de una respuesta en trozos (chunked).
+    TrozoAMedias,
+    /// Se cierra sin el trozo final.
+    SinTrozoFinal,
+    /// Promete más bytes de los que manda.
+    FaltanBytes,
+    /// Cierre limpio, sin «[DONE]» ni `finish_reason`: para HTTP está entera.
+    CierreLimpio,
+    /// Se corta cuando la IA estaba pidiendo una herramienta.
+    HerramientaAMedias,
+    ConDone,
+    ConFinishReason,
+}
+
+/// Un servidor que habla HTTP a mano (el de `comun` siempre cierra limpio) y contesta también lo de Ollama.
+fn servidor_que_corta(fin: Fin) -> String {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in l.incoming().flatten() {
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let (mut primera, mut largo) = (String::new(), 0usize);
+            r.read_line(&mut primera).unwrap();
+            loop {
+                let mut c = String::new();
+                if r.read_line(&mut c).unwrap_or(0) == 0 || c.trim().is_empty() {
+                    break;
+                }
+                if let Some(n) = c.to_lowercase().strip_prefix("content-length:") {
+                    largo = n.trim().parse().unwrap();
+                }
+            }
+            r.read_exact(&mut vec![0u8; largo]).unwrap();
+            let linea = |v: Value| format!("data: {}\n\n", json!({"choices": [v]}));
+            let texto = linea(json!({"delta": {"content": "La capital de "}}));
+            let resto = linea(json!({"delta": {"content": "Japón es Tokio."}}));
+            let trozos = "Transfer-Encoding: chunked";
+            let trozo = |t: &str| format!("{:x}\r\n{t}\r\n", t.len());
+            let (cabecera, cuerpo) = if !primera.contains("/chat/completions") {
+                ("Connection: close", "{}".to_string())
+            } else {
+                match fin {
+                    Fin::TrozoAMedias => (trozos, trozo(&texto) + "ff\r\ndata: {\"cho"),
+                    Fin::SinTrozoFinal => (trozos, trozo(&texto)),
+                    Fin::FaltanBytes => ("Content-Length: 9999", texto),
+                    Fin::CierreLimpio => ("Connection: close", texto),
+                    Fin::HerramientaAMedias => (
+                        trozos,
+                        trozo(&linea(
+                            json!({"delta": {"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "prueba__eco", "arguments": "{}"}}]}}),
+                        )),
+                    ),
+                    Fin::ConDone => ("Connection: close", texto + &resto + "data: [DONE]\n\n"),
+                    Fin::ConFinishReason => (
+                        "Connection: close",
+                        texto + &resto + &linea(json!({"delta": {}, "finish_reason": "stop"})),
+                    ),
+                }
+            };
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n{cabecera}\r\n\r\n{cuerpo}"
+            );
+        }
+    });
+    url
+}
+
+/// Una respuesta cortada se dice («Se cortó la respuesta de…») y no se guarda como si estuviera entera, con cada
+/// proveedor que no es Claude. Se corre a sí misma con una clave y un `ollama` de mentira en el entorno.
+#[test]
+fn una_respuesta_cortada_no_pasa_por_completa() {
+    if std::env::var_os("PRUEBA_CORTE_DENTRO").is_none() {
+        let d = tempfile::tempdir().unwrap();
+        let ollama = d.path().join("ollama");
+        std::fs::write(&ollama, "#!/bin/sh\nexit 0\n").unwrap();
+        vortex_miku::sistema::permisos(&ollama, 0o755).unwrap();
+        let path = format!("{}:{}", d.path().display(), std::env::var("PATH").unwrap());
+        let o = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "una_respuesta_cortada_no_pasa_por_completa",
+                "--nocapture",
+            ])
+            .env("PRUEBA_CORTE_DENTRO", "1")
+            .env("VORTEX_MIKU_IA_CLAVE", "de-mentira")
+            .env("PATH", path)
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        return;
+    }
+    let mut mal = vec![];
+    for (id, nombre) in [
+        ("local", "IA local"),
+        ("gemini", "Gemini"),
+        ("openai", "ChatGPT"),
+        ("otra", "tu IA"),
+    ] {
+        for fin in [
+            Fin::TrozoAMedias,
+            Fin::SinTrozoFinal,
+            Fin::FaltanBytes,
+            Fin::CierreLimpio,
+            Fin::HerramientaAMedias,
+            Fin::ConDone,
+            Fin::ConFinishReason,
+        ] {
+            let mut m = mundo();
+            m.srv.url = servidor_que_corta(fin);
+            let (mut c, r) = cerebro(&m, &cfg(&m, id, "falso"));
+            c.proveedor.url = format!("{}/v1", m.srv.url); // Gemini y ChatGPT traen la suya fija
+            c.preguntar("¿cuál es la capital de Japón?", 1);
+            let ev = r.eventos();
+            let ultimo = ev.last().unwrap().1.clone();
+            let entera = matches!(fin, Fin::ConDone | Fin::ConFinishReason);
+            // Con «otra» no se sabe si su servidor manda «[DONE]»: un cierre limpio se da por bueno, como en Python.
+            let esperado = if entera {
+                Evento::Listo("La capital de Japón es Tokio.".into())
+            } else if id == "otra" && fin == Fin::CierreLimpio {
+                Evento::Listo("La capital de ".into())
+            } else {
+                Evento::Error {
+                    clave: "internet".into(),
+                    mensaje: format!("Se cortó la respuesta de {nombre}."),
+                }
+            };
+            let guardada = !c.historial.lock().unwrap().is_empty();
+            let corrio = ev.iter().any(|(_, e)| matches!(e, Evento::Herramienta(_)));
+            if ultimo != esperado || guardada != matches!(esperado, Evento::Listo(_)) || corrio {
+                mal.push(format!(
+                    "{id} {fin:?}: {ultimo:?}, guardada={guardada}, herramienta={corrio}"
+                ));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Si la IA se queda callada a media respuesta, curl se rinde a los segundos pedidos y eso cuenta como corte.
+#[test]
+fn quedarse_callada_a_media_respuesta_es_un_corte() {
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut s, _) = l.accept().unwrap();
+        let _ = std::io::Write::write_all(
+            &mut s,
+            b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\ndata: hola\n",
+        );
+        std::thread::sleep(std::time::Duration::from_secs(20));
+    });
+    let mut r = vortex_miku::http::pedir("GET", &url, &[], None, 1).unwrap();
+    assert_eq!(r.linea().as_deref(), Some(&b"data: hola"[..]));
+    assert_eq!(r.linea(), None);
+    assert_eq!(r.fallo(), Some(28), "tiempo sin recibir nada");
+}
