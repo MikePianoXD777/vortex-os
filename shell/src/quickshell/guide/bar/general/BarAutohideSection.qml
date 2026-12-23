@@ -10,6 +10,7 @@ SettingsGroup {
     rootObj: section.tab.rootObj
     icon: "󰈉"
     title: I18n.t("guide.bar.autohide.title")
+    searchKeywords: "barra esconder pantalla completa bar hide"
     description: I18n.t("guide.bar.autohide.desc")
     expanded: section.tab.autohide
 

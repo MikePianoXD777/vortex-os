@@ -119,6 +119,7 @@ DisplayLockscreenState {
                 rootObj: displayLockscreenRoot.rootObj
                 icon: "󰦝"
                 title: I18n.t("guide.display.lockscreen.limits.title", "Attempt limits")
+                searchKeywords: "contraseña huella password fingerprint"
                 description: I18n.t("guide.display.lockscreen.limits.desc", "Temporarily block password entry and disable the fingerprint reader after too many failed attempts")
                 expanded: displayLockscreenRoot.currentAttemptLimitEnabled
 

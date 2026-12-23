@@ -13,6 +13,7 @@ SettingsBlob {
         rootObj: section.tab.rootObj
         icon: "󰏘"
         title: I18n.t("guide.bar.style.title")
+        searchKeywords: "barra solida islas flotante bar solid"
         description: I18n.t("guide.bar.style.desc")
         expanded: section.tab.barStyle === "solid" || section.tab.barStyle === "fill"
 

@@ -46,7 +46,8 @@ Item {
     property string searchTab: ""
     property string searchSubTab: ""
     property string searchKeywords: ""
-    property bool searchable: false
+    // Salen en el buscador de Ajustes como cualquier fila: antes no se encontraba ni la luz azul.
+    property bool searchable: true
 
     property string icon: ""
     property int iconSize: 32
@@ -86,11 +87,11 @@ Item {
         anchors.right: parent.right
 
         rootObj: root.rootObj
-        settingId: ""
-        searchTab: ""
-        searchSubTab: ""
-        searchKeywords: ""
-        searchable: false
+        settingId: root.settingId
+        searchTab: root.searchTab
+        searchSubTab: root.searchSubTab
+        searchKeywords: root.searchKeywords
+        searchable: root.searchable
 
         icon: root.icon
         iconSize: root.iconSize

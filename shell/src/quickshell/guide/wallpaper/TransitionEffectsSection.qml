@@ -81,6 +81,7 @@ ColumnLayout {
     SettingsGroup {
         rootObj: section.rootObj
         icon: "󰡎"
+        searchable: false
         title: section.tab.transitionName("wipe")
         description: I18n.t("guide.theme.wallpaper.transition.wipe.desc", "Split open from the middle of the screen")
 
@@ -109,6 +110,7 @@ ColumnLayout {
     SettingsGroup {
         rootObj: section.rootObj
         icon: "󰝦"
+        searchable: false
         title: section.tab.transitionName("circle")
         description: I18n.t("guide.theme.wallpaper.transition.circle.desc", "Grow a circle outward until it covers the screen")
 
@@ -137,6 +139,7 @@ ColumnLayout {
     SettingsGroup {
         rootObj: section.rootObj
         icon: "󰓡"
+        searchable: false
         title: section.tab.transitionName("swipe")
         description: I18n.t("guide.theme.wallpaper.transition.swipe.desc", "Sweep across the screen from an edge or a corner")
 
