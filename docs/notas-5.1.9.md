@@ -24,6 +24,7 @@ Una revisión a fondo: casi nada nuevo a la vista, y muchas cosas que dejan de f
 
 - En vez de quedarse en negro, sale un menú que dice qué pasó y deja reparar, volver a un punto anterior,
   conectarte al Wi-Fi o abrir una terminal.
+- **Reparar** también encuentra los programas a los que les falta un archivo y los reinstala.
 - El inicio de sesión que no aparece en un minuto cambia solo al de texto.
 
 ## Pantalla de bloqueo
@@ -38,6 +39,8 @@ Una revisión a fondo: casi nada nuevo a la vista, y muchas cosas que dejan de f
 - **Buscar** entiende errores de dedo y sinónimos, en el lanzador y en Ajustes («letra grande», «lag»).
 - Jugando, en concentración o compartiendo pantalla, los avisos ya no suenan.
 - Los visualizadores y los títulos largos descansan cuando no se ven, y el reloj ya no redibuja todo.
+- Los avisos que llegan juntos ya no se quedan medio transparentes, y el volumen ya no aparece solo al entrar.
+- El portapapeles busca sin acentos y pone primero lo más reciente.
 - Muchos controles que fallaban en silencio ahora dicen por qué.
 
 ## Apps
