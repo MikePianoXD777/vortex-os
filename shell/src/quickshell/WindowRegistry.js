@@ -89,6 +89,7 @@ function getWidgetLauncherEntries(i18n) {
             // Vortex 1.10: metrónomo y afinador (musica/MusicaPopup.qml). La descripción lleva las palabras
             // con las que se buscaría: tempo, compás, afinar, guitarra, solfeo.
             id: "musica",
+            busca: "metronomo",   // con su id, «musica» lo ponía antes que Vortex Player
             name: tr("widgets.musica.name", "Metronome and tuner"),
             description: tr("widgets.musica.desc", "Tempo, time signature and tap; tune your voice or instrument (solfège, guitar)"),
             icon: "audio-x-generic",

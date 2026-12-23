@@ -253,8 +253,7 @@ PanelWindow {
                         }
                         NumberAnimation {
                             property: "y"
-                            from: (popupWindow.isPreset ? (popupWindow.isCenter ? (popupWindow.isBottom ? popupWindow.s(24) : -popupWindow.s(24)) : 0) : ((popupWindow.verticalPosition > 50) ? popupWindow.s(24) : -popupWindow.s(24)))
-                            to: 0
+                            from: ViewTransition.destination.y + (popupWindow.isPreset ? (popupWindow.isCenter ? (popupWindow.isBottom ? popupWindow.s(24) : -popupWindow.s(24)) : 0) : ((popupWindow.verticalPosition > 50) ? popupWindow.s(24) : -popupWindow.s(24)))
                             duration: 250
                             easing.type: Easing.OutCubic
                         }
@@ -279,12 +278,18 @@ PanelWindow {
                     }
                 }
 
+                // Si llega otro mientras este apenas aparece, este movimiento reemplaza al de aparecer: por eso también
+                // termina de mostrarlo. Sin eso, los avisos que llegaban juntos se quedaban casi transparentes.
                 displaced: Transition {
                     NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "x"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "opacity"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
                 }
 
                 removeDisplaced: Transition {
                     NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "x"; to: 0; duration: 250; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "opacity"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
                 }
 
                 delegate: Item {

@@ -62,6 +62,13 @@ primero("steam", "Steam");
 primero("stema", "Steam");
 primero("terminal", "Konsole");       // alias: le gana a un nombre parecido
 primero("zzzz", "(nada)");
+// El panel del metrónomo se busca por «metronomo», no por su id «musica»: antes le ganaba a Vortex Player.
+const panel = B.indice({ nombre: "Metrónomo y afinador", descripcion: "Tempo, compás y tap", id: "metronomo" });
+for (const [q, bien] of [["musica", e => e === 0], ["metronomo", e => e >= 5], ["afinador", e => e >= 4]]) {
+  const ok = bien(B.escalon(q, panel));
+  console.log((ok ? "  ok  " : "  MAL ") + "metrónomo con «" + q + "»");
+  if (!ok) fallos++;
+}
 for (const [q, e] of [["corazón", "heart"], ["coraz", "heart"], ["cara triste", "face sad"], ["heart", ""]]) {
   const r = B.emojiEnIngles(q);
   console.log((r === e ? "  ok  " : "  MAL ") + "emoji «" + q + "» → «" + r + "»");

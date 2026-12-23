@@ -858,6 +858,8 @@ FocusScope {
                         duration: 160
                         easing.type: Easing.OutCubic
                     }
+                    NumberAnimation { properties: "scale,opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
+                    NumberAnimation { property: "rotation"; to: 0; duration: 150; easing.type: Easing.OutCubic }
                 }
 
                 delegate: Item {

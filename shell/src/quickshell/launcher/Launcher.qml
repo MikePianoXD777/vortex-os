@@ -338,8 +338,15 @@ PanelWindow {
     property real baseLauncherWidth: s(customWidth)
     property real collapsedCenterHeight: s(110)
 
+    // Se escribió algo y no hay con qué coincida: se dice, en vez de dejar el panel cortado.
+    // Los emojis ya tienen su propio aviso.
+    readonly property bool nadaEncontrado: searchInput.text.trim() !== ""
+        && currentTabIndex !== 2 && appModel.count === 0
+        && !(currentTabIndex === 1 && (fileDebounceTimer.running || fileSearchProcess.running))
+
     property real targetLauncherHeight: {
         let headerH = altoBusqueda + s(28) + s(8) + s(28);
+        if (nadaEncontrado) return headerH + s(8) + altoFila;
         if (currentTabIndex === 2) {
             let totalRows = Math.ceil(emojiModel.count / 5);
             if (totalRows <= 0) {
@@ -754,7 +761,7 @@ PanelWindow {
             arr.push({
                 name: w.name,
                 description: w.description || "",
-                busqueda: Buscar.indice({ nombre: w.name, descripcion: w.description, id: w.id }),
+                busqueda: Buscar.indice({ nombre: w.name, descripcion: w.description, id: w.busca || w.id }),
                 desktop_id: "qs-widget-" + w.id,
                 icon: w.icon || "",
                 fontIcon: w.fontIcon || "",
@@ -1688,6 +1695,20 @@ PanelWindow {
                             tintStrength: 1.0
                             press: 0.6 + 0.4 * highlightGlassLayer.lift
                         }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        width: parent.width - launcherWindow.s(24)
+                        visible: launcherWindow.nadaEncontrado
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: typeof I18n !== "undefined"
+                            ? I18n.t("applauncher.nothing_found", "Nothing found here. Press Tab to look in the other tabs")
+                            : "Nothing found here. Press Tab to look in the other tabs"
+                        color: ThemeBackend.subtext0
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: launcherWindow.s(12)
                     }
 
                     HoverHandler {

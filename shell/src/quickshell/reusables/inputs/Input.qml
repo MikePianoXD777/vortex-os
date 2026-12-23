@@ -444,6 +444,7 @@ FocusScope {
 
                 displaced: Transition {
                     NumberAnimation { properties: "x,y"; duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                    NumberAnimation { properties: "scale,opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
                 }
 
                 delegate: Item {

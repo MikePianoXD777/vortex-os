@@ -1495,6 +1495,7 @@
     "placeholder_files": "Search files or enter path...",
     "tab_emojis": "Emojis",
     "placeholder_emojis": "Search emojis by name or keyword...",
+    "nothing_found": "Nothing found here. Press Tab to look in the other tabs",
     "search_run": "Search {provider}",
     "search_hint": "Type to search with {provider}",
     "calc_result": "Calculation result (Enter to copy)",

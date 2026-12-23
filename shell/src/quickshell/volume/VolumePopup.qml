@@ -529,6 +529,7 @@ Item {
                         }
                         displaced: Transition {
                             SpringAnimation { property: "y"; spring: 3; damping: 0.2; mass: 0.2 }
+                            NumberAnimation { properties: "scale,opacity"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
                         }
 
                         model: window.activeTab === "outputs" ? Audio.outputs : (window.activeTab === "inputs" ? Audio.inputs : Audio.apps)
