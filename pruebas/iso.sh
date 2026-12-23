@@ -481,7 +481,7 @@ Window {
     Timer { id: t; interval: 1200; onTriggered: l.item.grabToImage(function (r) { r.saveToFile("pagina.png"); Qt.quit() }) }
 }
 EOF
-  (cd "$T/qml" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml.out" 2>&1)
+  (cd "$T/qml" && env -u WAYLAND_DISPLAY LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml.out" 2>&1)
   probar "página Reimagined: se dibuja sin errores de QML" bash -c '[[ -s "$1/pagina.png" ]] && ! grep -qi "error\|invalid\|is not" "$2"' _ "$T/qml" "$T/qml.out"
   probar "página Reimagined: guarda la clave sin espacios" test "$(cat "$T/qml/datos/clave" 2>/dev/null)" = CLAVE-qml-123
   probar "página Reimagined: guarda «la activo cuando entre»" test "$(cat "$T/qml/datos/despues" 2>/dev/null)" = 1
@@ -493,7 +493,7 @@ if command -v qml6 >/dev/null; then
   cp "$AQUI/iso/airootfs/etc/calamares/branding/vortex/vortex-edicion.qml" "$T/qml-ed/"
   sed 's/vortex-reimagined.qml/vortex-edicion.qml/; s/item.textoClave = "  CLAVE-qml-123 \\n"; item.activarDespues = true;/item.edicion = "lite";/' \
     "$T/qml/probar.qml" >"$T/qml-ed/probar.qml"
-  (cd "$T/qml-ed" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml-ed.out" 2>&1)
+  (cd "$T/qml-ed" && env -u WAYLAND_DISPLAY LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_WRITE=1 timeout 30 qml6 probar.qml >"$T/qml-ed.out" 2>&1)
   probar "página Edición: se dibuja sin errores de QML" bash -c '[[ -s "$1/pagina.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-ed" "$T/qml-ed.out"
   probar "página Edición: guarda «lite»" test "$(cat "$T/qml-ed/datos/edicion" 2>/dev/null)" = lite
   if [[ -n "${VORTEX_PRUEBA_PNG:-}" ]]; then cp "$T/qml-ed/pagina.png" "$VORTEX_PRUEBA_PNG"; fi
@@ -534,7 +534,7 @@ Window {
     Timer { id: t; interval: 600; onTriggered: v.sigue() }
 }
 EOF
-  (cd "$T/qml-disco" && env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$PWD:${QML_IMPORT_PATH:-}" timeout 30 qml6 probar.qml >"$T/qml-disco.out" 2>&1)
+  (cd "$T/qml-disco" && env -u WAYLAND_DISPLAY LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$PWD:${QML_IMPORT_PATH:-}" timeout 30 qml6 probar.qml >"$T/qml-disco.out" 2>&1)
   dice() { grep -qF "DISCO [$1] $2" "$T/qml-disco.out"; }
   probar "página Tu disco: se dibuja sin errores de QML" bash -c '[[ -s "$1/disco-nada.png" ]] && ! grep -qi "error\\|invalid\\|is not" "$2"' _ "$T/qml-disco" "$T/qml-disco.out"
   probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"

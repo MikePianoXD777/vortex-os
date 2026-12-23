@@ -209,6 +209,11 @@ PanelWindow {
         return i === sub.length;
     }
 
+    // Minúsculas y sin acentos: «linea» encuentra «línea»
+    function sinAcentos(texto) {
+        return String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
     function syncClipBoxModel(targetItems) {
         for (let i = 0; i < targetItems.length; i++) {
             let item = targetItems[i];
@@ -235,15 +240,17 @@ PanelWindow {
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
 
         let rawTrimmed = (query || "").trim();
-        let q = rawTrimmed.toLowerCase();
+        let q = sinAcentos(rawTrimmed);
         let filtered = [];
+        let orden = {};
 
         let pinnedLabel = typeof I18n !== "undefined" ? I18n.t("clipboard.pinned", "Pinned") : "Pinned";
         let recentLabel = typeof I18n !== "undefined" ? I18n.t("clipboard.recent", "Recent") : "Recent";
 
         for (let i = 0; i < clipboardWindow.allFetchedClips.length; i++) {
             let item = clipboardWindow.allFetchedClips[i];
-            let contentLower = (item.content || "").toLowerCase();
+            if (q.length > 0 && item.plano === undefined) item.plano = sinAcentos(item.content);
+            let contentLower = item.plano || "";
             let matchQuality = 0;
             let matches = false;
 
@@ -274,6 +281,7 @@ PanelWindow {
                     sectionCategory: item.pinned ? pinnedLabel : recentLabel,
                     score: (item.pinned ? 500000 : 0) + matchQuality
                 });
+                orden[item.id] = i;
             }
         }
 
@@ -282,7 +290,8 @@ PanelWindow {
                 if (a.score !== b.score) {
                     return b.score - a.score;
                 }
-                return 0;
+                // El sort de QML revuelve los empates: lo más reciente primero.
+                return orden[a.id] - orden[b.id];
             });
         } else {
             let pinnedItems = [];

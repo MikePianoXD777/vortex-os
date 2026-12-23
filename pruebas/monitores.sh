@@ -48,6 +48,7 @@ echo "== vortex-pantallas"
 mkdir -p "$T/bin" "$T/config"
 cat >"$T/bin/hyprctl" <<FIN
 #!/bin/sh
+[ "\$1" = -i ] && shift 2
 if [ "\$1" = eval ]; then echo "\$2" >>"$T/registro"; else cat "$T/monitores.json"; fi
 FIN
 chmod +x "$T/bin/hyprctl"

@@ -461,8 +461,7 @@ Item {
         }
 
         if (hasAnyWord && result.length > 0) {
-            result.sort(function(a, b) { return a.time - b.time; });
-            return result;
+            return porTiempo(result);
         }
         return null;
     }
@@ -517,10 +516,16 @@ Item {
         }
 
         if (hasAnyWord && result.length > 0) {
-            result.sort(function(a, b) { return a.time - b.time; });
-            return result;
+            return porTiempo(result);
         }
         return null;
+    }
+
+    // El sort de QML revuelve los empates: la letra y su traducción llevan la misma hora y salían volteadas.
+    function porTiempo(lineas) {
+        return lineas.map((linea, i) => ({ linea: linea, i: i }))
+            .sort((a, b) => a.linea.time - b.linea.time || a.i - b.i)
+            .map(e => e.linea);
     }
 
     function parseWordSynced(raw) {
@@ -597,8 +602,7 @@ Item {
                 }
 
                 if (parsed.length > 0 && parsed.some(function(p) { return p.words && p.words.length > 0; })) {
-                    parsed.sort(function(a, b) { return a.time - b.time; });
-                    return parsed;
+                    return porTiempo(parsed);
                 }
             }
         }
@@ -645,8 +649,7 @@ Item {
             }
         }
 
-        result.sort(function(a, b) { return a.time - b.time; });
-        return result;
+        return porTiempo(result);
     }
 
     function applyLyrics(parsedList, key, shouldSaveToDisk) {
