@@ -505,6 +505,12 @@ if [ "$OCR_MODE" = true ]; then
 fi
 
 time=$(date +'%Y-%m-%d-%H%M%S')
+# Dos capturas en el mismo segundo: la segunda no borra la primera.
+base="$time"
+for ((n = 2; n < 100; n++)); do
+    [ -e "$SAVE_DIR/Screenshot_$time.png" ] || break
+    time="$base-$n"
+done
 FILENAME="$SAVE_DIR/Screenshot_$time.png"
 VID_FILENAME="$RECORD_DIR/Recording_$time.mp4"
 
