@@ -26,6 +26,26 @@ Item {
     readonly property real sysMicVolume: activeSource && activeSource.audio ? Math.round(activeSource.audio.volume * 100) : 0
     readonly property bool sysMicMuted: activeSource && activeSource.audio ? activeSource.audio.muted : false
 
+    // Mientras PipeWire presenta (o vuelve a presentar) la bocina, su volumen se lee 0 un instante y luego el de
+    // verdad: eso no es que alguien lo haya movido, y el OSD salía solo al entrar. -1 = todavía no se sabe.
+    readonly property bool sinkReady: Boolean(activeSink && activeSink.ready && activeSink.audio)
+    readonly property bool sourceReady: Boolean(activeSource && activeSource.ready && activeSource.audio)
+
+    function recordarSalida() {
+        if (!sinkReady || lastVolume !== -1) return;
+        lastVolume = sysVolume;
+        lastMuted = sysMuted;
+    }
+
+    function recordarMicro() {
+        if (!sourceReady || lastMicVolume !== -1) return;
+        lastMicVolume = sysMicVolume;
+        lastMicMuted = sysMicMuted;
+    }
+
+    onSinkReadyChanged: Qt.callLater(recordarSalida)
+    onSourceReadyChanged: Qt.callLater(recordarMicro)
+
     readonly property bool wifiRadioEnabled: Networking.wifiEnabled
     readonly property bool btRadioEnabled: Boolean(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
     readonly property bool sysAirplane: !wifiRadioEnabled && !btRadioEnabled
@@ -62,10 +82,8 @@ Item {
         running: true
         repeat: false
         onTriggered: {
-            controller.lastVolume = controller.sysVolume;
-            controller.lastMuted = controller.sysMuted;
-            controller.lastMicVolume = controller.sysMicVolume;
-            controller.lastMicMuted = controller.sysMicMuted;
+            controller.recordarSalida();
+            controller.recordarMicro();
             controller.lastAirplane = controller.sysAirplane;
             controller.lastBrightness = controller.sysBrightness;
             controller.isInitialized = true;
@@ -73,7 +91,7 @@ Item {
     }
 
     onSysVolumeChanged: {
-        if (!controller.isInitialized) return;
+        if (!controller.isInitialized || !controller.sinkReady || controller.lastVolume === -1) return;
         if (controller.lastVolume !== controller.sysVolume) {
             controller.lastVolume = controller.sysVolume;
             controller.show("volume");
@@ -81,7 +99,7 @@ Item {
     }
 
     onSysMutedChanged: {
-        if (!controller.isInitialized) return;
+        if (!controller.isInitialized || !controller.sinkReady || controller.lastVolume === -1) return;
         if (controller.lastMuted !== controller.sysMuted) {
             controller.lastMuted = controller.sysMuted;
             controller.show("volume");
@@ -89,7 +107,7 @@ Item {
     }
 
     onSysMicVolumeChanged: {
-        if (!controller.isInitialized) return;
+        if (!controller.isInitialized || !controller.sourceReady || controller.lastMicVolume === -1) return;
         if (controller.lastMicVolume !== controller.sysMicVolume) {
             controller.lastMicVolume = controller.sysMicVolume;
             controller.show("mic");
@@ -97,7 +115,7 @@ Item {
     }
 
     onSysMicMutedChanged: {
-        if (!controller.isInitialized) return;
+        if (!controller.isInitialized || !controller.sourceReady || controller.lastMicVolume === -1) return;
         if (controller.lastMicMuted !== controller.sysMicMuted) {
             controller.lastMicMuted = controller.sysMicMuted;
             controller.show("mic");
