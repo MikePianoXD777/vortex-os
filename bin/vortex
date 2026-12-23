@@ -2426,7 +2426,15 @@ archivos_vacios() {
 }
 
 # Una línea «paquete<TAB>archivo» por cada uno.
+# Los programas y bibliotecas que ya no están. Fuera de /usr/bin y /usr/lib no se mira: si alguien quitó un ícono o un
+# fondo, no se le regresa en cada actualización.
+archivos_faltantes() {
+  LC_ALL=C pacman -Qkq 2>/dev/null | sed -nE 's#^([^ /]+) (/usr/(bin|lib)/.*[^/])$#\1\t\2#p' |
+    { grep -vF -f <(sed 's/^/\t/' "$AVISOS_ESTADO/vacios-normales" 2>/dev/null) || true; }
+}
+
 paquetes_danados() {
+  archivos_faltantes
   local -a rutas
   mapfile -t rutas < <(archivos_vacios)
   ((${#rutas[@]})) || return 0
@@ -2471,7 +2479,8 @@ reparar_archivos() {
   [[ -n "$danados" ]] || return 0
   mkdir -p "$AVISOS_ESTADO"
   mapfile -t pkgs < <(cut -f1 <<<"$danados" | sort -u)
-  echo "Unos programas tienen archivos vacíos (pasa si la PC se apaga de golpe). Los reparo, sin tocar nada tuyo:"
+  echo "A unos programas les faltan archivos o los tienen vacíos (pasa si la PC se apaga de golpe). Los reparo, sin tocar"
+  echo "nada tuyo:"
   echo "  ${pkgs[*]}"
   for p in "${pkgs[@]}"; do
     es_propio "$p" && ! de_reimagined "$p" && continue
@@ -2479,7 +2488,7 @@ reparar_archivos() {
     if [[ -n "$v" ]] && reinstalar_mismo "$p" "$v"; then
       REPARADOS+=("$p")
       while IFS= read -r f; do
-        if [[ -e "$RAIZ$f" && ! -s "$RAIZ$f" ]]; then printf '%s\n' "$f" >>"$AVISOS_ESTADO/vacios-normales"; fi
+        if [[ ! -s "$RAIZ$f" ]]; then printf '%s\n' "$f" >>"$AVISOS_ESTADO/vacios-normales"; fi
       done < <(awk -F'\t' -v p="$p" '$1 == p { print $2 }' <<<"$danados")
     else
       SIN_REPARAR+=("$p")
