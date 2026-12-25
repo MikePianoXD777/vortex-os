@@ -354,7 +354,7 @@ Item {
                     text: window.t("hint", "If it keeps failing, restarting the computer fixes most things.")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
-                    color: ThemeBackend.overlay1
+                    color: ThemeBackend.tenue
                 }
                 Rectangle {
                     Layout.preferredHeight: window.s(36)

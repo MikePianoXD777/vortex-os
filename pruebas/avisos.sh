@@ -10,8 +10,15 @@ corredor=/usr/lib/qt6/bin/qmltestrunner
 
 t="$(mktemp -d)"
 trap 'rm -rf "$t"' EXIT
+# Picarle a un aviso nunca escoge por ti su primer botón (podía ser «Apagar»): solo la acción «default» de la app.
+if grep -rn 'actions\[0\]' "$(dirname "${BASH_SOURCE[0]}")/../shell/src/quickshell/notifications" --include=*.qml; then
+  echo "  MAL un aviso ejecuta su primer botón al picarle"; exit 1
+fi
+
 mkdir -p "$t/imp/Quickshell/Services/Notifications" "$t/prueba"
 
+printf 'singleton I18n 1.0 I18n.qml\n' >"$t/qmldir"
+printf 'pragma Singleton\nimport QtQml\nQtObject { function t(clave, respaldo) { return clave; } }\n' >"$t/I18n.qml"
 cat >"$t/imp/Quickshell/qmldir" <<'Q'
 module Quickshell
 singleton DesktopEntries 1.0 DesktopEntries.qml
@@ -34,6 +41,7 @@ Item {
     property bool bodySupported
     property bool actionsSupported
     property bool imageSupported
+    property bool inlineReplySupported
     objectName: "servidor"
     signal notification(var n)
 }
@@ -49,6 +57,7 @@ import "Texto.js" as Texto
 
 Item {
     Gestor { id: g }
+    SignalSpy { id: resumen; target: g; signalName: "resumenPartida" }
 
     Component {
         id: aviso
@@ -125,6 +134,15 @@ Item {
             compare(g.activePopupsModel.count, 0);
         }
 
+        // Un aviso del clima rompía el agrupado: el centro de avisos se quedaba vacío hasta reiniciar
+        function test_el_clima_no_vacia_el_centro() {
+            mandar({ appName: "Weather", summary: "Lluvia fuerte", body: "en 20 minutos" });
+            mandar({ summary: "Ana", body: "hola" });
+            compare(g.groupedHistory.count, 2);
+            compare(g.activePopupsModel.count, 2);
+            compare(g.groupedHistory.get(1).displayName, "notifications.types.weather.title");
+        }
+
         function test_tope_conserva_urgentes() {
             mandar({ summary: "Batería", body: "crítica", urgency: 2 });
             for (let i = 0; i < 130; i++) mandar({ summary: "m" + i, body: "b" });
@@ -136,6 +154,40 @@ Item {
             mandar({ summary: "s".repeat(5000), body: "b".repeat(200000) });
             verify(g.globalNotificationHistory.get(0).summary.length <= Texto.TOPE_TITULO + 1);
             verify(g.globalNotificationHistory.get(0).body.length <= Texto.TOPE_CUERPO + 1);
+        }
+
+        // «Llegaron N avisos mientras jugabas»
+        function test_resumen_de_la_partida() {
+            resumen.clear();
+            mandar({ summary: "antes", body: "de jugar" });
+            g.jugando = true;
+            mandar({ summary: "Ana", body: "uno" });
+            mandar({ summary: "Luis", body: "dos" });
+            mandar({ summary: "Batería", body: "urgente: sí se ve", urgency: 2 });
+            g.jugando = true; // otro «on» a media partida no reinicia la cuenta
+            let visto = mandar({ summary: "Eva", body: "lo abriste" });
+            g.markAsRead(g.globalNotificationHistory.get(0).uid);
+            mandar({ summary: "Sol", body: "se quitó" }).dismiss();
+            g.jugando = false;
+            compare(resumen.count, 1);
+            compare(resumen.signalArguments[0][0], 2);
+            compare(g.activePopupsModel.count, 2, "solo quedan el de antes y el urgente");
+        }
+
+        function test_sin_avisos_no_hay_resumen() {
+            resumen.clear();
+            g.jugando = true;
+            g.jugando = false;
+            g.jugando = true;
+            mandar({ summary: "Ana", body: "uno" });
+            g.sysPanelOpen = true; // abriste el centro: ya lo viste
+            g.sysPanelOpen = false;
+            g.jugando = false;
+            compare(resumen.count, 0);
+            mandar({ summary: "fuera de partida", body: "x" });
+            g.jugando = true;
+            g.jugando = false;
+            compare(resumen.count, 0, "lo de antes no cuenta");
         }
 
         function test_marcas() {

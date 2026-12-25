@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "正在加载...",
       "unknown": "未知",
+      "update_available": "新版本：v{version}",
+      "changelog": "新变化",
+      "update": "更新",
       "version_by": "v{version} • 作者：{author}",
       "hardware": {
         "device_name": "设备名称",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "壁纸",
       "general_main": "通用",
       "general_presets": "预设",
-      "general_weather": "天气"
+      "general_weather": "天气",
+      "autostart": "开机启动"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "右键点击通知即可关闭"
       },
       "test": "测试通知",
-      "test_desc": "这是一条测试通知"
+      "test_desc": "这是一条测试通知",
+      "sound_link": {
+        "title": "从链接添加",
+        "desc": "myinstants.com 的按钮，或 mp3、wav、ogg 链接",
+        "add": "添加",
+        "busy": "下载中…",
+        "added": "已添加“%1”",
+        "failed": "无法添加该声音"
+      },
+      "sound_mine": {
+        "desc": "我的声音",
+        "in_use": "使用中",
+        "use": "使用"
+      },
+      "focus": {
+        "title": "专注时静音",
+        "desc": "编辑器、PDF 或视频全屏时，通知在面板里等着"
+      },
+      "sharing": {
+        "title": "共享屏幕时静音",
+        "desc": "直播或共享屏幕时，通知留在面板里，不会被别人看到"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "快捷操作",
         "desc": "启用悬浮快捷操作面板"
       },
+      "toggle_failed": "无法更改",
       "location": {
         "title": "地理位置",
         "desc": "配置地理位置以用于日出日落计划和天气",
         "popup_title": "位置详情",
         "autodetect": "自动检测",
         "latitude": "纬度",
+        "invalid": "坐标无效：纬度范围 -90 到 90，经度范围 -180 到 180（例如 19.43 和 -99.13）",
         "longitude": "经度",
         "apply": "应用"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "复制设置",
+        "done": "设置已复制到剪贴板",
         "desc": "将配置 JSON 复制到剪贴板",
         "button": "复制设置"
       },
@@ -267,7 +295,53 @@
           "dont_show": "不再显示",
           "apply": "应用",
           "cancel": "取消"
+        },
+        "import": {
+          "title": "导入预设",
+          "desc": "从 JSON 文件添加预设",
+          "button": "导入",
+          "picker": "选择预设文件",
+          "failed": "该文件不是预设"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "默认关闭。开启后可用 Super+A 使用 Claude（通过麦克风说话；只有你要求时它才看屏幕）。需要网络和你的 Claude 账户：首次使用会要求登录",
+        "working": "处理中…"
+      },
+      "assistant": {
+        "title": "3D 版 Miku",
+        "desc": "Super + O 打开和关闭你的语音助手 Miku。开启：屏幕一侧显示她的 3D 模型；关闭：只保留声音，占用内存更少。她用 Claude 思考（见上一节），没有账户时用电脑上的本地 AI：用“vortex-miku ia”选择",
+        "working": "切换中…",
+        "missing": "助手未安装（vortex-miku 软件包）",
+        "claude_off": "Claude 已关闭：请在上方开启，或在 Miku 窗口点“Usar IA local”，让她在你的电脑上思考，无需账户",
+        "internet_title": "Miku 联网",
+        "internet_desc": "她可以搜索网络、阅读网页；每次都会先征求你的同意",
+        "platicadora_title": "游戏时 Miku 聊天",
+        "platicadora_desc": "你玩游戏时她偶尔来说几句话（不打开麦克风），结束后问你玩得怎么样。好感度越高越频繁",
+        "camera_title": "允许 Miku 使用摄像头",
+        "camera_desc": "当你要求时（“Miku，看看我的房间”），她只拍一张照片。照片发给你正在用的 AI（联网的 Claude 或本地 AI），不会保存，也绝不录像。每次都会提示",
+        "companion_title": "陪伴模式",
+        "companion_desc": "偶尔（最多每 45 分钟一次、每天 6 次，23 点到 9 点和游戏时除外）Miku 会探出头来：和你说话，倒数 5 秒，你不拒绝就拍一张照片。说“不”或按 Esc 即可阻止。开启时她会先说明",
+        "companion_nocount_title": "允许 Miku 不打招呼探头",
+        "companion_nocount_desc": "仅限 18 岁以上。陪伴模式下 Miku 可随时拍摄房间，不倒数。每次拍照都会显示指示和通知，并记入日志",
+        "companion_tone_title": "Miku 的语气",
+        "companion_tone_desc": "亲昵：见到你很开心，爱撒娇。温和：安静简短",
+        "tone_affectionate": "亲昵",
+        "tone_gentle": "温和"
+      },
+      "fps": {
+        "title": "游戏 FPS 计数",
+        "desc": "在游戏角落显示 FPS、GPU、CPU（MangoHud）。右 Shift + F12 隐藏。更改后请重开 Steam"
+      },
+      "mascota": {
+        "title": "桌面伙伴",
+        "desc": "一个像素小人在屏幕上走动、爬上窗口。单击：她开口说话；双击：和 Miku 迷你聊天；右键：让她离开。游戏时会躲起来",
+        "missing": "尚未安装：请运行“vortex actualizar”"
+      },
+      "bienvenida": {
+        "title": "登录问候",
+        "desc": "一张卡片：天气、今天的任务和你的音乐"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "跟随壁纸",
           "none": "未选择背景"
         }
+      },
+      "colorblind": {
+        "title": "色觉辅助",
+        "no": "不使用",
+        "protanopia": "红",
+        "deuteranopia": "绿",
+        "tritanopia": "蓝",
+        "grises": "灰",
+        "no_desc": "如果某种颜色难以分辨，选中它，整个屏幕都会校正：桌面、应用和游戏",
+        "protanopia_desc": "红色盲：为难以分辨红色的人校正颜色",
+        "deuteranopia_desc": "绿色盲：为难以分辨绿色的人校正颜色（最常见）",
+        "tritanopia_desc": "蓝色盲：为难以分辨蓝色和黄色的人校正颜色",
+        "grises_desc": "全屏灰度显示"
+      },
+      "performance": {
+        "title": "性能",
+        "ultra": "极致",
+        "alto": "高",
+        "medio": "中",
+        "bajo": "低",
+        "ultra_desc": "全部开启：特效、动画和视频壁纸。",
+        "alto_desc": "无模糊。其余不变。",
+        "medio_desc": "无模糊、无窗口动画。",
+        "bajo_desc": "最低：同时静态壁纸、无快捷操作和游戏片段，外壳 60 Hz。"
+      },
+      "window_manager": {
+        "title": "窗口管理器",
+        "desc": "平铺（类似 qtile）：每个窗口各占一处，互不重叠。KDE：带标题栏的浮动窗口，像 KDE 或 Windows。切换时外壳会重启",
+        "tiling": "平铺",
+        "floating": "KDE",
+        "working": "切换中…"
+      },
+      "alt_tab": {
+        "title": "带窗口视图的 Alt+Tab",
+        "desc": "按住 Alt 再按 Tab 可实时查看所有窗口；快速轻按可切换到上一个窗口。关闭：像以前一样切换到旁边的窗口"
+      },
+      "laptop": {
+        "title": "笔记本模式",
+        "desc": "未插电：节能、无动画、屏幕调暗、60 Hz。插电后全部恢复"
+      },
+      "desktop": {
+        "title": "桌面",
+        "desc": "Vortex Shell、Mac、Windows 11 或 KDE Plasma。切换时应用会保存并自动重新打开，无需再输密码",
+        "working": "正在保存应用并切换桌面…",
+        "in_use": "使用中",
+        "ram": "内存",
+        "now": "当前",
+        "unmeasured": "未测量内存",
+        "switch": "切换到",
+        "install": "安装",
+        "confirm_note": "应用会关闭（如有未保存的内容则不做任何更改），并在另一个桌面重新打开。"
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "胶囊",
               "numbers": "数字",
               "pacman": "吃豆人"
-            }
+            },
+            "numbers": "编号",
+            "pacman": "街机风格的动态圆点",
+            "pills": "简约胶囊指示器"
           },
           "name": "工作区"
         },
@@ -381,11 +509,17 @@
               "classic": "经典",
               "material": "Material",
               "badge": "点阵"
-            }
+            },
+            "badge": "分段胶囊卡片",
+            "classic": "时间和日期上下排列，简洁",
+            "material": "带强调色的斜排大数字"
           }
         },
         "info": "录制/计时器",
-        "weather": "天气"
+        "weather": "天气",
+        "notifications": "通知",
+        "usage": "系统占用",
+        "clock": "时钟"
       },
       "position": {
         "title": "顶栏位置",
@@ -412,9 +546,21 @@
           "title": "隐藏空工作区",
           "desc": "仅显示已有窗口的工作区和当前活动工作区"
         },
+        "per_monitor": {
+          "title": "按显示器编号",
+          "desc": "仅限 Hyprland。每个显示器的工作区从 1 编号，并设定每个显示器的数量",
+          "unavailable": "仅在 Hyprland 上可用"
+        },
+        "monitor_count": {
+          "desc": "此显示器的工作区"
+        },
         "style": {
           "title": "样式",
           "desc": "选择工作区指示器的视觉样式"
+        },
+        "app_icons": {
+          "title": "应用图标",
+          "desc": "在每个工作区显示已打开应用的图标（胶囊样式）"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "经典",
             "minimal": "极简",
-            "text": "纯文本"
+            "text": "纯文本",
+            "button": "按钮"
           },
           "classic": "带渐变波浪填充的胶囊",
           "minimal": "带电极端子的 iOS/Android 胶囊",
-          "text": "无背景的简洁文本和图标"
+          "text": "无背景的简洁文本和图标",
+          "button": "带背景的可点击胶囊按钮"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "次要信息",
+          "desc": "选择显示歌曲时长还是歌手",
+          "duration": "时长",
+          "author": "歌手"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "宽度",
+          "desc": "标题区域宽度"
         },
         "show_icon": {
           "title": "显示图标",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "歌曲标题",
-          "author": "Song author"
+          "author": "歌曲歌手"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "带背景的交互式图标按钮",
           "icon": "无背景的简洁图标"
         }
+      },
+      "height": {
+        "title": "顶栏高度",
+        "desc": "按百分比设置顶栏高度"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "浅色",
         "dark": "深色",
         "fixed": "由所选配色主题决定。选择 Matugen 以切换模式"
+      },
+      "animated": {
+        "title": "动态壁纸",
+        "desc": "播放视频壁纸（mp4、webm…）。关闭后停在一帧",
+        "covered": {
+          "title": "窗口背后暂停",
+          "desc": "该显示器的工作区有打开的窗口时暂停"
+        },
+        "battery": {
+          "title": "用电池时暂停",
+          "desc": "笔记本未接电源时暂停"
+        },
+        "optimize": {
+          "title": "优化视频",
+          "desc": "生成屏幕大小的轻量副本（最高 30 fps、无声）并播放它"
+        }
+      },
+      "otaku": {
+        "title": "二次元模式",
+        "desc": "中野三玖壁纸、另一种字体和更圆润的边角。开启时下载；关闭后全部恢复原样",
+        "working": "处理中…"
+      },
+      "auto_wallpaper": {
+        "title": "壁纸自动更换",
+        "desc": "每隔一段时间从壁纸文件夹随机选一张",
+        "off": "关闭",
+        "m15": "每 15 分钟",
+        "m30": "每 30 分钟",
+        "h1": "每小时",
+        "h3": "每 3 小时"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "粉红",
         "flamingo": "火烈鸟粉",
         "rosewater": "玫瑰水"
-      }
+      },
+      "edit_title": "编辑自定义主题"
     },
     "wellbeing": {
       "desktop": "桌面",
@@ -903,6 +1086,7 @@
         "excluded_apps": "已排除应用",
         "excluded_apps_desc": "后续将这些应用排除在总体统计之外",
         "overall_limit_desc": "总屏幕使用时间达到此值时通知我",
+        "add_app": "添加应用",
         "no_limits": "未设置应用限制",
         "no_excluded": "没有排除的应用",
         "picker_search": "搜索应用...",
@@ -910,6 +1094,18 @@
         "picker_apply": "应用",
         "picker_cancel": "取消"
       },
+      "day": "天",
+      "week": "周",
+      "screen_time": "屏幕使用时间",
+      "less_than_prev": "比前一天少 {time}",
+      "more_than_prev": "比前一天多 {time}",
+      "same_as_prev": "与前一天相同",
+      "limit_progress": "每日限额 {limit}，已用 {used}",
+      "limit_reached": "已达到每日限额 {limit}",
+      "peak_hour": "高峰时段",
+      "week_total": "本周合计",
+      "less": "少",
+      "more": "多",
       "notify": {
         "title": "数字健康",
         "overall_reached": "已达到每日总使用限额",
@@ -1004,7 +1200,8 @@
         "shuffle": "随机排列应用",
         "empty": "未配置程序坞应用",
         "enter_edit": "编辑",
-        "exit_edit": "退出编辑模式"
+        "exit_edit": "退出编辑模式",
+        "desc": "设置并排列程序坞中显示的应用"
       },
       "picker": {
         "search": "搜索应用...",
@@ -1064,7 +1261,11 @@
         "workspace": "仅当前工作区"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "新建窗口",
+        "pin": "固定到程序坞",
+        "unpin": "从程序坞移除",
+        "untitled": "Untitled",
+        "quit_fully": "彻底退出"
       },
       "background": {
         "title": "在应用后绘制背景",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "搜索设置...",
       "prompt": "输入以搜索设置...",
-      "no_results": "未找到相关设置"
+      "no_results": "未找到相关设置",
+      "results": "搜索结果"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "勿扰时段",
         "desc": "在这些时段内暂缓非紧急提醒。严重的政府预警、雷暴和冰冻仍会送达",
+        "range": {
+          "title": "免打扰时段",
+          "desc": "拖动滑块，选择何时暂缓提醒"
+        },
         "start": {
           "title": "勿扰开始时间",
           "desc": "本地时间小时，0 到 23"
@@ -1196,6 +1402,56 @@
           "desc": "预报空气质量较差"
         }
       }
+    },
+    "autostart": {
+      "add_button": "添加应用程序",
+      "browse_file": "浏览文件",
+      "condition_ac_only": "仅接电源时",
+      "condition_always": "始终",
+      "condition_battery_only": "仅用电池时",
+      "condition_label": "启动条件",
+      "condition_multi_monitor": "仅多显示器时",
+      "count_desc": "启动时运行的实例数",
+      "count_label": "运行次数",
+      "delay_desc": "启动前等待秒数",
+      "delay_label": "启动延迟",
+      "delay_unit": "秒",
+      "delete": "删除",
+      "desc": "管理登录时启动的程序、二进制文件和脚本",
+      "empty_desc": "点击“添加应用程序”设置命令、文件、延迟和重复次数。",
+      "empty_title": "没有开机启动应用",
+      "exec_label": "要执行的命令",
+      "exec_placeholder": "二进制路径或带参数的名称（例如 discord --start-minimized）",
+      "master_switch": {
+        "desc": "登录时运行开机启动列表",
+        "title": "启用开机启动"
+      },
+      "name_label": "名称",
+      "name_placeholder": "例如 Discord、Telegram、脚本",
+      "no_log": "日志为空",
+      "repeat_delay_desc": "重复之间的延迟",
+      "repeat_delay_label": "重复间隔",
+      "restart_crash_desc": "失败时自动重启服务",
+      "restart_crash_label": "崩溃后重启",
+      "run_now": "立即运行",
+      "silent_desc": "在后台打开窗口，不抢占焦点",
+      "silent_label": "静默启动",
+      "status_failed": "失败",
+      "status_idle": "未运行",
+      "status_running": "运行中",
+      "status_success": "已完成",
+      "title": "开机启动",
+      "toggle": "开启 / 关闭",
+      "view_log": "日志",
+      "workspace_default": "默认",
+      "workspace_label": "工作区"
+    },
+    "reset": {
+      "button": "重置此页",
+      "done": "此页已重置",
+      "undo": "撤销",
+      "already": "已经是出厂设置",
+      "failed": "无法读取出厂设置"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "当前电量为 {pct}%。请连接充电器。",
       "critical_title": "电量极低",
       "critical_body": "当前电量仅剩 {pct}%。请立即连接充电器。"
+    },
+    "network": {
+      "gone_title": "网络断开了",
+      "gone_body": "已连接到网络，但上不了互联网。恢复时我会告诉你。",
+      "back_title": "网络恢复了",
+      "back_min": "断网 {n} 分钟。",
+      "back_sec": "断网 {n} 秒。"
+    },
+    "device_battery": {
+      "unnamed": "你的设备",
+      "low_title": "{name}：电量低（{pct} %）",
+      "low_body": "请尽快充电，以免中途关机。"
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "当前版本：v{local}。点击查看更新日志并升级。"
     }
   },
+  "vista": {
+    "search": "输入以查找窗口",
+    "empty": "没有打开的窗口",
+    "no_match": "没有匹配的窗口"
+  },
   "polkit": {
     "title": "需要身份验证",
     "default_message": "应用程序正在请求管理员权限。",
     "default_description": "需要进行身份验证才能以超级用户身份运行此操作。",
     "password_placeholder": "密码",
-    "error_failed": "身份验证失败。请重试。"
+    "error_failed": "身份验证失败。请重试。",
+    "enter_password": "输入密码以继续。",
+    "task": {
+      "time": "开启自动时间",
+      "bluetooth": "开启 Bluetooth",
+      "boot": "移除拖慢启动的服务",
+      "updates_lock": "解除更新卡住",
+      "disk": "释放磁盘空间",
+      "android": "为游戏准备 Android",
+      "install": "安装或更新程序",
+      "remove": "卸载程序",
+      "firewall": "在防火墙中放行应用",
+      "vortex": "更改 Vortexine's OS 设置",
+      "generic": "对系统进行更改"
+    }
   },
   "applauncher": {
     "search": "搜索",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "搜索文件或输入路径...",
     "tab_emojis": "表情符号",
     "placeholder_emojis": "按名称或关键字搜索表情符号...",
+    "nothing_found": "这里没有结果。按 Tab 搜索其他标签页",
     "search_run": "使用 {provider} 搜索",
-    "search_hint": "输入内容以使用 {provider} 搜索"
+    "search_hint": "输入内容以使用 {provider} 搜索",
+    "calc_result": "计算结果（回车复制）",
+    "command_hint": "输入要执行的命令",
+    "command_run": "执行命令：{cmd}",
+    "no_emojis_found": "未找到表情符号",
+    "calc_currency": "今日汇率（回车复制）",
+    "calc_currency_loading": "正在查询汇率…",
+    "calc_currency_offline": "无汇率：请检查网络连接",
+    "close_verbs": "关闭, 关掉, 退出",
+    "setting_open": "Ctrl+Enter：打开",
+    "close_app": "关闭 {app}",
+    "close_one": "将完全退出 · {titulos}",
+    "close_many": "将连同 {n} 个窗口完全退出：{titulos}",
+    "close_none": "没有打开名为“{nombre}”的应用"
+  },
+  "atajos": {
+    "titulo": "键盘快捷键",
+    "subtitulo": "Super 即 Windows 键。按 Super + F1 打开本速查表。",
+    "buscar": "搜索：截图、窗口、Wi-Fi…",
+    "ninguno": "没有包含“{q}”的快捷键",
+    "tecla": {
+      "espacio": "空格",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "左键单击",
+      "clic_der": "右键单击",
+      "rueda": "滚轮"
+    },
+    "basico": "基础",
+    "abrir_apps": "打开应用（轻按 Super）",
+    "cerrar_ventana": "关闭窗口",
+    "terminal": "终端",
+    "archivos": "文件",
+    "navegador": "浏览器（Vortex Web）",
+    "tienda": "Vortexine's Shop：安装应用",
+    "ajustes": "设置",
+    "hoja": "本快捷键速查表",
+    "ventanas": "窗口",
+    "cambiar_ventana": "切换窗口",
+    "vista": "查看所有窗口和桌面",
+    "ventana_lado": "切到相邻窗口",
+    "maximizar": "最大化鼠标下的窗口（再按：还原）",
+    "pantalla_completa": "全屏",
+    "flotante": "浮动或平铺窗口",
+    "mover_raton": "用鼠标移动窗口",
+    "tamano_raton": "用鼠标调整大小",
+    "tamano_teclado": "用键盘调整大小",
+    "fijar": "将窗口固定到所有桌面",
+    "reabrir": "重新打开最后关闭的应用",
+    "escritorios": "桌面",
+    "ir_escritorio": "切换到桌面 1 到 10",
+    "mandar_escritorio": "将窗口发送到该桌面",
+    "escritorio_vecino": "上一个或下一个桌面",
+    "escritorio_rueda": "滚轮切换桌面",
+    "escritorio_rapido": "快速桌面（显示/隐藏）",
+    "paneles": "面板",
+    "internet": "互联网和 Wi-Fi",
+    "volumen": "音量和扬声器",
+    "notificaciones": "通知",
+    "calendario": "日历、时钟和天气",
+    "portapapeles": "剪贴板（复制过的内容）",
+    "emojis": "表情符号",
+    "fondos": "壁纸",
+    "musica": "音乐",
+    "juegos": "你的游戏（Steam、Heroic 等）",
+    "apagar": "关机、重启、锁定或注销",
+    "capturas": "截图",
+    "capturar_zona": "截取区域（复制并保存到图片）",
+    "capturar_pantalla": "截取屏幕",
+    "capturar_ventana": "截取窗口",
+    "capturar_editar": "截图并编辑",
+    "copiar_texto": "复制屏幕某处的文字",
+    "traducir": "翻译所选内容（本地 AI）",
+    "dictar": "听写：开口说话即输入文字（再按：停止）",
+    "grabar": "录制屏幕（再按：停止）",
+    "tomar_color": "从屏幕取色",
+    "vortexine": "Vortexine's",
+    "modo_juego": "游戏模式",
+    "monitor": "系统监视器（类似任务管理器）",
+    "miku": "语音助手 Miku",
+    "claude": "Claude",
+    "bloquear": "锁定",
+    "dormir": "睡眠",
+    "barra": "隐藏或显示顶栏",
+    "reiniciar_shell": "卡住时重启外壳",
+    "cambiar_bocinas": "在扬声器和耳机之间切换",
+    "captura_larga": "长截图：自动滚动页面（按 Esc 或点击停止）"
+  },
+  "osd": {
+    "caps_lock": "大写锁定",
+    "num_lock": "数字锁定",
+    "airplane_mode": "飞行模式",
+    "on": "开",
+    "off": "关"
+  },
+  "bar": {
+    "on": "开",
+    "off": "关闭",
+    "headphones": "耳机"
   },
   "calendar": {
     "loading": "正在加载...",
@@ -1254,6 +1640,13 @@
       "fr": "五",
       "sa": "六",
       "su": "日"
+    },
+    "performance": {
+      "title": "性能面板",
+      "cpu": "处理器",
+      "ram": "内存",
+      "temp": "温度",
+      "disk": "磁盘"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "清空",
     "empty": "未找到内容",
     "recent": "最近",
-    "pinned": "已固定"
+    "pinned": "已固定",
+    "undo_hint": "已删除 · 按 Ctrl+Z 撤销"
   },
   "lock": {
     "status": {
       "locked": "已锁定",
       "access_denied": "访问被拒绝",
       "authenticating": "正在验证...",
-      "enter_pin": "输入 PIN 码"
+      "enter_pin": "输入 PIN 码",
+      "too_many_attempts": "尝试次数过多",
+      "no_answer": "系统无响应。按回车重试。",
+      "pam_error": "无法验证密码。请重试。",
+      "caps_lock": "大写锁定已开启"
+    },
+    "error": {
+      "title": "无法锁定屏幕",
+      "body": "你的会话仍然打开。请重试或注销。"
     },
     "fingerprint": {
       "ready": "请触摸传感器",
       "not_recognized": "未识别到指纹",
-      "recognized": "指纹已识别"
+      "recognized": "指纹已识别",
+      "blocked": "指纹已关闭"
     },
     "power": {
       "suspend": "睡眠",
@@ -1339,6 +1742,7 @@
     "loading": "正在加载...",
     "by_artist": "演唱者：{artist}",
     "unknown_artist": "未知艺术家",
+    "unknown_track": "未知曲目",
     "speaker": "扬声器",
     "via_source": "来源：{source}",
     "offline": "离线",
@@ -1347,7 +1751,10 @@
       "apply": "应用",
       "saved": "已保存",
       "dynamic": "动态",
-      "dynamic_active": "正在适应你的声音"
+      "dynamic_active": "正在适应你的声音",
+      "freq_hint": "单击：输入频率 · 滚轮：调节 · 右键：删除频段",
+      "add_band": "添加频段（最多 16 个）",
+      "remove_band": "删除此频段"
     },
     "presets": {
       "flat": "平直",
@@ -1364,6 +1771,7 @@
     "no_lyrics": "未找到歌词",
     "select_local_file": "选择本地文件",
     "lyrics": "歌词",
+    "open_player": "▶ 打开 Vortex Player",
     "audio": {
       "title": "音频",
       "balance": "声道平衡",
@@ -1392,10 +1800,14 @@
       "bluetooth": "蓝牙"
     },
     "status": {
+      "wrong_password": "密码错误",
+      "enterprise": "此网络需要用户名和密码。先在终端用“nmtui”配置一次，然后在这里连接。",
       "no_ip": "无 IP",
       "unknown": "未知",
       "calculating": "正在计算...",
       "open": "开放",
+      "secure": "加密",
+      "enterprise_type": "企业级",
       "current_device": "当前设备",
       "powering_on": "正在开启...",
       "powering_off": "正在关闭...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "取消配对",
+      "share_qr": "分享（二维码）",
       "scan": "扫描",
-      "sign_in": "登录"
+      "sign_in": "登录",
+      "forget": "忘记",
+      "forget_confirm": "忘记？",
+      "forget_connected": "断开连接？"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "系统",
         "action": "操作"
       },
+      "update": {
+        "fallback_summary": "有可用更新",
+        "fallback_body": "Serpantinum 有新版本。"
+      },
       "weather": {
         "fallback_summary": "天气预报",
         "fallback_body": "未提供详细数据。",
@@ -1429,8 +1849,27 @@
         "badge": "屏幕截图",
         "fallback_summary": "截取的屏幕",
         "click_to_open": "点击打开截图文件夹"
+      },
+      "battery": {
+        "title": "电池"
       }
-    }
+    },
+    "urgent": "紧急",
+    "focus": {
+      "one": "你专注时收到 1 条通知",
+      "many": "你专注时收到 %1 条通知",
+      "where": "它们在通知面板里。"
+    },
+    "sharing": {
+      "one": "共享屏幕时收到 1 条通知",
+      "many": "共享屏幕时收到 %1 条通知"
+    },
+    "game": {
+      "one": "你玩游戏时收到了 1 条通知",
+      "many": "你玩游戏时收到了 %1 条通知",
+      "open": "点按查看。"
+    },
+    "reply": "回复…"
   },
   "quickactions": {
     "systemusage": {
@@ -1585,6 +2024,16 @@
       "ocr_uncertain_title": "文本已复制，但可能不准确",
       "ocr_language_hint": "文本可能使用了未安装的语言。请在截图设置中添加语言。",
       "ocr_open_settings": "打开设置"
+    },
+    "long": {
+      "title": "长截图",
+      "done": "已复制，同时保存到“图片/Capturas”。",
+      "not_scrolled": "那里没有可滚动的内容：已保存看到的部分。",
+      "stopped": "你已停止：已保存到当前位置。",
+      "limit": "已达到最大高度：已保存到此处。",
+      "cut": "无法继续拼接：已保存拼接正确的部分。",
+      "not_saved": "已复制，但无法保存到磁盘。",
+      "failed": "无法完成长截图。"
     }
   },
   "start": {
@@ -1626,6 +2075,15 @@
       "system_name": "系统",
       "hibernate_error_title": "休眠不可用",
       "hibernate_error_body": "此系统上无法休眠。请检查您的 Swap 交换分区配置。"
+    },
+    "tiles": {
+      "night_light": "夜间模式",
+      "caffeine": "咖啡因",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "飞行模式",
+      "on": "开启",
+      "off": "关闭"
     }
   },
   "volumepopup": {
@@ -1634,10 +2092,22 @@
     "master_output_volume": "主输出音量",
     "no_active_streams": "无活跃音频流",
     "active_default": "当前默认",
+    "unknown_device": "未知设备",
+    "unknown_app": "未知应用",
+    "audio_stream": "音频流",
     "tabs": {
       "outputs": "输出",
       "inputs": "输入",
       "streams": "音频流"
+    },
+    "salida": {
+      "bocinas": "扬声器",
+      "audifonos": "耳机",
+      "pantalla": "屏幕",
+      "unica": "只有这一个音频输出",
+      "ninguna": "没有任何音频输出",
+      "fallo": "无法切换音频输出",
+      "sin_sonido": "声音系统没有响应"
     }
   },
   "wallpaper": {
@@ -1664,7 +2134,8 @@
       "blue": "蓝色",
       "purple": "紫色",
       "pink": "粉色",
-      "monochrome": "黑白单色"
+      "monochrome": "黑白单色",
+      "history": "历史记录"
     }
   },
   "weather": {
@@ -1773,7 +2244,8 @@
       "github": "Github",
       "time": "时间",
       "notes": "笔记",
-      "text": "文本"
+      "text": "文本",
+      "html": "HTML"
     },
     "variants": {
       "digital": "数字",
@@ -1790,20 +2262,24 @@
       "material": "Material",
       "materialAnalog": "Material 模拟指针",
       "lockscreen": "锁屏",
-      "stretched": "Stretched",
+      "stretched": "拉伸",
       "lumen": "Lumen",
       "lyrics": "歌词",
-      "simpleLyrics": "简易歌词"
+      "simpleLyrics": "简易歌词",
+      "circle": "圆形"
     },
     "presets": {
       "minimal": {
-        "name": "极简"
+        "name": "极简",
+        "desc": "简洁低调的布局：简单的数字时钟和紧凑的天气。"
       },
       "media_station": {
-        "name": "媒体中心"
+        "name": "媒体中心",
+        "desc": "多媒体布局：居中的可视化器和圆形音乐控制器。"
       },
       "dashboard": {
-        "name": "仪表盘"
+        "name": "仪表盘",
+        "desc": "完整监视：数字时钟、硬件占用和电池状态。"
       }
     },
     "github": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "行数",
       "lyricsAlignment": "对齐方式",
+      "usageStyle": "样式",
+      "lineThickness": "粗细",
+      "visualizerStyle": "可视化器样式",
+      "hideText": "隐藏文字",
       "textContent": "文本"
     },
     "align": {
@@ -1827,15 +2307,92 @@
       "center": "居中",
       "right": "靠右"
     },
+    "style": {
+      "wave": "波浪",
+      "circle": "圆形"
+    },
     "notes": {
       "empty": "暂无笔记"
     },
     "text": {
       "placeholder": "输入文本"
+    },
+    "user": {
+      "lock": "锁定"
+    },
+    "battery": {
+      "none": "无电池",
+      "ac": "已接电源"
+    },
+    "keybinds": {
+      "name": "键盘快捷键",
+      "desc": "Vortexine's OS 的全部快捷键（Super+F1）"
+    },
+    "juegos": {
+      "name": "你的游戏",
+      "desc": "Steam、Heroic 和其他游戏，带封面（Super+Shift+G）",
+      "short": "游戏库"
+    },
+    "htmlwidgets": {
+      "name": "HTML 小组件",
+      "desc": "用简单的 HTML 编写自己的桌面小组件，实时预览"
+    },
+    "minecraft": {
+      "name": "Minecraft 模组",
+      "desc": "把 Modrinth 和 CurseForge 模组装到 Prism、TLauncher 或任意 Minecraft 文件夹"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "还原点：出问题时回到之前的 Hyprland、主题、顶栏或小组件"
+    },
+    "novedades": {
+      "name": "新内容",
+      "desc": "最新版 Vortexine's OS 带来了什么"
+    },
+    "arreglar": {
+      "name": "有东西不好用",
+      "desc": "检查并修复声音、网络、Wi-Fi、Bluetooth、磁盘和时间"
+    },
+    "onedrive": {
+      "desc": "以文件夹方式访问 OneDrive（Microsoft、Office）"
+    },
+    "musica": {
+      "name": "节拍器和调音器",
+      "desc": "速度、拍号和点击测速；为嗓音或乐器调音（唱名、吉他）",
+      "short": "节拍器"
+    },
+    "apps_abiertas": {
+      "title": "已打开的应用",
+      "empty": "无",
+      "close": "关闭",
+      "go": "前往"
+    },
+    "estudio": {
+      "name": "学习计时器",
+      "desc": "番茄工作法：带休息的学习时段，学习时不打扰",
+      "short": "学习"
+    },
+    "buscaminas": {
+      "name": "硬核扫雷",
+      "desc": "带纪录、3BV/s 和受虐模式的扫雷：迷雾、限时、禁旗"
+    },
+    "notas": {
+      "save_failed": "未保存：磁盘满了？",
+      "name": "快速备忘",
+      "desc": "随手记下，自动保存（Super+Alt+N）"
+    },
+    "tareas": {
+      "name": "任务",
+      "desc": "来自 Obsidian 的作业和带日期的事项；提前一天提醒",
+      "short": "任务"
+    },
+    "broken": {
+      "title": "无法打开此面板",
+      "body": "它的一个文件已损坏。在终端中运行 «vortex actualizar» 即可修复。"
     }
   },
   "cli": {
-    "usage": "Usage: serpantinum [command] [options...]",
+    "usage": "用法：serpantinum [命令] [选项...]",
     "description": "专为 Wayland 合成器打造的桌面 Shell。",
     "commands": "命令：",
     "script_commands": "脚本命令：",
@@ -1853,19 +2410,19 @@
     "daemon_restarted": "Serpantinum 守护进程已重启。",
     "starting_daemon": "守护进程未运行。正在后台启动 serpantinumd...",
     "error_missing_qml": "错误：缺少要启动的目标。",
-    "launch_usage": "Usage: serpantinum launch <start> [args...]",
-    "error_qml_not_found": "Error: could not resolve {NAME}.qml in {DIR}",
-    "error_shell_qml_not_found": "Error: could not resolve path to shell.qml in {DIR}",
-    "error_unknown_command": "Error: unknown command '{CMD}'.",
-    "error_unknown_target": "Error: unknown target '{TARGET}'.",
+    "launch_usage": "用法：serpantinum launch <start> [参数...]",
+    "error_qml_not_found": "错误：在 {DIR} 中找不到 {NAME}.qml",
+    "error_shell_qml_not_found": "错误：在 {DIR} 中找不到 shell.qml",
+    "error_unknown_command": "错误：未知命令 '{CMD}'。",
+    "error_unknown_target": "错误：未知目标 '{TARGET}'。",
     "launch_help": {
-      "usage": "Usage: serpantinum launch <start> [arguments...]",
+      "usage": "用法：serpantinum launch <start> [参数...]",
       "description": "直接在运行器模式下启动独立组件。",
       "available_targets": "可用目标：",
       "target_start": "启动初始设置引导界面"
     },
     "msg_help": {
-      "usage": "Usage: serpantinum msg <command|workspace> [arguments...]",
+      "usage": "用法：serpantinum msg <命令|工作区> [参数...]",
       "description": "直接发送布局、工作区和窗口管理消息。",
       "available_commands": "可用消息：",
       "cmd_workspace": "切换至工作区 <num>（追加 'move' 将活动窗口一并移至该工作区）",
@@ -1874,7 +2431,7 @@
       "cmd_close": "关闭任何当前活动 Shell 覆盖层"
     },
     "ipc_help": {
-      "usage": "Usage: serpantinum ipc call <target> <method> [arguments...]",
+      "usage": "用法：serpantinum ipc call <目标> <方法> [参数...]",
       "description": "直接向正在运行的 quickshell 实例发送 IPC 调用。"
     },
     "scripts": {
@@ -1916,8 +2473,9 @@
     "already_running": "守护进程已在运行。正在退出...",
     "shutting_down": "正在关闭 serpantinum 守护进程...",
     "launching": "正在启动 serpantinum 守护进程...",
+    "crashed": "Vortexine's 桌面连续多次崩溃。按 Ctrl+Super+Alt+R 可重新打开。",
     "cli": {
-      "usage": "Usage: serpantinumd <command> [options...]",
+      "usage": "用法：serpantinumd <命令> [选项...]",
       "description": "serpantinum 桌面 shell 的后台服务守护进程。",
       "commands": "命令：",
       "cmd_start": "启动守护进程服务并启动后台工作程序",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "正在同步并更新系统软件包 (pacman -Syyu)...",
+      "enabling_copr": "正在启用 COPR 仓库 {repo}...",
+      "enabling_terra": "正在启用 Terra 仓库...",
+      "enabling_repo": "正在启用仓库 {repo}...",
       "all_installed": "-> 所有软件包均已安装！跳过软件包下载阶段。",
       "missing_count": "-> 发现 {count} 个缺失的软件包需要安装。",
       "installing_title": "正在安装系统软件包与依赖项...",
       "installing_pkg": "正在安装 {pkg}...",
       "install_ok": "成功安装 {pkg}",
-      "install_failed": "安装 {pkg} 失败"
+      "install_failed": "安装 {pkg} 失败",
+      "quickshell_outdated": "Quickshell {version} 版本过旧，需要 {minimum} 或更新版本。正在更新...",
+      "quickshell_still_old": "Quickshell 仍旧于 {minimum}。请手动更新，否则设置打不开。"
+    },
+    "ski": {
+      "installing": "正在安装 Ski 文件管理器...",
+      "up_to_date": "-> Ski {version} 已安装。",
+      "installed": "已安装 Ski {version}",
+      "install_failed": "Ski 安装失败",
+      "download_failed": "无法下载 Ski，已跳过。之后可从 github.com/ilyamiro/Ski 安装。",
+      "checksum_failed": "Ski 下载校验失败，已跳过。",
+      "unsupported_arch": "Ski 预编译包只支持 x86_64，已跳过。"
+    },
+    "audio": {
+      "installing": "正在安装 Serpantinum 音频引擎...",
+      "up_to_date": "-> Serpantinum 音频引擎 {version} 已安装。",
+      "installed": "已安装 Serpantinum 音频引擎 {version}",
+      "building": "此系统没有预编译音频引擎，正在从源码构建...",
+      "install_failed": "Serpantinum 音频引擎安装失败。需从 github.com/ilyamiro/serpantinum-audio 安装后均衡器才能用。",
+      "download_failed": "无法下载音频引擎，已跳过。之后可从 github.com/ilyamiro/serpantinum-audio 安装。",
+      "checksum_failed": "音频引擎校验失败，已跳过。"
     },
     "deploy": {
       "configuring_sddm": "正在配置 SDDM 显示管理器...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "未找到 Xorg，SDDM 将使用 {compositor}。",
       "sddm_no_backend": "在 /usr/local/bin、/usr/bin 或 /bin 中既未找到 Xorg，也未找到登录界面支持的 Wayland 合成器（kwin_wayland/weston）。",
       "sddm_skipped": "已跳过 SDDM 设置：未找到可用的显示服务器或登录合成器。当前显示管理器保持不变。"
+    },
+    "gamma": {
+      "installing": "正在安装 Serpantinum 护眼滤镜...",
+      "up_to_date": "-> Serpantinum 护眼滤镜 {version} 已安装。",
+      "installed": "已安装 Serpantinum 护眼滤镜 {version}",
+      "install_failed": "护眼滤镜安装失败。需从 github.com/ilyamiro/serpantinum-gamma 安装后才能用。",
+      "download_failed": "无法下载护眼滤镜，已跳过。之后可从 github.com/ilyamiro/serpantinum-gamma 安装。",
+      "checksum_failed": "护眼滤镜校验失败，已跳过。",
+      "unsupported_arch": "滤镜预编译包只支持 x86_64，已跳过。"
+    },
+    "core": {
+      "installing": "正在安装 Serpantinum 核心服务...",
+      "up_to_date": "-> Serpantinum 核心服务 {version} 已安装。",
+      "installed": "已安装 Serpantinum 核心服务 {version}",
+      "install_failed": "核心服务安装失败。需从 github.com/ilyamiro/serpantinum-core 安装后，系统占用、锁定键指示和剪贴板才能用。",
+      "download_failed": "无法下载核心服务，已跳过。之后可从 github.com/ilyamiro/serpantinum-core 安装。",
+      "checksum_failed": "核心服务校验失败，已跳过。",
+      "unsupported_arch": "核心服务预编译包只支持 x86_64，已跳过。"
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "若禁用 — 粘贴后将恢复原有剪贴板内容"
   },
   "datetime": {
-    "full_date": "MMMM d日 dddd"
+    "full_date": "M月d日 dddd",
+    "just_now": "刚刚",
+    "minutes_ago": "{mins} 分钟前",
+    "yesterday": "昨天 {time}"
+  },
+  "common": {
+    "select": "选择..."
+  },
+  "config": {
+    "save_failed_title": "设置未保存",
+    "save_failed_body": "请检查磁盘是否还有空间。之前的设置仍然保留。",
+    "damaged_title": "你的设置已损坏",
+    "damaged_restored": "已恢复上次登录时的设置。",
+    "damaged_default": "没有备份：已恢复出厂设置。损坏的文件在 settings.json.danado。"
+  },
+  "errors": {
+    "missing_vortex": "缺少 vortex 命令。",
+    "missing_otaku": "缺少 vortex-otaku 命令。在 Vortex 文件夹中运行：sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "缺少助手（vortex-miku 软件包）。在 Vortex 文件夹中运行：cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2186,5 +2803,373 @@
       "today": "今天有雾。最高 {max}，最低 {min}。",
       "tomorrow": "明天有雾。最高 {max}，最低 {min}。"
     }
+  },
+  "juegos": {
+    "title": "你的游戏",
+    "count": "{n} 个游戏",
+    "count_one": "1 个游戏",
+    "loading": "正在查找你的游戏…",
+    "search": "搜索游戏…",
+    "empty": "还没有游戏。用 Steam 或 Heroic（或商店里的 Flatpak）安装后会显示在这里。",
+    "no_match": "没有匹配的游戏。",
+    "minutes": "{n} 分钟",
+    "hours": "{n} 小时",
+    "hours_minutes": "{h} 小时 {m} 分钟",
+    "this_week": "本周 {t}",
+    "all_this_week": "本周合计",
+    "week_total": "本周你玩了 {t}",
+    "history": "游戏时长",
+    "last_today": "今天玩过",
+    "last_yesterday": "昨天玩过",
+    "last_days": "{n} 天前玩过",
+    "last_date": "{d} 玩过",
+    "unnamed": "未命名游戏"
+  },
+  "htmlwidgets": {
+    "title": "HTML 小组件",
+    "intro": "用简单的 HTML 编写桌面小组件。保存后自动更新。",
+    "saved": "已保存：桌面上的小组件已更新。",
+    "created": "新小组件。编辑后点“放到桌面”。",
+    "placed": "完成：它在屏幕中央。在“编辑小组件”中移动或缩放。",
+    "new": "新建小组件",
+    "none": "还没有：点“新建小组件”。",
+    "preview": "预览",
+    "save": "保存",
+    "place": "放到桌面",
+    "file": "文件：{f}",
+    "empty_widget": "在启动器 →“HTML 小组件”中创建",
+    "cheatsheet": "<b>可用内容</b><br>&lt;h1&gt;…&lt;h6&gt; 标题<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/路径/图片.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; 链接<br><br><b>自动填写</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>不含 JavaScript：几乎不占内存。Ctrl+S 保存。"
+  },
+  "minecraft": {
+    "title": "Minecraft 模组",
+    "intro": "先选择你的 Minecraft：每个启动器有自己的文件夹。",
+    "install_to": "安装到：",
+    "other_folder": "其他文件夹…",
+    "no_instances": "未找到 Minecraft。请先打开一次启动器，或用“其他文件夹…”添加。",
+    "search_placeholder": "在 Modrinth 搜索：sodium, create, jei…",
+    "version": "版本",
+    "any_loader": "任意加载器",
+    "mods": "模组",
+    "resourcepacks": "资源包",
+    "shaders": "光影",
+    "no_results": "该版本没有结果。换个词或版本试试。",
+    "offline": "无法连接 Modrinth。联网了吗？",
+    "by": "作者：",
+    "install": "安装",
+    "installing": "安装中…",
+    "installed": "已安装",
+    "installed_in": "已安装到",
+    "error": "没有成功。",
+    "cf_title": "1. 从 CurseForge 下载模组",
+    "cf_help": "CurseForge 不允许其他应用安装，因此在浏览器中打开。选择适合你版本的文件；下载到“下载”文件夹后会显示在下方。",
+    "cf_open": "打开 CurseForge",
+    "cf_downloads": "2. 将下载的文件移到",
+    "cf_empty": "最近没有下载 .jar 或 .zip。下载一个后会显示在这里。",
+    "move": "移到那里",
+    "group": {
+      "categories": "类别",
+      "features": "特性",
+      "resolutions": "分辨率",
+      "performance_impact": "性能影响"
+    },
+    "no_filters": "没有筛选项（联网了吗？）",
+    "clear_filters": "清除筛选",
+    "cat": {
+      "adventure": "冒险",
+      "cursed": "诅咒",
+      "decoration": "装饰",
+      "economy": "经济",
+      "equipment": "装备",
+      "food": "食物",
+      "game-mechanics": "游戏机制",
+      "library": "支持库",
+      "magic": "魔法",
+      "management": "管理",
+      "minigame": "小游戏",
+      "mobs": "生物",
+      "optimization": "优化",
+      "social": "社交",
+      "storage": "存储",
+      "technology": "科技",
+      "transportation": "运输",
+      "utility": "实用工具",
+      "worldgen": "世界生成",
+      "combat": "战斗",
+      "modded": "模组支持",
+      "realistic": "写实",
+      "simplistic": "简约",
+      "themed": "主题",
+      "tweaks": "微调",
+      "vanilla-like": "类原版风格",
+      "audio": "音频",
+      "blocks": "方块",
+      "core-shaders": "核心着色器",
+      "entities": "实体",
+      "environment": "环境",
+      "fonts": "字体",
+      "gui": "GUI",
+      "items": "物品",
+      "locale": "语言",
+      "models": "模型",
+      "cartoon": "卡通",
+      "fantasy": "幻想",
+      "semi-realistic": "半写实",
+      "atmosphere": "大气",
+      "bloom": "泛光",
+      "colored-lighting": "彩色光照",
+      "foliage": "植被",
+      "path-tracing": "路径追踪",
+      "pbr": "PBR",
+      "reflections": "反射",
+      "shadows": "阴影",
+      "high": "高",
+      "low": "低",
+      "medium": "中",
+      "potato": "低配电脑",
+      "screenshot": "用于截图"
+    }
+  },
+  "restore": {
+    "intro": "桌面还原点：出问题时回到之前的状态，全部或部分。",
+    "manual_note": "手动还原点",
+    "created": "还原点已保存。",
+    "restored": "完成：已回到该还原点。",
+    "error": "没有成功。",
+    "note_placeholder": "备注（可选），例如“改顶栏之前”",
+    "create": "创建还原点",
+    "empty": "还没有还原点。创建第一个；以后每次改动也会自动保存。",
+    "today": "今天",
+    "yesterday": "昨天",
+    "latest": "· 最新",
+    "changed": "已更改：",
+    "cancel": "取消",
+    "go_back": "还原",
+    "what": "把哪些内容恢复到此还原点？会先保存当前状态，所以可以撤销。",
+    "hint": "如果桌面无法启动：Ctrl+Alt+F3 登录后输入“vortex emergencia”。",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "顶栏和主题",
+      "widgets": "小组件",
+      "terminal": "终端",
+      "apariencia": "应用外观",
+      "vortex": "Vortexine's",
+      "todo": "全部"
+    },
+    "types": {
+      "manual": "自建",
+      "auto": "自动",
+      "inicio": "登录时",
+      "actualizar": "更新前",
+      "antes": "还原前",
+      "volver": "已还原"
+    }
+  },
+  "novedades": {
+    "title": "新内容",
+    "empty": "此版本没有说明。"
+  },
+  "arreglar": {
+    "open_log": "带日志打开",
+    "report": "生成报告",
+    "report_making": "生成中…",
+    "title": "有东西不好用？",
+    "checking": "正在检查电脑…",
+    "all_good": "一切看起来正常。",
+    "all_good_notes": "一切可用；有几点说明。",
+    "one_problem": "发现 1 个问题。",
+    "problems": "发现 {n} 个问题。",
+    "fix": "修复",
+    "fixing": "修复中…",
+    "close_app": "关闭",
+    "speed_up": "加速",
+    "open": "打开",
+    "again": "重新检查",
+    "hint": "如果仍有问题，重启电脑几乎都能解决。"
+  },
+  "onedrive": {
+    "connecting": "连接中…",
+    "not_connected": "未连接",
+    "not_mounted": "已连接，但文件夹不可用",
+    "connected_personal": "已连接 · 个人账户",
+    "connected_work": "已连接 · 工作或学校账户",
+    "connected": "已连接",
+    "browser": "浏览器已打开：用 Microsoft 账户登录并点“接受”。支持个人、工作和学校账户。",
+    "browser_install": "如果先要求输入你的密码，是为了安装 OneDrive 所需组件（仅首次）。",
+    "intro": "OneDrive 文件就像主文件夹里的普通文件夹“OneDrive”：打开、编辑、保存，自动上传。打开前不会下载。",
+    "connect": "连接 OneDrive",
+    "space": "已用 {u}，共 {t}",
+    "open_folder": "打开文件夹",
+    "retry": "重试",
+    "open_web": "在网页打开",
+    "shared_title": "有人分享东西给你？",
+    "shared_desc": "共享内容不会自动出现在文件夹里。在网页版进入“已共享”，右键选“添加到我的文件的快捷方式”，之后就在 OneDrive 文件夹里了。",
+    "disconnect": "在这台电脑上断开 OneDrive"
+  },
+  "musica": {
+    "title": "节拍器和调音器",
+    "metronome": "节拍器",
+    "tuner": "调音器",
+    "la440": "A = 440 Hz",
+    "bpm": "拍/分钟",
+    "stop": "停止",
+    "start": "开始",
+    "tap": "点击",
+    "keeps_playing": "关闭后仍继续响（Esc 或 ✕）。空格停止。",
+    "keys": "空格 开始/停止 · ↑↓ ←→ 速度 · T：点击节奏 · F：下一音型",
+    "note_names": "C,C♯,D,D♯,E,F,F♯,G,G♯,A,A♯,B",
+    "flat": "偏低",
+    "sharp": "偏高",
+    "in_tune": "音准",
+    "go_up": "升高一点",
+    "go_down": "降低一点",
+    "no_mic": "听不到麦克风。请在音量面板中检查。",
+    "sing": "在麦克风附近唱或奏一个音。",
+    "fig_quarter": "四分音符",
+    "fig_eighth": "八分音符",
+    "fig_triplet": "三连音",
+    "fig_sixteenth": "十六分音符",
+    "fig_syncopation": "切分音"
+  },
+  "estudio": {
+    "title": "学习计时器",
+    "subtitle": "分时段学习、中间休息。计时在顶栏继续。",
+    "ready": "就绪",
+    "paused": "已暂停",
+    "studying": "学习中",
+    "resting": "休息",
+    "start": "开始",
+    "resume": "继续",
+    "pause": "暂停",
+    "skip_to_break": "现在休息",
+    "skip_to_study": "现在学习",
+    "option": "分钟学习 / 休息",
+    "dnd": "学习时静音通知",
+    "today_none": "今天还没有学习时段",
+    "today_one": "今天：1 个学习时段",
+    "today": "今天：{n} 个学习时段",
+    "app": "学习计时器",
+    "break_title": "该休息了",
+    "break_body": "休息 {m} 分钟。今天已完成 {n} 个学习时段。",
+    "long_break_body": "今天已完成 {n} 个学习时段。休息 {m} 分钟：起来喝点水。",
+    "study_title": "回来学习",
+    "study_body": "{m} 分钟。结束时在顶栏或面板中停止。"
+  },
+  "buscaminas": {
+    "title": "硬核扫雷",
+    "intro": "第一下永远安全。之后看你的了。",
+    "diff": {
+      "facil": "初级",
+      "medio": "中级",
+      "experto": "高级",
+      "tryhard": "硬核"
+    },
+    "mines_word": "颗雷",
+    "modifiers": "附加条件：",
+    "mod": {
+      "sin_banderas": "禁旗",
+      "contrarreloj": "限时",
+      "niebla": "迷雾",
+      "muerte_subita": "猝死"
+    },
+    "mod_desc": {
+      "sin_banderas": "不标记任何地雷，翻开全部",
+      "contrarreloj": "每个 3BV 点击 1 秒（初级和中级 1.5 秒）：时间耗尽即输",
+      "niebla": "数字翻开 2.5 秒后消失：记住它们",
+      "muerte_subita": "在无雷处插旗立即输"
+    },
+    "again": "新局（R）",
+    "stat": {
+      "mines": "地雷",
+      "time": "时间",
+      "left": "剩余时间",
+      "clicks": "点击数",
+      "efficiency": "效率",
+      "best": "纪录",
+      "won": "胜场"
+    },
+    "no_flags_hint": "此模式没有旗子：翻开其余全部",
+    "new_record": "新纪录！",
+    "won": "%1 秒获胜",
+    "timeout": "时间到。按 R 再来",
+    "lost": "轰。按 R 再来",
+    "ready": "点击任意处开始",
+    "controls": "左键：翻开 · 右键：插旗 · 点数字或中键：连开 · 空格：旗/连开 · R：新局 · 1-4：难度"
+  },
+  "recordatorios": {
+    "app": "提醒",
+    "default_title": "提醒",
+    "body": "你在启动器里设的提醒",
+    "missed": "原定 {hora}：当时电脑关着。",
+    "snooze": "再过 5 分钟",
+    "launcher_desc": "{falta}提醒你 · 回车保存",
+    "none": "没有提醒",
+    "none_hint": "输入“remind me in 20 min to …”创建提醒",
+    "list_desc": "{falta} · 回车删除",
+    "saved": "好的，我会提醒你",
+    "months_short": "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
+    "today_at": "今天 {hora}",
+    "tomorrow_at": "明天 {hora}",
+    "day_after_at": "后天 {hora}",
+    "date_at": "{mes}{dia}日 {hora}",
+    "in_less": "不到 1 分钟后",
+    "in_min": "{m} 分钟后",
+    "in_h": "{h} 小时后",
+    "in_h_min": "{h} 小时 {m} 分钟后",
+    "in_days": "{d} 天后"
+  },
+  "notas": {
+    "title": "快速备忘",
+    "file": "快速备忘",
+    "saving": "保存中…",
+    "saved": "已保存",
+    "save_failed": "未保存：磁盘满了？",
+    "placeholder": "想写什么写什么：自动保存。",
+    "where": "保存在“文档”中",
+    "copy": "全部复制",
+    "open": "在编辑器中打开",
+    "to_obsidian": "移到 Obsidian",
+    "moved": "已移到 Obsidian",
+    "vault_folder": "快速备忘"
+  },
+  "tareas": {
+    "title": "任务",
+    "subtitle": "今天和明天的显示在顶栏，并提前一天提醒。",
+    "new": "新任务…（回车添加）",
+    "today": "今天",
+    "tomorrow": "明天",
+    "day_after": "后天",
+    "next_week": "一周后",
+    "no_date": "无日期",
+    "yesterday": "昨天",
+    "overdue": "已过期",
+    "bar_one": "1 项任务",
+    "bar": "{n} 项任务",
+    "empty": "没有待办。在上面写一条，或在备忘的任务里加 📅 2026-11-03。",
+    "saved_obsidian": "保存在你的 Obsidian（Tareas.md）",
+    "saved_file": "保存在“文档/Tareas.md”",
+    "save_failed": "无法保存",
+    "open": "打开"
+  },
+  "bienvenida": {
+    "morning": "早上好",
+    "afternoon": "下午好",
+    "evening": "晚上好",
+    "music": "继续听你的音乐吗？"
+  },
+  "cuentas": {
+    "in_days": "距{nombre}还有{n}天",
+    "tomorrow": "明天{nombre}",
+    "today": "今天{nombre}",
+    "offer_desc": "{fecha} · 按 Enter 在状态栏倒计时",
+    "list_desc": "{fecha} · 按 Enter 删除",
+    "none": "没有倒计时",
+    "none_hint": "输入「考试15号」即可创建",
+    "remove": "删除？",
+    "date_format": "M月d日 dddd",
+    "words_today": "今天",
+    "words_tomorrow": "明天",
+    "words_on": "",
+    "words_next": "下",
+    "words_list": "倒计时"
   }
 }

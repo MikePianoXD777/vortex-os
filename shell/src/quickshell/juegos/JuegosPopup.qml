@@ -93,29 +93,24 @@ Item {
         if (!partidasProc.running) partidasProc.running = true;
     }
 
-    // 4.5: cuánto has jugado cada juego, de las partidas que anota vortex-partida (partidas.csv:
-    // fecha,juego,minutos,…). El nombre de la partida es el título de la ventana («Minecraft NeoForge*
-    // 1.21.1»), no el de la biblioteca («Minecraft»): se comparan sin acentos, mayúsculas ni signos, y la
-    // partida cuenta para el juego cuyo nombre es el principio del título (gana el nombre más largo).
+    // 4.5: cuánto has jugado cada juego. «vortex-partida horas» suma partidas.csv por título de ventana
+    // («Minecraft NeoForge* 1.21.1»), que no es el nombre de la biblioteca («Minecraft»): se comparan sin
+    // acentos, mayúsculas ni signos, y la partida cuenta para el juego cuyo nombre es el principio del título
+    // (gana el nombre más largo).
     property var partidas: []
+    property int minutosSemana: 0
+    property bool verHoras: false
     Process {
         id: partidasProc
-        command: ["sh", "-c", "cat \"${XDG_STATE_HOME:-$HOME/.local/state}/vortex/partidas.csv\" 2>/dev/null"]
+        command: ["vortex-partida", "horas"]
         stdout: StdioCollector {
             onStreamFinished: {
-                let res = [];
-                let renglones = (this.text || "").split("\n");
-                for (let i = 1; i < renglones.length; i++) {
-                    let c = renglones[i].split(",");
-                    if (c.length < 3) continue;
-                    let f = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(c[0]);
-                    let min = parseInt(c[2]);
-                    let clave = window.clave(c[1]);
-                    if (!f || !(min > 0) || clave === "") continue;
-                    res.push({ clave: clave, min: min,
-                               cuando: new Date(+f[1], +f[2] - 1, +f[3], +f[4], +f[5]).getTime() });
-                }
-                window.partidas = res;
+                let d = null;
+                try {
+                    d = JSON.parse(this.text);
+                } catch (e) {}
+                window.partidas = d && Array.isArray(d.juegos) ? d.juegos : [];
+                window.minutosSemana = d && d.semana > 0 ? d.semana : 0;
             }
         }
     }
@@ -130,37 +125,60 @@ Item {
     readonly property var lanzadoresMinecraft: ["minecraft", "prism", "prismlauncher", "multimc", "polymc", "atlauncher",
         "modrinthapp", "modrinth", "sklauncher", "hmcl", "lunarclient", "badlion", "feather", "tlauncher"]
 
-    function lunes() {
-        let d = new Date();
-        d.setHours(0, 0, 0, 0);
-        d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-        return d.getTime();
-    }
-
-    // id del juego → { total, semana } en minutos; y lo jugado esta semana en total.
-    readonly property var tiempos: {
-        let res = {};
-        let semana = 0;
-        let desde = window.lunes();
-        let juegos = window.todos.map(j => ({ id: j.id, clave: window.clave(j.nombre) })).filter(j => j.clave.length >= 3);
+    // Lo jugado, juntado: porId (id del juego → { total, semana, ultima }) para las portadas, y filas (todo lo
+    // jugado, también lo que no está en la biblioteca, lo más jugado primero) para la lista de horas.
+    readonly property var resumen: {
+        let porId = {};
+        let filas = [];
+        let sueltas = {};
+        let juegos = window.todos.map(j => ({ j: j, clave: window.clave(j.nombre) })).filter(g => g.clave.length >= 3);
         for (let i = 0; i < window.partidas.length; i++) {
             let p = window.partidas[i];
+            let clave = window.clave(p.juego);
             let mejor = null;
-            for (let k = 0; k < juegos.length; k++) {
+            for (let k = 0; k < juegos.length && clave !== ""; k++) {
                 let g = juegos[k];
-                let coincide = p.clave.indexOf(g.clave) === 0 || g.clave.indexOf(p.clave) === 0
-                    || (p.clave.indexOf("minecraft") === 0 && window.lanzadoresMinecraft.indexOf(g.clave) >= 0);
+                let coincide = clave.indexOf(g.clave) === 0 || g.clave.indexOf(clave) === 0
+                    || (clave.indexOf("minecraft") === 0 && window.lanzadoresMinecraft.indexOf(g.clave) >= 0);
                 if (coincide && (!mejor || g.clave.length > mejor.clave.length)) mejor = g;
             }
-            if (p.cuando >= desde) semana += p.min;
-            if (!mejor) continue;
-            let t = res[mejor.id] || { total: 0, semana: 0 };
-            t.total += p.min;
-            if (p.cuando >= desde) t.semana += p.min;
-            res[mejor.id] = t;
+            let fila = mejor ? porId[mejor.j.id] : sueltas["x" + (clave || p.juego)];
+            if (!fila) {
+                fila = { j: mejor ? mejor.j : null, total: 0, semana: 0, ultima: "",
+                         nombre: mejor ? mejor.j.nombre : (p.juego || window.t("unnamed", "Unnamed game")) };
+                if (mejor) porId[mejor.j.id] = fila;
+                else sueltas["x" + (clave || p.juego)] = fila;
+                filas.push(fila);
+            }
+            fila.total += p.minutos;
+            fila.semana += p.semana;
+            if (p.ultima > fila.ultima) fila.ultima = p.ultima;
         }
-        res.__semana = semana;
-        return res;
+        filas.sort((a, b) => b.total - a.total);
+        return { porId: porId, filas: filas };
+    }
+
+    readonly property var filasVisibles: {
+        let f = window.filtro.trim().toLowerCase();
+        if (f === "") return window.resumen.filas;
+        return window.resumen.filas.filter(x => x.nombre.toLowerCase().indexOf(f) >= 0);
+    }
+    readonly property bool enHoras: window.verHoras && window.resumen.filas.length > 0
+
+    // «2026-12-20 18:30» → «Jugado hace 3 días».
+    function textoUltima(ultima) {
+        let f = /^(\d{4})-(\d{2})-(\d{2})/.exec(ultima || "");
+        if (!f) return "";
+        let dia = new Date(+f[1], +f[2] - 1, +f[3], 12);
+        let hoy = new Date();
+        hoy.setHours(12, 0, 0, 0);
+        let hace = Math.round((hoy.getTime() - dia.getTime()) / 86400000);
+        if (hace === 0) return window.t("last_today", "Played today");
+        if (hace === 1) return window.t("last_yesterday", "Played yesterday");
+        if (hace > 1 && hace < 7) return window.t("last_days", "Played {n} days ago").replace("{n}", hace);
+        let fecha = dia.toLocaleDateString(Qt.locale(I18n.qtLocaleName),
+            dia.getFullYear() === hoy.getFullYear() ? "d MMM" : "d MMM yyyy");
+        return window.t("last_date", "Played {d}").replace("{d}", fecha);
     }
 
     function duracion(min) {
@@ -172,7 +190,7 @@ Item {
     }
 
     function textoTiempo(id) {
-        let t = window.tiempos[id];
+        let t = window.resumen.porId[id];
         if (!t || t.total <= 0) return "";
         let s = window.duracion(t.total);
         if (t.semana > 0 && t.semana < t.total) s += " · " + window.t("this_week", "{t} this week").replace("{t}", window.duracion(t.semana));
@@ -205,6 +223,7 @@ Item {
         if (visible) {
             filtro = "";
             busqueda.text = "";
+            verHoras = false;
             recargar();
             focusTimer.restart();
             resetAndPlayIntro();
@@ -293,13 +312,39 @@ Item {
                     Text {
                         text: window.cargado
                             ? (window.todos.length === 1 ? window.t("count_one", "1 game") : window.t("count", "{n} games").replace("{n}", window.todos.length))
-                              + (window.tiempos.__semana > 0
-                                 ? " · " + window.t("week_total", "This week you played {t}").replace("{t}", window.duracion(window.tiempos.__semana))
+                              + (window.minutosSemana > 0
+                                 ? " · " + window.t("week_total", "This week you played {t}").replace("{t}", window.duracion(window.minutosSemana))
                                  : "")
                             : window.t("loading", "Looking for your games…")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(12)
                         color: ThemeBackend.subtext0
+                    }
+                }
+
+                // Las horas de cada juego, también las de los que no están en la biblioteca.
+                Rectangle {
+                    visible: window.resumen.filas.length > 0
+                    Layout.preferredWidth: textoHoras.implicitWidth + window.s(32)
+                    Layout.preferredHeight: window.s(40)
+                    radius: height / 2
+                    color: window.verHoras ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface0, zonaHoras.containsMouse ? 1.0 : 0.7)
+
+                    Text {
+                        id: textoHoras
+                        anchors.centerIn: parent
+                        text: "󰔛  " + window.t("history", "Hours played")
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(13)
+                        color: window.verHoras ? ThemeBackend.crust : ThemeBackend.text
+                    }
+
+                    MouseArea {
+                        id: zonaHoras
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.verHoras = !window.verHoras
                     }
                 }
 
@@ -334,15 +379,19 @@ Item {
                         color: ThemeBackend.text
                         clip: true
                         onTextChanged: window.filtro = text
-                        Keys.onReturnPressed: window.abrir(window.visibles[0])
-                        Keys.onEnterPressed: window.abrir(window.visibles[0])
+                        function abrirPrimero() {
+                            if (!window.enHoras) window.abrir(window.visibles[0]);
+                            else if (window.filasVisibles.length > 0) window.abrir(window.filasVisibles[0].j);
+                        }
+                        Keys.onReturnPressed: abrirPrimero()
+                        Keys.onEnterPressed: abrirPrimero()
 
                         Text {
                             anchors.fill: parent
                             visible: busqueda.text === ""
                             text: window.t("search", "Search your games…")
                             font: busqueda.font
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                             elide: Text.ElideRight
                         }
                     }
@@ -350,13 +399,13 @@ Item {
             }
 
             Text {
-                visible: window.cargado && window.visibles.length === 0
+                visible: window.cargado && (window.enHoras ? window.filasVisibles.length === 0 : window.visibles.length === 0)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                text: window.todos.length === 0
+                text: window.todos.length === 0 && !window.enHoras
                     ? window.t("empty", "No games yet. Install them with Steam or Heroic (or a Flatpak from the Shop) and they will show up here.")
                     : window.t("no_match", "No game matches your search.")
                 font.family: ThemeBackend.fontFamily
@@ -364,9 +413,78 @@ Item {
                 color: ThemeBackend.subtext0
             }
 
+            ListView {
+                visible: window.enHoras && window.filasVisibles.length > 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: window.s(6)
+                model: window.enHoras ? window.filasVisibles : []
+
+                delegate: Rectangle {
+                    id: fila
+                    required property var modelData
+                    width: ListView.view.width
+                    height: window.s(46)
+                    radius: window.s(12)
+                    color: Qt.alpha(ThemeBackend.surface0, fila.modelData.j && zonaFila.containsMouse ? 1.0 : 0.6)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: window.s(16)
+                        anchors.rightMargin: window.s(16)
+                        spacing: window.s(14)
+
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: fila.modelData.nombre
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(14)
+                            font.weight: Font.DemiBold
+                            color: ThemeBackend.text
+                        }
+                        Text {
+                            visible: fila.modelData.semana > 0
+                            text: window.t("this_week", "{t} this week").replace("{t}", window.duracion(fila.modelData.semana))
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(12)
+                            color: ThemeBackend.subtext0
+                        }
+                        Text {
+                            Layout.preferredWidth: window.s(190)
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
+                            text: window.textoUltima(fila.modelData.ultima)
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(12)
+                            color: ThemeBackend.subtext0
+                        }
+                        Text {
+                            Layout.preferredWidth: window.s(100)
+                            horizontalAlignment: Text.AlignRight
+                            text: window.duracion(fila.modelData.total)
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(14)
+                            font.weight: Font.Bold
+                            color: ThemeBackend.mauve
+                        }
+                    }
+
+                    MouseArea {
+                        id: zonaFila
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: fila.modelData.j ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: window.abrir(fila.modelData.j)
+                    }
+                }
+            }
+
             GridView {
                 id: rejilla
-                visible: window.visibles.length > 0
+                visible: !window.enHoras && window.visibles.length > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -375,7 +493,7 @@ Item {
 
                 readonly property int columnas: Math.max(1, Math.floor(width / window.s(170)))
                 cellWidth: Math.floor(width / columnas)
-                cellHeight: cellWidth * 1.5 + window.s(52)
+                cellHeight: cellWidth * 1.5 + window.s(66)
 
                 delegate: Item {
                     id: celda
@@ -527,7 +645,20 @@ Item {
                         visible: text !== ""
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(10)
-                        color: ThemeBackend.overlay1
+                        color: ThemeBackend.tenue
+                    }
+                    Text {
+                        anchors.top: tarjeta.bottom
+                        anchors.topMargin: window.s(40)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: tarjeta.width
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: window.resumen.porId[celda.j.id] ? window.textoUltima(window.resumen.porId[celda.j.id].ultima) : ""
+                        visible: text !== ""
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(10)
+                        color: ThemeBackend.tenue
                     }
                 }
             }

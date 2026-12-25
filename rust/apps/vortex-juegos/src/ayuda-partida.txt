@@ -6,8 +6,10 @@ prendido («vortex fps on»), los FPS promedio y el 1 % bajo. Cada partida queda
   vortex-partida empezar    lo llama «vortex modo-juego on»
   vortex-partida terminar   lo llama «vortex modo-juego off»: avisa con el resumen
   vortex-partida historial  las últimas partidas
+  vortex-partida horas      cuánto has jugado cada juego, en JSON (lo usa «Tus juegos»)
 
-Las partidas de menos de 2 minutos no avisan (abrir y cerrar un juego no es jugar).
+Las partidas de menos de 2 minutos no avisan (abrir y cerrar un juego no es jugar). Si la PC se apaga a
+media partida, al volver se anota hasta donde llegó.
 
 4.0: si guardaste clips (Alt+F10, vortex-clips) durante la partida, el aviso los cuenta y trae «Ver clips».
 4.0: si el detector de tirones midió la partida (vortex-tirones, lo arranca el gestor al abrir el juego),

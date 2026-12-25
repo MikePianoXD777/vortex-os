@@ -1,14 +1,113 @@
 {
   "applauncher": {
-    "placeholder": "ابدأ بـ > لتنفيذ أمر...",
+    "placeholder": "ابدأ بـ ‎>‎ لتنفيذ أمر...",
     "placeholder_emojis": "ابحث عن الرموز التعبيرية بالاسم أو الكلمة الدلالية...",
+    "nothing_found": "لا شيء هنا. اضغط Tab للبحث في التبويبات الأخرى",
     "placeholder_files": "ابحث في الملفات أو أدخل المسار...",
     "search": "بحث",
     "tab_applications": "التطبيقات",
     "tab_emojis": "الرموز التعبيرية",
     "tab_files": "الملفات",
     "search_run": "ابحث في {provider}",
-    "search_hint": "اكتب للبحث في {provider}"
+    "search_hint": "اكتب للبحث في {provider}",
+    "calc_result": "ناتج الحساب (Enter للنسخ)",
+    "command_hint": "اكتب أمرًا لتنفيذه",
+    "command_run": "تنفيذ الأمر: {cmd}",
+    "no_emojis_found": "لم يُعثر على رموز",
+    "calc_currency": "سعر صرف اليوم (Enter للنسخ)",
+    "calc_currency_loading": "جارٍ البحث عن سعر الصرف…",
+    "calc_currency_offline": "لا يوجد سعر صرف: تحقق من اتصال الإنترنت",
+    "close_verbs": "أغلق, اغلق, إغلاق, اقفل",
+    "setting_open": "Ctrl+Enter: فتحه",
+    "close_app": "إغلاق {app}",
+    "close_one": "يُغلق بالكامل · {titulos}",
+    "close_many": "يُغلق بالكامل مع نوافذه ({n}): {titulos}",
+    "close_none": "لا يوجد شيء مفتوح باسم «{nombre}»"
+  },
+  "atajos": {
+    "titulo": "اختصارات لوحة المفاتيح",
+    "subtitulo": "Super هو مفتاح Windows. تُفتح هذه الورقة بـ Super + F1.",
+    "buscar": "ابحث: لقطة، نافذة، Wi-Fi…",
+    "ninguno": "لا يوجد اختصار فيه «{q}»",
+    "tecla": {
+      "espacio": "المسافة",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "نقرة يسرى",
+      "clic_der": "نقرة يمنى",
+      "rueda": "العجلة"
+    },
+    "basico": "الأساسيات",
+    "abrir_apps": "فتح التطبيقات (اضغط Super)",
+    "cerrar_ventana": "إغلاق النافذة",
+    "terminal": "الطرفية",
+    "archivos": "الملفات",
+    "navegador": "المتصفح (Vortex Web)",
+    "tienda": "Vortexine's Shop: تثبيت التطبيقات",
+    "ajustes": "الإعدادات",
+    "hoja": "ورقة الاختصارات هذه",
+    "ventanas": "النوافذ",
+    "cambiar_ventana": "التبديل بين النوافذ",
+    "vista": "عرض كل النوافذ وأسطح المكتب",
+    "ventana_lado": "الانتقال إلى النافذة المجاورة",
+    "maximizar": "تكبير النافذة تحت المؤشر (مرة أخرى: استعادة)",
+    "pantalla_completa": "ملء الشاشة",
+    "flotante": "نافذة عائمة أو متراصة",
+    "mover_raton": "تحريك النافذة بالفأرة",
+    "tamano_raton": "تغيير الحجم بالفأرة",
+    "tamano_teclado": "تغيير الحجم بلوحة المفاتيح",
+    "fijar": "تثبيت النافذة على كل أسطح المكتب",
+    "reabrir": "إعادة فتح آخر تطبيق مغلق",
+    "escritorios": "أسطح المكتب",
+    "ir_escritorio": "الانتقال إلى سطح المكتب 1 إلى 10",
+    "mandar_escritorio": "إرسال النافذة إلى ذلك المكتب",
+    "escritorio_vecino": "المكتب السابق أو التالي",
+    "escritorio_rueda": "تبديل المكتب بالعجلة",
+    "escritorio_rapido": "مكتب سريع (إظهار/إخفاء)",
+    "paneles": "اللوحات",
+    "internet": "الإنترنت و Wi-Fi",
+    "volumen": "الصوت والسماعات",
+    "notificaciones": "الإشعارات",
+    "calendario": "التقويم والساعة والطقس",
+    "portapapeles": "الحافظة (ما نسخته)",
+    "emojis": "الرموز التعبيرية",
+    "fondos": "الخلفيات",
+    "musica": "الموسيقى",
+    "juegos": "ألعابك (Steam و Heroic وغيرها)",
+    "apagar": "إيقاف أو إعادة تشغيل أو قفل أو خروج",
+    "capturas": "لقطات الشاشة",
+    "capturar_zona": "التقاط منطقة (تُنسخ وتُحفظ في الصور)",
+    "capturar_pantalla": "التقاط الشاشة",
+    "capturar_ventana": "التقاط النافذة",
+    "capturar_editar": "التقاط مع تعديل",
+    "copiar_texto": "نسخ النص من جزء من الشاشة",
+    "traducir": "ترجمة التحديد (بالذكاء المحلي)",
+    "dictar": "الإملاء: تكلم فيُكتب النص (مرة أخرى: إيقاف)",
+    "grabar": "تسجيل الشاشة (مرة أخرى: إيقاف)",
+    "tomar_color": "التقاط لون من الشاشة",
+    "vortexine": "Vortexine's",
+    "modo_juego": "وضع اللعب",
+    "monitor": "مراقب النظام (مثل مدير المهام)",
+    "miku": "Miku المساعدة الصوتية",
+    "claude": "Claude",
+    "bloquear": "قفل",
+    "dormir": "تعليق",
+    "barra": "إخفاء الشريط أو إظهاره",
+    "reiniciar_shell": "إعادة تشغيل الواجهة إن تعطل شيء",
+    "cambiar_bocinas": "التبديل بين مكبرات الصوت وسماعات الرأس",
+    "captura_larga": "لقطة طويلة: تمرّر الصفحة تلقائيًا (Esc أو نقرة للإيقاف)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "وضع الطيران",
+    "on": "تشغيل",
+    "off": "إيقاف"
+  },
+  "bar": {
+    "on": "مشغل",
+    "off": "معطل",
+    "headphones": "سماعات"
   },
   "calendar": {
     "days": {
@@ -19,6 +118,13 @@
       "th": "خم",
       "tu": "ثل",
       "we": "أر"
+    },
+    "performance": {
+      "title": "لوحة الأداء",
+      "cpu": "المعالج",
+      "ram": "الذاكرة",
+      "temp": "الحرارة",
+      "disk": "القرص"
     },
     "loading": "جارٍ التحميل...",
     "loading_schedule": "جارٍ تحميل الجدول...",
@@ -115,7 +221,8 @@
     "pinned": "المثبتة",
     "recent": "الأخيرة",
     "search": "بحث",
-    "title": "الحافظة"
+    "title": "الحافظة",
+    "undo_hint": "تم الحذف · Ctrl+Z للتراجع"
   },
   "daemon": {
     "already_running": "خدمة الخلفية قيد التشغيل بالفعل. جارٍ الخروج...",
@@ -136,6 +243,7 @@
       "usage": "الاستخدام: serpantinumd [start|stop|restart|status]"
     },
     "launching": "جارٍ إطلاق خدمة خلفية Serpantinum...",
+    "crashed": "تعطّل سطح مكتب Vortexine's عدة مرات متتالية. اضغط Ctrl+Super+Alt+R لفتحه من جديد.",
     "shutting_down": "جارٍ إيقاف خدمة خلفية Serpantinum...",
     "app_name": "Serpantinum",
     "easyeffects": {
@@ -144,7 +252,25 @@
     }
   },
   "datetime": {
-    "full_date": "dddd، MMMM dd"
+    "full_date": "dddd، MMMM dd",
+    "just_now": "الآن",
+    "minutes_ago": "قبل {mins} دقيقة",
+    "yesterday": "أمس {time}"
+  },
+  "common": {
+    "select": "اختر..."
+  },
+  "config": {
+    "save_failed_title": "لم تُحفظ الإعدادات",
+    "save_failed_body": "تأكد من وجود مساحة على القرص. الإعدادات السابقة ما زالت محفوظة.",
+    "damaged_title": "كانت إعداداتك تالفة",
+    "damaged_restored": "استعدت إعدادات آخر دخول.",
+    "damaged_default": "لا توجد نسخة: عادت إعدادات المصنع. الملف التالف في settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "الأمر vortex غير موجود.",
+    "missing_otaku": "الأمر vortex-otaku غير موجود. في مجلد Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "المساعدة غير موجودة (حزمة vortex-miku). في مجلد Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "guide": {
     "about": {
@@ -168,6 +294,9 @@
       },
       "title": "Serpantinum",
       "unknown": "غير معروف",
+      "update_available": "إصدار جديد: v{version}",
+      "changelog": "ما الجديد",
+      "update": "تحديث",
       "version_by": "الإصدار {version} بواسطة @{author}"
     },
     "autostart": {
@@ -234,9 +363,11 @@
           "name": {
             "classic": "كلاسيكي",
             "minimal": "بسيط",
-            "text": "نص"
+            "text": "نص",
+            "button": "زر"
           },
           "text": "نص وأيقونة نقيان بدون خلفية",
+          "button": "زر كبسولي تفاعلي بخلفية",
           "title": "نمط البطارية"
         }
       },
@@ -311,13 +442,19 @@
               "badge": "مصفوفة نقطية (Dot Matrix)",
               "classic": "كلاسيكي",
               "material": "ماتيريال"
-            }
+            },
+            "badge": "بطاقات كبسولية مقسمة",
+            "classic": "الوقت والتاريخ فوق بعضهما",
+            "material": "أرقام كبيرة مائلة بلون مميز"
           }
         },
         "tray": "صينية النظام (Tray)",
         "vis": "المرئيات الصوتية",
         "volume": "الصوت",
         "weather": "الطقس",
+        "notifications": "الإشعارات",
+        "usage": "استخدام النظام",
+        "clock": "الساعة",
         "workspaces": {
           "name": "مساحات العمل",
           "style": {
@@ -325,7 +462,10 @@
               "numbers": "أرقام",
               "pacman": "باكمان",
               "pills": "حبات"
-            }
+            },
+            "numbers": "فهارس مرقمة",
+            "pacman": "نقاط متحركة بأسلوب الأركيد",
+            "pills": "مؤشرات كبسولية بسيطة"
           }
         }
       },
@@ -455,22 +595,34 @@
           "desc": "عرض مساحات العمل المشغولة والمساحة النشطة فقط",
           "title": "إخفاء مساحات العمل الفارغة"
         },
+        "per_monitor": {
+          "title": "الترقيم لكل شاشة",
+          "desc": "في Hyprland فقط. يرقم المساحات من 1 في كل شاشة ويحدد عددها لكل شاشة",
+          "unavailable": "متاح في Hyprland فقط"
+        },
+        "monitor_count": {
+          "desc": "مساحات عمل هذه الشاشة"
+        },
         "style": {
           "desc": "اختر النمط البصري لمؤشرات مساحات العمل",
           "title": "النمط"
+        },
+        "app_icons": {
+          "title": "أيقونات التطبيقات",
+          "desc": "عرض أيقونات التطبيقات المفتوحة في كل مساحة (نمط الكبسولات)"
         },
         "title": "اختر عدد مساحات العمل المعروضة"
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "معلومة ثانوية",
+          "desc": "اختر عرض مدة المقطع أو اسم الفنان",
+          "duration": "المدة",
+          "author": "الفنان"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "العرض",
+          "desc": "عرض منطقة العنوان"
         },
         "show_icon": {
           "title": "عرض الأيقونة",
@@ -486,7 +638,7 @@
         },
         "preview": {
           "title": "عنوان الأغنية",
-          "author": "Song author"
+          "author": "فنان المقطع"
         }
       },
       "thickness": {
@@ -513,6 +665,10 @@
           "button": "أزرار أيقونات تفاعلية مع خلفية",
           "icon": "أيقونات نظيفة بدون خلفية"
         }
+      },
+      "height": {
+        "title": "ارتفاع الشريط",
+        "desc": "تحديد ارتفاع الشريط بالنسبة المئوية"
       }
     },
     "common": {
@@ -598,6 +754,57 @@
           "follows_hint": "يتبع الخلفية",
           "none": "لم يتم اختيار خلفية"
         }
+      },
+      "colorblind": {
+        "title": "عمى الألوان",
+        "no": "لا",
+        "protanopia": "أحمر",
+        "deuteranopia": "أخضر",
+        "tritanopia": "أزرق",
+        "grises": "رمادي",
+        "no_desc": "إن صعب عليك تمييز لون فاختره وتصححه الشاشة كلها: سطح المكتب والتطبيقات والألعاب",
+        "protanopia_desc": "عمى الأحمر: يصحح الألوان لمن لا يميز الأحمر جيدًا",
+        "deuteranopia_desc": "عمى الأخضر: يصحح الألوان لمن لا يميز الأخضر جيدًا (الأكثر شيوعًا)",
+        "tritanopia_desc": "عمى الأزرق: يصحح الألوان لمن لا يميز الأزرق والأصفر جيدًا",
+        "grises_desc": "الشاشة كلها بتدرجات الرمادي"
+      },
+      "performance": {
+        "title": "الأداء",
+        "ultra": "فائق",
+        "alto": "عالٍ",
+        "medio": "متوسط",
+        "bajo": "منخفض",
+        "ultra_desc": "كل شيء مفعّل: المؤثرات والحركات وخلفية الفيديو.",
+        "alto_desc": "بلا تمويه. والباقي كما هو.",
+        "medio_desc": "بلا تمويه ولا حركات للنوافذ.",
+        "bajo_desc": "الحد الأدنى: مع خلفية ثابتة، وبلا إجراءات سريعة ولا مقاطع ألعاب، والواجهة على 60 Hz."
+      },
+      "window_manager": {
+        "title": "مدير النوافذ",
+        "desc": "متراصة (مثل qtile): لكل نافذة مكانها دون تداخل. KDE: نوافذ عائمة بشريط عنوان كما في KDE أو Windows. عند التغيير تعاد تشغيل الواجهة",
+        "tiling": "متراصة",
+        "floating": "KDE",
+        "working": "جارٍ التغيير…"
+      },
+      "alt_tab": {
+        "title": "‏Alt+Tab مع عرض النوافذ",
+        "desc": "اضغط مطولًا على Alt ثم اضغط Tab لرؤية كل نوافذك مباشرةً؛ والنقرة السريعة تنقلك إلى السابقة. عند الإيقاف: ينتقل إلى النافذة المجاورة كما كان"
+      },
+      "laptop": {
+        "title": "وضع الحاسوب المحمول",
+        "desc": "دون شاحن: توفير الطاقة، بلا حركات، شاشة أخفت و60 Hz. يعود كل شيء عند التوصيل"
+      },
+      "desktop": {
+        "title": "المكتب",
+        "desc": "Vortex Shell أو Mac أو Windows 11 أو KDE Plasma. عند التبديل تُحفظ تطبيقاتك وتُفتح وحدها، دون كتابة كلمة المرور مجددًا",
+        "working": "جارٍ حفظ التطبيقات وتبديل المكتب…",
+        "in_use": "مستخدم",
+        "ram": "من الذاكرة",
+        "now": "الآن",
+        "unmeasured": "الذاكرة غير مقاسة",
+        "switch": "التبديل إلى",
+        "install": "تثبيت",
+        "confirm_note": "تُغلق تطبيقاتك (إن وُجد ما لم يُحفظ فلا يتغير شيء) وتُفتح في المكتب الآخر."
       }
     },
     "dock": {
@@ -605,6 +812,7 @@
         "empty": "لا توجد تطبيقات مهيأة للرصيف",
         "enter_edit": "تعديل",
         "exit_edit": "الخروج من وضع التعديل",
+        "desc": "إعداد وترتيب التطبيقات المعروضة في الرصيف",
         "plural": "تطبيقات",
         "shuffle": "خلط التطبيقات عشوائيًا",
         "singular": "تطبيق",
@@ -704,7 +912,11 @@
         "workspace": "مساحة العمل النشطة فقط"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "نافذة جديدة",
+        "pin": "تثبيت في الرصيف",
+        "unpin": "إزالة من الرصيف",
+        "untitled": "Untitled",
+        "quit_fully": "إنهاء تام"
       },
       "background": {
         "title": "رسم خلفية خلف التطبيقات",
@@ -745,7 +957,8 @@
       "copysettings": {
         "button": "نسخ الإعدادات",
         "desc": "نسخ ملف تكوين JSON إلى الحافظة",
-        "title": "نسخ الإعدادات"
+        "title": "نسخ الإعدادات",
+        "done": "نُسخت الإعدادات إلى الحافظة"
       },
       "language": {
         "desc": "اختر لغة واجهة النظام",
@@ -756,6 +969,7 @@
         "autodetect": "اكتشاف تلقائي",
         "desc": "ضبط الإحداثيات الجغرافية لجدول أوقات الشمس وتوقعات الطقس",
         "latitude": "خط العرض",
+        "invalid": "إحداثيات غير صالحة: خط العرض من -90 إلى 90 وخط الطول من -180 إلى 180 (مثال: 19.43 و -99.13)",
         "longitude": "خط الطول",
         "popup_title": "تفاصيل الموقع الجغرافي",
         "title": "الموقع الجغرافي"
@@ -768,6 +982,7 @@
         "desc": "تمكين نافذة الإجراءات السريعة العائمة",
         "title": "الإجراءات السريعة"
       },
+      "toggle_failed": "تعذر التغيير",
       "screenshot_on_release": {
         "desc": "التقاط الشاشة فور الانتهاء من التحديد بزر الفأرة دون الحاجة للنقر على زر الالتقاط",
         "title": "التقاط المنطقة عند إفلات زر الفأرة"
@@ -804,7 +1019,53 @@
           "dont_show": "لا تعرض هذا مرة أخرى",
           "apply": "تطبيق",
           "cancel": "إلغاء"
+        },
+        "import": {
+          "title": "استيراد إعداد مسبق",
+          "desc": "إضافة إعداد مسبق من ملف JSON",
+          "button": "استيراد",
+          "picker": "اختر ملف الإعداد المسبق",
+          "failed": "هذا الملف ليس إعدادًا مسبقًا"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "معطل افتراضيًا. فعّله لاستخدام Claude عبر Super+A (تكلمه بالميكروفون، ولا يرى الشاشة إلا إن طلبت). يحتاج إنترنت وحساب Claude: في المرة الأولى يطلب تسجيل الدخول",
+        "working": "جارٍ العمل…"
+      },
+      "assistant": {
+        "title": "Miku ثلاثية الأبعاد",
+        "desc": "Super + O يفتح ويغلق Miku مساعدتك الصوتية. مفعّل: يظهر نموذجها ثلاثي الأبعاد بجانب الشاشة؛ معطّل: يبقى الصوت فقط وبذاكرة أقل. تفكر باستخدام Claude (القسم أعلاه) أو، بلا حساب، بالذكاء المحلي على الحاسوب: اختره بالأمر «vortex-miku ia»",
+        "working": "جارٍ التغيير…",
+        "missing": "المساعدة غير مثبتة (حزمة vortex-miku)",
+        "claude_off": "Claude معطل: فعّله أعلاه، أو انقر «Usar IA local» في نافذة Miku لتفكر على حاسوبك بلا حساب",
+        "internet_title": "Miku مع الإنترنت",
+        "internet_desc": "يمكنها البحث في الويب وقراءة الصفحات؛ وتطلب الإذن في كل مرة",
+        "platicadora_title": "Miku تدردش أثناء لعبك",
+        "platicadora_desc": "تطل عليك أحيانًا وأنت تلعب (دون فتح الميكروفون)، وعند الانتهاء تسأل كيف كانت. كلما أحبتك أكثر تكرر ذلك",
+        "camera_title": "السماح لـ Miku باستخدام الكاميرا",
+        "camera_desc": "عندما تطلب («Miku، انظري إلى غرفتي») تلتقط صورة واحدة. تُرسل إلى الذكاء الذي تستخدمه (Claude عبر الإنترنت أو المحلي)، ولا تُحفظ ولا يُسجل فيديو أبدًا. يظهر تنبيه في كل مرة",
+        "companion_title": "وضع الرفيقة",
+        "companion_desc": "من حين لآخر (على الأكثر كل 45 دقيقة و6 مرات يوميًا، وليس من 23 إلى 9 ولا أثناء اللعب) تطل Miku: تكلمك وتعد 5 ثوانٍ وتلتقط صورة واحدة إن لم تقل لا. قل «لا» أو اضغط Esc لإيقافها. عند التفعيل تشرح ذلك أولًا",
+        "companion_nocount_title": "دع Miku تطل دون إنذار",
+        "companion_nocount_desc": "للبالغين فقط (+18). ستتمكن Miku في وضع الرفيقة من تصوير الغرفة في أي لحظة دون عدّ تنازلي. سترى المؤشر وإشعارًا مع كل صورة، ويُسجل ذلك",
+        "companion_tone_title": "نبرة Miku",
+        "companion_tone_desc": "حنونة: سعيدة برؤيتك ومرحة. هادئة: رزينة ومختصرة",
+        "tone_affectionate": "حنونة",
+        "tone_gentle": "هادئة"
+      },
+      "fps": {
+        "title": "عداد FPS في الألعاب",
+        "desc": "FPS و GPU و CPU في زاوية الألعاب (MangoHud). Shift الأيمن + F12 يخفيه. أعد فتح Steam بعد التغيير"
+      },
+      "mascota": {
+        "title": "رفيقة سطح المكتب",
+        "desc": "شخصية بفن البكسل تمشي على الشاشة وتتسلق النوافذ. نقرة: تكلمك بصوت مسموع، نقرتان: دردشة صغيرة مع Miku، زر أيمن: تغادر. تختبئ أثناء اللعب",
+        "missing": "غير مثبتة بعد: نفذ «vortex actualizar»"
+      },
+      "bienvenida": {
+        "title": "ترحيب عند الدخول",
+        "desc": "بطاقة بالطقس ومهام اليوم وموسيقاك"
       }
     },
     "idle": {
@@ -944,7 +1205,28 @@
         "title": "المؤثر الصوتي"
       },
       "test": "إرسال إشعار تجريبي",
-      "test_desc": "هذا إشعار تجريبي لاختبار الصوت والموقع البصري"
+      "test_desc": "هذا إشعار تجريبي لاختبار الصوت والموقع البصري",
+      "sound_link": {
+        "title": "إضافة من رابط",
+        "desc": "زر من myinstants.com أو رابط إلى mp3 أو wav أو ogg",
+        "add": "إضافة",
+        "busy": "جارٍ التنزيل…",
+        "added": "تمت إضافة «%1»",
+        "failed": "تعذرت إضافة الصوت"
+      },
+      "sound_mine": {
+        "desc": "أصواتك",
+        "in_use": "مستخدم",
+        "use": "استخدام"
+      },
+      "focus": {
+        "title": "كتم أثناء التركيز",
+        "desc": "عندما يملأ محرر أو PDF أو فيديو الشاشة، تنتظر الإشعارات في اللوحة"
+      },
+      "sharing": {
+        "title": "كتم أثناء مشاركة الشاشة",
+        "desc": "أثناء البث أو مشاركة الشاشة تنتظر الإشعارات في اللوحة حتى لا يراها أحد"
+      }
     },
     "osd": {
       "airplane": {
@@ -983,6 +1265,7 @@
     },
     "search": {
       "no_results": "لم يتم العثور على إعدادات مطابقة",
+      "results": "نتائج البحث",
       "placeholder": "ابحث في الإعدادات...",
       "prompt": "اكتب للبحث في جميع الإعدادات..."
     },
@@ -1159,6 +1442,36 @@
         "light": "فاتح",
         "dark": "داكن",
         "fixed": "يحدده نمط الألوان المحدد. اختر Matugen لتبديل الوضع"
+      },
+      "animated": {
+        "title": "خلفيات متحركة",
+        "desc": "تشغيل خلفيات الفيديو (mp4 و webm…). عند الإيقاف تبقى على لقطة ثابتة",
+        "covered": {
+          "title": "إيقاف خلف النوافذ",
+          "desc": "تتوقف ما دامت هناك نافذة مفتوحة في مساحة تلك الشاشة"
+        },
+        "battery": {
+          "title": "إيقاف على البطارية",
+          "desc": "في الحاسوب المحمول تتوقف عندما لا يكون موصولًا بالشاحن"
+        },
+        "optimize": {
+          "title": "تحسين الفيديو",
+          "desc": "ينشئ نسخة خفيفة بحجم الشاشة (30 إطارًا كحد أقصى، بلا صوت) ويشغلها"
+        }
+      },
+      "otaku": {
+        "title": "وضع الأوتاكو",
+        "desc": "خلفية Miku Nakano وخط آخر وزوايا أنعم. تُنزّل عند التفعيل، وعند الإيقاف يعود كل شيء كما كان",
+        "working": "جارٍ العمل…"
+      },
+      "auto_wallpaper": {
+        "title": "خلفيات تتغير وحدها",
+        "desc": "بين حين وآخر صورة عشوائية من مجلد الخلفيات",
+        "off": "معطل",
+        "m15": "كل 15 دقيقة",
+        "m30": "كل 30 دقيقة",
+        "h1": "كل ساعة",
+        "h3": "كل 3 ساعات"
       }
     },
     "theme_editor": {
@@ -1191,6 +1504,7 @@
         "text": "النص الرئيسي (Text)",
         "yellow": "أصفر (Yellow)"
       },
+      "edit_title": "تعديل السمة المخصصة",
       "default_name": "سمة مخصصة",
       "name_placeholder": "اسم السمة...",
       "preview": "معاينة",
@@ -1251,6 +1565,7 @@
         "overall_limit": "الحد اليومي الإجمالي للشاشة",
         "title": "إعدادات الرفاهية الرقمية",
         "overall_limit_desc": "أبلغني عندما يصل إجمالي وقت الشاشة إلى هذا الحد",
+        "add_app": "إضافة تطبيق",
         "no_limits": "لم يتم تعيين حدود للتطبيقات",
         "no_excluded": "لا توجد تطبيقات مستثناة",
         "picker_search": "ابحث عن التطبيقات...",
@@ -1258,6 +1573,18 @@
         "picker_apply": "تطبيق",
         "picker_cancel": "إلغاء"
       },
+      "day": "يوم",
+      "week": "أسبوع",
+      "screen_time": "وقت الشاشة",
+      "less_than_prev": "أقل بـ {time} من اليوم السابق",
+      "more_than_prev": "أكثر بـ {time} من اليوم السابق",
+      "same_as_prev": "مثل اليوم السابق",
+      "limit_progress": "{used} من الحد اليومي {limit}",
+      "limit_reached": "بلغت الحد اليومي {limit}",
+      "peak_hour": "ساعة الذروة",
+      "week_total": "مجموع الأسبوع",
+      "less": "أقل",
+      "more": "أكثر",
       "time_hm": "{h} س {m} د",
       "time_m": "{m} د",
       "today": "اليوم",
@@ -1320,6 +1647,10 @@
       "quiet": {
         "title": "ساعات الهدوء",
         "desc": "تأجيل التنبيهات غير العاجلة خلال هذه الساعات. ستستمر التحذيرات الرسمية الشديدة والعواصف الرعدية والجليد في الوصول",
+        "range": {
+          "title": "فترة الهدوء",
+          "desc": "اسحب المقابض لاختيار وقت حجز التنبيهات"
+        },
         "start": {
           "title": "بداية ساعات الهدوء",
           "desc": "الساعة المحلية، من 0 إلى 23"
@@ -1387,6 +1718,13 @@
           "desc": "متوقع تدهور جودة الهواء"
         }
       }
+    },
+    "reset": {
+      "button": "إعادة ضبط هذه الصفحة",
+      "done": "أُعيد ضبط الصفحة",
+      "undo": "تراجع",
+      "already": "هي كما جاءت من المصنع",
+      "failed": "تعذرت قراءة إعدادات المصنع"
     }
   },
   "installer": {
@@ -1407,14 +1745,55 @@
       "sddm_no_backend": "لم يتم العثور على Xorg ولا على مركّب Wayland مدعوم لشاشة تسجيل الدخول (kwin_wayland/weston) في /usr/local/bin أو /usr/bin أو /bin.",
       "sddm_skipped": "تم تخطي إعداد SDDM: لم يتم العثور على خادم عرض أو مركّب لشاشة تسجيل الدخول صالح للاستخدام. لم يتم تغيير مدير العرض الحالي."
     },
+    "gamma": {
+      "installing": "جارٍ تثبيت مرشح الضوء الأزرق Serpantinum...",
+      "up_to_date": "-> مرشح الضوء الأزرق Serpantinum {version} مثبت مسبقًا.",
+      "installed": "ثُبّت مرشح الضوء الأزرق Serpantinum {version}",
+      "install_failed": "فشل تثبيت مرشح الضوء الأزرق. لن يعمل حتى تثبته من github.com/ilyamiro/serpantinum-gamma.",
+      "download_failed": "تعذر تنزيل مرشح الضوء الأزرق، تم التخطي. يمكن تثبيته لاحقًا من github.com/ilyamiro/serpantinum-gamma.",
+      "checksum_failed": "المجموع التدقيقي للمرشح غير مطابق، تم التخطي.",
+      "unsupported_arch": "حزم المرشح الجاهزة متوفرة لـ x86_64 فقط، تم التخطي."
+    },
+    "core": {
+      "installing": "جارٍ تثبيت الخدمات الأساسية Serpantinum...",
+      "up_to_date": "-> الخدمات الأساسية Serpantinum {version} مثبتة مسبقًا.",
+      "installed": "ثُبّتت الخدمات الأساسية Serpantinum {version}",
+      "install_failed": "فشل تثبيت الخدمات الأساسية. لن يعمل استخدام النظام ومؤشرات المفاتيح والحافظة حتى تثبتها من github.com/ilyamiro/serpantinum-core.",
+      "download_failed": "تعذر تنزيل الخدمات الأساسية، تم التخطي. يمكن تثبيتها لاحقًا من github.com/ilyamiro/serpantinum-core.",
+      "checksum_failed": "المجموع التدقيقي للخدمات غير مطابق، تم التخطي.",
+      "unsupported_arch": "حزم الخدمات الجاهزة متوفرة لـ x86_64 فقط، تم التخطي."
+    },
     "deps": {
       "all_installed": "-> جميع الحزم مثبتة بالفعل! تخطي مرحلة تنزيل الحزم.",
       "install_failed": "فشل تثبيت {pkg}",
+      "quickshell_outdated": "إصدار Quickshell {version} قديم جدًا، المطلوب {minimum} أو أحدث. جارٍ التحديث...",
+      "quickshell_still_old": "ما زال Quickshell أقدم من {minimum}. حدّثه يدويًا وإلا فلن تفتح الإعدادات.",
       "install_ok": "تم تثبيت {pkg} بنجاح",
       "installing_pkg": "جارٍ تثبيت {pkg}...",
       "installing_title": "جارٍ تثبيت حزم النظام والاعتماديات...",
       "missing_count": "مفقود {count} من الاعتماديات",
-      "syncing": "جارٍ مزامنة وتحديث حزم النظام (pacman -Syyu)..."
+      "syncing": "جارٍ مزامنة وتحديث حزم النظام (pacman -Syyu)...",
+      "enabling_copr": "جارٍ تفعيل مستودع COPR {repo}...",
+      "enabling_terra": "جارٍ تفعيل مستودع Terra...",
+      "enabling_repo": "جارٍ تفعيل المستودع {repo}..."
+    },
+    "ski": {
+      "installing": "جارٍ تثبيت مدير الملفات Ski...",
+      "up_to_date": "-> Ski {version} مثبت مسبقًا.",
+      "installed": "ثُبّت Ski {version}",
+      "install_failed": "فشل تثبيت Ski",
+      "download_failed": "تعذر تنزيل Ski، تم التخطي. يمكنك تثبيته لاحقًا من github.com/ilyamiro/Ski.",
+      "checksum_failed": "المجموع التدقيقي لـ Ski غير مطابق، تم التخطي.",
+      "unsupported_arch": "حزم Ski الجاهزة متوفرة لـ x86_64 فقط، تم التخطي."
+    },
+    "audio": {
+      "installing": "جارٍ تثبيت محرك الصوت Serpantinum...",
+      "up_to_date": "-> محرك الصوت Serpantinum {version} مثبت مسبقًا.",
+      "installed": "ثُبّت محرك الصوت Serpantinum {version}",
+      "building": "لا يوجد محرك صوت جاهز لهذا النظام، جارٍ البناء من المصدر...",
+      "install_failed": "فشل تثبيت محرك الصوت. لن يعمل المعادل حتى تثبته من github.com/ilyamiro/serpantinum-audio.",
+      "download_failed": "تعذر تنزيل محرك الصوت، تم التخطي. يمكن تثبيته لاحقًا من github.com/ilyamiro/serpantinum-audio.",
+      "checksum_failed": "المجموع التدقيقي لمحرك الصوت غير مطابق، تم التخطي."
     },
     "os": {
       "default_os": "نظام لينكس",
@@ -1491,12 +1870,21 @@
       "access_denied": "تم رفض الوصول",
       "authenticating": "جارٍ التحقق...",
       "enter_pin": "أدخل رمز PIN",
+      "too_many_attempts": "محاولات كثيرة",
+      "no_answer": "لم يستجب النظام. اضغط Enter للمحاولة مجددًا.",
+      "pam_error": "تعذر التحقق من كلمة المرور. حاول مجددًا.",
+      "caps_lock": "مفتاح Caps Lock مفعّل",
       "locked": "مقفل"
+    },
+    "error": {
+      "title": "تعذر قفل الشاشة",
+      "body": "جلستك ما زالت مفتوحة. حاول مجددًا أو سجل الخروج."
     },
     "fingerprint": {
       "ready": "المس المستشعر",
       "not_recognized": "لم يتم التعرف على البصمة",
-      "recognized": "تم التعرف على البصمة"
+      "recognized": "تم التعرف على البصمة",
+      "blocked": "البصمة معطلة"
     },
     "unknown": "غير معروف",
     "redactor": {
@@ -1556,7 +1944,10 @@
       "apply": "تطبيق",
       "saved": "تم الحفظ",
       "dynamic": "ديناميكي",
-      "dynamic_active": "يتكيف مع صوتك"
+      "dynamic_active": "يتكيف مع صوتك",
+      "freq_hint": "نقرة: اكتب التردد · العجلة: اضبط · زر أيمن: احذف النطاق",
+      "add_band": "إضافة نطاق (حتى 16)",
+      "remove_band": "حذف هذا النطاق"
     },
     "audio": {
       "title": "الصوت",
@@ -1581,8 +1972,9 @@
     "equalizer": "معادل الصوت",
     "loading": "جارٍ التحميل...",
     "lyrics": "كلمات الأغنية",
+    "open_player": "▶ فتح Vortex Player",
     "no_lyrics": "لم يتم العثور على كلمات",
-    "nothing_playing": "لا يوجد شيء قيد التشغيل",
+    "nothing_playing": "لا يوجد تشغيل",
     "offline": "غير متصل",
     "presets": {
       "bass": "جهير",
@@ -1599,15 +1991,22 @@
     "select_local_file": "اختر ملفًا محليًا",
     "speaker": "مكبر الصوت",
     "unknown_artist": "فنان غير معروف",
+    "unknown_track": "مقطع غير معروف",
     "via_source": "عبر {source}"
   },
   "network": {
     "actions": {
       "scan": "بحث",
       "unpair": "إلغاء الاقتران",
-      "sign_in": "تسجيل الدخول"
+      "share_qr": "مشاركة (QR)",
+      "sign_in": "تسجيل الدخول",
+      "forget": "نسيان",
+      "forget_confirm": "نسيانها؟",
+      "forget_connected": "قطع الاتصال؟"
     },
     "status": {
+      "wrong_password": "كلمة المرور خاطئة",
+      "enterprise": "تتطلب هذه الشبكة اسم مستخدم وكلمة مرور. اضبطها مرة بالأمر «nmtui» في الطرفية ثم اتصل من هنا.",
       "calculating": "جارٍ الحساب...",
       "connected": "متصل",
       "current_device": "الجهاز الحالي",
@@ -1616,6 +2015,8 @@
       "hold": "انتظار...",
       "no_ip": "لا يوجد عنوان IP",
       "open": "مفتوحة",
+      "secure": "مؤمنة",
+      "enterprise_type": "مؤسسية",
       "powering_off": "جارٍ إيقاف التشغيل...",
       "powering_on": "جارٍ التشغيل...",
       "unknown": "غير معروف"
@@ -1636,22 +2037,59 @@
         "fallback_summary": "إشعار",
         "system": "النظام"
       },
+      "update": {
+        "fallback_summary": "يوجد تحديث",
+        "fallback_body": "يتوفر إصدار جديد من Serpantinum."
+      },
       "screenshot": {
         "badge": "لقطة شاشة",
         "click_to_open": "انقر لفتح مجلد لقطات الشاشة",
         "fallback_summary": "تم التقاط الشاشة"
+      },
+      "battery": {
+        "title": "البطارية"
       },
       "weather": {
         "fallback_body": "لا توجد تفاصيل متاحة.",
         "fallback_summary": "تقرير الطقس",
         "title": "الطقس"
       }
-    }
+    },
+    "urgent": "عاجل",
+    "focus": {
+      "one": "وصل إشعار واحد أثناء تركيزك",
+      "many": "إشعارات وصلت أثناء تركيزك: %1",
+      "where": "تنتظرك في لوحة الإشعارات."
+    },
+    "sharing": {
+      "one": "وصل إشعار واحد أثناء مشاركة الشاشة",
+      "many": "إشعارات وصلت أثناء مشاركة الشاشة: %1"
+    },
+    "game": {
+      "one": "وصل إشعار واحد أثناء لعبك",
+      "many": "وصلت %1 إشعارات أثناء لعبك",
+      "open": "اضغط لرؤيتها."
+    },
+    "reply": "ردّ…"
   },
   "polkit": {
     "default_description": "المصادقة مطلوبة لتشغيل هذا الإجراء كمستخدم متميز.",
     "default_message": "يطلب أحد التطبيقات صلاحيات إدارية.",
     "error_failed": "فشلت المصادقة. يُرجى المحاولة مجددًا.",
+    "enter_password": "أدخل كلمة المرور للمتابعة.",
+    "task": {
+      "time": "تفعيل الوقت التلقائي",
+      "bluetooth": "تشغيل Bluetooth",
+      "boot": "إزالة خدمة تبطئ الإقلاع",
+      "updates_lock": "فك تعليق التحديثات",
+      "disk": "تحرير مساحة على القرص",
+      "android": "تجهيز Android للألعاب",
+      "install": "تثبيت أو تحديث برامج",
+      "remove": "إزالة برامج",
+      "firewall": "السماح لتطبيق عبر الجدار الناري",
+      "vortex": "تغيير إعداد في Vortexine's OS",
+      "generic": "إجراء تغيير في النظام"
+    },
     "password_placeholder": "كلمة المرور",
     "title": "المصادقة مطلوبة"
   },
@@ -1808,7 +2246,17 @@
     "qr_not_found": "لم يتم العثور على رمز QR.",
     "qr_timeout": "انتهت مهلة الفحص أو فشل.",
     "select_region": "حدد المنطقة المراد التقاطها",
-    "video_mode": "انقر على تسجيل (يتولى المدخل تحديد المنطقة)"
+    "video_mode": "انقر على تسجيل (يتولى المدخل تحديد المنطقة)",
+    "long": {
+      "title": "لقطة طويلة",
+      "done": "تم النسخ. وحُفظت أيضًا في الصور/Capturas.",
+      "not_scrolled": "لم يكن هناك ما يمكن تمريره: حُفظ ما كان ظاهرًا.",
+      "stopped": "أوقفتَها: حُفظ ما تم التقاطه حتى الآن.",
+      "limit": "وصلت إلى أقصى ارتفاع: حُفظ ما تم التقاطه حتى هناك.",
+      "cut": "تعذّر الاستمرار في دمج اللقطات: حُفظ الجزء السليم.",
+      "not_saved": "نُسخت إلى الحافظة، لكن تعذّر حفظها على القرص.",
+      "failed": "تعذّر أخذ اللقطة الطويلة."
+    }
   },
   "start": {
     "made_by": "صُنع بواسطة @{author}",
@@ -1827,6 +2275,18 @@
       "full_title": "البطارية ممتلئة",
       "low_body": "مستوى البطارية عند {pct}%. يُرجى توصيل الشاحن.",
       "low_title": "البطارية منخفضة"
+    },
+    "network": {
+      "gone_title": "انقطع الإنترنت",
+      "gone_body": "أنت متصل بالشبكة لكن الإنترنت لا يصل. سأخبرك عند عودته.",
+      "back_title": "عاد الإنترنت",
+      "back_min": "انقطع مدة {n} دقيقة.",
+      "back_sec": "انقطع مدة {n} ثانية."
+    },
+    "device_battery": {
+      "unnamed": "جهازك",
+      "low_title": "{name}: البطارية منخفضة ({pct} %)",
+      "low_body": "اشحنه قريبًا حتى لا ينطفئ في منتصف العمل."
     }
   },
   "syspanel": {
@@ -1834,6 +2294,15 @@
       "hibernate_error_body": "وضع الإسبات غير متوفر على هذا النظام. يُرجى التحقق من تكوين الذاكرة التبادلية (swap).",
       "hibernate_error_title": "الإسبات غير متوفر",
       "system_name": "النظام"
+    },
+    "tiles": {
+      "night_light": "الإضاءة الليلية",
+      "caffeine": "كافيين",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "وضع الطيران",
+      "on": "مفعّل",
+      "off": "معطّل"
     },
     "battery": {
       "charging": "جارٍ الشحن",
@@ -1890,8 +2359,16 @@
       "update_available_title": "يتوفر تحديث: v{remote}"
     }
   },
+  "vista": {
+    "search": "اكتب للبحث عن نافذة",
+    "empty": "لا توجد نوافذ مفتوحة",
+    "no_match": "لا توجد نافذة مطابقة"
+  },
   "volumepopup": {
     "active_default": "الافتراضي النشط",
+    "unknown_device": "جهاز غير معروف",
+    "unknown_app": "تطبيق غير معروف",
+    "audio_stream": "دفق صوتي",
     "master_output_volume": "مستوى الصوت الرئيسي",
     "mute": "كتم",
     "no_active_streams": "لا توجد تدفقات صوتية نشطة",
@@ -1900,6 +2377,15 @@
       "inputs": "أجهزة الإدخال",
       "outputs": "أجهزة الإخراج",
       "streams": "التدفقات"
+    },
+    "salida": {
+      "bocinas": "مكبرات الصوت",
+      "audifonos": "سماعات الرأس",
+      "pantalla": "الشاشة",
+      "unica": "هذا هو مخرج الصوت الوحيد",
+      "ninguna": "لا يوجد أي مخرج صوت",
+      "fallo": "تعذّر تبديل مخرج الصوت",
+      "sin_sonido": "نظام الصوت لا يستجيب"
     }
   },
   "wallpaper": {
@@ -1908,6 +2394,7 @@
       "blue": "أزرق",
       "green": "أخضر",
       "monochrome": "أحادي اللون",
+      "history": "السجل",
       "orange": "برتقالي",
       "pink": "وردي",
       "purple": "بنفسجي",
@@ -1978,6 +2465,10 @@
       "left": "يسار",
       "right": "يمين"
     },
+    "style": {
+      "wave": "موجة",
+      "circle": "دائرة"
+    },
     "calendar": {
       "desc": "عرض التاريخ والوقت وجدول المواعيد",
       "name": "التقويم والساعة"
@@ -2043,6 +2534,10 @@
     },
     "settings": {
       "lyricsAlignment": "محاذاة الكلمات",
+      "usageStyle": "النمط",
+      "lineThickness": "السماكة",
+      "visualizerStyle": "نمط المرئيات",
+      "hideText": "إخفاء النص",
       "lyricsLines": "عدد الأسطر",
       "textContent": "النص"
     },
@@ -2062,7 +2557,8 @@
       "visualizer": "المرئيات الصوتية",
       "weather": "الطقس",
       "notes": "ملاحظات",
-      "text": "نص"
+      "text": "نص",
+      "html": "HTML"
     },
     "variants": {
       "analog": "عقارب",
@@ -2072,8 +2568,8 @@
       "default": "افتراضي",
       "digital": "رقمي",
       "full": "كامل",
-      "lockscreen": "Lockscreen",
-      "stretched": "Stretched",
+      "lockscreen": "شاشة القفل",
+      "stretched": "ممدود",
       "lumen": "لومن",
       "lyrics": "كلمات الأغاني",
       "material": "ماتيريال",
@@ -2082,7 +2578,8 @@
       "rect": "مستطيل",
       "round": "دائري",
       "rounded": "حواف مستديرة",
-      "simpleLyrics": "كلمات مبسطة"
+      "simpleLyrics": "كلمات مبسطة",
+      "circle": "دائرة"
     },
     "volume": {
       "desc": "إدارة أجهزة الصوت ومستويات الشدة",
@@ -2097,6 +2594,79 @@
     },
     "text": {
       "placeholder": "أدخل النص"
+    },
+    "user": {
+      "lock": "قفل"
+    },
+    "battery": {
+      "none": "لا توجد بطارية",
+      "ac": "موصول بالشاحن"
+    },
+    "keybinds": {
+      "name": "اختصارات لوحة المفاتيح",
+      "desc": "كل اختصارات Vortexine's OS (Super+F1)"
+    },
+    "juegos": {
+      "name": "ألعابك",
+      "desc": "Steam و Heroic وبقية ألعابك، بأغلفتها (Super+Shift+G)",
+      "short": "مكتبة الألعاب"
+    },
+    "htmlwidgets": {
+      "name": "أدوات HTML",
+      "desc": "برمج أدوات سطح المكتب الخاصة بك بلغة HTML بسيطة مع معاينة مباشرة"
+    },
+    "minecraft": {
+      "name": "تعديلات Minecraft",
+      "desc": "ثبّت تعديلات Modrinth و CurseForge في Prism أو TLauncher أو أي مجلد Minecraft"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "نقاط استعادة: ارجع إلى Hyprland والمظهر والشريط والأدوات السابقة إن تعطل شيء"
+    },
+    "novedades": {
+      "name": "الجديد",
+      "desc": "ما يقدمه أحدث إصدار من Vortexine's OS"
+    },
+    "arreglar": {
+      "name": "شيء لا يعمل",
+      "desc": "يفحص ويصلح الصوت والإنترنت و Wi-Fi و Bluetooth والقرص والوقت"
+    },
+    "onedrive": {
+      "desc": "ملفات OneDrive كمجلد (Microsoft و Office)"
+    },
+    "musica": {
+      "name": "المسرع والدوزان",
+      "desc": "السرعة والميزان والنقر؛ دوزن صوتك أو آلتك (صولفيج، غيتار)",
+      "short": "المسرع"
+    },
+    "apps_abiertas": {
+      "title": "التطبيقات المفتوحة",
+      "empty": "لا شيء",
+      "close": "إغلاق",
+      "go": "انتقال إلى"
+    },
+    "estudio": {
+      "name": "مؤقت الدراسة",
+      "desc": "بومودورو: فترات دراسة مع استراحات، بلا إشعارات أثناء الدراسة",
+      "short": "الدراسة"
+    },
+    "buscaminas": {
+      "name": "كانسة الألغام للمحترفين",
+      "desc": "كانسة ألغام بأرقام قياسية و 3BV/s وأوضاع للمعاناة: ضباب، ضد الوقت، بلا أعلام"
+    },
+    "notas": {
+      "save_failed": "لم يُحفظ: هل القرص ممتلئ؟",
+      "name": "ملاحظة سريعة",
+      "desc": "دوّن شيئًا على عجل؛ تُحفظ وحدها (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "المهام",
+      "desc": "واجباتك ومهامك المؤرخة من Obsidian؛ مع تذكير قبل يوم",
+      "short": "المهام"
+    },
+    "broken": {
+      "title": "تعذر فتح هذه اللوحة",
+      "body": "أحد ملفاتها تالف. شغّل «vortex actualizar» في الطرفية لإصلاحه."
     }
   },
   "gov_alerts": {
@@ -2233,5 +2803,373 @@
       "today": "ضباب اليوم. العظمى {max}، الصغرى {min}.",
       "tomorrow": "ضباب غداً. العظمى {max}، الصغرى {min}."
     }
+  },
+  "juegos": {
+    "title": "ألعابك",
+    "count": "الألعاب: {n}",
+    "count_one": "لعبة واحدة",
+    "loading": "جارٍ البحث عن ألعابك…",
+    "search": "ابحث عن لعبة…",
+    "empty": "لا توجد ألعاب بعد. ثبّتها من Steam أو Heroic (أو Flatpak من المتجر) وستظهر هنا.",
+    "no_match": "لا توجد لعبة مطابقة.",
+    "minutes": "{n} د",
+    "hours": "{n} س",
+    "hours_minutes": "{h} س {m} د",
+    "this_week": "{t} هذا الأسبوع",
+    "all_this_week": "المجموع هذا الأسبوع",
+    "week_total": "لعبت هذا الأسبوع {t}",
+    "history": "ساعات اللعب",
+    "last_today": "لُعبت اليوم",
+    "last_yesterday": "لُعبت أمس",
+    "last_days": "لُعبت قبل {n} أيام",
+    "last_date": "لُعبت في {d}",
+    "unnamed": "لعبة بلا اسم"
+  },
+  "htmlwidgets": {
+    "title": "أدوات HTML",
+    "intro": "برمج أدوات سطح المكتب بلغة HTML بسيطة. احفظ فتتحدث وحدها.",
+    "saved": "حُفظ: الأداة على سطح المكتب محدّثة الآن.",
+    "created": "أداة جديدة. عدّلها ثم انقر «ضع على المكتب».",
+    "placed": "تم: إنها في وسط الشاشة. انقلها أو غيّر حجمها من «تعديل الأدوات».",
+    "new": "أداة جديدة",
+    "none": "لا شيء بعد: انقر «أداة جديدة».",
+    "preview": "المعاينة",
+    "save": "حفظ",
+    "place": "ضع على المكتب",
+    "file": "الملف: {f}",
+    "empty_widget": "أنشئ واحدة في المشغل ← «أدوات HTML»",
+    "cheatsheet": "<b>ما يعمل</b><br>&lt;h1&gt;…&lt;h6&gt; عناوين<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/المسار/صورة.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; رابط<br><br><b>تُملأ وحدها</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>بلا JavaScript: لا تكاد تستهلك ذاكرة. Ctrl+S يحفظ."
+  },
+  "minecraft": {
+    "title": "تعديلات Minecraft",
+    "intro": "اختر Minecraft أولًا: لكل مشغل مجلده.",
+    "install_to": "التثبيت في:",
+    "other_folder": "مجلد آخر…",
+    "no_instances": "لم يُعثر على Minecraft. افتح المشغل مرة أو أضف مجلده عبر «مجلد آخر…».",
+    "search_placeholder": "ابحث في Modrinth: sodium, create, jei…",
+    "version": "الإصدار",
+    "any_loader": "أي محمّل",
+    "mods": "التعديلات",
+    "resourcepacks": "حزم الموارد",
+    "shaders": "المظللات",
+    "no_results": "لا شيء لهذا الإصدار. جرّب كلمة أخرى أو إصدارًا آخر.",
+    "offline": "تعذر الوصول إلى Modrinth. هل أنت متصل؟",
+    "by": "بواسطة",
+    "install": "تثبيت",
+    "installing": "جارٍ التثبيت…",
+    "installed": "مثبت",
+    "installed_in": "ثُبّت في",
+    "error": "لم ينجح الأمر.",
+    "cf_title": "1. نزّل التعديل من CurseForge",
+    "cf_help": "لا يسمح CurseForge لتطبيقات أخرى بالتثبيت، لذا يُفتح في المتصفح. اختر ملف إصدارك؛ وعندما يصل إلى التنزيلات يظهر أدناه.",
+    "cf_open": "فتح CurseForge",
+    "cf_downloads": "2. انقل ما نزّلته إلى",
+    "cf_empty": "لا توجد ملفات jar. أو zip. حديثة. نزّل واحدًا وسيظهر هنا.",
+    "move": "انقل إلى هناك",
+    "group": {
+      "categories": "الفئات",
+      "features": "الميزات",
+      "resolutions": "الدقة",
+      "performance_impact": "التأثير على الأداء"
+    },
+    "no_filters": "لا توجد مرشحات (هل أنت متصل؟)",
+    "clear_filters": "مسح المرشحات",
+    "cat": {
+      "adventure": "مغامرة",
+      "cursed": "ملعونة",
+      "decoration": "زينة",
+      "economy": "اقتصاد",
+      "equipment": "عتاد",
+      "food": "طعام",
+      "game-mechanics": "آليات اللعب",
+      "library": "مكتبات",
+      "magic": "سحر",
+      "management": "إدارة",
+      "minigame": "لعبة مصغرة",
+      "mobs": "كائنات",
+      "optimization": "تحسين الأداء",
+      "social": "اجتماعي",
+      "storage": "تخزين",
+      "technology": "تقنية",
+      "transportation": "نقل",
+      "utility": "أدوات مساعدة",
+      "worldgen": "توليد العالم",
+      "combat": "قتال",
+      "modded": "مع التعديلات",
+      "realistic": "واقعية",
+      "simplistic": "مبسطة",
+      "themed": "ذات طابع",
+      "tweaks": "تحسينات طفيفة",
+      "vanilla-like": "بأسلوب اللعبة الأصلي",
+      "audio": "صوت",
+      "blocks": "مكعبات",
+      "core-shaders": "المظللات الأساسية",
+      "entities": "كيانات",
+      "environment": "بيئة",
+      "fonts": "خطوط",
+      "gui": "واجهة",
+      "items": "عناصر",
+      "locale": "لغة",
+      "models": "نماذج",
+      "cartoon": "كرتونية",
+      "fantasy": "خيالية",
+      "semi-realistic": "شبه واقعية",
+      "atmosphere": "الأجواء",
+      "bloom": "توهج",
+      "colored-lighting": "إضاءة ملونة",
+      "foliage": "أوراق الشجر",
+      "path-tracing": "تتبع المسار",
+      "pbr": "PBR",
+      "reflections": "انعكاسات",
+      "shadows": "ظلال",
+      "high": "عالٍ",
+      "low": "منخفض",
+      "medium": "متوسط",
+      "potato": "حاسوب ضعيف",
+      "screenshot": "للقطات الشاشة"
+    }
+  },
+  "restore": {
+    "intro": "نقاط استعادة سطح المكتب: إن تعطل شيء فارجع إلى نقطة سابقة، كليًا أو جزئيًا.",
+    "manual_note": "نقطة يدوية",
+    "created": "حُفظت النقطة.",
+    "restored": "تم: رجعنا إلى تلك النقطة.",
+    "error": "لم ينجح الأمر.",
+    "note_placeholder": "ملاحظة (اختيارية)، مثل «قبل تغيير الشريط»",
+    "create": "إنشاء نقطة",
+    "empty": "لا توجد نقاط بعد. أنشئ الأولى؛ ومن الآن تُحفظ نقطة وحدها عند كل تغيير.",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "latest": "· الأحدث",
+    "changed": "تغيّر:",
+    "cancel": "إلغاء",
+    "go_back": "رجوع",
+    "what": "ما الذي يعود كما كان في هذه النقطة؟ تُحفظ الحالة الحالية أولًا، فيمكن التراجع.",
+    "hint": "إن لم يبدأ سطح المكتب: Ctrl+Alt+F3 ثم سجل الدخول واكتب «vortex emergencia».",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "الشريط والمظهر",
+      "widgets": "الأدوات",
+      "terminal": "الطرفية",
+      "apariencia": "مظهر التطبيقات",
+      "vortex": "Vortexine's",
+      "todo": "الكل"
+    },
+    "types": {
+      "manual": "من صنعك",
+      "auto": "تلقائية",
+      "inicio": "عند الدخول",
+      "actualizar": "قبل التحديث",
+      "antes": "قبل الرجوع",
+      "volver": "تم الرجوع"
+    }
+  },
+  "novedades": {
+    "title": "الجديد",
+    "empty": "لا توجد ملاحظات لهذا الإصدار."
+  },
+  "arreglar": {
+    "open_log": "فتح مع السجل",
+    "report": "إنشاء تقرير",
+    "report_making": "جارٍ الإنشاء…",
+    "title": "شيء لا يعمل؟",
+    "checking": "جارٍ فحص الحاسوب…",
+    "all_good": "يبدو كل شيء سليمًا.",
+    "all_good_notes": "كل شيء يعمل؛ وهناك ملاحظات.",
+    "one_problem": "وُجدت مشكلة واحدة.",
+    "problems": "المشكلات: {n}.",
+    "fix": "إصلاح",
+    "fixing": "جارٍ الإصلاح…",
+    "close_app": "إغلاق",
+    "speed_up": "تسريع",
+    "open": "فتح",
+    "again": "إعادة الفحص",
+    "hint": "إن استمر الخلل فإعادة تشغيل الحاسوب تحل أغلب الأمور."
+  },
+  "onedrive": {
+    "connecting": "جارٍ الاتصال…",
+    "not_connected": "غير متصل",
+    "not_mounted": "متصل، لكن المجلد غير متاح",
+    "connected_personal": "متصل · حساب شخصي",
+    "connected_work": "متصل · حساب عمل أو دراسة",
+    "connected": "متصل",
+    "browser": "فُتح المتصفح: سجل الدخول بحساب Microsoft وانقر «قبول». يصلح للحسابات الشخصية وحسابات العمل والدراسة.",
+    "browser_install": "إن طلب كلمة مرورك أولًا فلتثبيت ما يلزم OneDrive (في المرة الأولى فقط).",
+    "intro": "ملفات OneDrive كمجلد عادي باسم «OneDrive» في مجلدك الشخصي: افتح وعدّل واحفظ، وتُرفع وحدها. لا يُنزّل شيء حتى تفتحه.",
+    "connect": "ربط OneDrive",
+    "space": "المستخدم {u} من {t}",
+    "open_folder": "فتح المجلد",
+    "retry": "إعادة المحاولة",
+    "open_web": "فتح في الويب",
+    "shared_title": "هل شارك أحد معك شيئًا؟",
+    "shared_desc": "لا تظهر المشاركات وحدها في المجلد. في الويب اذهب إلى «المشتركة»، انقر بالزر الأيمن ثم «إضافة اختصار إلى ملفاتي»: فتظهر في مجلد OneDrive.",
+    "disconnect": "فصل OneDrive عن هذا الحاسوب"
+  },
+  "musica": {
+    "title": "المسرع والدوزان",
+    "metronome": "المسرع",
+    "tuner": "الدوزان",
+    "la440": "La = 440 Hz",
+    "bpm": "نبضة في الدقيقة",
+    "stop": "إيقاف",
+    "start": "بدء",
+    "tap": "انقر",
+    "keeps_playing": "يستمر بعد الإغلاق (Esc أو ✕). المسافة توقفه.",
+    "keys": "المسافة بدء/إيقاف · ↑↓ ←→ السرعة · T: انقر الإيقاع · F: الشكل التالي",
+    "note_names": "دو,دو♯,ري,ري♯,مي,فا,فا♯,صول,صول♯,لا,لا♯,سي",
+    "flat": "منخفضة",
+    "sharp": "مرتفعة",
+    "in_tune": "مضبوطة",
+    "go_up": "ارفع قليلًا",
+    "go_down": "اخفض قليلًا",
+    "no_mic": "لا أسمع الميكروفون. تحقق منه في لوحة الصوت.",
+    "sing": "غنِّ أو اعزف نغمة قرب الميكروفون.",
+    "fig_quarter": "سوداء",
+    "fig_eighth": "ذات السن",
+    "fig_triplet": "ثلاثيات",
+    "fig_sixteenth": "ذات السنين",
+    "fig_syncopation": "تأخير النبر"
+  },
+  "estudio": {
+    "title": "مؤقت الدراسة",
+    "subtitle": "ادرس على فترات مع استراحات. يستمر العد في الشريط.",
+    "ready": "جاهز",
+    "paused": "متوقف مؤقتًا",
+    "studying": "دراسة",
+    "resting": "استراحة",
+    "start": "بدء",
+    "resume": "متابعة",
+    "pause": "إيقاف مؤقت",
+    "skip_to_break": "استراحة الآن",
+    "skip_to_study": "ادرس الآن",
+    "option": "دقيقة دراسة / استراحة",
+    "dnd": "كتم الإشعارات أثناء الدراسة",
+    "today_none": "لا فترات دراسة اليوم بعد",
+    "today_one": "اليوم: فترة دراسة واحدة",
+    "today": "فترات الدراسة اليوم: {n}",
+    "app": "مؤقت الدراسة",
+    "break_title": "حان وقت الاستراحة",
+    "break_body": "استرح {m} دقيقة. فترات الدراسة اليوم: {n}.",
+    "long_break_body": "فترات الدراسة اليوم: {n}. استرح {m} دقيقة: انهض واشرب ماءً.",
+    "study_title": "عودة إلى الدراسة",
+    "study_body": "{m} دقيقة. أوقفه من الشريط أو اللوحة عند الانتهاء."
+  },
+  "buscaminas": {
+    "title": "كانسة الألغام للمحترفين",
+    "intro": "النقرة الأولى آمنة دائمًا. بعدها أنت وحظك.",
+    "diff": {
+      "facil": "سهل",
+      "medio": "متوسط",
+      "experto": "خبير",
+      "tryhard": "للمحترفين"
+    },
+    "mines_word": "ألغام",
+    "modifiers": "المعدلات:",
+    "mod": {
+      "sin_banderas": "بلا أعلام",
+      "contrarreloj": "ضد الوقت",
+      "niebla": "ضباب",
+      "muerte_subita": "موت مفاجئ"
+    },
+    "mod_desc": {
+      "sin_banderas": "افتح كل شيء دون تعليم أي لغم",
+      "contrarreloj": "ثانية لكل نقرة 3BV (1.5 في السهل والمتوسط): إن نفد الوقت خسرت",
+      "niebla": "تتلاشى الأرقام بعد 2.5 ثانية من فتحها: احفظها",
+      "muerte_subita": "علم حيث لا لغم وتخسر فورًا"
+    },
+    "again": "جديدة (R)",
+    "stat": {
+      "mines": "الألغام",
+      "time": "الوقت",
+      "left": "الوقت المتبقي",
+      "clicks": "النقرات",
+      "efficiency": "الكفاءة",
+      "best": "الرقم القياسي",
+      "won": "الفوز"
+    },
+    "no_flags_hint": "لا أعلام في هذا الوضع: افتح الباقي",
+    "new_record": "رقم قياسي جديد!",
+    "won": "فزت في %1 ث",
+    "timeout": "انتهى الوقت. R لجولة أخرى",
+    "lost": "بوم. R لجولة أخرى",
+    "ready": "انقر في أي مكان للبدء",
+    "controls": "الأيسر: فتح · الأيمن: علم · نقرة على رقم أو الأوسط: فتح الجوار · المسافة: علم/فتح · R: جديدة · 1-4: المستوى"
+  },
+  "recordatorios": {
+    "app": "تذكير",
+    "default_title": "تذكير",
+    "body": "تذكيرك من المشغل",
+    "missed": "كان موعده {hora}: كان الحاسوب مطفأ.",
+    "snooze": "بعد 5 دقائق",
+    "launcher_desc": "سأذكرك {falta} · Enter للحفظ",
+    "none": "لا توجد تذكيرات",
+    "none_hint": "اكتب «remind me in 20 min to …» لإنشاء تذكير",
+    "list_desc": "{falta} · Enter للحذف",
+    "saved": "حسنًا، سأذكرك",
+    "months_short": "يناير,فبراير,مارس,أبريل,مايو,يونيو,يوليو,أغسطس,سبتمبر,أكتوبر,نوفمبر,ديسمبر",
+    "today_at": "اليوم الساعة {hora}",
+    "tomorrow_at": "غدًا الساعة {hora}",
+    "day_after_at": "بعد غد الساعة {hora}",
+    "date_at": "في {dia} {mes} الساعة {hora}",
+    "in_less": "بعد أقل من دقيقة",
+    "in_min": "بعد {m} دقيقة",
+    "in_h": "بعد {h} ساعة",
+    "in_h_min": "بعد {h} س و{m} د",
+    "in_days": "بعد {d} أيام"
+  },
+  "notas": {
+    "title": "ملاحظة سريعة",
+    "file": "ملاحظة سريعة",
+    "saving": "جارٍ الحفظ…",
+    "saved": "حُفظت",
+    "save_failed": "لم يُحفظ: هل القرص ممتلئ؟",
+    "placeholder": "اكتب ما تشاء: تُحفظ وحدها.",
+    "where": "محفوظة في المستندات",
+    "copy": "نسخ الكل",
+    "open": "فتح في المحرر",
+    "to_obsidian": "إلى Obsidian",
+    "moved": "نُقلت إلى Obsidian",
+    "vault_folder": "ملاحظات سريعة"
+  },
+  "tareas": {
+    "title": "المهام",
+    "subtitle": "مهام اليوم والغد تظهر في الشريط، مع تذكير قبل يوم.",
+    "new": "مهمة جديدة… (Enter للإضافة)",
+    "today": "اليوم",
+    "tomorrow": "غدًا",
+    "day_after": "بعد غد",
+    "next_week": "بعد أسبوع",
+    "no_date": "بلا تاريخ",
+    "yesterday": "أمس",
+    "overdue": "متأخرة",
+    "bar_one": "مهمة واحدة",
+    "bar": "المهام: {n}",
+    "empty": "لا شيء معلق. اكتب مهمة أعلاه، أو ضع 📅 2026-11-03 على مهمة في ملاحظاتك.",
+    "saved_obsidian": "محفوظة في Obsidian (Tareas.md)",
+    "saved_file": "محفوظة في المستندات/Tareas.md",
+    "save_failed": "تعذر الحفظ",
+    "open": "فتح"
+  },
+  "bienvenida": {
+    "morning": "صباح الخير",
+    "afternoon": "مساء الخير",
+    "evening": "مساء الخير",
+    "music": "هل نتابع موسيقاك؟"
+  },
+  "cuentas": {
+    "in_days": "{nombre}: باقي {n} يوم",
+    "tomorrow": "{nombre} غدًا",
+    "today": "{nombre} اليوم",
+    "offer_desc": "{fecha} · اضغط Enter للعد التنازلي في الشريط",
+    "list_desc": "{fecha} · اضغط Enter لإزالته",
+    "none": "لا يوجد أي عد تنازلي",
+    "none_hint": "اكتب «exam on the 15th» لإنشاء واحد",
+    "remove": "إزالة؟",
+    "date_format": "dddd d MMMM",
+    "words_today": "اليوم",
+    "words_tomorrow": "غدا,غدًا",
+    "words_on": "يوم",
+    "words_next": "القادم",
+    "words_list": "العد التنازلي"
   }
 }

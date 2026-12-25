@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# vortex-terminal: abre la terminal (Super+T). Normalmente es solo «kitty»; la diferencia es que, si kitty se
+# cierra sola al abrir, no se queda callada:
+#   1. la intenta otra vez dibujando con el procesador (kitty necesita OpenGL 3.1 de la tarjeta);
+#   2. si tampoco, avisa con la razón que dio kitty, o con los errores de lectura del disco o la USB, si los hay.
+#
+#   vortex-terminal [argumentos de kitty]
+set -uo pipefail
+
+# Una falla al abrir es inmediata; si la ventana duró más que esto, sí abrió (y se cerró porque la cerraron).
+PRONTO="${VORTEX_TERMINAL_PRONTO:-10}"
+errores="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/vortex-terminal.XXXXXX")" || exec kitty "$@"
+trap 'rm -f "$errores"' EXIT
+
+# 0 si abrió. kitty termina con 1 si no pudo; con 0, la cerraron.
+abrir() {
+  local antes=$SECONDS codigo
+  "$@" 2>"$errores"; codigo=$?
+  ((codigo == 0 || SECONDS - antes >= PRONTO))
+}
+
+abrir kitty "$@" && exit 0
+abrir env LIBGL_ALWAYS_SOFTWARE=1 kitty "$@" && exit 0
+
+lectura="$({ dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null; } | grep -iE 'SQUASHFS error|I/O error|critical medium error' | tail -n 1)"
+if [[ -n "$lectura" ]]; then
+  razon="El disco o la memoria USB da errores al leer. Si estás probando desde la USB, grábala otra vez o usa otra. ($lectura)"
+else
+  razon="$(grep -v '^[[:space:]]*$' "$errores" | tail -n 2 | cut -c1-300)"
+fi
+notify-send -u critical -a "Vortexine's OS" "La terminal no pudo abrir" "${razon:-kitty se cerró sin decir por qué.}" 2>/dev/null
+echo "vortex-terminal: ${razon:-kitty se cerró sin decir por qué.}" >&2
+exit 1

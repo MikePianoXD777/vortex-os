@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
+import "../"
 import "Texto.js" as Texto
 
 Item {
@@ -34,8 +35,34 @@ Item {
 
     signal popupAdded(int uid, var notif)
 
+    // Los avisos que llegan callados durante una partida se cuentan aquí, donde llegan: al salir se
+    // resumen en uno (lo manda NotificationPopups) los que sigan sin ver.
+    property bool jugando: false
+    property var calladosJugando: ({})
+    signal resumenPartida(int cuantos)
+
+    onJugandoChanged: {
+        let n = 0;
+        if (!jugando) {
+            for (let i = 0; i < historyModel.count; i++) {
+                let d = historyModel.get(i);
+                if (calladosJugando[d.uid] && !d.read) n++;
+            }
+            // Sus ventanas seguían esperando escondidas: sin esto salían todas juntas al acabar.
+            for (let uid in calladosJugando) removePopup(Number(uid));
+        }
+        calladosJugando = ({});
+        if (n > 0) resumenPartida(n);
+    }
+
+    function anotarCallado(uid, urgencia) {
+        // Los urgentes sí salen encima del juego, y con el panel abierto ya los estás viendo.
+        if (jugando && urgencia !== 2 && !sysPanelOpen) calladosJugando[uid] = true;
+    }
+
     onSysPanelOpenChanged: {
         if (sysPanelOpen) {
+            calladosJugando = ({});
             popupsModel.clear();
             _resolveCache = {};
         }
@@ -74,7 +101,9 @@ Item {
 
         let resolved = {
             groupKey: entry ? entry.id : (appName || "system"),
-            displayName: entry ? entry.name : (rawAppName || "System"),
+            // Los avisos del clima los manda el propio shell con «Weather», que también dice de qué tipo son
+            displayName: appName === "weather" ? I18n.t("notifications.types.weather.title", "Weather")
+                : (entry ? entry.name : (rawAppName || "System")),
             icon: n.appIcon || (entry ? entry.icon : ""),
             desktopEntry: entry
         };
@@ -398,6 +427,7 @@ Item {
         if (textoNuevo && !avance) {
             historyModel.setProperty(i, "timestamp", ahora);
             historyModel.setProperty(i, "read", false);
+            root.anotarCallado(uid, n.urgency);
         }
         rebuildGroups();
 
@@ -448,6 +478,8 @@ Item {
         id: globalNotificationServer
         bodySupported: true
         actionsSupported: true
+        // Contestar desde el aviso (Telegram, y los mensajes del cel con KDE Connect): ver Notification.qml
+        inlineReplySupported: true
         imageSupported: true
 
         onNotification: (n) => {
@@ -490,6 +522,7 @@ Item {
             // su imagen): con los avisos de WhatsApp, Discord… crecía toda la sesión.
             root.recortarHistorial();
             root.vigilarCambios(n, currentUid);
+            root.anotarCallado(currentUid, n.urgency);
 
             if (!root.isStartup && !root.sysPanelOpen) {
                 popupsModel.insert(0, root.ventanaDe(currentUid, n, datos, now));

@@ -609,7 +609,8 @@ Rectangle {
             Text {
                 id: dateText
                 anchors.centerIn: parent
-                text: Qt.formatDate(root.now, "dddd, MMM d")
+                // Qt.formatDate con formato propio siempre sale en inglés.
+                text: root.now.toLocaleDateString(Qt.locale(), Qt.locale().name.startsWith("es") ? "dddd d 'de' MMMM" : "dddd, MMM d")
                 font.family: root.sansFont
                 font.pixelSize: 13 * s
                 font.weight: Font.Medium

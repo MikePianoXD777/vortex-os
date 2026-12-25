@@ -2416,6 +2416,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vortex-captura-larga"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "smithay-client-toolkit",
+ "vortex-core",
+ "wayland-client",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "vortex-codify"
 version = "0.1.0"
 dependencies = [

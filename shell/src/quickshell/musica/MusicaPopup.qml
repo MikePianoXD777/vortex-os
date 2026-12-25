@@ -336,6 +336,8 @@ Item {
                     text: window.t("title", "Metronome and tuner")
                     font.family: ThemeBackend.titleFont
                     font.pixelSize: window.s(18)
+                    fontSizeMode: Text.HorizontalFit // en algunos idiomas no cabe: primero se achica
+                    minimumPixelSize: window.s(12)
                     font.weight: ThemeBackend.pesoTitulo(Font.Bold)
                     color: ThemeBackend.text
                     elide: Text.ElideRight
@@ -545,7 +547,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(84)
                         font.weight: Font.Bold
-                        color: !window.hayNota ? ThemeBackend.overlay1
+                        color: !window.hayNota ? ThemeBackend.tenue
                              : Math.abs(window.lectura.cents) <= 5 ? ThemeBackend.green
                              : Math.abs(window.lectura.cents) <= 15 ? ThemeBackend.yellow : ThemeBackend.text
                     }
@@ -632,10 +634,10 @@ Item {
 
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: window.hayNota ? window.lectura.hz.toFixed(1) + " Hz · La = 440 Hz" : "La = 440 Hz"
+                    text: window.hayNota ? window.lectura.hz.toFixed(1) + " Hz · " + window.t("la440", "A = 440 Hz") : window.t("la440", "A = 440 Hz")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(12)
-                    color: ThemeBackend.overlay1
+                    color: ThemeBackend.tenue
                 }
 
                 Item { Layout.fillHeight: true }

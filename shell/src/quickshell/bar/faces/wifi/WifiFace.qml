@@ -279,7 +279,7 @@ BarFaceBase {
         let t = I18n.t(key);
         return t === key ? status : t;
     }
-    property string effectiveName: root.showEthernet ? root.ethStatusText(root.ethStatus) : ((root.isWifiOn ? (root.wifiSsid !== "" ? root.wifiSsid : "On") : "Off"))
+    property string effectiveName: root.showEthernet ? root.ethStatusText(root.ethStatus) : ((root.isWifiOn ? (root.wifiSsid !== "" ? root.wifiSsid : I18n.t("bar.on", "On")) : I18n.t("bar.off", "Off")))
     readonly property bool isActive: root.showEthernet ? (root.ethStatus === "Connected") : root.isWifiOn
 
     readonly property real pillLength: pillLoader.item ? (isVertical ? pillLoader.item.height : pillLoader.item.width) : 0

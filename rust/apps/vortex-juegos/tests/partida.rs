@@ -119,3 +119,79 @@ fn ayuda_y_partidas_cortas() {
     );
     assert!(!p.ruta(E).join("partidas.csv").exists() && !p.ruta(E).join("partida").exists());
 }
+
+#[test]
+fn una_partida_cortada_por_un_apagon_no_cuenta_el_rato_apagada() {
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    let p = Pc::nueva();
+    p.programa("hyprctl", "echo '{}'");
+    let estado = p.ruta(E).join("partida");
+    let csv = p.ruta(E).join("partidas.csv");
+    // Se apagó ayer a los 50 minutos de jugar; el archivo quedó abierto.
+    let visto = ahora() - 86_400;
+    let cortada = |juego: &str| {
+        p.poner(
+            format!("{E}/partida"),
+            &format!("inicio={}\njuego={juego}\n", visto - 3000),
+        );
+        let f = std::fs::File::options().write(true).open(&estado).unwrap();
+        f.set_modified(UNIX_EPOCH + Duration::from_secs(visto)).unwrap();
+    };
+    cortada("Celeste");
+    p.poner(
+        format!("{E}/partidas.csv"),
+        "fecha,juego,minutos\n2026-01-01 10:00,Ce",
+    );
+    assert_eq!(
+        p.correr(&mut partida(&p, &["terminar"])),
+        (0, String::new(), String::new())
+    );
+    assert!(!estado.exists());
+    let texto = std::fs::read_to_string(&csv).unwrap();
+    assert!(
+        texto.contains(",Ce\n") && texto.ends_with(",Celeste,50,,,,\n"),
+        "{texto}"
+    );
+
+    // Al empezar otra: la vieja se anota aparte y la nueva arranca de cero.
+    cortada("Hades");
+    assert_eq!(p.correr(&mut partida(&p, &["empezar"])).0, 0);
+    assert!(
+        std::fs::read_to_string(&csv)
+            .unwrap()
+            .ends_with(",Hades,50,,,,\n")
+    );
+    let nuevo = std::fs::read_to_string(&estado).unwrap();
+    let inicio: u64 = nuevo
+        .lines()
+        .next()
+        .unwrap()
+        .strip_prefix("inicio=")
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(ahora() - inicio < 30, "{nuevo}");
+    // El medidor renueva la señal de vida aunque no haya nada nuevo que anotar.
+    let f = std::fs::File::options().write(true).open(&estado).unwrap();
+    f.set_modified(SystemTime::now() - Duration::from_secs(3600))
+        .unwrap();
+    assert!(hasta(|| {
+        std::fs::metadata(&estado).unwrap().modified().unwrap() > SystemTime::now() - Duration::from_secs(60)
+    }));
+    p.correr(&mut partida(&p, &["terminar"]));
+
+    let (codigo, salida, _) = p.correr(&mut partida(&p, &["horas"]));
+    assert_eq!(codigo, 0);
+    let v: serde_json::Value = serde_json::from_str(&salida).unwrap();
+    let nombres: Vec<&str> = v["juegos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|j| j["juego"].as_str())
+        .collect();
+    assert_eq!(nombres.len(), 2, "{salida}");
+    assert!(
+        nombres.contains(&"Celeste") && nombres.contains(&"Hades"),
+        "{salida}"
+    );
+}

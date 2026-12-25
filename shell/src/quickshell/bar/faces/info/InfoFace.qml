@@ -27,7 +27,8 @@ Item {
 
     // Vortex 1.10: primero el temporizador de estudio (Estudio), con clic abre su panel.
     // Vortex 2.5: luego las tareas de hoy y mañana (Tareas), con clic abre las suyas.
-    readonly property var timerEntries: Estudio.barra.concat(Tareas.barra, TimerState.entries)
+    // Las cuentas regresivas del lanzador (Cuentas), con clic y otro clic se quitan.
+    readonly property var timerEntries: Estudio.barra.concat(Cuentas.barra, Tareas.barra, TimerState.entries)
     readonly property bool isTimerActive: timerEntries.length > 0
     readonly property color greenColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.green !== undefined) ? ThemeBackend.green : Qt.rgba(166/255, 227/255, 161/255, 1.0)
 
@@ -143,7 +144,7 @@ Item {
                         }
 
                         Text {
-                            text: timerItem.modelData.time
+                            text: root.isVertical && timerItem.modelData.corto ? timerItem.modelData.corto : timerItem.modelData.time
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 11 : 12) : (root.isCompact ? 11 : 12)) : (barWindow ? barWindow.cs(root.isCompact ? 13 : 14) : (root.isCompact ? 13 : 14))
                             font.weight: Font.Bold
@@ -153,10 +154,13 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -6
-                                enabled: timerItem.modelData.estudio === true || timerItem.modelData.tareas === true
+                                enabled: timerItem.modelData.estudio === true || timerItem.modelData.tareas === true || timerItem.modelData.cuenta !== undefined
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "toggle",
-                                    timerItem.modelData.tareas === true ? "tareas" : "estudio"])
+                                onClicked: {
+                                    if (timerItem.modelData.cuenta !== undefined) Cuentas.clicBarra(timerItem.modelData.cuenta);
+                                    else Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "toggle",
+                                        timerItem.modelData.tareas === true ? "tareas" : "estudio"]);
+                                }
                             }
                         }
                     }

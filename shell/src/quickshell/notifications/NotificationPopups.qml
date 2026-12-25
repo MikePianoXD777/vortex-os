@@ -99,7 +99,17 @@ PanelWindow {
     }
 
     exclusionMode: ExclusionMode.Ignore
-    focusable: false
+    // Solo toma el teclado mientras contestas un aviso (Notification.qml). Entra con «Exclusive» para que
+    // el campo quede listo al primer clic, y luego pasa a «OnDemand»: picar fuera lo suelta.
+    property int contestando: 0
+    property bool tecladoTomado: false
+    onContestandoChanged: {
+        tecladoTomado = false;
+        if (contestando > 0) soltarTeclado.restart();
+    }
+    Timer { id: soltarTeclado; interval: 250; onTriggered: popupWindow.tecladoTomado = true }
+    WlrLayershell.keyboardFocus: contestando === 0 ? WlrKeyboardFocus.None
+        : (tecladoTomado ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
     color: "transparent"
 
     implicitWidth: s(350)
@@ -110,7 +120,7 @@ PanelWindow {
 
     // 4.0: mientras hay una partida los avisos normales no salen encima del juego (van al panel de avisos);
     // solo los urgentes. «vortex modo-juego on/off» lo cambia por IPC (notificaciones jugando true|false).
-    property bool jugando: false
+    readonly property bool jugando: NotificationManager.jugando
     readonly property bool callado: dndEnabled || jugando || concentrado
 
     // 4.0: modo concentración solo. Con un editor, Obsidian, un PDF, la oficina o un video en pantalla
@@ -151,6 +161,16 @@ PanelWindow {
         function onPopupAdded(uid, notif) {
             if (popupWindow.concentrado && !popupWindow.dndEnabled && notif && notif.urgency !== 2) popupWindow.perdidasConcentrado++;
         }
+        function onResumenPartida(cuantos) {
+            if (popupWindow.dndEnabled) return;
+            // La marca x-vortex-abre hace que al picarle se abra el centro de avisos (Notification.qml),
+            // sin dejar un «notify-send --wait» esperando.
+            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", "notifications",
+                "-h", "string:x-vortex-abre:avisos",
+                cuantos === 1 ? I18n.t("notifications.game.one", "1 notification arrived while you were playing")
+                              : I18n.t("notifications.game.many", "%1 notifications arrived while you were playing").arg(cuantos),
+                I18n.t("notifications.game.open", "Tap to see them.")]);
+        }
     }
 
     property bool eraCompartiendo: false
@@ -175,7 +195,7 @@ PanelWindow {
         target: "notificaciones"
 
         function jugando(estado: bool): void {
-            popupWindow.jugando = estado;
+            NotificationManager.jugando = estado;
         }
 
         function compartiendo(estado: bool): void {
@@ -189,7 +209,7 @@ PanelWindow {
         command: ["sh", "-c", "m=\"${XDG_STATE_HOME:-$HOME/.local/state}/vortex/modo-juego\"; [ -e \"$m\" ] && [ \"$(stat -c %Y \"$m\")\" -ge $(( $(date +%s) - $(cut -d. -f1 /proc/uptime) )) ]"]
         running: true
         onExited: function(exitCode, exitStatus) {
-            popupWindow.jugando = exitCode === 0;
+            NotificationManager.jugando = exitCode === 0;
         }
     }
 
@@ -309,6 +329,10 @@ PanelWindow {
                     property bool isExpanded: typeLoader.item && typeLoader.item.expanded ? true : false
                     property bool isHovered: typeLoader.item && typeLoader.item.isHovered ? true : false
                     property bool isDragging: typeLoader.item && typeLoader.item.isDragging ? true : false
+                    readonly property bool contestando: !!typeLoader.item && typeLoader.item.contestando === true
+                    readonly property bool conBorrador: !!typeLoader.item && typeLoader.item.conBorrador === true
+                    onContestandoChanged: popupWindow.contestando += contestando ? 1 : -1
+                    Component.onDestruction: if (contestando) popupWindow.contestando--
 
                     property var actionArray: {
                         try {
@@ -339,7 +363,7 @@ PanelWindow {
                     Timer {
                         id: dismissTimer
                         interval: delegateWrapper.effectiveTimeout > 0 ? delegateWrapper.effectiveTimeout : 5000
-                        running: delegateWrapper.effectiveTimeout > 0 && !delegateWrapper.isHovered && !delegateWrapper.isExpanded && !delegateWrapper.isDragging
+                        running: delegateWrapper.effectiveTimeout > 0 && !delegateWrapper.isHovered && !delegateWrapper.isExpanded && !delegateWrapper.isDragging && !delegateWrapper.contestando && !delegateWrapper.conBorrador
                         repeat: false
                         onTriggered: popupWindow.removeNotif(delegateWrapper.popupUid)
                     }

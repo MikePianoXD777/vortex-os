@@ -243,7 +243,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰝚"
                             font.pixelSize: parent.width * 0.26
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                         }
                     }
 

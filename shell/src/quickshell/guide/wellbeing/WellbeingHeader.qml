@@ -12,7 +12,7 @@ RowLayout {
     readonly property bool inApp: header.tab.selectedAppClass !== "" && !header.tab.isSettingsView
     readonly property bool showNav: !header.tab.isSettingsView
     readonly property bool compact: width < rootObj.s(640)
-    readonly property color iconText: ThemeBackend.liquidGlass ? "#ffffff" : (ThemeBackend.overlay0)
+    readonly property color iconText: ThemeBackend.liquidGlass ? "#ffffff" : (ThemeBackend.tenue)
 
     Layout.fillWidth: true
     Layout.preferredHeight: rootObj.s(36)
@@ -59,7 +59,7 @@ RowLayout {
 
     Image {
         visible: header.inApp && header.tab.selectedAppIcon !== ""
-        source: (header.tab.selectedAppIcon && header.tab.selectedAppIcon !== "") ? (header.tab.selectedAppIcon.startsWith("/") ? "file://" + header.tab.selectedAppIcon : "image://icon/" + header.tab.selectedAppIcon) : ""
+        source: AppMatcher.icono(header.tab.selectedAppIcon)
         sourceSize: Qt.size(rootObj.s(22), rootObj.s(22))
         Layout.preferredWidth: rootObj.s(22)
         Layout.preferredHeight: rootObj.s(22)

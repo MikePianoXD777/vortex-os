@@ -506,7 +506,7 @@ GuideTab {
                 size: rootObj.s(28)
                 cornerRadius: rootObj.s(8)
                 accentColor: ThemeBackend.surface0
-                iconColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                iconColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                 autoToggle: false
                 flipped: actionCard.isCardOpen
                 onClicked: {
@@ -882,7 +882,7 @@ GuideTab {
                             buttonIcon: "󰐕"
                             iconFontSize: rootObj.s(14)
                             accentColor: ThemeBackend.surface0
-                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                             onClicked: {
                                 idleTabRoot.createNewAction();
                             }

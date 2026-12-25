@@ -368,6 +368,9 @@ fn abrir_chat() {
         .spawn();
 }
 
+/// Lo que espera a que vuelva su pantalla (un cambio de modo o un cable la quitan un momento).
+const SIN_VERLA: Duration = Duration::from_secs(3);
+
 /// La barra de abajo de Plasma cuando no se sabe cuánto mide (Hyprland sí lo dice).
 const BARRA_SIN_HYPRLAND: f32 = 48.0;
 
@@ -377,7 +380,7 @@ fn iniciar() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let _ = std::fs::write(archivo_pid(), std::process::id().to_string());
-    let r = correr();
+    let r = en_pantalla(correr, &std::thread::sleep);
     let _ = std::fs::remove_file(archivo_pid());
     match r {
         Ok(()) => ExitCode::SUCCESS,
@@ -424,14 +427,53 @@ struct Estado {
     mouse_quieto: f32,
     reloj: Instant,
     revision: f32,
-    salir: bool,
+    salir: Option<Fin>,
+    /// Desde cuándo Hyprland no enseña su pantalla.
+    perdida: Option<Instant>,
     /// La frase que ya se dijo en voz alta (para decir cada una una sola vez).
     frase_dicha: Option<&'static str>,
     /// La voz que está sonando (no se enciman dos).
     voz: Option<std::process::Child>,
 }
 
-fn correr() -> Result<(), String> {
+/// Por qué dejó de correr.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Fin {
+    /// La mandaste a descansar.
+    Despedida,
+    /// Se quedó sin su pantalla: la desconectaste, cambió de modo o se apagó.
+    SinPantalla,
+    /// Se cerró la sesión.
+    SinEscritorio,
+}
+
+/// Cuántas veces seguidas intenta volver, y desde cuándo se cuenta de nuevo.
+const INTENTOS: u32 = 6;
+const YA_ESTABLE: Duration = Duration::from_secs(60);
+
+/// Mantiene a la compañera en tu pantalla: solo se va si tú la mandas. Si pierde la suya vuelve en la que haya, y si
+/// al entrar el escritorio todavía no contesta, lo intenta otra vez (cada vez espera más: 2, 4, 6… segundos).
+fn en_pantalla(correr: impl Fn() -> Result<Fin, String>, dormir: &dyn Fn(Duration)) -> Result<(), String> {
+    let mut seguidas = 0;
+    loop {
+        let desde = Instant::now();
+        let r = correr();
+        if matches!(r, Ok(Fin::Despedida | Fin::SinEscritorio)) {
+            return Ok(());
+        }
+        seguidas = if desde.elapsed() > YA_ESTABLE {
+            1
+        } else {
+            seguidas + 1
+        };
+        if seguidas > INTENTOS {
+            return r.map(|_| ());
+        }
+        dormir(Duration::from_secs(2) * seguidas);
+    }
+}
+
+fn correr() -> Result<Fin, String> {
     let pantallas = hypr::pedir("monitors")
         .map(|v| hypr::pantallas(&v))
         .unwrap_or_default();
@@ -456,14 +498,16 @@ fn correr() -> Result<(), String> {
     });
 
     let Ok(conn) = Connection::connect_to_env() else {
-        return x11::correr();
+        return x11::correr().map(|()| Fin::Despedida);
     };
     let (globales, mut cola) = registry_queue_init(&conn).map_err(|e| e.to_string())?;
     let qh: QueueHandle<Estado> = cola.handle();
     let compositor = CompositorState::bind(&globales, &qh).map_err(|e| e.to_string())?;
     let capas = match LayerShell::bind(&globales, &qh) {
         Ok(c) => c,
-        Err(_) if sin_hypr && std::env::var_os("DISPLAY").is_some() => return x11::correr(),
+        Err(_) if sin_hypr && std::env::var_os("DISPLAY").is_some() => {
+            return x11::correr().map(|()| Fin::Despedida);
+        }
         Err(e) => return Err(format!("sin layer-shell: {e}")),
     };
     let shm = Shm::bind(&globales, &qh).map_err(|e| e.to_string())?;
@@ -519,7 +563,8 @@ fn correr() -> Result<(), String> {
         mouse_quieto: 0.0,
         reloj: Instant::now(),
         revision: 10.0,
-        salir: false,
+        salir: None,
+        perdida: None,
         frase_dicha: None,
         voz: None,
     };
@@ -586,23 +631,27 @@ fn correr() -> Result<(), String> {
             TimeoutAction::ToDuration(Duration::from_millis(espera))
         })
         .map_err(|e| e.to_string())?;
-    while !estado.salir {
-        bucle.dispatch(None, &mut estado).map_err(|e| e.to_string())?;
+    loop {
+        if let Some(fin) = estado.salir {
+            return Ok(fin);
+        }
+        if bucle.dispatch(None, &mut estado).is_err() {
+            return Ok(Fin::SinEscritorio);
+        }
     }
-    Ok(())
 }
 
 impl Estado {
     fn actualizar_entorno(&mut self) {
-        if let Some(p) = hypr::pedir("monitors")
-            .map(|v| hypr::pantallas(&v))
-            .and_then(|ps| ps.into_iter().find(|p| p.nombre == self.pantalla.nombre))
-        {
-            self.pantalla = p;
-        } else if hypr::pedir("version").is_some() {
-            // Hyprland responde pero la pantalla ya no está (la desconectaste).
-            self.salir = true;
-            return;
+        // Sin respuesta (Hyprland ocupado, o no es Hyprland) no se sabe nada: sigue con lo que ya sabía.
+        if let Some(pantallas) = hypr::pedir("monitors").map(|v| hypr::pantallas(&v)) {
+            if let Some(p) = pantallas.into_iter().find(|p| p.nombre == self.pantalla.nombre) {
+                self.pantalla = p;
+                self.perdida = None;
+            } else if self.perdida.get_or_insert_with(Instant::now).elapsed() > SIN_VERLA {
+                self.salir = Some(Fin::SinPantalla);
+                return;
+            }
         }
         let clientes = hypr::pedir("clients").unwrap_or_default();
         let activa = hypr::pedir("activewindow").unwrap_or_default();
@@ -643,7 +692,7 @@ impl Estado {
         }
         self.mascota.paso(dt, &self.entorno);
         if self.mascota.terminar {
-            self.salir = true;
+            self.salir = Some(Fin::Despedida);
             return;
         }
         // La ventana no se sale de arriba: la pisada nunca queda más arriba que el ancla.
@@ -866,7 +915,8 @@ impl OutputHandler for Estado {
 
 impl LayerShellHandler for Estado {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &LayerSurface) {
-        self.salir = true;
+        // Hyprland cierra su ventana al quitarse la pantalla.
+        self.salir = Some(Fin::SinPantalla);
     }
     fn configure(
         &mut self,
@@ -935,3 +985,44 @@ delegate_seat!(Estado);
 delegate_pointer!(Estado);
 delegate_layer!(Estado);
 delegate_registry!(Estado);
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+
+    /// Corre `en_pantalla` con esos finales (el último se repite) y dice cuántas veces salió y cuánto esperó.
+    fn con(finales: &[Result<Fin, String>]) -> (Result<(), String>, usize, Vec<u64>) {
+        let (veces, esperas) = (Cell::new(0), RefCell::new(Vec::new()));
+        let r = en_pantalla(
+            || {
+                let i = veces.replace(veces.get() + 1);
+                finales[i.min(finales.len() - 1)].clone()
+            },
+            &|d| esperas.borrow_mut().push(d.as_secs()),
+        );
+        (r, veces.get(), esperas.into_inner())
+    }
+
+    #[test]
+    fn solo_se_va_si_la_mandas_o_se_cierra_la_sesion() {
+        assert_eq!(con(&[Ok(Fin::Despedida)]), (Ok(()), 1, vec![]));
+        assert_eq!(con(&[Ok(Fin::SinEscritorio)]), (Ok(()), 1, vec![]));
+    }
+
+    #[test]
+    fn vuelve_si_pierde_la_pantalla_o_el_escritorio_aun_no_contesta() {
+        let finales = [
+            Err("sin layer-shell".into()),
+            Ok(Fin::SinPantalla),
+            Ok(Fin::Despedida),
+        ];
+        assert_eq!(con(&finales), (Ok(()), 3, vec![2, 4]));
+    }
+
+    #[test]
+    fn no_insiste_para_siempre() {
+        let (r, veces, _) = con(&[Err("no hay pantalla".into())]);
+        assert_eq!((r, veces), (Err("no hay pantalla".into()), 7));
+    }
+}

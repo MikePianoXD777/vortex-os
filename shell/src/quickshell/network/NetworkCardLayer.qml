@@ -204,7 +204,24 @@ Item {
 
             property real myFillLevel: isCurrentlyConnected ? 1.0 : 0.0
 
+            // La red que este botón puede olvidar: el de «Olvidar» de la red en uso, o la tarjeta de una guardada.
+            readonly property string redOlvidable: {
+                if (window.activeMode !== "wifi") return "";
+                let c = typeof cmdStr !== "undefined" ? cmdStr : "";
+                if (c.indexOf("WIFI_FORGET_") === 0) return c.substring(12);
+                let suelta = typeof isInfoNode !== "undefined" && !isInfoNode && typeof action !== "undefined" && action === "";
+                return suelta && itemId.indexOf("action_") !== 0 ? itemId : "";
+            }
+            readonly property bool porOlvidar: redOlvidable !== "" && window.olvidarSsid === redOlvidable
+            readonly property bool conPapelera: redOlvidable !== "" && redOlvidable === itemId && (isCardHovered || porOlvidar)
+
             property string myButtonText: {
+                if (porOlvidar) {
+                    // El botón de la red en uso avisa de que te vas a quedar sin conexión
+                    return redOlvidable === itemId
+                        ? I18n.t("network.actions.forget_confirm", "¿Olvidar?")
+                        : I18n.t("network.actions.forget_connected", "¿Desconectar?");
+                }
                 let n = typeof model !== "undefined" && model !== null && model.name !== undefined ? model.name : (typeof name !== "undefined" && name !== null ? name : "");
                 return n !== "" ? n : (typeof ssid !== "undefined" ? ssid : "");
             }
@@ -228,7 +245,9 @@ Item {
                 let currentMac = typeof mac !== "undefined" ? mac : "";
                 let currentIsInfoNode = typeof isInfoNode !== "undefined" ? isInfoNode : false;
 
-                if (currentCmd === "TOGGLE_VIEW") {
+                if (porOlvidar || currentCmd.indexOf("WIFI_FORGET_") === 0) {
+                    window.pedirOlvidar(redOlvidable);
+                } else if (currentCmd === "TOGGLE_VIEW") {
                     floatCardDelegateContainer.isCardHovered = false;
                     window.hoveredCardCount = 0;
                     window.showInfoView = !window.showInfoView;
@@ -367,7 +386,7 @@ Item {
 
                         MarqueeText {
                             id: marqueeClip
-                            width: floatCardDelegateContainer.width - window.s(20) - (overlayIcon.visible ? overlayIcon.implicitWidth + window.s(6) : 0)
+                            width: floatCardDelegateContainer.width - window.s(20) - (overlayIcon.visible ? overlayIcon.implicitWidth + window.s(6) : 0) - (floatCardDelegateContainer.conPapelera ? window.s(24) : 0)
                             height: parent.height
                             text: myButtonText
                             font.family: ThemeBackend.fontFamily
@@ -452,6 +471,32 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            Rectangle {
+                visible: floatCardDelegateContainer.conPapelera
+                anchors.right: parent.right
+                anchors.rightMargin: window.s(8)
+                anchors.verticalCenter: parent.verticalCenter
+                width: window.s(26); height: window.s(26)
+                radius: width / 2
+                color: papeleraMa.containsMouse || floatCardDelegateContainer.porOlvidar ? ThemeBackend.red : ThemeBackend.surface1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰆴"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: window.s(15)
+                    color: papeleraMa.containsMouse || floatCardDelegateContainer.porOlvidar ? ThemeBackend.crust : ThemeBackend.text
+                }
+
+                MouseArea {
+                    id: papeleraMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: window.pedirOlvidar(floatCardDelegateContainer.redOlvidable)
                 }
             }
         }

@@ -100,6 +100,10 @@ Item {
 
     readonly property string activeOutputName: Audio.activeOutputName
 
+    // Las apps que suenan (sin las que graban ni la salida del ecualizador)
+    readonly property var sonando: Audio.apps.filter(n => n.properties?.["media.class"] === "Stream/Output/Audio"
+        && n.properties?.["node.name"] !== "vortex_eq_salida")
+
     readonly property string activeInputName: {
         const source = Audio.defaultSource;
         return source && source.name ? source.name : "";
@@ -442,7 +446,7 @@ Item {
                                 buttonIcon: window.activeMute || window.activeVol === 0 ? "󰖁" : (window.activeVol > 50 ? "󰕾" : "󰖀")
                                 iconFontSize: window.s(15)
                                 accentColor: ThemeBackend.surface1
-                                textColor: isHoveredOrHighlighted ? ThemeBackend.text : (window.activeMute ? ThemeBackend.overlay0 : ThemeBackend.subtext0)
+                                textColor: isHoveredOrHighlighted ? ThemeBackend.text : (window.activeMute ? ThemeBackend.tenue : ThemeBackend.subtext0)
                                 onClicked: Audio.toggleMute(window.activeNode)
                             }
 
@@ -532,7 +536,8 @@ Item {
                             NumberAnimation { properties: "scale,opacity"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
                         }
 
-                        model: window.activeTab === "outputs" ? Audio.outputs : (window.activeTab === "inputs" ? Audio.inputs : Audio.apps)
+                        // Con las salidas van las apps que están sonando: su volumen está a la mano, sin cambiar de pestaña
+                        model: window.activeTab === "outputs" ? Audio.outputs.concat(window.sonando) : (window.activeTab === "inputs" ? Audio.inputs : Audio.apps)
 
                         Item {
                             width: contentList.width; height: contentList.height
@@ -541,7 +546,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: window.s(8)
                                 Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.iconFont; font.pixelSize: window.s(28); color: ThemeBackend.surface2; text: "󰖁" }
-                                Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(13); color: ThemeBackend.overlay0; text: I18n.t("volumepopup.no_active_streams") }
+                                Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(13); color: ThemeBackend.tenue; text: I18n.t("volumepopup.no_active_streams") }
                             }
                         }
 
@@ -550,10 +555,16 @@ Item {
                             width: contentList.width
 
                             readonly property PwNode node: modelData
+                            readonly property bool esApp: !!node && Audio.apps.indexOf(node) !== -1
+                            readonly property string iconoApp: {
+                                if (!esApp) return "";
+                                let id = AppMatcher.resolve(Audio.getNodeAppName(node)), e = id !== "" ? AppMatcher.entry(id) : null;
+                                return e && e.icon ? Quickshell.iconPath(e.icon, true) : "";
+                            }
                             readonly property bool isActiveNode: !!ListView.view && (ListView.view.tab === "outputs" ? (!!node && node.name === ListView.view.outputName) : (ListView.view.tab === "inputs" ? (!!node && node.name === ListView.view.inputName) : false))
                             readonly property int nodeVol: node && node.audio ? Math.round(node.audio.volume * 100) : 0
                             readonly property bool nodeMute: node && node.audio ? node.audio.muted : false
-                            readonly property string nodeDesc: !!ListView.view && ListView.view.tab === "apps" ? Audio.getNodeAppName(node) : Audio.getNodeName(node)
+                            readonly property string nodeDesc: esApp ? Audio.getNodeAppName(node) : Audio.getNodeName(node)
                             readonly property string nodeNameStr: Audio.getNodeSubDesc(node)
 
                             property bool isLoaded: false
@@ -610,10 +621,10 @@ Item {
                             MouseArea {
                                 id: cardMa
                                 anchors.fill: parent
-                                hoverEnabled: window.activeTab !== "apps"
-                                cursorShape: window.activeTab !== "apps" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                hoverEnabled: !delegateRoot.esApp
+                                cursorShape: !delegateRoot.esApp ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: {
-                                    if (window.activeTab !== "apps" && !delegateRoot.isActiveNode) {
+                                    if (!delegateRoot.esApp && !delegateRoot.isActiveNode) {
                                         if (window.activeTab === "outputs") Audio.setDefaultOutput(delegateRoot.node);
                                         else if (window.activeTab === "inputs") Audio.setDefaultInput(delegateRoot.node);
                                     }
@@ -632,13 +643,23 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: window.s(10)
 
+                                    Image {
+                                        visible: delegateRoot.iconoApp !== ""
+                                        source: delegateRoot.iconoApp
+                                        sourceSize: Qt.size(48, 48)
+                                        asynchronous: true
+                                        Layout.preferredWidth: window.s(24)
+                                        Layout.preferredHeight: window.s(24)
+                                    }
+
                                     Text {
+                                        visible: delegateRoot.iconoApp === ""
                                         font.family: ThemeBackend.iconFont; font.pixelSize: window.s(18)
                                         color: isActiveNode && !delegateGlass.active ? ThemeBackend.crust : ThemeBackend.text
                                         Behavior on color { ColorAnimation { duration: 250 } }
                                         text: {
                                             if (window.activeTab === "inputs") return "󰍬";
-                                            if (window.activeTab === "apps") return "󰎆";
+                                            if (delegateRoot.esApp) return "󰎆";
                                             if (delegateRoot.nodeDesc.toLowerCase().indexOf("headset") !== -1 || delegateRoot.nodeDesc.toLowerCase().indexOf("headphones") !== -1) return "󰋎";
                                             return "󰓃";
                                         }
@@ -677,7 +698,7 @@ Item {
                                         buttonIcon: delegateRoot.nodeMute || delegateRoot.nodeVol === 0 ? "󰖁" : (delegateRoot.nodeVol > 50 ? "󰕾" : "󰖀")
                                         iconFontSize: window.s(14)
                                         accentColor: ThemeBackend.surface1
-                                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (delegateRoot.nodeMute ? ThemeBackend.overlay0 : ThemeBackend.subtext0)
+                                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (delegateRoot.nodeMute ? ThemeBackend.tenue : ThemeBackend.subtext0)
                                         onClicked: Audio.toggleMute(delegateRoot.node)
                                     }
 

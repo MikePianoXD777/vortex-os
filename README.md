@@ -220,7 +220,8 @@ quitaron (Super+F ya no abre Firefox: ahora es pantalla completa y Firefox es Su
 | Super+P | fijar en todos los escritorios |
 | `Super+Alt+\` | imagen en imagen (flotante, chica, en la esquina) |
 | `Ctrl+Super+\` / `Ctrl+Super+Alt+\` | centrar / tamaño normal (55 × 70 %) y centrar |
-| Alt+Tab (con Shift, al revés) | ciclar ventanas |
+| Alt+Tab (con Shift, al revés) | un toque, la ventana anterior; mantener Alt enseña todas en vivo y al soltar vas (`vortex alt-tab clasico`: como antes) |
+| Super+Tab | todas tus ventanas y escritorios: escribe para buscar, flechas, Enter, clic de en medio cierra |
 | Ctrl+Alt+Tab | ciclar los grupos |
 | Super+, / Super+U / Super+Shift+, | agrupar en pestañas / sacar del grupo / bloquear el grupo |
 

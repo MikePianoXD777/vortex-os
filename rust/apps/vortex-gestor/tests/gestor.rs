@@ -631,6 +631,29 @@ fn reinicio_recupera_el_modo_juego_propio() {
     assert!(!m.marca("modo-juego").exists());
 }
 
+/// En una PC muy cargada `vortex modo-juego on` se pasa del plazo y queda a medias: con la marca puesta, también lo
+/// quita el gestor. Antes nadie lo quitaba.
+#[test]
+fn el_modo_juego_a_medias_tambien_se_quita() {
+    let mut m = mundo_base();
+    m.hypr.activa(4001, "aaa1", "kitty", "none");
+    m.conf("DEPURAR=1\n");
+    std::fs::write(m.p().join("bin/modo-juego-a-medias"), "").unwrap();
+    m.iniciar();
+    esperar("kitty enfocada", || m.est("foco_pid=4001"));
+    m.hypr.activa(4002, "bbb2", "steam_app_570", "none");
+    m.hypr.evento(&["activewindowv2>>bbb2"]);
+    esperar("el modo juego quedó puesto y es suyo", || {
+        m.est("modo_juego=propio")
+    });
+
+    m.hypr.activa(4001, "aaa1", "kitty", "none");
+    m.hypr.evento(&["closewindow>>bbb2", "activewindowv2>>aaa1"]);
+    esperar("se quita al cerrar el juego", || {
+        m.cuenta("vortex.log", "modo-juego off") == 1
+    });
+}
+
 /// 4.4: al compartir la pantalla (Discord, OBS, el navegador) el shell calla las notificaciones, y al terminar
 /// (o si el gestor se apaga a medias) las devuelve.
 #[test]
@@ -643,15 +666,22 @@ fn compartir_pantalla_calla_las_notificaciones() {
     m.iniciar();
     esperar("kitty enfocada", || m.est("foco_pid=4001"));
 
+    // Copiar una sola ventana (la vista de ventanas) no es compartir la pantalla.
+    m.hypr
+        .evento(&["screencast>>1,window", "screencast>>0,window", "screencast>>1,1"]);
+    dormir(300);
+    assert_eq!(m.cuenta("qs.log", "compartiendo"), 0);
+
     m.hypr.evento(&["screencast>>1,0"]);
     esperar("se avisa al shell que se comparte", || {
         m.en_log("qs.log", "call notificaciones compartiendo true")
     });
     assert!(m.est("compartiendo=1"), "{}", m.estado());
-    // Repetido no vuelve a llamar al shell.
-    m.hypr.evento(&["screencast>>1,1"]);
+    // Repetido no vuelve a llamar al shell, y que termine la copia de una ventana no lo da por terminado.
+    m.hypr.evento(&["screencast>>1,monitor", "screencast>>0,window"]);
     dormir(300);
     assert_eq!(m.cuenta("qs.log", "compartiendo true"), 1);
+    assert_eq!(m.cuenta("qs.log", "compartiendo false"), 0);
 
     m.hypr.evento(&["screencast>>0,0"]);
     esperar("se le devuelven las notificaciones", || {

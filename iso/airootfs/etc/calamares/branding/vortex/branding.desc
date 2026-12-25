@@ -12,9 +12,9 @@ navigation: widget
 strings:
   productName: "Vortexine's OS"
   shortProductName: "Vortexine's"
-  version: "5.1.9"
+  version: "5.2.0"
   shortVersion: "5.1"
-  versionedName: "Vortexine's OS 5.1.9"
+  versionedName: "Vortexine's OS 5.2.0"
   shortVersionedName: "Vortexine's 5.1"
   bootloaderEntryName: "Vortexine's OS"
   productUrl: "https://github.com/MikePianoXD777/vortex-os"

@@ -200,30 +200,7 @@ Item {
                 let target = !nightLightBtn.isActive;
                 nightLightBtn.isActive = target;
 
-                let monNames = [];
-                let ds = typeof Config !== "undefined" ? Config.getSetting("display", {"monitors": {}}) : {"monitors": {}};
-                let mons = (ds && ds.monitors) ? ds.monitors : {};
-                for (let m in mons) {
-                    if (monNames.indexOf(m) === -1) {
-                        monNames.push(m);
-                    }
-                }
-                if (typeof Quickshell !== "undefined" && Quickshell.screens) {
-                    for (let i = 0; i < Quickshell.screens.length; i++) {
-                        let scr = Quickshell.screens[i];
-                        if (scr && scr.name && monNames.indexOf(scr.name) === -1) {
-                            monNames.push(scr.name);
-                        }
-                    }
-                }
-
-                if (monNames.length > 0) {
-                    for (let i = 0; i < monNames.length; i++) {
-                        Gamma.setEnabled(monNames[i], target);
-                    }
-                } else {
-                    Gamma.setEnabled("", target);
-                }
+                Gamma.setAll(target);
                 nightLightBtn.updateState();
             }
 

@@ -174,7 +174,7 @@ Item {
             if (e && e.icon) ic = String(e.icon);
         }
         if (ic === "") ic = String(appId).toLowerCase();
-        let src = (ic.startsWith("/")) ? "file://" + ic : (ic.indexOf("://") !== -1 ? ic : "image://icon/" + ic);
+        let src = AppMatcher.icono(ic) || AppMatcher.icono("application-x-executable");
         cache[appId] = src;
         return src;
     }
@@ -193,7 +193,8 @@ Item {
             let id = (t.wayland && t.wayland.appId) ? t.wayland.appId : (t.lastIpcObject && t.lastIpcObject["class"] ? t.lastIpcObject["class"] : "");
             if (!id || vistos[id]) continue;
             vistos[id] = true;
-            out.push(iconForApp(id));
+            let icono = iconForApp(id);
+            if (icono !== "") out.push(icono);
         }
         return out.join("|");
     }

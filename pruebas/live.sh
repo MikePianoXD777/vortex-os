@@ -290,6 +290,59 @@ MANTENER=1 instalar "de"
 probar "al abrirlo otra vez en el mismo arranque no pisa la que se eligió" no_contiene "$T/inst/sudo.log" "set-x11-keymap"
 probar "pero Calamares abre" contiene "$T/inst/sudo.log" "calamares"
 
+# Si la instalación falla, el registro se abre solo; si salió bien (o falló en un intento anterior), no.
+cp "$T/inst/shim/sudo" "$T/inst/sudo-de-antes"
+cat >>"$T/inst/shim/sudo" <<EOF
+[[ "\$2" == cat ]] && cat "$T/inst/registro"
+exit 0
+EOF
+printf '#!/usr/bin/env bash\necho "${LC_ALL:-}" >"%s"\ncat >"%s"\n' "$T/inst/ventana-idioma" "$T/inst/ventana" >"$T/inst/shim/zenity"; chmod +x "$T/inst/shim/zenity"
+printf '%s\n' '=== START CALAMARES 3.4.2' 'ERROR: Installation failed: "de antes"' '=== START CALAMARES 3.4.2' 'todo bien' >"$T/inst/registro"
+rm -f "$T/inst/ventana"; instalar "n/a"
+probar "instalación buena: no abre el registro" test ! -e "$T/inst/ventana"
+printf '%s\n' 'WARNING: Cannot mount /dev/sda2' 'password: secreta' 'ERROR: Installation failed: "Script"' >>"$T/inst/registro"
+instalar "n/a"
+probar "instalación fallida: abre el registro con la razón" contiene "$T/inst/ventana" "Cannot mount /dev/sda2"
+probar "la ventana va en C.UTF-8: el live no trae es_MX y zenity se cerraba por el acento del título" contiene "$T/inst/ventana-idioma" "C.UTF-8"
+probar "solo el último intento" no_contiene "$T/inst/ventana" "de antes"
+probar "y sin contraseñas" no_contiene "$T/inst/ventana" "secreta"
+probar "sin errores de lectura no le echa la culpa a la USB" no_contiene "$T/inst/ventana" "memoria USB"
+printf '#!/usr/bin/env bash\necho "[ 9.1] SQUASHFS error: Unable to read page"\n' >"$T/inst/shim/dmesg-malo"; chmod +x "$T/inst/shim/dmesg-malo"
+instalar "n/a" VORTEX_DMESG=dmesg-malo
+probar "con errores de lectura, lo primero que dice es que cambie la USB" bash -c 'head -n 1 "$1" | grep -q "Graba la ISO otra vez"' _ "$T/inst/ventana"
+
+# Calamares ni siquiera abrió: también se avisa, con lo que haya dicho.
+echo "=== START CALAMARES 3.4.2" >"$T/inst/registro"
+cat >>"$T/inst/sudo-de-antes" <<EOF
+[[ "\$2" == calamares ]] && { echo "calamares: error while loading shared libraries: libX.so.6" >&2; exit 127; }
+exit 0
+EOF
+cp "$T/inst/shim/sudo" "$T/inst/sudo-bueno"; cp "$T/inst/sudo-de-antes" "$T/inst/shim/sudo"
+rm -f "$T/inst/ventana"; instalar "n/a"
+probar "si el instalador no abre, sale una ventana con la razón" contiene "$T/inst/ventana" "libX.so.6"
+probar "y dice que no pudo abrir" contiene "$T/inst/ventana" "no pudo abrir"
+probar "ninguna ventana del instalador llama a zenity sin ese idioma" bash -c '! grep -E "zenity --" "$1" | grep -vq "LC_ALL=C.UTF-8 zenity"' _ "$AQUI/iso/airootfs/usr/local/bin/vortex-instalador"
+probar "no deja su archivo temporal" test ! -e "$T/inst/run/vortex-instalador.txt"
+mv "$T/inst/sudo-bueno" "$T/inst/shim/sudo"; rm -f "$T/inst/shim/zenity" "$T/inst/sudo-de-antes"
+
+# Sin red sale el aviso, y en cuanto hay red se quita solo (se quedaba tapando el instalador hasta el final).
+cp "$T/inst/shim/sudo" "$T/inst/sudo-de-red"; cp "$T/inst/shim/notify-send" "$T/inst/notify-de-red"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s"\ncase "$*" in *ALLOW_FILE_WRITE\ calamares) sleep 4 ;; esac\n' "$T/inst/sudo.log" >"$T/inst/shim/sudo"
+echo '[[ "$1" == -p ]] && echo 7' >>"$T/inst/shim/notify-send"
+printf '#!/usr/bin/env bash\n[[ -e "%s" ]]\n' "$T/inst/con-red" >"$T/inst/shim/curl"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s"\n' "$T/inst/gdbus.log" >"$T/inst/shim/gdbus"
+chmod +x "$T/inst/shim/curl" "$T/inst/shim/gdbus"; : >"$T/inst/gdbus.log"
+instalar "n/a" VORTEX_ESPERA_RED=0.2
+probar "sin red: avisa" contiene "$T/inst/notify.log" "Conéctate a internet"
+probar "sin red: el aviso se queda" test ! -s "$T/inst/gdbus.log"
+(sleep 3; : >"$T/inst/con-red") &
+instalar "n/a" VORTEX_ESPERA_RED=0.2
+probar "ya con red: el aviso se quita solo" contiene "$T/inst/gdbus.log" "CloseNotification 7"
+mv "$T/inst/sudo-de-red" "$T/inst/shim/sudo"; mv "$T/inst/notify-de-red" "$T/inst/shim/notify-send"
+rm -f "$T/inst/shim/curl" "$T/inst/shim/gdbus" "$T/inst/con-red"
+
+# Donde se corre la prueba puede no haber internet, y entonces sale el aviso de la red: aquí solo cuenta el otro.
+sin_aviso_sb() { ! grep -q "Secure Boot" "$T/inst/notify.log" 2>/dev/null; }
 # Secure Boot: la variable EFI son 4 bytes de atributos y luego el valor.
 printf '\x06\x00\x00\x00\x01' >"$T/inst/sb-activo"
 printf '\x06\x00\x00\x00\x00' >"$T/inst/sb-apagado"
@@ -299,16 +352,16 @@ probar "Secure Boot activo: el aviso dice qué hacer" contiene "$T/inst/notify.l
 probar "Secure Boot activo: también sale por la terminal" contiene "$T/inst/out" "Secure Boot está activado"
 probar "Secure Boot activo: no impide abrir Calamares" contiene "$T/inst/sudo.log" "calamares"
 instalar "n/a" VORTEX_SB_VARIABLE="$T/inst/sb-apagado"
-probar "Secure Boot apagado: sin aviso" test ! -e "$T/inst/notify.log"
+probar "Secure Boot apagado: sin aviso" sin_aviso_sb
 instalar "n/a" VORTEX_SB_VARIABLE="$T/inst/no-existe"
-probar "sin variable EFI ni mokutil (BIOS): sin aviso" test ! -e "$T/inst/notify.log"
+probar "sin variable EFI ni mokutil (BIOS): sin aviso" sin_aviso_sb
 printf '#!/usr/bin/env bash\necho "SecureBoot enabled"\n' >"$T/inst/shim/mokutil"
 chmod +x "$T/inst/shim/mokutil"
 instalar "n/a" VORTEX_SB_VARIABLE="$T/inst/no-existe"
 probar "sin variable EFI pero mokutil dice «enabled»: avisa" contiene "$T/inst/notify.log" "Secure Boot está activado"
 printf '#!/usr/bin/env bash\necho "SecureBoot disabled"\n' >"$T/inst/shim/mokutil"
 instalar "n/a" VORTEX_SB_VARIABLE="$T/inst/no-existe"
-probar "mokutil dice «disabled»: sin aviso" test ! -e "$T/inst/notify.log"
+probar "mokutil dice «disabled»: sin aviso" sin_aviso_sb
 
 # ---------------------------------------------------------------------------------------------
 echo "== Idioma del shell (install/usuario.sh)"

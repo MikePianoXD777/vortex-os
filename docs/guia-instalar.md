@@ -90,6 +90,9 @@ Vortexine's OS viene en un solo archivo llamado **ISO**. Pesa casi 3 GB.
    HP, **Esc** y luego **F10**).
 3. Busca **Secure Boot**: suele estar en **Boot** o en **Security** (en ASUS: **Boot → Secure Boot → OS Type** →
    «Other OS»).
+   - **¿Sale en gris y no te deja escogerlo?** Pasa en muchas **Acer**: en **Security → Set Supervisor Password** pon
+     una contraseña fácil y apúntala; con eso se destraba. Ya que lo apagues, quítala (la misma opción, y la
+     contraseña nueva en blanco): si se te olvida, ya no entras a la BIOS.
 4. Ponlo en **Disabled**, guarda con **F10** y confirma con **Yes** / **OK**.
 
 > Si en Windows abres **Información del sistema** (`msinfo32`) y dice «Estado de arranque seguro: **Desactivado**»,

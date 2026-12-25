@@ -3,6 +3,9 @@
 echo "$*" >>"$FALSO_T/vortex.log"
 case "$1" in modo-juego | modo-ia) ;; *) exit 0 ;; esac
 case "$2" in
-  on) mkdir -p "$FALSO_T/estado/vortex"; touch "$FALSO_T/estado/vortex/$1" ;;
+  on) mkdir -p "$FALSO_T/estado/vortex"; touch "$FALSO_T/estado/vortex/$1"
+    # Como si se hubiera pasado del plazo: la marca quedó, lo demás no.
+    [ -e "$FALSO_T/bin/$1-a-medias" ] && exit 1 ;;
   off) rm -f "$FALSO_T/estado/vortex/$1" ;;
 esac
+exit 0

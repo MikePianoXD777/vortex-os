@@ -883,7 +883,10 @@ Scope {
             root.markLockedWhenShown();
         }
         onLockedChanged: {
-            if (locked) return;
+            if (locked) {
+                VistaController.cerrar();
+                return;
+            }
             // Solo completeUnlock desbloquea; si se soltó sin pedirlo, se vuelve a bloquear.
             if (root.debeEstarBloqueado) reintentoBloqueoTimer.restart();
             else root.borrarMarca();

@@ -8,6 +8,7 @@
 //!   entrada en el menú de arranque para volver a como estaba.
 //! - `cierres`: avisa cuando una app se cierra de golpe y ofrece un reporte. La llama `vortex-cierres.path`.
 //! - `firmware`: una vez al mes revisa si hay firmware nuevo (fwupd) y avisa.
+//! - `salida`: Super+Shift+B pasa el sonido a la siguiente salida (bocinas, audífonos…) y avisa cuál quedó.
 //! - `wifi-qr`: el QR de tu Wi-Fi para conectar el cel sin escribir la contraseña.
 //! - `pegar-limpio`: Super+Shift+V pega el portapapeles sin formato, sin espacios raros y sin rastreadores en los
 //!   enlaces.
@@ -28,6 +29,7 @@ pub mod firmware;
 pub mod instantanea;
 pub mod pegar;
 pub mod reimagined_activar;
+pub mod salida;
 pub mod semana;
 pub mod swap;
 pub mod wifi;
@@ -35,7 +37,7 @@ pub mod wifi;
 pub const APP: &str = "Vortexine's OS";
 
 const USO: &str = "uso: vortex-utiles descargas | convertir png|jpg|webp|mp3|pdf ARCHIVOS… | acciones |
-       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | dns on|off|estado | conteo [enviar|estado|apagar|prender]
+       instantanea crear|estado|quedarme | cierres | firmware [ver] | wifi-qr | pegar-limpio | salida | dns on|off|estado | conteo [enviar|estado|apagar|prender]
        | swap estado|hace-falta|poner|encender|apagar";
 
 /// Un aviso de escritorio. Con acciones (clave, texto) espera a que la persona elija una y devuelve su clave
@@ -128,6 +130,7 @@ pub fn principal(args: &[String]) -> i32 {
         ["firmware", "ver"] => firmware::principal(true),
         ["wifi-qr"] => wifi::principal(),
         ["pegar-limpio"] => pegar::principal(),
+        ["salida"] => salida::principal(),
         ["dns", sub] => dns::principal(sub),
         ["reimagined", resto @ ..] => reimagined_activar::principal(resto),
         ["conteo", resto @ ..] => conteo::principal(resto),

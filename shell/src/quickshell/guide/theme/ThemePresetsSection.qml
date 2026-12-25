@@ -52,7 +52,7 @@ Rectangle {
                 buttonIcon: "󰐕"
                 iconFontSize: rootObj.s(14)
                 accentColor: ThemeBackend.surface0
-                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                 onClicked: {
                     if (typeof Sounds !== "undefined") Sounds.playSfx("reusables/clickbutton/click.wav");
                     section.tab.openThemeEditorForNew();

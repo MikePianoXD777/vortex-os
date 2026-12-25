@@ -338,6 +338,16 @@ Item {
         root.settingsChanged();
     }
 
+    // En todos los monitores, los conectados y los guardados (panel rápido y lanzador)
+    function setAll(enabled) {
+        let ds = Config.getSetting("display", defaultDisplaySettings);
+        let nombres = Object.keys((ds && ds.monitors) || {});
+        for (let i = 0; i < Quickshell.screens.length; i++)
+            if (nombres.indexOf(Quickshell.screens[i].name) === -1) nombres.push(Quickshell.screens[i].name);
+        if (nombres.length === 0) setEnabled("", enabled);
+        for (let i = 0; i < nombres.length; i++) setEnabled(nombres[i], enabled);
+    }
+
     function isAnyEnabled() {
         if (typeof Config === "undefined") return false;
         let ds = Config.getSetting("display", defaultDisplaySettings);

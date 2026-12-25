@@ -283,7 +283,7 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
                                     font.pixelSize: barWindow ? barWindow.cs(root.isCompact ? 9 : 10) : (root.isCompact ? 9 : 10)
-                                    color: root.isCompact ? ThemeBackend.overlay2 : ThemeBackend.subtext0
+                                    color: root.isCompact ? ThemeBackend.medio : ThemeBackend.subtext0
                                     width: parent.width
                                     elide: Text.ElideRight
                                     visible: isMediaActive
@@ -307,7 +307,7 @@ Item {
                             iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 7 : 8) : (root.isCompact ? 7 : 8)
                             accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
                             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
-                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
+                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.medio)
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: if (player && player.canGoPrevious) player.previous()
                         }
@@ -335,7 +335,7 @@ Item {
                             iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 7 : 8) : (root.isCompact ? 7 : 8)
                             accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
                             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
-                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
+                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.medio)
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: if (player && player.canGoNext) player.next()
                         }
@@ -466,7 +466,7 @@ Item {
                         iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 6 : 7) : (root.isCompact ? 6 : 7)
                         accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
+                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.medio)
                         anchors.horizontalCenter: parent.horizontalCenter
                         onClicked: if (targetPlayer && targetPlayer.canGoPrevious) targetPlayer.previous()
                     }
@@ -492,7 +492,7 @@ Item {
                         iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 6 : 7) : (root.isCompact ? 6 : 7)
                         accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
+                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.medio)
                         anchors.horizontalCenter: parent.horizontalCenter
                         onClicked: if (targetPlayer && targetPlayer.canGoNext) targetPlayer.next()
                     }

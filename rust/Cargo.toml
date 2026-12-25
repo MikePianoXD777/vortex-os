@@ -55,6 +55,7 @@ members = [
     "apps/vortex-shell",
     "apps/vortex-qr",
     "apps/vortex-qr/qt",
+    "apps/vortex-captura-larga",
 ]
 
 [workspace.package]

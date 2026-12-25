@@ -233,7 +233,7 @@ Item {
                     spacing: 2
 
                     Text {
-                        text: Location.city && Location.city !== "" ? Location.city : (root.weatherData && root.weatherData.city ? root.weatherData.city : "Unknown")
+                        text: Location.city && Location.city !== "" ? Location.city : (root.weatherData && root.weatherData.city ? root.weatherData.city : I18n.t("guide.about.unknown", "Unknown"))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.textCity
                         font.weight: Font.Bold

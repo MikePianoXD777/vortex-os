@@ -329,7 +329,7 @@ Item {
                         text: "󰂛"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: window.s(18)
-                        color: Estudio.noMolestar ? window.tinte : ThemeBackend.overlay1
+                        color: Estudio.noMolestar ? window.tinte : ThemeBackend.tenue
                     }
                     Text {
                         Layout.fillWidth: true

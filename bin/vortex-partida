@@ -7,6 +7,7 @@
 #   vortex-partida empezar    lo llama «vortex modo-juego on»
 #   vortex-partida terminar   lo llama «vortex modo-juego off»: avisa con el resumen
 #   vortex-partida historial  las últimas partidas
+#   vortex-partida horas      cuánto has jugado cada juego, en JSON (lo usa «Tus juegos»)
 #
 # Las partidas de menos de 2 minutos no avisan (abrir y cerrar un juego no es jugar).
 #

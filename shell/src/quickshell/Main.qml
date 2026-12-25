@@ -238,6 +238,12 @@ PanelWindow {
                 return;
             }
 
+            if (cmd === "vista" || targetWidget === "vista") {
+                if (cmd === "close") VistaController.cerrar();
+                else if (cmd !== "open" || !VistaController.isVisible) VistaController.alternar();
+                return;
+            }
+
             if (cmd === "calendar" || targetWidget === "calendar") {
                 if (cmd === "close") {
                     DashboardController.hide();
@@ -275,8 +281,15 @@ PanelWindow {
 
             let effectivelyActive = masterWindow.targetActive;
 
+            // El lanzador y el portapapeles tienen su propia ventana: sin esto se quedaban encimados con el que se abre.
+            if (cmd === "close" || cmd === "open" || cmd === "toggle" || getLayout(cmd)) {
+                LauncherController.hide();
+                ClipboardController.hide();
+            }
+
             if (cmd === "close") {
                 DashboardController.hide();
+                VistaController.cerrar();
                 if (typeof DockAppMenuController !== "undefined") {
                     DockAppMenuController.hide();
                 }
@@ -465,6 +478,18 @@ PanelWindow {
         return null;
     }
 
+    // El panel que no pudo cargar (un archivo dañado, una actualización a medias). Antes se reintentaba en cada vuelta,
+    // sin fin: un núcleo al 100 % y el registro lleno. Ahora se avisa una vez y se cierra; al volver a abrirlo, se prueba otra vez.
+    property string panelRoto: ""
+    function avisarPanelRoto(name) {
+        delete componentCache[name];
+        panelRoto = "";
+        Quickshell.execDetached(["serpantinum-core", "notify", "--app", "Vortexine's OS", "--urgency", "normal", "--icon", "dialog-warning", "--",
+            I18n.t("widgets.broken.title", "This panel could not be opened"),
+            I18n.t("widgets.broken.body", "One of its files is damaged. Run «vortex actualizar» in a terminal to repair it.")]);
+        switchWidget("hidden", "");
+    }
+
     function ensureWidgetItem(name, t) {
         let cached = widgetCache[name];
         if (cached) return cached;
@@ -479,6 +504,7 @@ PanelWindow {
         if (comp.status === Component.Loading) return null;
         if (comp.status === Component.Error) {
             console.warn("Widget component failed to load:", name, comp.errorString());
+            panelRoto = name;
             return null;
         }
 
@@ -486,6 +512,9 @@ PanelWindow {
         if (item) {
             item.visible = false;
             widgetCache[name] = item;
+        } else {
+            console.warn("Widget could not be created:", name, comp.errorString());
+            panelRoto = name;
         }
         return item;
     }
@@ -964,6 +993,10 @@ PanelWindow {
         }
 
         let cachedItem = ensureWidgetItem(newWidget, t);
+        if (!cachedItem && panelRoto === newWidget) {
+            avisarPanelRoto(newWidget);
+            return;
+        }
         if (!cachedItem) {
             Qt.callLater(function() {
                 if (gen === masterWindow.switchGeneration) {

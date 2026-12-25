@@ -52,16 +52,21 @@ probar("«5 km a millas» no es recordatorio", interpretar("5 km a millas", AHOR
 probar("sin tarea queda vacía (se avisa «Recordatorio»)", (interpretar("recuérdame en 5 min", AHORA) || {}).texto === "");
 
 console.log("== textos");
-probar("hoy a las 18:00", cuandoTexto(a(0, 18), AHORA, false) === "hoy a las 18:00");
-probar("mañana a las 09:00", cuandoTexto(a(1, 9), AHORA, false) === "mañana a las 09:00");
-probar("el 3 de nov", cuandoTexto(a(6, 7, 5), AHORA, false) === "el 3 de nov a las 07:05");
-probar("tomorrow at 09:00", cuandoTexto(a(1, 9), AHORA, true) === "tomorrow at 09:00");
-probar("en 1 h 30 min", faltaTexto(AHORA + 90 * 60000, AHORA, false) === "en 1 h 30 min");
-probar("in 20 min", faltaTexto(AHORA + 20 * 60000, AHORA, true) === "in 20 min");
+const idioma = i => JSON.parse(require("fs").readFileSync(process.env.IDIOMAS + "/" + i + ".json", "utf8")).recordatorios;
+const es = idioma("es"), en = idioma("en");
+probar("hoy a las 18:00", cuandoTexto(a(0, 18), AHORA, es) === "hoy a las 18:00");
+probar("mañana a las 09:00", cuandoTexto(a(1, 9), AHORA, es) === "mañana a las 09:00");
+probar("pasado mañana", cuandoTexto(a(2, 9), AHORA, es) === "pasado mañana a las 09:00");
+probar("el 3 de nov", cuandoTexto(a(6, 7, 5), AHORA, es) === "el 3 de nov a las 07:05");
+probar("tomorrow at 09:00", cuandoTexto(a(1, 9), AHORA, en) === "tomorrow at 09:00");
+probar("Nov 3 at 07:05", cuandoTexto(a(6, 7, 5), AHORA, en) === "Nov 3 at 07:05");
+probar("en 1 h 30 min", faltaTexto(AHORA + 90 * 60000, AHORA, es) === "en 1 h 30 min");
+probar("en 3 días", faltaTexto(AHORA + 3 * 86400000, AHORA, es) === "en 3 días");
+probar("in 20 min", faltaTexto(AHORA + 20 * 60000, AHORA, en) === "in 20 min");
 probar("«mis recordatorios» pide la lista", esLista("Mis recordatorios") && esLista("reminders") && !esLista("recordatorios de ayer"));
 
 console.log();
 if (fallos) { console.log(fallos + " fallaron"); process.exit(1); }
 console.log("Todo bien");
 JS
-} | TZ=America/Mexico_City node -
+} | TZ=America/Mexico_City IDIOMAS="$AQUI/shell/src/assets/languages" node -

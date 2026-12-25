@@ -30,7 +30,7 @@ export PATH="$T/bin:$PATH"
 
 export VORTEX_DIR="$AQUI" VORTEX_INICIO_RAIZ="$T/raiz" USER=mike
 aviso() { echo "aviso: $*" >>"$T/avisos.log"; }
-eval "$(sed -n '/^greetd_config() {/,/^}/p; /^pantalla_inicio() {/,/^}/p; /^plymouth_vortex() {/,/^}/p' "$AQUI/bin/vortex")"
+eval "$(sed -n '/^greetd_config() {/,/^}/p; /^pantalla_inicio() {/,/^}/p; /^plymouth_vortex() {/,/^}/p; /^grub_btrfs_nombre() {/,/^}/p' "$AQUI/bin/vortex")"
 R="$T/raiz"
 G="$R/etc/greetd/config.toml"
 
@@ -55,6 +55,24 @@ probar "instala el tema de Plymouth" "[[ -f '$R/usr/share/plymouth/themes/vortex
 probar "lo pone de tema" "[[ \$(cat '$T/tema') == vortex ]]"
 probar "el hook de Plymouth va justo después de systemd" "grep -q '^HOOKS=(base systemd plymouth autodetect' '$R/etc/mkinitcpio.conf'"
 probar "GRUB lleva splash" "grep -q \"^GRUB_CMDLINE_LINUX_DEFAULT='splash loglevel=3 quiet'\" '$R/etc/default/grub'"
+
+echo "== grub-btrfs y el apóstrofo de «Vortexine's OS»"
+GB="$R/etc/default/grub-btrfs/config"; mkdir -p "${GB%/*}"
+# shellcheck disable=SC1090
+nombre() { ( unset GRUB_BTRFS_SUBMENUNAME; . "$GB"; echo "${GRUB_BTRFS_SUBMENUNAME:-}" ); }
+gb() { printf '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"\n%s\n' "$2" >"$GB"; echo "$1" >"$R/etc/os-release"; grub_btrfs_nombre; }
+gb "NAME=\"Vortexine's OS\"" ""
+probar "le pone un nombre sin apóstrofo" "[[ \"\$(nombre)\" == 'Vortexine OS snapshots' ]]"
+cp "$GB" "$T/gb"; grub_btrfs_nombre
+probar "la segunda vez no toca nada" "cmp -s '$GB' '$T/gb'"
+gb "NAME=\"Vortexine's OS\"" "GRUB_BTRFS_SUBMENUNAME='Mis fotos'"
+probar "si ya tiene uno que sirve, se respeta" "[[ \"\$(nombre)\" == 'Mis fotos' ]]"
+gb "NAME=\"Vortexine's OS\"" "GRUB_BTRFS_SUBMENUNAME=\"Vortexine's\""
+probar "si el que tiene trae apóstrofo, se cambia" "[[ \"\$(nombre)\" == 'Vortexine OS snapshots' ]]"
+gb "NAME='CachyOS Linux'" ""
+probar "con un sistema sin apóstrofo no hace nada" "[[ -z \"\$(nombre)\" ]]"
+rm -r "${GB%/*}" "$R/etc/os-release"; grub_btrfs_nombre
+probar "sin grub-btrfs no hace nada" "[[ ! -e '$GB' ]]"
 
 echo "== Otra vez, sin cambios"
 rm -f "$T/sudo.log"
@@ -231,7 +249,7 @@ probar "login visible: se le espera y sale bien" "[[ ! -e '$REG/texto' ]]"
 unset REG
 
 echo "== Llega a todos"
-probar "«vortex actualizar» lo llama" "sed -n '/^cmd_actualizar() {/,/^}/p' '$AQUI/bin/vortex' | grep '^  paso pantalla_inicio$' >/dev/null"
+probar "«vortex actualizar» lo llama" "sed -n '/^poner_lo_nuevo() {/,/^}/p' '$AQUI/bin/vortex' | grep '^  paso pantalla_inicio$' >/dev/null && grep -q ' poner_lo_nuevo$' '$AQUI/bin/vortex'"
 probar "el instalador lo llama" "grep -q 'vortex\" inicio-sistema' '$AQUI/install/20-sistema.sh'"
 probar "plymouth está en los paquetes nuevos" "grep -q '^  plymouth #' '$AQUI/bin/vortex'"
 

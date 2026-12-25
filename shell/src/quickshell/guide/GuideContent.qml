@@ -21,7 +21,7 @@ Item {
     Item {
         id: body
         anchors.top: parent.top
-        anchors.bottom: parent.bottom
+        anchors.bottom: restablecerBarra.top
         anchors.left: parent.left
         anchors.right: parent.right
     Repeater {
@@ -107,6 +107,9 @@ Item {
                     function onReleaseTab(order) {
                         if (order === singleTabLoader.order && order !== popup.currentSlot) singleTabLoader.release();
                     }
+                    function onReloadTab(order) {
+                        if (order === singleTabLoader.order) { singleTabLoader.release(); singleTabLoader.ensureLoaded(); }
+                    }
                 }
             }
 
@@ -171,11 +174,22 @@ Item {
                         function onReleaseTab(order) {
                             if (order === subTabLoader.order && order !== popup.currentSlot) subTabLoader.release();
                         }
+                        function onReloadTab(order) {
+                            if (order === subTabLoader.order) { subTabLoader.release(); subTabLoader.ensureLoaded(); }
+                        }
                     }
                 }
             }
         }
     }
+    }
+
+    RestablecerBarra {
+        id: restablecerBarra
+        popup: contentArea.popup
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
     }
 
     Rectangle {

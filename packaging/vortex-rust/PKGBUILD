@@ -74,6 +74,9 @@
 #   - Vortex Player (4.1): avisa por MPRIS cuando cambia CanSeek y manda la duración de mpv si la canción no la
 #     trae: la barra del panel de música ya deja elegir el tiempo.
 #
+#   - vortex-captura-larga (5.2, solo en Rust): «vortex-captura larga» (Super+Ctrl+S y el botón del panel de
+#     capturas): baja sola por la zona elegida y une los cuadros en una imagen. Solo corre mientras captura.
+#
 #   - vex (4.10, solo en Rust): Vex, el lenguaje de programación de Vortexine's (fácil como Python, compila a C
 #     con gcc). «vex nuevo», «vex corre», «vex tutorial».
 #   - vortex-codify (4.10, solo en Rust): Vortex Codify, el editor de código tipo VS Code (42 lenguajes, Vex con
@@ -83,12 +86,12 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=46
+pkgrel=47
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, servidor MCP de Claude, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard' 'gcc' 'syntax-highlighting' 'imagemagick' 'xdg-utils')
+depends=('gcc-libs' 'glibc' 'dbus' 'libnotify' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-webengine' 'qt6-webchannel' 'curl' 'wl-clipboard' 'gcc' 'syntax-highlighting' 'imagemagick' 'xdg-utils' 'grim')
 optdepends=('libheif: fotos HEIC con vortex-pdf-rs'
             'plasma-desktop: los escritorios Mac y KDE Plasma (vortex escritorio instalar kde)'
             'gnome-shell: el escritorio Windows 11 con el de Zorin OS (vortex escritorio instalar gnome)'
@@ -113,7 +116,8 @@ _fecha_fija() { stat -c %Y "$(_raiz)/Cargo.lock"; }
 _crates=(vortex-bt-agente vortex-gestor vortex-tareas vortex-usb vortex-enlace vortex-pdf vortex-memoria vortex-tirones vortex-task-manager-qt vortex-runner-qt vortex-video-qt vortex-shop-qt
          vortex-app-installer-qt vortex-connect-qt vortex-shared vortex-shared-qt vortex-camera-qt vortex-local-ai-qt
          vortex-player-qt vortex-miku vortex-miku-qt vortex-miku-voz vortex-traducir vortex-limpieza vortex-mascota vortex-lluvia vortex-utiles vortex-escritorio
-         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia vortex-shell-ayudantes vortex-qr-qt vortex-juegos vortex-extras)
+         vex vortex-codify-qt vortex-mcp vortex-bench vortex-ia vortex-shell-ayudantes vortex-qr-qt vortex-juegos vortex-extras
+         vortex-captura-larga)
 _paquetes() { local c; for c in "${_crates[@]}"; do printf -- '-p %s ' "$c"; done; }
 # 4.1: con rustup en ~/.cargo/bin (antes que /usr/bin en el PATH), «stable» puede ser más vieja que la que
 # pide el workspace (rust-version 1.100) y la construcción fallaba aunque el sistema trajera la buena. Se
@@ -144,7 +148,7 @@ check() {
     export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$(_destino)" SOURCE_DATE_EPOCH="$(_fecha_fija)"
     cargo test --release --frozen -p vortex-pdf || return
     command -v dbus-daemon >/dev/null || return 0
-    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia -p vortex-shell-ayudantes -p vortex-qr -p vortex-juegos -p vortex-escritorio -p vortex-extras
+    cargo test --release --frozen -p vortex-bt-agente -p vortex-tareas -p vortex-usb -p vortex-enlace -p vortex-gestor -p vortex-memoria -p vortex-tirones -p vortex-traducir -p vortex-limpieza -p vortex-mascota -p vortex-lluvia -p vortex-utiles -p vortex-miku -p vex -p vortex-codify -p vortex-mcp -p vortex-bench -p vortex-ia -p vortex-shell-ayudantes -p vortex-qr -p vortex-juegos -p vortex-escritorio -p vortex-extras -p vortex-captura-larga
     # El motor de Camera se prueba contra una cámara falsa de verdad (RTSP con ffmpeg y python3).
     if command -v ffmpeg >/dev/null && command -v python3 >/dev/null; then
         cargo test --release --frozen -p vortex-camera
@@ -198,6 +202,7 @@ package() {
         install -Dm644 "$a" "$pkgdir/usr/share/vortex/mascota/miku/spritesheets_128/${a##*/}"
     done
     install -Dm755 "$b/vortex-lluvia" "$pkgdir/usr/bin/vortex-lluvia"
+    install -Dm755 "$b/vortex-captura-larga" "$pkgdir/usr/bin/vortex-captura-larga"
     # Vex y Vortex Codify: el comando, el editor, sus QML, el resaltado de Vex, el ícono y el tipo .vx.
     install -Dm755 "$b/vex" "$pkgdir/usr/bin/vex"
     install -Dm755 "$b/vortex-codify" "$pkgdir/usr/bin/vortex-codify"

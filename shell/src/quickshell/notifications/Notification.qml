@@ -25,7 +25,32 @@ Rectangle {
     // Un aviso crítico que pide decidir enseña sus botones de una vez (no escondidos tras la flechita).
     property bool expanded: urgency === 2 && botones.length > 0
     // «default» es picarle a la tarjeta: no lleva botón propio.
-    readonly property var botones: delegateWrapper && delegateWrapper.actionArray ? delegateWrapper.actionArray.filter(a => a.id !== "default") : []
+    readonly property var botones: delegateWrapper && delegateWrapper.actionArray ? delegateWrapper.actionArray.filter(a => a.id !== "default" && a.id !== "inline-reply") : []
+    // Contestar aquí mismo, si la app lo permite (Telegram; los mensajes del cel con KDE Connect)
+    readonly property var avisoVivo: delegateWrapper && delegateWrapper.realNotif ? delegateWrapper.realNotif : null
+    readonly property bool sePuedeContestar: !!avisoVivo && avisoVivo.hasInlineReply === true
+    // La ventana de avisos no tiene el teclado hasta que esto se prende (NotificationPopups.qml)
+    property bool contestando: false
+    readonly property bool conBorrador: sePuedeContestar && respuesta.text !== ""
+    onSePuedeContestarChanged: if (!sePuedeContestar) contestando = false
+    function empezarAContestar() {
+        contestando = true; // también prende el campo: va antes de darle el foco
+        respuesta.forceActiveFocus();
+    }
+    function dejarDeContestar() {
+        contestando = false;
+        respuesta.focus = false;
+    }
+    function contestar() {
+        let texto = respuesta.text.trim();
+        if (texto === "" || !sePuedeContestar) return;
+        let aviso = avisoVivo;
+        respuesta.text = "";
+        dejarDeContestar();
+        aviso.sendInlineReply(texto);
+        if (delegateWrapper && typeof delegateWrapper.removeThisNotif === "function") delegateWrapper.removeThisNotif();
+    }
+
     property real expandProgress: expanded ? 1.0 : 0.0
     Behavior on expandProgress {
         enabled: !cardHover.draggingV
@@ -149,7 +174,7 @@ Rectangle {
             timeText = I18n.t("datetime.yesterday", { time: timePart });
         } else if (diffDays < 7) {
             // Vortex: el día en el idioma del shell (Qt.formatDateTime siempre sale en inglés)
-            let dayName = notifDate.toLocaleDateString(Qt.locale((typeof I18n !== "undefined" && I18n.currentLang) ? I18n.currentLang : "en"), "dddd");
+            let dayName = notifDate.toLocaleDateString(Qt.locale(typeof I18n !== "undefined" ? I18n.qtLocaleName : "en"), "dddd");
             timeText = dayName + " " + timePart;
         } else {
             timeText = Qt.formatDateTime(notifDate, "yyyy-MM-dd ") + timePart;
@@ -357,7 +382,9 @@ Rectangle {
                     typeRoot.cardClicked();
                 } else {
                     var n = delegateWrapper ? delegateWrapper.realNotif : null;
-                    if (n && n.actions && n.actions.length > 0) {
+                    if (n && n.hints && n.hints["x-vortex-abre"] === "avisos") {
+                        Quickshell.execDetached(["bash", "-c", "\"" + Caching.serpantinumDir + "/scripts/qs_manager.sh\" open system"]);
+                    } else if (n && n.actions && n.actions.length > 0) {
                         var mainAction = null;
                         for (var i = 0; i < n.actions.length; i++) {
                             if (n.actions[i].identifier === "default") {
@@ -365,11 +392,11 @@ Rectangle {
                                 break;
                             }
                         }
-                        if (!mainAction && n.actions.length > 0) {
-                            mainAction = n.actions[0];
-                        }
+                        // Sin acción principal no se escoge una por la persona (podía ser «Apagar»): se enseñan los botones.
                         if (mainAction && typeof mainAction.invoke === "function") {
                             mainAction.invoke();
+                        } else if (typeRoot.canExpand) {
+                            typeRoot.expanded = true;
                         }
                     }
                 }
@@ -862,6 +889,90 @@ Rectangle {
                             elide: Text.ElideRight
                             opacity: Math.max(0.0, (typeRoot.expandProgress - 0.2) / 0.8)
                             visible: opacity > 0.001
+                        }
+                    }
+
+                    Rectangle {
+                        id: campo
+                        visible: typeRoot.sePuedeContestar
+                        Layout.fillWidth: true
+                        Layout.topMargin: s(8)
+                        Layout.rightMargin: s(8)
+                        Layout.preferredHeight: s(32)
+                        radius: height / 2
+                        color: ThemeBackend.liquidGlass ? "transparent" : ThemeBackend.surface1
+                        border.width: 1
+                        border.color: typeRoot.contestando ? ThemeBackend.mauve : ThemeBackend.surface2
+                        Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.IBeamCursor
+                            onPressed: typeRoot.empezarAContestar()
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: I18n.rtl ? s(3) : s(14)
+                            anchors.rightMargin: I18n.rtl ? s(14) : s(3)
+                            layoutDirection: I18n.layoutDirection
+                            spacing: s(6)
+
+                            TextInput {
+                                id: respuesta
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                clip: true
+                                maximumLength: 4000
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: s(12)
+                                color: ThemeBackend.text
+                                selectionColor: ThemeBackend.mauve
+                                selectedTextColor: ThemeBackend.crust
+                                selectByMouse: true
+                                enabled: typeRoot.contestando
+                                onActiveFocusChanged: if (!activeFocus && focus && !Window.active) typeRoot.dejarDeContestar()
+                                horizontalAlignment: text === "" && I18n.rtl ? TextInput.AlignRight : TextInput.AlignLeft
+                                activeFocusOnTab: true
+                                Keys.onReturnPressed: typeRoot.contestar()
+                                Keys.onEnterPressed: typeRoot.contestar()
+                                Keys.onEscapePressed: event => { typeRoot.dejarDeContestar(); event.accepted = true; }
+
+                                Text {
+                                    anchors.fill: parent
+                                    visible: respuesta.text === "" && respuesta.preeditText === ""
+                                    text: I18n.t("notifications.reply", "Reply…")
+                                    font: respuesta.font
+                                    color: ThemeBackend.tenue
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: I18n.textAlignment
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
+
+                            Rectangle {
+                                readonly property bool listo: respuesta.text.trim() !== ""
+                                Layout.preferredWidth: s(26)
+                                Layout.preferredHeight: s(26)
+                                Layout.alignment: Qt.AlignVCenter
+                                radius: height / 2
+                                color: listo ? ThemeBackend.mauve : ThemeBackend.surface2
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰒊"
+                                    rotation: I18n.rtl ? 180 : 0
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: s(13)
+                                    color: parent.listo ? ThemeBackend.crust : ThemeBackend.tenue
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: parent.listo ? typeRoot.contestar() : typeRoot.empezarAContestar()
+                                }
+                            }
                         }
                     }
 

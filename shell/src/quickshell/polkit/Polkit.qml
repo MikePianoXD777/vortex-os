@@ -200,7 +200,7 @@ PanelWindow {
                         text: PolkitService.comandoCorto
                         // Texto tal cual: con HTML, un comando podía esconder parte de sí mismo.
                         textFormat: Text.PlainText
-                        color: ThemeBackend.overlay0 !== undefined ? ThemeBackend.overlay0 : ThemeBackend.subtext0
+                        color: ThemeBackend.tenue !== undefined ? ThemeBackend.tenue : ThemeBackend.subtext0
                         font.family: "monospace"
                         font.pixelSize: polkitWindow.s(10.5)
                         elide: Text.ElideRight

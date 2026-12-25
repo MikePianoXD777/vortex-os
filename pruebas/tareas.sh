@@ -134,6 +134,7 @@ QtObject {
     property color surface0: "#313244"; property color surface1: "#45475a"; property color crust: "#11111b"; property color base: "#1e1e2e"
     property color text: "#cdd6f4"; property color subtext0: "#a6adc8"; property color overlay1: "#7f849c"
     property real borderRadius: 16; property real elementOpacity: 0.9; property string iconFont: "Symbols Nerd Font"; property string fontFamily: "sans"
+    property string titleFont: "sans"; function pesoTitulo(w) { return w; }
 }
 EOF
   printf 'WallpaperBlur 1.0 WallpaperBlur.qml\n' >"$S/reusables/qmldir"
@@ -164,10 +165,11 @@ ShellRoot {
         let n = find(pop, "nueva");
         console.log("T foco=" + n.activeFocus);
         pop.dentroDe = 1; n.text = "Llevar el compás"; n.accepted();
-        console.log("T campo=" + n.text);
     } }
     Timer { interval: 3500; running: true; onTriggered: {
         root.snap("agregada");
+        // Se vacía cuando la tarea ya quedó en la nota, no al dar Enter
+        console.log("T campo=" + find(pop, "nueva").text);
         // CAPTURA=archivo.png guarda cómo se ve el panel (para revisarlo a ojo)
         if (Quickshell.env("CAPTURA")) pop.grabToImage(r => r.saveToFile(Quickshell.env("CAPTURA")));
         let l = find(pop, "lista");
@@ -180,7 +182,7 @@ EOF
   mkdir -p "$T/rt" "$T/cache"
   chmod 700 "$T/rt"
   env -i LANG=C.UTF-8 HOME="$T/home" PATH="$T/bin:$PATH" XDG_RUNTIME_DIR="$T/rt" XDG_CONFIG_HOME="$T/cfg" \
-    XDG_CACHE_HOME="$T/cache" XDG_STATE_HOME="$T/estado" VORTEX_TAREAS_BOVEDA="$T/p" AVISOS="$AVISOS" CAPTURA="${CAPTURA:-}" \
+    XDG_CACHE_HOME="$T/cache" XDG_STATE_HOME="$T/estado" VORTEX_TAREAS_BOVEDA="$T/p" VORTEX_RUST_BIN="$VORTEX_RUST_BIN" AVISOS="$AVISOS" CAPTURA="${CAPTURA:-}" \
     QT_QPA_PLATFORM=offscreen timeout 30 quickshell -p "$S/shell.qml" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' >"$T/todo.log"
   grep -oE ' T .*' "$T/todo.log" | sed 's/^ T //' >"$T/salida.log"
   L="$T/salida.log"

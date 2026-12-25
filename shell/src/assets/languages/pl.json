@@ -1,6 +1,24 @@
 {
   "datetime": {
-    "full_date": "dddd, d MMMM"
+    "full_date": "dddd, d MMMM",
+    "just_now": "Przed chwilą",
+    "minutes_ago": "{mins} min temu",
+    "yesterday": "Wczoraj {time}"
+  },
+  "common": {
+    "select": "Wybierz..."
+  },
+  "config": {
+    "save_failed_title": "Nie zapisano ustawień",
+    "save_failed_body": "Sprawdź, czy jest miejsce na dysku. Poprzednie nadal są zapisane.",
+    "damaged_title": "Twoje ustawienia były uszkodzone",
+    "damaged_restored": "Przywróciłem te z ostatniego logowania.",
+    "damaged_default": "Brak kopii: wróciły ustawienia fabryczne. Uszkodzony plik to settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "Brakuje polecenia vortex.",
+    "missing_otaku": "Brakuje polecenia vortex-otaku. W folderze Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "Brakuje asystenta (pakiet vortex-miku). W folderze Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "sysnotif": {
     "battery": {
@@ -11,6 +29,18 @@
       "low_body": "Poziom baterii wynosi {pct}%. Podłącz ładowarkę.",
       "critical_title": "Krytyczny poziom baterii",
       "critical_body": "Poziom baterii wynosi {pct}%. Natychmiast podłącz ładowarkę."
+    },
+    "network": {
+      "gone_title": "Brak internetu",
+      "gone_body": "Jesteś w sieci, ale internet nie dochodzi. Dam znać, gdy wróci.",
+      "back_title": "Internet wrócił",
+      "back_min": "Przerwa trwała {n} min.",
+      "back_sec": "Przerwa trwała {n} s."
+    },
+    "device_battery": {
+      "unnamed": "Twoje urządzenie",
+      "low_title": "{name}: słaba bateria ({pct}%)",
+      "low_body": "Podłącz je wkrótce, żeby nie zgasło w trakcie."
     }
   },
   "updater": {
@@ -21,12 +51,31 @@
       "update_available_body": "Bieżąca wersja: v{local}. Kliknij, aby zobaczyć listę zmian i zaktualizować."
     }
   },
+  "vista": {
+    "search": "Pisz, aby znaleźć okno",
+    "empty": "Brak otwartych okien",
+    "no_match": "Brak pasujących okien"
+  },
   "polkit": {
     "title": "Wymagane uwierzytelnienie",
     "default_message": "Aplikacja żąda uprawnień administratora.",
     "default_description": "Uwierzytelnienie jest wymagane do wykonania tej akcji jako administrator.",
     "password_placeholder": "Hasło",
-    "error_failed": "Uwierzytelnianie nie powiodło się. Spróbuj ponownie."
+    "error_failed": "Uwierzytelnianie nie powiodło się. Spróbuj ponownie.",
+    "enter_password": "Wpisz hasło, aby kontynuować.",
+    "task": {
+      "time": "Włącz automatyczny czas",
+      "bluetooth": "Włącz Bluetooth",
+      "boot": "Usuń usługę spowalniającą start",
+      "updates_lock": "Odblokuj aktualizacje",
+      "disk": "Zwolnij miejsce na dysku",
+      "android": "Przygotuj Androida do gier",
+      "install": "Zainstaluj lub zaktualizuj programy",
+      "remove": "Usuń programy",
+      "firewall": "Przepuść aplikację przez zaporę",
+      "vortex": "Zmień ustawienie Vortexine's OS",
+      "generic": "Wprowadź zmianę w systemie"
+    }
   },
   "applauncher": {
     "search": "Szukaj",
@@ -36,8 +85,107 @@
     "placeholder_files": "Szukaj plików lub wpisz ścieżkę...",
     "tab_emojis": "Emoji",
     "placeholder_emojis": "Szukaj emoji według nazwy lub słowa kluczowego...",
+    "nothing_found": "Nic tu nie ma. Tabem przeszukasz inne karty",
     "search_run": "Szukaj w {provider}",
-    "search_hint": "Wpisz, aby szukać w {provider}"
+    "search_hint": "Wpisz, aby szukać w {provider}",
+    "calc_result": "Wynik obliczenia (Enter kopiuje)",
+    "command_hint": "Wpisz polecenie do wykonania",
+    "command_run": "Wykonaj polecenie: {cmd}",
+    "no_emojis_found": "Nie znaleziono emoji",
+    "calc_currency": "Dzisiejszy kurs (Enter kopiuje)",
+    "calc_currency_loading": "Sprawdzam kurs…",
+    "calc_currency_offline": "Brak kursu: sprawdź połączenie z internetem",
+    "close_verbs": "zamknij, zamknąć",
+    "setting_open": "Ctrl+Enter: otwórz",
+    "close_app": "Zamknij {app}",
+    "close_one": "Zostanie całkowicie zamknięte · {titulos}",
+    "close_many": "Zostanie całkowicie zamknięte razem z oknami ({n}): {titulos}",
+    "close_none": "Nic otwartego nie nazywa się „{nombre}”"
+  },
+  "atajos": {
+    "titulo": "Skróty klawiszowe",
+    "subtitulo": "Super to klawisz Windows. Tę ściągę otwiera Super + F1.",
+    "buscar": "Szukaj: zrzut, okno, Wi-Fi…",
+    "ninguno": "Brak skrótu z „{q}”",
+    "tecla": {
+      "espacio": "Spacja",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "lewy klik",
+      "clic_der": "prawy klik",
+      "rueda": "kółko"
+    },
+    "basico": "Podstawy",
+    "abrir_apps": "Otwórz aplikacje (stuknij Super)",
+    "cerrar_ventana": "Zamknij okno",
+    "terminal": "Terminal",
+    "archivos": "Pliki",
+    "navegador": "Przeglądarka (Vortex Web)",
+    "tienda": "Vortexine's Shop: instalowanie aplikacji",
+    "ajustes": "Ustawienia",
+    "hoja": "Ta ściąga skrótów",
+    "ventanas": "Okna",
+    "cambiar_ventana": "Przełącz okno",
+    "vista": "Zobacz wszystkie okna i pulpity",
+    "ventana_lado": "Przejdź do sąsiedniego okna",
+    "maximizar": "Maksymalizuj okno pod myszą (ponownie: przywróć)",
+    "pantalla_completa": "Pełny ekran",
+    "flotante": "Okno pływające lub kafelkowe",
+    "mover_raton": "Przesuń okno myszą",
+    "tamano_raton": "Zmień rozmiar myszą",
+    "tamano_teclado": "Zmień rozmiar klawiaturą",
+    "fijar": "Przypnij okno na wszystkich pulpitach",
+    "reabrir": "Otwórz ostatnio zamkniętą aplikację",
+    "escritorios": "Pulpity",
+    "ir_escritorio": "Przejdź na pulpit 1–10",
+    "mandar_escritorio": "Wyślij okno na ten pulpit",
+    "escritorio_vecino": "Poprzedni lub następny pulpit",
+    "escritorio_rueda": "Zmieniaj pulpit kółkiem",
+    "escritorio_rapido": "Szybki pulpit (pokaż/ukryj)",
+    "paneles": "Panele",
+    "internet": "Internet i Wi-Fi",
+    "volumen": "Głośność i głośniki",
+    "notificaciones": "Powiadomienia",
+    "calendario": "Kalendarz, zegar i pogoda",
+    "portapapeles": "Schowek (to, co skopiowano)",
+    "emojis": "Emoji",
+    "fondos": "Tapety",
+    "musica": "Muzyka",
+    "juegos": "Twoje gry (Steam, Heroic i reszta)",
+    "apagar": "Wyłącz, uruchom ponownie, zablokuj lub wyloguj",
+    "capturas": "Zrzuty ekranu",
+    "capturar_zona": "Zrzut obszaru (skopiowany i zapisany w Obrazach)",
+    "capturar_pantalla": "Zrzut ekranu",
+    "capturar_ventana": "Zrzut okna",
+    "capturar_editar": "Zrzut i edycja",
+    "copiar_texto": "Skopiuj tekst z części ekranu",
+    "traducir": "Przetłumacz zaznaczenie (lokalną AI)",
+    "dictar": "Dyktowanie: mów, a tekst się wpisze (ponownie: stop)",
+    "grabar": "Nagrywaj ekran (ponownie: stop)",
+    "tomar_color": "Pobierz kolor z ekranu",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Tryb gry",
+    "monitor": "Monitor systemu (jak Menedżer zadań)",
+    "miku": "Miku, asystentka głosowa",
+    "claude": "Claude",
+    "bloquear": "Zablokuj",
+    "dormir": "Uśpij",
+    "barra": "Ukryj lub pokaż pasek",
+    "reiniciar_shell": "Uruchom powłokę ponownie, gdy się zatnie",
+    "cambiar_bocinas": "Przełącz między głośnikami a słuchawkami",
+    "captura_larga": "Długi zrzut: sam przewija stronę (Esc lub kliknięcie, aby zatrzymać)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "Tryb samolotowy",
+    "on": "WŁ.",
+    "off": "WYŁ."
+  },
+  "bar": {
+    "on": "Wł.",
+    "off": "Wyłączone",
+    "headphones": "Słuchawki"
   },
   "calendar": {
     "loading": "Ładowanie...",
@@ -58,6 +206,13 @@
       "fr": "Pt",
       "sa": "So",
       "su": "Nd"
+    },
+    "performance": {
+      "title": "Panel wydajności",
+      "cpu": "Procesor",
+      "ram": "Pamięć",
+      "temp": "Temperatura",
+      "disk": "Dysk"
     }
   },
   "clipboard": {
@@ -66,19 +221,29 @@
     "clear": "Wyczyść",
     "empty": "Nic nie znaleziono",
     "recent": "Ostatnie",
-    "pinned": "Przypięte"
+    "pinned": "Przypięte",
+    "undo_hint": "Usunięto · Ctrl+Z, aby cofnąć"
   },
   "lock": {
     "status": {
       "locked": "Zablokowano",
       "access_denied": "Odmowa dostępu",
       "authenticating": "Uwierzytelnianie...",
-      "enter_pin": "Wprowadź PIN"
+      "enter_pin": "Wprowadź PIN",
+      "too_many_attempts": "Zbyt wiele prób",
+      "no_answer": "System nie odpowiedział. Naciśnij Enter, aby spróbować ponownie.",
+      "pam_error": "Nie udało się sprawdzić hasła. Spróbuj ponownie.",
+      "caps_lock": "Włączony Caps Lock"
+    },
+    "error": {
+      "title": "Nie można zablokować ekranu",
+      "body": "Sesja jest nadal otwarta. Spróbuj ponownie lub się wyloguj."
     },
     "fingerprint": {
       "ready": "Dotknij czujnika",
       "not_recognized": "Nie rozpoznano odcisku palca",
-      "recognized": "Rozpoznano odcisk palca"
+      "recognized": "Rozpoznano odcisk palca",
+      "blocked": "Odcisk wyłączony"
     },
     "power": {
       "suspend": "Uśpij",
@@ -139,10 +304,11 @@
     }
   },
   "music": {
-    "nothing_playing": "Nic nie jest odtwarzane",
+    "nothing_playing": "Nic nie gra",
     "loading": "Ładowanie...",
     "by_artist": "Wykonawca: {artist}",
     "unknown_artist": "Nieznany wykonawca",
+    "unknown_track": "Nieznany utwór",
     "speaker": "Głośnik",
     "via_source": "Przez {source}",
     "offline": "Offline",
@@ -151,7 +317,10 @@
       "apply": "Zastosuj",
       "saved": "Zapisano",
       "dynamic": "Dynamiczny",
-      "dynamic_active": "Dostosowuje się do twojego dźwięku"
+      "dynamic_active": "Dostosowuje się do twojego dźwięku",
+      "freq_hint": "Klik: wpisz częstotliwość · kółko: reguluj · prawy klik: usuń pasmo",
+      "add_band": "Dodaj pasmo (maks. 16)",
+      "remove_band": "Usuń to pasmo"
     },
     "presets": {
       "flat": "Płaski",
@@ -168,6 +337,7 @@
     "no_lyrics": "Nie znaleziono tekstu utworu",
     "select_local_file": "Wybierz plik lokalny",
     "lyrics": "Tekst utworu",
+    "open_player": "▶ Otwórz Vortex Player",
     "audio": {
       "title": "Dźwięk",
       "balance": "Balans kanałów",
@@ -196,10 +366,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Błędne hasło",
+      "enterprise": "Ta sieć wymaga nazwy użytkownika i hasła. Skonfiguruj ją raz przez „nmtui” w terminalu, potem łącz się stąd.",
       "no_ip": "Brak adresu IP",
       "unknown": "Nieznany",
       "calculating": "Obliczanie...",
       "open": "Otwarta",
+      "secure": "Zabezpieczona",
+      "enterprise_type": "Firmowa",
       "current_device": "Bieżące urządzenie",
       "powering_on": "Włączanie...",
       "powering_off": "Wyłączanie...",
@@ -210,8 +384,12 @@
     },
     "actions": {
       "unpair": "Rozparuj",
+      "share_qr": "Udostępnij (QR)",
       "scan": "Skanuj",
-      "sign_in": "Zaloguj się"
+      "sign_in": "Zaloguj się",
+      "forget": "Zapomnij",
+      "forget_confirm": "Zapomnieć?",
+      "forget_connected": "Rozłączyć?"
     }
   },
   "notifications": {
@@ -224,6 +402,10 @@
         "system": "System",
         "action": "Akcja"
       },
+      "update": {
+        "fallback_summary": "Dostępna aktualizacja",
+        "fallback_body": "Dostępna jest nowa wersja Serpantinum."
+      },
       "weather": {
         "fallback_summary": "Raport pogodowy",
         "fallback_body": "Brak szczegółowych danych.",
@@ -233,8 +415,27 @@
         "badge": "Zrzut ekranu",
         "fallback_summary": "Przechwycono ekran",
         "click_to_open": "Kliknij, aby otworzyć folder ze zrzutami"
+      },
+      "battery": {
+        "title": "Bateria"
       }
-    }
+    },
+    "urgent": "Pilne",
+    "focus": {
+      "one": "W czasie skupienia przyszło 1 powiadomienie",
+      "many": "Powiadomienia z czasu skupienia: %1",
+      "where": "Czekają w panelu powiadomień."
+    },
+    "sharing": {
+      "one": "W czasie udostępniania ekranu przyszło 1 powiadomienie",
+      "many": "Powiadomienia z czasu udostępniania: %1"
+    },
+    "game": {
+      "one": "Podczas gry przyszło 1 powiadomienie",
+      "many": "Podczas gry przyszły powiadomienia: %1",
+      "open": "Dotknij, aby je zobaczyć."
+    },
+    "reply": "Odpowiedz…"
   },
   "quickactions": {
     "systemusage": {
@@ -389,6 +590,16 @@
       "ocr_uncertain_title": "Skopiowano tekst, ale może być niedokładny",
       "ocr_language_hint": "Tekst może być w języku, który nie jest zainstalowany. Dodaj języki w ustawieniach zrzutów ekranu.",
       "ocr_open_settings": "Otwórz ustawienia"
+    },
+    "long": {
+      "title": "Długi zrzut ekranu",
+      "done": "Skopiowano. Zapisano też w Obrazy/Capturas.",
+      "not_scrolled": "Nie było tam czego przewijać: zapisano to, co było widać.",
+      "stopped": "Zatrzymano przez ciebie: zapisano to, co udało się zebrać.",
+      "limit": "Osiągnięto maksymalną wysokość: zapisano do tego miejsca.",
+      "cut": "Nie udało się dalej łączyć obrazu: zapisano poprawną część.",
+      "not_saved": "Skopiowano, ale nie udało się zapisać na dysku.",
+      "failed": "Nie udało się zrobić długiego zrzutu ekranu."
     }
   },
   "start": {
@@ -430,6 +641,15 @@
       "system_name": "System",
       "hibernate_error_title": "Hibernacja niedostępna",
       "hibernate_error_body": "Hibernacja jest niedostępna w tym systemie. Sprawdź konfigurację partycji swap."
+    },
+    "tiles": {
+      "night_light": "Nocne światło",
+      "caffeine": "Kofeina",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "Tryb samolotowy",
+      "on": "Włączone",
+      "off": "Wyłączone"
     }
   },
   "volumepopup": {
@@ -438,10 +658,22 @@
     "master_output_volume": "Główna głośność wyjściowa",
     "no_active_streams": "Brak aktywnych strumieni",
     "active_default": "Aktywne domyślne",
+    "unknown_device": "Nieznane urządzenie",
+    "unknown_app": "Nieznana aplikacja",
+    "audio_stream": "Strumień audio",
     "tabs": {
       "outputs": "Wyjścia",
       "inputs": "Wejścia",
       "streams": "Strumienie"
+    },
+    "salida": {
+      "bocinas": "Głośniki",
+      "audifonos": "Słuchawki",
+      "pantalla": "Ekran",
+      "unica": "To jedyne wyjście dźwięku",
+      "ninguna": "Brak wyjścia dźwięku",
+      "fallo": "Nie udało się zmienić wyjścia dźwięku",
+      "sin_sonido": "System dźwięku nie odpowiada"
     }
   },
   "wallpaper": {
@@ -468,7 +700,8 @@
       "blue": "Niebieski",
       "purple": "Fioletowy",
       "pink": "Różowy",
-      "monochrome": "Monochromatyczny"
+      "monochrome": "Monochromatyczny",
+      "history": "Historia"
     }
   },
   "weather": {
@@ -577,7 +810,8 @@
       "github": "GitHub",
       "time": "Czas",
       "notes": "Notatki",
-      "text": "Tekst"
+      "text": "Tekst",
+      "html": "HTML"
     },
     "variants": {
       "digital": "Cyfrowy",
@@ -594,20 +828,24 @@
       "material": "Material",
       "materialAnalog": "Material Analogowy",
       "lockscreen": "Ekran blokady",
-      "stretched": "Stretched",
+      "stretched": "Rozciągnięty",
       "lumen": "Lumen",
       "lyrics": "Tekst utworu",
-      "simpleLyrics": "Prosty tekst utworu"
+      "simpleLyrics": "Prosty tekst utworu",
+      "circle": "Okrąg"
     },
     "presets": {
       "minimal": {
-        "name": "Minimalistyczny"
+        "name": "Minimalistyczny",
+        "desc": "Czysty, dyskretny układ z prostym zegarem cyfrowym i zwartą pogodą."
       },
       "media_station": {
-        "name": "Stacja multimedialna"
+        "name": "Stacja multimedialna",
+        "desc": "Układ multimedialny z wyśrodkowanym wizualizatorem i okrągłym sterowaniem muzyką."
       },
       "dashboard": {
-        "name": "Pulpit nawigacyjny"
+        "name": "Pulpit nawigacyjny",
+        "desc": "Pełny monitor z zegarem cyfrowym, użyciem sprzętu i stanem baterii."
       }
     },
     "github": {
@@ -624,6 +862,10 @@
     "settings": {
       "lyricsLines": "Linie",
       "lyricsAlignment": "Wyrównanie",
+      "usageStyle": "Styl",
+      "lineThickness": "Grubość",
+      "visualizerStyle": "Styl wizualizatora",
+      "hideText": "Ukryj tekst",
       "textContent": "Tekst"
     },
     "align": {
@@ -631,11 +873,88 @@
       "center": "Środek",
       "right": "Do prawej"
     },
+    "style": {
+      "wave": "Fala",
+      "circle": "Okrąg"
+    },
     "notes": {
       "empty": "Brak notatek"
     },
     "text": {
       "placeholder": "Wpisz tekst"
+    },
+    "user": {
+      "lock": "Zablokuj"
+    },
+    "battery": {
+      "none": "Brak baterii",
+      "ac": "Podłączony zasilacz"
+    },
+    "keybinds": {
+      "name": "Skróty klawiszowe",
+      "desc": "Wszystkie skróty Vortexine's OS (Super+F1)"
+    },
+    "juegos": {
+      "name": "Twoje gry",
+      "desc": "Steam, Heroic i inne gry, z okładkami (Super+Shift+G)",
+      "short": "Biblioteka gier"
+    },
+    "htmlwidgets": {
+      "name": "Widżety HTML",
+      "desc": "Programuj własne widżety pulpitu w zwykłym HTML, z podglądem na żywo"
+    },
+    "minecraft": {
+      "name": "Mody Minecraft",
+      "desc": "Instaluj mody z Modrinth i CurseForge w Prism, TLauncher lub dowolnym folderze Minecrafta"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "Punkty przywracania: wróć do poprzedniego Hyprland, motywu, paska i widżetów, gdy coś się zepsuje"
+    },
+    "novedades": {
+      "name": "Nowości",
+      "desc": "Co przynosi najnowsza wersja Vortexine's OS"
+    },
+    "arreglar": {
+      "name": "Coś nie działa",
+      "desc": "Sprawdza i naprawia dźwięk, internet, Wi-Fi, Bluetooth, dysk i godzinę"
+    },
+    "onedrive": {
+      "desc": "Twoje pliki OneDrive jako folder (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "Metronom i stroik",
+      "desc": "Tempo, metrum i tap; nastrój głos lub instrument (solfeż, gitara)",
+      "short": "Metronom"
+    },
+    "apps_abiertas": {
+      "title": "Otwarte aplikacje",
+      "empty": "Brak",
+      "close": "Zamknij",
+      "go": "Przejdź do"
+    },
+    "estudio": {
+      "name": "Minutnik nauki",
+      "desc": "Pomodoro: bloki nauki z przerwami, bez powiadomień podczas nauki",
+      "short": "Nauka"
+    },
+    "buscaminas": {
+      "name": "Saper tryhard",
+      "desc": "Saper z rekordami, 3BV/s i trybami dla cierpliwych: mgła, na czas, bez flag"
+    },
+    "notas": {
+      "save_failed": "Nie zapisano: pełny dysk?",
+      "name": "Szybka notatka",
+      "desc": "Zanotuj coś w locie; zapisuje się sama (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "Zadania",
+      "desc": "Zadania domowe i terminy z twojego Obsidiana; przypomina dzień wcześniej",
+      "short": "Zadania"
+    },
+    "broken": {
+      "title": "Nie udało się otworzyć tego panelu",
+      "body": "Jeden z jego plików jest uszkodzony. Uruchom «vortex actualizar» w terminalu, aby go naprawić."
     }
   },
   "cli": {
@@ -720,6 +1039,7 @@
     "already_running": "Demon jest już uruchomiony. Kończenie pracy...",
     "shutting_down": "Zamykanie demona serpantinum...",
     "launching": "Uruchamianie demona serpantinum...",
+    "crashed": "Pulpit Vortexine's uległ awarii kilka razy z rzędu. Naciśnij Ctrl+Super+Alt+R, aby otworzyć go ponownie.",
     "cli": {
       "usage": "Użycie: serpantinumd <polecenie> [opcje...]",
       "description": "Usługa demona w tle dla powłoki pulpitu serpantinum.",
@@ -816,12 +1136,35 @@
     },
     "deps": {
       "syncing": "Synchronizacja i aktualizacja pakietów systemowych (pacman -Syyu)...",
+      "enabling_copr": "Włączanie repozytorium COPR {repo}...",
+      "enabling_terra": "Włączanie repozytorium Terra...",
+      "enabling_repo": "Włączanie repozytorium {repo}...",
       "all_installed": "-> Wszystkie pakiety są już zainstalowane! Pomijanie etapu pobierania.",
       "missing_count": "-> Znaleziono {count} brakujących pakietów do zainstalowania.",
       "installing_title": "Instalowanie pakietów systemowych i zależności...",
       "installing_pkg": "Instalowanie {pkg}...",
       "install_ok": "Pomyślnie zainstalowano {pkg}",
-      "install_failed": "Nie udało się zainstalować {pkg}"
+      "install_failed": "Nie udało się zainstalować {pkg}",
+      "quickshell_outdated": "Quickshell {version} jest za stary, wymagany {minimum} lub nowszy. Aktualizuję...",
+      "quickshell_still_old": "Quickshell nadal jest starszy niż {minimum}. Zaktualizuj ręcznie, inaczej ustawienia się nie otworzą."
+    },
+    "ski": {
+      "installing": "Instalowanie menedżera plików Ski...",
+      "up_to_date": "-> Ski {version} jest już zainstalowany.",
+      "installed": "Zainstalowano Ski {version}",
+      "install_failed": "Instalacja Ski nieudana",
+      "download_failed": "Nie udało się pobrać Ski, pomijam. Można zainstalować później z github.com/ilyamiro/Ski.",
+      "checksum_failed": "Suma kontrolna Ski się nie zgadza, pomijam.",
+      "unsupported_arch": "Gotowe pakiety Ski są tylko dla x86_64, pomijam."
+    },
+    "audio": {
+      "installing": "Instalowanie silnika audio Serpantinum...",
+      "up_to_date": "-> Silnik audio Serpantinum {version} jest już zainstalowany.",
+      "installed": "Zainstalowano silnik audio Serpantinum {version}",
+      "building": "Brak gotowego silnika audio dla tego systemu, kompiluję ze źródeł...",
+      "install_failed": "Instalacja silnika audio Serpantinum nieudana. Korektor zadziała dopiero po instalacji z github.com/ilyamiro/serpantinum-audio.",
+      "download_failed": "Nie udało się pobrać silnika audio, pomijam. Można zainstalować później z github.com/ilyamiro/serpantinum-audio.",
+      "checksum_failed": "Suma kontrolna silnika audio się nie zgadza, pomijam."
     },
     "deploy": {
       "configuring_sddm": "Konfigurowanie menedżera logowania SDDM...",
@@ -831,6 +1174,24 @@
       "sddm_no_xorg": "Nie znaleziono Xorg, SDDM używa {compositor}.",
       "sddm_no_backend": "Nie znaleziono ani Xorg, ani obsługiwanego kompozytora Wayland dla ekranu logowania (kwin_wayland/weston) w /usr/local/bin, /usr/bin ani /bin.",
       "sddm_skipped": "Pominięto konfigurację SDDM: nie znaleziono użytecznego serwera wyświetlania ani kompozytora ekranu logowania. Obecny menedżer logowania pozostaje bez zmian."
+    },
+    "gamma": {
+      "installing": "Instalowanie filtra światła niebieskiego Serpantinum...",
+      "up_to_date": "-> Filtr światła niebieskiego Serpantinum {version} jest już zainstalowany.",
+      "installed": "Zainstalowano filtr światła niebieskiego Serpantinum {version}",
+      "install_failed": "Instalacja filtra światła niebieskiego nieudana. Zadziała dopiero po instalacji z github.com/ilyamiro/serpantinum-gamma.",
+      "download_failed": "Nie udało się pobrać filtra światła niebieskiego, pomijam. Można zainstalować później z github.com/ilyamiro/serpantinum-gamma.",
+      "checksum_failed": "Suma kontrolna filtra się nie zgadza, pomijam.",
+      "unsupported_arch": "Gotowe pakiety filtra są tylko dla x86_64, pomijam."
+    },
+    "core": {
+      "installing": "Instalowanie usług podstawowych Serpantinum...",
+      "up_to_date": "-> Usługi podstawowe Serpantinum {version} są już zainstalowane.",
+      "installed": "Zainstalowano usługi podstawowe Serpantinum {version}",
+      "install_failed": "Instalacja usług podstawowych nieudana. Użycie systemu, wskaźniki klawiszy i schowek zadziałają dopiero po instalacji z github.com/ilyamiro/serpantinum-core.",
+      "download_failed": "Nie udało się pobrać usług podstawowych, pomijam. Można zainstalować później z github.com/ilyamiro/serpantinum-core.",
+      "checksum_failed": "Suma kontrolna usług podstawowych się nie zgadza, pomijam.",
+      "unsupported_arch": "Gotowe pakiety usług są tylko dla x86_64, pomijam."
     }
   },
   "translator": {
@@ -858,6 +1219,9 @@
       "title": "Vortex Shell",
       "loading": "Ładowanie...",
       "unknown": "Nieznany",
+      "update_available": "Nowa wersja: v{version}",
+      "changelog": "Co nowego",
+      "update": "Aktualizuj",
       "version_by": "v{version} • stworzone przez {author}",
       "hardware": {
         "device_name": "Nazwa urządzenia",
@@ -904,7 +1268,8 @@
       "theme_wallpapers": "Tapety",
       "general_main": "Ogólne",
       "general_presets": "Presety",
-      "general_weather": "Pogoda"
+      "general_weather": "Pogoda",
+      "autostart": "Autostart"
     },
     "launcher": {
       "position": {
@@ -972,7 +1337,28 @@
         "desc": "Zamykaj powiadomienie prawym przyciskiem myszy"
       },
       "test": "Powiadomienie testowe",
-      "test_desc": "To jest powiadomienie testowe"
+      "test_desc": "To jest powiadomienie testowe",
+      "sound_link": {
+        "title": "Dodaj z linku",
+        "desc": "Przycisk z myinstants.com albo link do mp3, wav lub ogg",
+        "add": "Dodaj",
+        "busy": "Pobieranie…",
+        "added": "Dodano „%1”",
+        "failed": "Nie udało się dodać dźwięku"
+      },
+      "sound_mine": {
+        "desc": "Twoje",
+        "in_use": "W użyciu",
+        "use": "Użyj"
+      },
+      "focus": {
+        "title": "Cisza przy skupieniu",
+        "desc": "Gdy edytor, PDF lub wideo zajmuje cały ekran, powiadomienia czekają w panelu"
+      },
+      "sharing": {
+        "title": "Cisza przy udostępnianiu",
+        "desc": "Podczas streamu lub udostępniania ekranu powiadomienia czekają w panelu, żeby nikt ich nie widział"
+      }
     },
     "idle": {
       "enabled": {
@@ -1079,12 +1465,14 @@
         "title": "Szybkie akcje",
         "desc": "Włącz pływającą nakładkę szybkich akcji"
       },
+      "toggle_failed": "Nie udało się zmienić",
       "location": {
         "title": "Lokalizacja",
         "desc": "Skonfiguruj lokalizację dla automatycznego cyklu słońca i pogody",
         "popup_title": "Szczegóły lokalizacji",
         "autodetect": "Wykryj automatycznie",
         "latitude": "Szerokość geograficzna",
+        "invalid": "Błędne współrzędne: szerokość od -90 do 90, długość od -180 do 180 (np. 19.43 i -99.13)",
         "longitude": "Długość geograficzna",
         "apply": "Zastosuj"
       },
@@ -1101,6 +1489,7 @@
       },
       "copysettings": {
         "title": "Kopiuj ustawienia",
+        "done": "Ustawienia skopiowane do schowka",
         "desc": "Skopiuj konfigurację JSON do schowka",
         "button": "Kopiuj ustawienia"
       },
@@ -1121,7 +1510,53 @@
           "dont_show": "Nie pokazuj ponownie",
           "apply": "Zastosuj",
           "cancel": "Anuluj"
+        },
+        "import": {
+          "title": "Importuj szablon",
+          "desc": "Dodaj szablon z pliku JSON",
+          "button": "Importuj",
+          "picker": "Wybierz plik szablonu",
+          "failed": "Ten plik nie jest szablonem"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "Domyślnie wyłączone. Włącz, aby używać Claude przez Super+A (mówisz do mikrofonu; ekran widzi tylko, gdy o to poprosisz). Wymaga internetu i konta Claude: za pierwszym razem trzeba się zalogować",
+        "working": "Trwa praca…"
+      },
+      "assistant": {
+        "title": "Miku w 3D",
+        "desc": "Super + O otwiera i zamyka Miku, twoją asystentkę głosową. Włączone: jej model 3D pojawia się z boku ekranu; wyłączone: zostaje sam głos i mniej RAM. Myśli z Claude (sekcja wyżej) albo, bez konta, z lokalną AI na komputerze: wybierz przez „vortex-miku ia”",
+        "working": "Zmieniam…",
+        "missing": "Asystent nie jest zainstalowany (pakiet vortex-miku)",
+        "claude_off": "Claude jest wyłączony: włącz go wyżej albo kliknij „Usar IA local” w oknie Miku, by myślała na twoim komputerze bez konta",
+        "internet_title": "Miku z internetem",
+        "internet_desc": "Może szukać w sieci i czytać strony; za każdym razem pyta o zgodę",
+        "platicadora_title": "Miku zagaduje, gdy grasz",
+        "platicadora_desc": "Czasem zagaduje w trakcie gry (bez włączania mikrofonu), a po grze pyta, jak było. Im bardziej cię lubi, tym częściej",
+        "camera_title": "Miku może użyć kamery",
+        "camera_desc": "Gdy poprosisz („Miku, spójrz na mój pokój”), robi JEDNO zdjęcie. Trafia ono do używanej AI (Claude przez internet albo lokalna), nie jest zapisywane i nigdy nie nagrywa wideo. Za każdym razem zobaczysz informację",
+        "companion_title": "Tryb towarzyszki",
+        "companion_desc": "Czasem (najwyżej co 45 minut i 6 razy dziennie, nigdy od 23 do 9 ani w grze) Miku zagląda: odzywa się, liczy 5 sekund i, jeśli nie odmówisz, robi JEDNO zdjęcie. Powiedz „nie” albo naciśnij Esc, by ją zatrzymać. Po włączeniu najpierw to wyjaśnia",
+        "companion_nocount_title": "Niech Miku zagląda bez uprzedzenia",
+        "companion_nocount_desc": "Tylko 18+. Miku może w trybie towarzyszki fotografować pokój w dowolnej chwili, bez odliczania. Przy każdym zdjęciu zobaczysz wskaźnik i powiadomienie, a wszystko trafia do dziennika",
+        "companion_tone_title": "Ton Miku",
+        "companion_tone_desc": "Czuła: cieszy się na twój widok i lubi żarty. Łagodna: spokojna i zwięzła",
+        "tone_affectionate": "Czuła",
+        "tone_gentle": "Łagodna"
+      },
+      "fps": {
+        "title": "Licznik FPS w grach",
+        "desc": "FPS, GPU i CPU w rogu gry (MangoHud). Prawy Shift + F12 ukrywa. Po zmianie uruchom Steam ponownie"
+      },
+      "mascota": {
+        "title": "Towarzyszka pulpitu",
+        "desc": "Pikselowa postać chodzi po ekranie i wspina się na okna. Klik: mówi (na głos), dwuklik: miniczat z Miku, prawy klik: odsyła ją. W czasie gry się chowa",
+        "missing": "Jeszcze niezainstalowana: uruchom „vortex actualizar”"
+      },
+      "bienvenida": {
+        "title": "Powitanie po zalogowaniu",
+        "desc": "Karta z pogodą, dzisiejszymi zadaniami i twoją muzyką"
       }
     },
     "display": {
@@ -1203,6 +1638,57 @@
           "follows_hint": "Podąża za tapetą",
           "none": "Nie wybrano tła"
         }
+      },
+      "colorblind": {
+        "title": "Ślepota barw",
+        "no": "Nie",
+        "protanopia": "Czerwień",
+        "deuteranopia": "Zieleń",
+        "tritanopia": "Błękit",
+        "grises": "Szarość",
+        "no_desc": "Jeśli trudno ci odróżnić jakiś kolor, wybierz go, a cały ekran to skoryguje: pulpit, aplikacje i gry",
+        "protanopia_desc": "Protanopia: koryguje kolory przy słabym widzeniu czerwieni",
+        "deuteranopia_desc": "Deuteranopia: koryguje kolory przy słabym widzeniu zieleni (najczęstsza)",
+        "tritanopia_desc": "Tritanopia: koryguje kolory przy słabym widzeniu błękitu i żółci",
+        "grises_desc": "Cały ekran w skali szarości"
+      },
+      "performance": {
+        "title": "Wydajność",
+        "ultra": "Ultra",
+        "alto": "Wysoka",
+        "medio": "Średnia",
+        "bajo": "Niska",
+        "ultra_desc": "Wszystko włączone: efekty, animacje i wideo w tle.",
+        "alto_desc": "Bez rozmycia. Reszta bez zmian.",
+        "medio_desc": "Bez rozmycia i animacji okien.",
+        "bajo_desc": "Minimum: do tego nieruchoma tapeta, bez szybkich akcji i klipów z gier, a powłoka w 60 Hz."
+      },
+      "window_manager": {
+        "title": "Menedżer okien",
+        "desc": "Kafelki (jak qtile): każde okno ma swoje miejsce i nie nachodzi na inne. KDE: pływające okna z paskiem tytułu, jak w KDE lub Windows. Zmiana uruchamia powłokę ponownie",
+        "tiling": "Kafelki",
+        "floating": "KDE",
+        "working": "Zmieniam…"
+      },
+      "alt_tab": {
+        "title": "Alt+Tab z podglądem okien",
+        "desc": "Przytrzymaj Alt i naciśnij Tab, aby zobaczyć wszystkie okna na żywo; szybkie naciśnięcie wraca do poprzedniego. Wyłączone: przechodzi do sąsiedniego okna, jak dawniej"
+      },
+      "laptop": {
+        "title": "Tryb laptopa",
+        "desc": "Na baterii: oszczędzanie energii, bez animacji, ciemniejszy ekran i 60 Hz. Po podłączeniu wszystko wraca"
+      },
+      "desktop": {
+        "title": "Pulpit",
+        "desc": "Vortex Shell, Mac, Windows 11 lub KDE Plasma. Przy zmianie aplikacje są zapisywane i same się otwierają, bez ponownego hasła",
+        "working": "Zapisuję aplikacje i zmieniam pulpit…",
+        "in_use": "W użyciu",
+        "ram": "RAM",
+        "now": "teraz",
+        "unmeasured": "RAM niezmierzony",
+        "switch": "Przełącz na",
+        "install": "Zainstaluj",
+        "confirm_note": "Aplikacje się zamkną (jeśli coś nie jest zapisane, nic się nie zmieni) i otworzą na drugim pulpicie."
       }
     },
     "bar": {
@@ -1215,7 +1701,10 @@
               "pills": "Pigułki",
               "numbers": "Numery",
               "pacman": "Pacman"
-            }
+            },
+            "numbers": "Numerowane",
+            "pacman": "Animowane kropki w stylu arcade",
+            "pills": "Minimalne wskaźniki-pigułki"
           },
           "name": "Obszary robocze"
         },
@@ -1235,11 +1724,17 @@
               "classic": "Klasyczny",
               "material": "Material",
               "badge": "Matryca punktowa"
-            }
+            },
+            "badge": "Segmentowane karty kapsułowe",
+            "classic": "Godzina i data jedna pod drugą",
+            "material": "Duże cyfry po skosie z akcentem"
           }
         },
         "info": "Nagrywanie/minutnik",
-        "weather": "Pogoda"
+        "weather": "Pogoda",
+        "notifications": "Powiadomienia",
+        "usage": "Użycie systemu",
+        "clock": "Zegar"
       },
       "position": {
         "title": "Pozycja paska",
@@ -1266,9 +1761,21 @@
           "title": "Ukryj puste obszary robocze",
           "desc": "Pokaż tylko zajęte obszary robocze oraz aktywny"
         },
+        "per_monitor": {
+          "title": "Numeracja na monitorach",
+          "desc": "Tylko Hyprland. Numeruje obszary od 1 na każdym monitorze i ustala ich liczbę na monitor",
+          "unavailable": "Dostępne tylko w Hyprland"
+        },
+        "monitor_count": {
+          "desc": "Obszary robocze tego monitora"
+        },
         "style": {
           "title": "Styl",
           "desc": "Wybierz styl wizualny wskaźników obszarów roboczych"
+        },
+        "app_icons": {
+          "title": "Ikony aplikacji",
+          "desc": "Pokazuj ikony otwartych aplikacji w każdym obszarze (styl pigułek)"
         }
       },
       "style": {
@@ -1370,11 +1877,13 @@
           "name": {
             "classic": "Klasyczny",
             "minimal": "Minimalistyczny",
-            "text": "Tekst"
+            "text": "Tekst",
+            "button": "Przycisk"
           },
           "classic": "Pigułka z gradientowym wypełnieniem fali",
           "minimal": "Kapsułka w stylu iOS/Android",
-          "text": "Czysty tekst i ikona bez tła"
+          "text": "Czysty tekst i ikona bez tła",
+          "button": "Interaktywny przycisk-pigułka z tłem"
         }
       },
       "wifi": {
@@ -1455,14 +1964,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Druga informacja",
+          "desc": "Wybierz, czy pokazywać długość utworu, czy wykonawcę",
+          "duration": "Długość",
+          "author": "Wykonawca"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Szerokość",
+          "desc": "Szerokość obszaru tytułu"
         },
         "show_icon": {
           "title": "Pokaż ikonę",
@@ -1478,7 +1987,7 @@
         },
         "preview": {
           "title": "Tytuł utworu",
-          "author": "Song author"
+          "author": "Wykonawca utworu"
         }
       },
       "thickness": {
@@ -1490,7 +1999,7 @@
           "title": "Przyciski",
           "desc": "Przeciągaj przyciski, aby zmienić kolejność, lub przenieś je do dostępnych, aby je ukryć",
           "settings": "Ustawienia",
-          "launcher": "Launcher",
+          "launcher": "Aktywator",
           "night_light": "Światło nocne",
           "caffeine": "Kofeina",
           "shuffle": "Losowa tapeta"
@@ -1505,6 +2014,10 @@
           "button": "Interaktywne przyciski z ikonami i tłem",
           "icon": "Czyste ikony bez tła"
         }
+      },
+      "height": {
+        "title": "Wysokość paska",
+        "desc": "Ustaw wysokość paska w procentach"
       }
     },
     "theme": {
@@ -1641,6 +2154,36 @@
         "light": "Jasny",
         "dark": "Ciemny",
         "fixed": "Narzucony przez wybrany motyw kolorów. Wybierz Matugen, aby zmienić tryb"
+      },
+      "animated": {
+        "title": "Ruchome tapety",
+        "desc": "Odtwarzaj tapety wideo (mp4, webm…). Po wyłączeniu stoją na jednej klatce",
+        "covered": {
+          "title": "Pauza za oknami",
+          "desc": "Zatrzymują się, gdy na obszarze tego monitora jest otwarte okno"
+        },
+        "battery": {
+          "title": "Pauza na baterii",
+          "desc": "Na laptopie zatrzymują się, gdy nie jest podłączony"
+        },
+        "optimize": {
+          "title": "Optymalizuj wideo",
+          "desc": "Tworzy lekką kopię w rozmiarze ekranu (maks. 30 kl./s, bez dźwięku) i odtwarza ją"
+        }
+      },
+      "otaku": {
+        "title": "Tryb otaku",
+        "desc": "Tapeta z Miku Nakano, inna czcionka i łagodniejsze rogi. Pobierane po włączeniu; wyłączenie przywraca poprzedni wygląd",
+        "working": "Trwa praca…"
+      },
+      "auto_wallpaper": {
+        "title": "Samozmienne tapety",
+        "desc": "Co jakiś czas losowy obraz z folderu tapet",
+        "off": "Wyłączone",
+        "m15": "Co 15 min",
+        "m30": "Co 30 min",
+        "h1": "Co godzinę",
+        "h3": "Co 3 godziny"
       }
     },
     "file_picker": {
@@ -1709,7 +2252,8 @@
         "pink": "Różowy",
         "flamingo": "Flaming",
         "rosewater": "Różana woda"
-      }
+      },
+      "edit_title": "Edytuj własny motyw"
     },
     "wellbeing": {
       "desktop": "Pulpit",
@@ -1757,6 +2301,7 @@
         "excluded_apps": "Wykluczone aplikacje",
         "excluded_apps_desc": "Wyklucz aplikacje ze śledzenia",
         "overall_limit_desc": "Powiadom mnie, gdy łączny czas przed ekranem osiągnie tę wartość",
+        "add_app": "Dodaj aplikację",
         "no_limits": "Nie ustawiono limitów aplikacji",
         "no_excluded": "Brak wykluczonych aplikacji",
         "picker_search": "Szukaj aplikacji...",
@@ -1764,6 +2309,18 @@
         "picker_apply": "Zastosuj",
         "picker_cancel": "Anuluj"
       },
+      "day": "Dzień",
+      "week": "Tydzień",
+      "screen_time": "Czas przed ekranem",
+      "less_than_prev": "O {time} mniej niż dzień wcześniej",
+      "more_than_prev": "O {time} więcej niż dzień wcześniej",
+      "same_as_prev": "Tyle co dzień wcześniej",
+      "limit_progress": "{used} z dziennego limitu {limit}",
+      "limit_reached": "Osiągnięto dzienny limit {limit}",
+      "peak_hour": "Godzina szczytu",
+      "week_total": "Suma tygodnia",
+      "less": "Mniej",
+      "more": "Więcej",
       "notify": {
         "title": "Cyfrowa równowaga",
         "overall_reached": "Osiągnięto ogólny dzienny limit",
@@ -1858,7 +2415,8 @@
         "shuffle": "Wymieszaj aplikacje",
         "empty": "Brak skonfigurowanych aplikacji w doku",
         "enter_edit": "Edytuj",
-        "exit_edit": "Zakończ edycję"
+        "exit_edit": "Zakończ edycję",
+        "desc": "Skonfiguruj i ułóż aplikacje w doku"
       },
       "picker": {
         "search": "Szukaj aplikacji...",
@@ -1918,7 +2476,11 @@
         "workspace": "Tylko aktywny obszar roboczy"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "Nowe okno",
+        "pin": "Przypnij do doku",
+        "unpin": "Usuń z doku",
+        "untitled": "Untitled",
+        "quit_fully": "Zakończ całkowicie"
       },
       "background": {
         "title": "Rysuj tło za aplikacjami",
@@ -1933,7 +2495,8 @@
     "search": {
       "placeholder": "Szukaj w ustawieniach...",
       "prompt": "Wpisz, aby wyszukać w ustawieniach...",
-      "no_results": "Nie znaleziono ustawień"
+      "no_results": "Nie znaleziono ustawień",
+      "results": "Wyniki wyszukiwania"
     },
     "screenshot": {
       "ocr": {
@@ -1983,6 +2546,10 @@
       "quiet": {
         "title": "Godziny ciszy",
         "desc": "Wstrzymuj mniej pilne alerty w tych godzinach. Poważne ostrzeżenia rządowe, burze i gołoledź nadal będą docierać",
+        "range": {
+          "title": "Godziny ciszy",
+          "desc": "Przeciągnij uchwyty, aby wybrać, kiedy wstrzymywać alerty"
+        },
         "start": {
           "title": "Początek godzin ciszy",
           "desc": "Godzina lokalna, od 0 do 23"
@@ -2050,6 +2617,56 @@
           "desc": "Prognozowana jest zła jakość powietrza"
         }
       }
+    },
+    "autostart": {
+      "add_button": "Dodaj aplikację",
+      "browse_file": "Przeglądaj pliki",
+      "condition_ac_only": "Tylko z zasilacza",
+      "condition_always": "Zawsze",
+      "condition_battery_only": "Tylko na baterii",
+      "condition_label": "Warunek startu",
+      "condition_multi_monitor": "Tylko przy wielu monitorach",
+      "count_desc": "Liczba instancji uruchamianych na starcie",
+      "count_label": "Liczba uruchomień",
+      "delay_desc": "Ile sekund czekać przed uruchomieniem",
+      "delay_label": "Opóźnienie startu",
+      "delay_unit": "s",
+      "delete": "Usuń",
+      "desc": "Zarządzaj programami, plikami i skryptami uruchamianymi po zalogowaniu",
+      "empty_desc": "Kliknij „dodaj aplikację”, aby ustawić polecenia, pliki, opóźnienia i powtórzenia.",
+      "empty_title": "Brak aplikacji startowych",
+      "exec_label": "Polecenie do wykonania",
+      "exec_placeholder": "Ścieżka do pliku lub nazwa z opcjami (np. discord --start-minimized)",
+      "master_switch": {
+        "desc": "Uruchamiaj listę aplikacji po zalogowaniu",
+        "title": "Włącz autostart"
+      },
+      "name_label": "Nazwa",
+      "name_placeholder": "np. Discord, Telegram, skrypt",
+      "no_log": "Dziennik jest pusty",
+      "repeat_delay_desc": "Opóźnienie między powtórzeniami",
+      "repeat_delay_label": "Odstęp powtórzeń",
+      "restart_crash_desc": "Uruchamiaj usługę ponownie po błędzie",
+      "restart_crash_label": "Restart po awarii",
+      "run_now": "Uruchom teraz",
+      "silent_desc": "Otwieraj okno w tle bez przejmowania fokusu",
+      "silent_label": "Cichy start",
+      "status_failed": "Błąd",
+      "status_idle": "Nieaktywne",
+      "status_running": "Działa",
+      "status_success": "Ukończone",
+      "title": "Autostart",
+      "toggle": "Włącz / wyłącz",
+      "view_log": "Dziennik",
+      "workspace_default": "Domyślne",
+      "workspace_label": "Obszar roboczy"
+    },
+    "reset": {
+      "button": "Przywróć tę stronę",
+      "done": "Stronę przywrócono",
+      "undo": "Cofnij",
+      "already": "Już jest jak fabrycznie",
+      "failed": "Nie udało się odczytać ustawień fabrycznych"
     }
   },
   "gov_alerts": {
@@ -2066,7 +2683,7 @@
       "none": "Brak zasięgu"
     },
     "sources": {
-      "nws": "US National Weather Service",
+      "nws": "Narodowa Służba Meteorologiczna USA",
       "eccc": "Environment Canada",
       "dwd": "Niemiecka służba meteorologiczna",
       "metno": "MET Norway",
@@ -2186,5 +2803,373 @@
       "today": "Dziś mgła. Maks. {max}, min. {min}.",
       "tomorrow": "Jutro mgła. Maks. {max}, min. {min}."
     }
+  },
+  "juegos": {
+    "title": "Twoje gry",
+    "count": "Gry: {n}",
+    "count_one": "1 gra",
+    "loading": "Szukam twoich gier…",
+    "search": "Szukaj gry…",
+    "empty": "Nie ma jeszcze gier. Zainstaluj je przez Steam lub Heroic (albo Flatpak ze sklepu), a pojawią się tutaj.",
+    "no_match": "Żadna gra nie pasuje.",
+    "minutes": "{n} min",
+    "hours": "{n} godz.",
+    "hours_minutes": "{h} godz. {m} min",
+    "this_week": "{t} w tym tygodniu",
+    "all_this_week": "łącznie w tym tygodniu",
+    "week_total": "W tym tygodniu grasz już {t}",
+    "history": "Czas gry",
+    "last_today": "Grane dzisiaj",
+    "last_yesterday": "Grane wczoraj",
+    "last_days": "Grane {n} dni temu",
+    "last_date": "Grane {d}",
+    "unnamed": "Gra bez nazwy"
+  },
+  "htmlwidgets": {
+    "title": "Widżety HTML",
+    "intro": "Programuj widżety pulpitu w zwykłym HTML. Zapisz, a same się odświeżą.",
+    "saved": "Zapisano: widżet na pulpicie jest już zaktualizowany.",
+    "created": "Nowy widżet. Edytuj i kliknij „Na pulpit”.",
+    "placed": "Gotowe: jest na środku ekranu. Przesuń lub zmień rozmiar w „Edytuj widżety”.",
+    "new": "Nowy widżet",
+    "none": "Jeszcze nic: kliknij „Nowy widżet”.",
+    "preview": "Podgląd",
+    "save": "Zapisz",
+    "place": "Na pulpit",
+    "file": "Plik: {f}",
+    "empty_widget": "Stwórz go w aktywatorze → „Widżety HTML”",
+    "cheatsheet": "<b>Co działa</b><br>&lt;h1&gt;…&lt;h6&gt; tytuły<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/sciezka/obraz.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; link<br><br><b>Uzupełniają się same</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>Bez JavaScriptu: prawie nie zużywa pamięci. Ctrl+S zapisuje."
+  },
+  "minecraft": {
+    "title": "Mody Minecraft",
+    "intro": "Najpierw wybierz Minecrafta: każdy launcher ma swój folder.",
+    "install_to": "Zainstaluj w:",
+    "other_folder": "Inny folder…",
+    "no_instances": "Nie znaleziono Minecrafta. Otwórz raz launcher albo dodaj jego folder przez „Inny folder…”.",
+    "search_placeholder": "Szukaj w Modrinth: sodium, create, jei…",
+    "version": "Wersja",
+    "any_loader": "Dowolny loader",
+    "mods": "Mody",
+    "resourcepacks": "Paczki zasobów",
+    "shaders": "Shadery",
+    "no_results": "Nic dla tej wersji. Spróbuj innego słowa lub wersji.",
+    "offline": "Nie można połączyć z Modrinth. Masz internet?",
+    "by": "autor:",
+    "install": "Zainstaluj",
+    "installing": "Instaluję…",
+    "installed": "Zainstalowane",
+    "installed_in": "Zainstalowano w",
+    "error": "Nie udało się.",
+    "cf_title": "1. Pobierz mod z CurseForge",
+    "cf_help": "CurseForge nie pozwala innym aplikacjom instalować, więc otwiera się w przeglądarce. Wybierz plik dla swojej wersji; gdy trafi do Pobranych, pojawi się niżej.",
+    "cf_open": "Otwórz CurseForge",
+    "cf_downloads": "2. Przenieś pobrany plik do",
+    "cf_empty": "Brak świeżych .jar lub .zip. Pobierz jeden, a pojawi się tutaj.",
+    "move": "Przenieś tam",
+    "group": {
+      "categories": "Kategorie",
+      "features": "Funkcje",
+      "resolutions": "Rozdzielczość",
+      "performance_impact": "Wpływ na wydajność"
+    },
+    "no_filters": "Brak filtrów (masz internet?)",
+    "clear_filters": "Wyczyść filtry",
+    "cat": {
+      "adventure": "Przygoda",
+      "cursed": "Przeklęte",
+      "decoration": "Dekoracje",
+      "economy": "Ekonomia",
+      "equipment": "Ekwipunek",
+      "food": "Jedzenie",
+      "game-mechanics": "Mechaniki gry",
+      "library": "Biblioteki",
+      "magic": "Magia",
+      "management": "Zarządzanie",
+      "minigame": "Minigra",
+      "mobs": "Moby",
+      "optimization": "Optymalizacja",
+      "social": "Społeczne",
+      "storage": "Magazynowanie",
+      "technology": "Technologia",
+      "transportation": "Transport",
+      "utility": "Narzędzia",
+      "worldgen": "Generacja świata",
+      "combat": "Walka",
+      "modded": "Modowane",
+      "realistic": "Realistyczne",
+      "simplistic": "Proste",
+      "themed": "Tematyczne",
+      "tweaks": "Poprawki",
+      "vanilla-like": "Styl vanilla",
+      "audio": "Dźwięk",
+      "blocks": "Bloki",
+      "core-shaders": "Core shadery",
+      "entities": "Byty",
+      "environment": "Otoczenie",
+      "fonts": "Czcionki",
+      "gui": "Interfejs",
+      "items": "Przedmioty",
+      "locale": "Język",
+      "models": "Modele",
+      "cartoon": "Kreskówkowe",
+      "fantasy": "Fantasy",
+      "semi-realistic": "Półrealistyczne",
+      "atmosphere": "Atmosfera",
+      "bloom": "Poświata",
+      "colored-lighting": "Kolorowe światła",
+      "foliage": "Roślinność",
+      "path-tracing": "Path tracing",
+      "pbr": "PBR",
+      "reflections": "Odbicia",
+      "shadows": "Cienie",
+      "high": "Wysoka",
+      "low": "Niska",
+      "medium": "Średnia",
+      "potato": "Słaby PC",
+      "screenshot": "Do zrzutów"
+    }
+  },
+  "restore": {
+    "intro": "Punkty przywracania pulpitu: gdy coś się zepsuje, wróć do wcześniejszego, całości lub części.",
+    "manual_note": "Punkt ręczny",
+    "created": "Punkt zapisany.",
+    "restored": "Gotowe: przywrócono ten punkt.",
+    "error": "Nie udało się.",
+    "note_placeholder": "Notatka (opcjonalnie), np. „przed zmianą paska”",
+    "create": "Utwórz punkt",
+    "empty": "Jeszcze brak punktów. Utwórz pierwszy; od teraz zapisują się też same przy każdej zmianie.",
+    "today": "Dzisiaj",
+    "yesterday": "Wczoraj",
+    "latest": "· najnowszy",
+    "changed": "Zmieniono:",
+    "cancel": "Anuluj",
+    "go_back": "Przywróć",
+    "what": "Co ma wrócić do stanu z tego punktu? Obecny stan zostanie najpierw zapisany, więc można to cofnąć.",
+    "hint": "Gdy pulpit nie startuje: Ctrl+Alt+F3, zaloguj się i wpisz „vortex emergencia”.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "Pasek i motyw",
+      "widgets": "Widżety",
+      "terminal": "Terminal",
+      "apariencia": "Wygląd aplikacji",
+      "vortex": "Vortexine's",
+      "todo": "Wszystko"
+    },
+    "types": {
+      "manual": "Twój",
+      "auto": "Automatyczny",
+      "inicio": "Logowanie",
+      "actualizar": "Przed aktualizacją",
+      "antes": "Przed powrotem",
+      "volver": "Przywrócono"
+    }
+  },
+  "novedades": {
+    "title": "Nowości",
+    "empty": "Ta wersja nie ma notatek."
+  },
+  "arreglar": {
+    "open_log": "Otwórz z logiem",
+    "report": "Utwórz raport",
+    "report_making": "Tworzę…",
+    "title": "Coś nie działa?",
+    "checking": "Sprawdzam komputer…",
+    "all_good": "Wygląda na to, że wszystko gra.",
+    "all_good_notes": "Wszystko działa; jest kilka uwag.",
+    "one_problem": "Znaleziono 1 problem.",
+    "problems": "Znalezione problemy: {n}.",
+    "fix": "Napraw",
+    "fixing": "Naprawiam…",
+    "close_app": "Zamknij",
+    "speed_up": "Przyspiesz",
+    "open": "Otwórz",
+    "again": "Sprawdź ponownie",
+    "hint": "Jeśli nadal nie działa, ponowne uruchomienie komputera zwykle pomaga."
+  },
+  "onedrive": {
+    "connecting": "Łączenie…",
+    "not_connected": "Niepołączone",
+    "not_mounted": "Połączono, ale folder jest niedostępny",
+    "connected_personal": "Połączono · konto osobiste",
+    "connected_work": "Połączono · konto służbowe lub szkolne",
+    "connected": "Połączono",
+    "browser": "Otworzyła się przeglądarka: zaloguj się na konto Microsoft i kliknij „Akceptuj”. Działa z kontami osobistymi, służbowymi i szkolnymi.",
+    "browser_install": "Jeśli najpierw poprosi o twoje hasło, to po to, by zainstalować to, czego potrzebuje OneDrive (tylko za pierwszym razem).",
+    "intro": "Twoje pliki OneDrive jako zwykły folder „OneDrive” w katalogu domowym: otwieraj, edytuj i zapisuj; zmiany same się wysyłają. Nic nie pobiera się przed otwarciem.",
+    "connect": "Połącz OneDrive",
+    "space": "Zajęte {u} z {t}",
+    "open_folder": "Otwórz folder",
+    "retry": "Ponów",
+    "open_web": "Otwórz w sieci",
+    "shared_title": "Ktoś coś ci udostępnił?",
+    "shared_desc": "Udostępnione rzeczy nie pojawiają się same w folderze. W sieci otwórz „Udostępnione”, kliknij prawym i „Dodaj skrót do Moich plików”: będzie w folderze OneDrive.",
+    "disconnect": "Odłącz OneDrive od tego komputera"
+  },
+  "musica": {
+    "title": "Metronom i stroik",
+    "metronome": "Metronom",
+    "tuner": "Stroik",
+    "la440": "A = 440 Hz",
+    "bpm": "uderzeń na minutę",
+    "stop": "Stop",
+    "start": "Start",
+    "tap": "Tap",
+    "keeps_playing": "Gra dalej po zamknięciu (Esc lub ✕). Spacja zatrzymuje.",
+    "keys": "Spacja start/stop · ↑↓ ←→ tempo · T: wystukaj rytm · F: następna figura",
+    "note_names": "C,C♯,D,D♯,E,F,F♯,G,G♯,A,A♯,H",
+    "flat": "za nisko",
+    "sharp": "za wysoko",
+    "in_tune": "Czysto",
+    "go_up": "Trochę wyżej",
+    "go_down": "Trochę niżej",
+    "no_mic": "Nie słyszę mikrofonu. Sprawdź go w panelu głośności.",
+    "sing": "Zaśpiewaj lub zagraj dźwięk blisko mikrofonu.",
+    "fig_quarter": "Ćwierćnuty",
+    "fig_eighth": "Ósemki",
+    "fig_triplet": "Triole",
+    "fig_sixteenth": "Szesnastki",
+    "fig_syncopation": "Synkopa"
+  },
+  "estudio": {
+    "title": "Minutnik nauki",
+    "subtitle": "Ucz się w blokach z przerwami. Licznik działa dalej na pasku.",
+    "ready": "Gotowe",
+    "paused": "Wstrzymane",
+    "studying": "Nauka",
+    "resting": "Przerwa",
+    "start": "Start",
+    "resume": "Wznów",
+    "pause": "Wstrzymaj",
+    "skip_to_break": "Przerwa teraz",
+    "skip_to_study": "Nauka teraz",
+    "option": "minut nauki / przerwy",
+    "dnd": "Wycisz powiadomienia podczas nauki",
+    "today_none": "Dziś jeszcze bez bloków nauki",
+    "today_one": "Dziś: 1 blok nauki",
+    "today": "Dziś bloki nauki: {n}",
+    "app": "Minutnik nauki",
+    "break_title": "Czas na przerwę",
+    "break_body": "Odpocznij {m} minut. Dzisiejsze bloki nauki: {n}.",
+    "long_break_body": "Dzisiejsze bloki nauki: {n}. Odpocznij {m} minut: wstań i napij się wody.",
+    "study_title": "Wracamy do nauki",
+    "study_body": "{m} minut. Zatrzymaj z paska lub panelu, gdy skończysz."
+  },
+  "buscaminas": {
+    "title": "Saper tryhard",
+    "intro": "Pierwszy klik jest zawsze bezpieczny. Dalej radź sobie sam.",
+    "diff": {
+      "facil": "Łatwy",
+      "medio": "Średni",
+      "experto": "Ekspert",
+      "tryhard": "Tryhard"
+    },
+    "mines_word": "min",
+    "modifiers": "Modyfikatory:",
+    "mod": {
+      "sin_banderas": "Bez flag",
+      "contrarreloj": "Na czas",
+      "niebla": "Mgła",
+      "muerte_subita": "Nagła śmierć"
+    },
+    "mod_desc": {
+      "sin_banderas": "Odkryj wszystko, nie oznaczając ani jednej miny",
+      "contrarreloj": "1 sekunda na klik 3BV (1,5 na Łatwym i Średnim): gdy się skończy, przegrywasz",
+      "niebla": "Liczby gasną 2,5 s po odkryciu: zapamiętaj je",
+      "muerte_subita": "Flaga tam, gdzie nie ma miny, i od razu przegrywasz"
+    },
+    "again": "Nowa (R)",
+    "stat": {
+      "mines": "Miny",
+      "time": "Czas",
+      "left": "Pozostały czas",
+      "clicks": "Kliknięcia",
+      "efficiency": "Skuteczność",
+      "best": "Rekord",
+      "won": "Wygrane"
+    },
+    "no_flags_hint": "W tym trybie bez flag: odkryj resztę",
+    "new_record": "Nowy rekord!",
+    "won": "Wygrana w %1 s",
+    "timeout": "Koniec czasu. R: jeszcze raz",
+    "lost": "Bum. R: jeszcze raz",
+    "ready": "Kliknij gdziekolwiek, by zacząć",
+    "controls": "Lewy: odkryj · Prawy: flaga · Klik na liczbie lub środkowy: akord · Spacja: flaga/akord · R: nowa · 1-4: poziom"
+  },
+  "recordatorios": {
+    "app": "Przypomnienie",
+    "default_title": "Przypomnienie",
+    "body": "Twoje przypomnienie z aktywatora",
+    "missed": "Było na {hora}: komputer był wyłączony.",
+    "snooze": "Za 5 min",
+    "launcher_desc": "Przypomnę {falta} · Enter zapisuje",
+    "none": "Brak przypomnień",
+    "none_hint": "Wpisz „remind me in 20 min to …”, aby utworzyć",
+    "list_desc": "{falta} · Enter usuwa",
+    "saved": "Jasne, przypomnę",
+    "months_short": "sty,lut,mar,kwi,maj,cze,lip,sie,wrz,paź,lis,gru",
+    "today_at": "dziś o {hora}",
+    "tomorrow_at": "jutro o {hora}",
+    "day_after_at": "pojutrze o {hora}",
+    "date_at": "{dia} {mes} o {hora}",
+    "in_less": "za mniej niż minutę",
+    "in_min": "za {m} min",
+    "in_h": "za {h} godz.",
+    "in_h_min": "za {h} godz. {m} min",
+    "in_days": "za {d} dni"
+  },
+  "notas": {
+    "title": "Szybka notatka",
+    "file": "Szybka notatka",
+    "saving": "Zapisuję…",
+    "saved": "Zapisana",
+    "save_failed": "Nie zapisano: pełny dysk?",
+    "placeholder": "Pisz, co chcesz: zapisuje się samo.",
+    "where": "Zapisana w Dokumentach",
+    "copy": "Kopiuj wszystko",
+    "open": "Otwórz w edytorze",
+    "to_obsidian": "Do Obsidiana",
+    "moved": "Przeniesiona do Obsidiana",
+    "vault_folder": "Szybkie notatki"
+  },
+  "tareas": {
+    "title": "Zadania",
+    "subtitle": "Dzisiejsze i jutrzejsze widać na pasku, a dzień wcześniej przypomnę.",
+    "new": "Nowe zadanie… (Enter dodaje)",
+    "today": "Dzisiaj",
+    "tomorrow": "Jutro",
+    "day_after": "Pojutrze",
+    "next_week": "Za tydzień",
+    "no_date": "Bez daty",
+    "yesterday": "Wczoraj",
+    "overdue": "Zaległe",
+    "bar_one": "1 zadanie",
+    "bar": "Zadania: {n}",
+    "empty": "Nic do zrobienia. Dopisz wyżej albo dodaj 📅 2026-11-03 do zadania w notatkach.",
+    "saved_obsidian": "Zapisane w twoim Obsidianie (Tareas.md)",
+    "saved_file": "Zapisane w Dokumenty/Tareas.md",
+    "save_failed": "Nie udało się zapisać",
+    "open": "Otwórz"
+  },
+  "bienvenida": {
+    "morning": "Dzień dobry",
+    "afternoon": "Miłego popołudnia",
+    "evening": "Dobry wieczór",
+    "music": "Wrócić do twojej muzyki?"
+  },
+  "cuentas": {
+    "in_days": "{nombre} za {n} dni",
+    "tomorrow": "{nombre} jutro",
+    "today": "{nombre} dzisiaj",
+    "offer_desc": "{fecha} · Enter, aby odliczać na pasku",
+    "list_desc": "{fecha} · Enter, aby usunąć",
+    "none": "Nie masz odliczań",
+    "none_hint": "Wpisz „egzamin 15 stycznia”, aby utworzyć",
+    "remove": "Usunąć?",
+    "date_format": "dddd, d MMMM",
+    "words_today": "dzisiaj,dziś",
+    "words_tomorrow": "jutro",
+    "words_on": "w,we,na",
+    "words_next": "w przyszły",
+    "words_list": "odliczanie"
   }
 }

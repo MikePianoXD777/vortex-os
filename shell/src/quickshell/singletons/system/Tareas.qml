@@ -70,7 +70,7 @@ QtObject {
         if (tarea.dias === 1) return t("tomorrow", "Tomorrow");
         let d = new Date(tarea.fecha + "T12:00:00");
         if (tarea.dias < 7) {
-            let n = Qt.locale(I18n.currentLang || "es").dayName(d.getDay(), Locale.LongFormat);
+            let n = Qt.locale(I18n.qtLocaleName).dayName(d.getDay(), Locale.LongFormat);
             return n.charAt(0).toUpperCase() + n.slice(1);
         }
         return Qt.formatDate(d, "d/M");

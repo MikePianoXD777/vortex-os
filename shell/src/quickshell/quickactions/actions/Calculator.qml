@@ -305,7 +305,7 @@ Item {
         if (root.convCategory !== "currency") return "";
         if (root.ratesStatus === "loading") return I18n.t("quickactions.calculator.converter.updating");
         if (root.ratesStatus === "error") return I18n.t("quickactions.calculator.converter.offline");
-        if (root.ratesUpdated > 0) return I18n.t("quickactions.calculator.converter.updated", { time: Qt.formatDate(new Date(root.ratesUpdated), "d MMM") });
+        if (root.ratesUpdated > 0) return I18n.t("quickactions.calculator.converter.updated", { time: new Date(root.ratesUpdated).toLocaleDateString(Qt.locale(I18n.qtLocaleName), "d MMM") });
         return "";
     }
 

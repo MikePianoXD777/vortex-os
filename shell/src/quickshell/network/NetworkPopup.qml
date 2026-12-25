@@ -155,6 +155,7 @@ Item {
     }
 
     onVisibleChanged: {
+        if (!visible) olvidarSsid = "";
         if (visible) {
             modeFile.reload();
             forceActiveFocus();
@@ -735,6 +736,14 @@ Item {
     property string wifiAttemptSsid: ""
     property bool wifiPassFailed: false
 
+    // Los nombres de arriba se comparan en otros sitios: solo al enseñarlos se traducen.
+    function securityText(s) {
+        if (!s || s === "Open") return I18n.t("network.status.open", "Open");
+        if (s === "Secure") return I18n.t("network.status.secure", "Secure");
+        if (s === "Enterprise") return I18n.t("network.status.enterprise_type", "Enterprise");
+        return s;
+    }
+
     function wifiSecurityLabel(type) {
         switch (type) {
         case WifiSecurityType.Open: return "Open";
@@ -793,6 +802,21 @@ Item {
             btConnectDelayTimer.attemptId = popupWindowRoot.activeConnectId;
             btConnectDelayTimer.interval = wasScanning ? 350 : 50;
             btConnectDelayTimer.restart();
+        }
+    }
+
+    // «Olvidar» pide dos veces: la primera arma la pregunta, que se quita sola.
+    property string olvidarSsid: ""
+    Timer { id: olvidarTimer; interval: 5000; onTriggered: popupWindowRoot.olvidarSsid = "" }
+
+    function pedirOlvidar(ssid) {
+        if (olvidarSsid !== ssid) { olvidarSsid = ssid; olvidarTimer.restart(); return; }
+        olvidarTimer.stop();
+        olvidarSsid = "";
+        let nets = wifiDevice && wifiDevice.networks ? wifiDevice.networks.values : [];
+        for (let i = 0; i < nets.length; i++) {
+            // forget() borra el perfil guardado en NetworkManager (y desconecta si es la red en uso).
+            if (nets[i] && nets[i].name === ssid && nets[i].known) { nets[i].forget(); return; }
         }
     }
 
@@ -1086,11 +1110,12 @@ Item {
                 } else if (popupWindowRoot.activeMode === "wifi") {
                     let sigValue = obj.signal !== undefined ? obj.signal + "%" : (I18n.t("network.status.calculating") || "Calculating...");
                     nodes.push({ id: "sig_" + i, name: sigValue, icon: obj.icon || "󰤨", action: "", isInfoNode: true, isActionable: false, parentIndex: cIndex });
-                    nodes.push({ id: "sec_" + i, name: obj.security || I18n.t("network.status.open") || "Open", icon: "󰦝", action: "", isInfoNode: true, isActionable: false, parentIndex: cIndex });
+                    nodes.push({ id: "sec_" + i, name: popupWindowRoot.securityText(obj.security), icon: "󰦝", action: "", isInfoNode: true, isActionable: false, parentIndex: cIndex });
                     if (obj.ip) nodes.push({ id: "ip_" + i, name: obj.ip, icon: "󰩟", action: "", isInfoNode: true, isActionable: true, cmdStr: "printf '%s' " + popupWindowRoot.shEsc(obj.ip) + " | wl-copy", parentIndex: cIndex });
                     if (obj.freq) nodes.push({ id: "freq_" + i, name: obj.freq, icon: "󰖧", action: "", isInfoNode: true, isActionable: false, parentIndex: cIndex });
                     // Vortex 4.6: el QR de la red para conectar el cel sin escribir la contraseña (vortex-utiles).
                     nodes.push({ id: "qr_" + i, name: I18n.t("network.actions.share_qr") || "Compartir (QR)", icon: "󰐲", action: "", isInfoNode: true, isActionable: true, cmdStr: "command -v vortex-utiles >/dev/null 2>&1 && vortex-utiles wifi-qr", parentIndex: cIndex });
+                    nodes.push({ id: "forget_wifi_" + i, name: I18n.t("network.actions.forget") || "Olvidar", icon: "󰆴", action: "", isInfoNode: true, isActionable: true, cmdStr: "WIFI_FORGET_" + obj.ssid, parentIndex: cIndex });
                     if (popupWindowRoot.connectivityState === "portal") nodes.push({ id: "action_portal", name: I18n.t("network.actions.sign_in") || "Sign in", icon: "󰖟", action: "", isInfoNode: true, isActionable: true, cmdStr: "command -v xdg-open >/dev/null 2>&1 && xdg-open " + popupWindowRoot.shEsc(popupWindowRoot.portalProbeUrl), parentIndex: cIndex });
                 } else if (obj.mac) {
                     nodes.push({ id: "bat_" + obj.mac, name: (obj.battery || "0") + "%", icon: "󰥉", action: "", isInfoNode: true, isActionable: false, parentIndex: cIndex });

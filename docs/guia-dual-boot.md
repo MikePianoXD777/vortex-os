@@ -110,8 +110,8 @@ Necesitas:
 ## 5. El primer arranque
 
 - Si Secure Boot está activo, **otra vez sale la pantalla azul (MokManager)**, ahora para la llave
-  de tu PC. Una sola vez:
-  1. **Enroll MOK**.
+  de tu PC. Se queda esperando, sin prisa. Una sola vez:
+  1. Baja con la flecha a **Enroll MOK** y Enter (no dejes «Continue boot»: esa se la salta).
   2. **Continue**.
   3. **Yes**.
   4. Contraseña: **1234**.

@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "Laden...",
       "unknown": "Onbekend",
+      "update_available": "Nieuwe versie: v{version}",
+      "changelog": "Wat is nieuw",
+      "update": "Bijwerken",
       "version_by": "v{version} • door {author}",
       "hardware": {
         "device_name": "Apparaatnaam",
@@ -18,7 +21,7 @@
         "kernel_version": "Kernelversie",
         "desktop": "Bureaublad",
         "shell": "Shell",
-        "uptime": "Uptime",
+        "uptime": "Aan sinds",
         "default_os": "Linux"
       },
       "github_repo": "ilyamiro/serpantinum"
@@ -38,19 +41,20 @@
       "about": "Over",
       "display_widgets": "Widgets",
       "display_general": "Algemeen",
-      "osd": "On-Screen Display",
+      "osd": "OSD",
       "dock": "Dock",
       "bar_general": "Algemeen",
       "bar_modules": "Modules",
       "bar_side_modules": "Zijmodules",
       "display_lockscreen": "Vergrendelscherm",
-      "screenshot": "Screenshot",
+      "screenshot": "Schermafbeelding",
       "theme_appearance": "Uiterlijk",
       "theme_apps": "App-thema's",
       "theme_wallpapers": "Achtergronden",
       "general_main": "Algemeen",
       "general_presets": "Voorinstellingen",
-      "general_weather": "Weer"
+      "general_weather": "Weer",
+      "autostart": "Automatisch starten"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "Sluit een melding met een rechtsklik"
       },
       "test": "Testmelding",
-      "test_desc": "Dit is een testmelding"
+      "test_desc": "Dit is een testmelding",
+      "sound_link": {
+        "title": "Toevoegen via link",
+        "desc": "Een knop van myinstants.com of een link naar mp3, wav of ogg",
+        "add": "Toevoegen",
+        "busy": "Downloaden…",
+        "added": "‘%1’ toegevoegd",
+        "failed": "Kon dat geluid niet toevoegen"
+      },
+      "sound_mine": {
+        "desc": "Van jou",
+        "in_use": "In gebruik",
+        "use": "Gebruiken"
+      },
+      "focus": {
+        "title": "Stil tijdens concentratie",
+        "desc": "Met een editor, pdf of video op volledig scherm wachten meldingen in het paneel"
+      },
+      "sharing": {
+        "title": "Stil bij scherm delen",
+        "desc": "Tijdens streamen of je scherm delen wachten meldingen in het paneel, zodat niemand ze ziet"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "Snelle acties",
         "desc": "Zwevend venster voor snelle acties inschakelen"
       },
+      "toggle_failed": "Wisselen mislukt",
       "location": {
         "title": "Locatie",
         "desc": "Configureer locatie voor automatisch zonschema en weer",
         "popup_title": "Locatiegegevens",
         "autodetect": "Automatisch detecteren",
         "latitude": "Breedtegraad",
+        "invalid": "Ongeldige coördinaten: breedte van -90 tot 90, lengte van -180 tot 180 (bv. 19.43 en -99.13)",
         "longitude": "Lengtegraad",
         "apply": "Toepassen"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "Instellingen kopiëren",
+        "done": "Instellingen naar klembord gekopieerd",
         "desc": "Configuratie-JSON naar klembord kopiëren",
         "button": "Instellingen kopiëren"
       },
@@ -267,7 +295,53 @@
           "dont_show": "Niet meer tonen",
           "apply": "Toepassen",
           "cancel": "Annuleren"
+        },
+        "import": {
+          "title": "Voorinstelling importeren",
+          "desc": "Voeg een voorinstelling toe uit een JSON-bestand",
+          "button": "Importeren",
+          "picker": "Kies een voorinstellingsbestand",
+          "failed": "Dat bestand is geen voorinstelling"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "Standaard uit. Zet aan om Claude met Super+A te gebruiken (je praat via de microfoon; hij ziet je scherm alleen als je dat vraagt). Vereist internet en je Claude-account: de eerste keer moet je inloggen",
+        "working": "Bezig…"
+      },
+      "assistant": {
+        "title": "Miku in 3D",
+        "desc": "Super + O opent en sluit Miku, je spraakassistent. Aan: haar 3D-model verschijnt aan de rand van het scherm; uit: alleen de stem, met minder RAM. Ze denkt met Claude (sectie hierboven) of, zonder account, met de lokale AI van de pc: kies die met ‘vortex-miku ia’",
+        "working": "Wisselen…",
+        "missing": "De assistent is niet geïnstalleerd (pakket vortex-miku)",
+        "claude_off": "Claude staat uit: zet het hierboven aan, of tik op ‘Usar IA local’ in het venster van Miku, dan denkt ze op je pc zonder account",
+        "internet_title": "Miku met internet",
+        "internet_desc": "Ze mag op het web zoeken en pagina's lezen; ze vraagt elke keer toestemming",
+        "platicadora_title": "Miku kletst terwijl je speelt",
+        "platicadora_desc": "Af en toe komt ze even praten terwijl je speelt (zonder de microfoon te openen) en na afloop vraagt ze hoe het was. Hoe meer ze om je geeft, hoe vaker",
+        "camera_title": "Miku mag de camera gebruiken",
+        "camera_desc": "Als je erom vraagt (‘Miku, kijk naar mijn kamer’), maakt ze ÉÉN foto. Die gaat naar de AI die je gebruikt (Claude via internet, of je lokale AI), wordt niet bewaard en er wordt nooit video opgenomen. Elke keer zie je een melding",
+        "companion_title": "Gezelschapsmodus",
+        "companion_desc": "Af en toe (hooguit elke 45 minuten en 6 keer per dag, nooit van 23 tot 9 uur of tijdens games) komt Miku langs: ze praat, telt 5 seconden en maakt ÉÉN foto als je geen nee zegt. Zeg ‘nee’ of druk op Esc om haar te stoppen. Bij het aanzetten legt ze het eerst uit",
+        "companion_nocount_title": "Miku mag zonder aankondiging kijken",
+        "companion_nocount_desc": "Alleen 18+. Miku kan de kamer op elk moment fotograferen in gezelschapsmodus, zonder aftellen. Je ziet bij elke foto een indicator en melding, en alles wordt gelogd",
+        "companion_tone_title": "Miku's toon",
+        "companion_tone_desc": "Aanhankelijk: blij je te zien en speels. Zacht: rustig en kort",
+        "tone_affectionate": "Aanhankelijk",
+        "tone_gentle": "Zacht"
+      },
+      "fps": {
+        "title": "FPS-teller in games",
+        "desc": "FPS, GPU en CPU in een hoek van je games (MangoHud). Rechter Shift + F12 verbergt het. Herstart Steam na wijzigen"
+      },
+      "mascota": {
+        "title": "Bureaubladmaatje",
+        "desc": "Een pixel-artfiguurtje dat over je scherm loopt en op je vensters klimt. Klik: ze praat (hardop), dubbelklik: minichat met Miku, rechtsklik stuurt haar weg. Ze verstopt zich tijdens games",
+        "missing": "Nog niet geïnstalleerd: voer ‘vortex actualizar’ uit"
+      },
+      "bienvenida": {
+        "title": "Welkom bij inloggen",
+        "desc": "Een kaart met het weer, je taken van vandaag en je muziek"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "Volgt de achtergrond",
           "none": "Geen achtergrond geselecteerd"
         }
+      },
+      "colorblind": {
+        "title": "Kleurenblindheid",
+        "no": "Nee",
+        "protanopia": "Rood",
+        "deuteranopia": "Groen",
+        "tritanopia": "Blauw",
+        "grises": "Grijs",
+        "no_desc": "Zie je een kleur slecht, kies die dan en het hele scherm corrigeert: bureaublad, apps en games",
+        "protanopia_desc": "Protanopie: corrigeert kleuren voor wie rood slecht onderscheidt",
+        "deuteranopia_desc": "Deuteranopie: corrigeert kleuren voor wie groen slecht onderscheidt (meest voorkomend)",
+        "tritanopia_desc": "Tritanopie: corrigeert kleuren voor wie blauw en geel slecht onderscheidt",
+        "grises_desc": "Hele scherm in grijstinten"
+      },
+      "performance": {
+        "title": "Prestaties",
+        "ultra": "Ultra",
+        "alto": "Hoog",
+        "medio": "Gemiddeld",
+        "bajo": "Laag",
+        "ultra_desc": "Alles aan: effecten, animaties en videoachtergrond.",
+        "alto_desc": "Zonder vervaging. De rest blijft.",
+        "medio_desc": "Zonder vervaging en vensteranimaties.",
+        "bajo_desc": "Minimaal: ook een stilstaande achtergrond, geen snelacties of gameclips en de shell op 60 Hz."
+      },
+      "window_manager": {
+        "title": "Vensterbeheer",
+        "desc": "Getegeld (zoals qtile): elk venster krijgt zijn plek zonder overlap. KDE: zwevende vensters met titelbalk, zoals in KDE of Windows. Bij wisselen herstart de shell",
+        "tiling": "Getegeld",
+        "floating": "KDE",
+        "working": "Wisselen…"
+      },
+      "alt_tab": {
+        "title": "Alt+Tab met vensteroverzicht",
+        "desc": "Houd Alt ingedrukt en druk op Tab om al je vensters live te zien; kort tikken gaat naar het vorige. Uit: gaat naar het volgende venster, zoals eerst"
+      },
+      "laptop": {
+        "title": "Laptopmodus",
+        "desc": "Zonder stroom: energiebesparing, geen animaties, gedimd scherm en 60 Hz. Alles komt terug bij aansluiten"
+      },
+      "desktop": {
+        "title": "Bureaublad",
+        "desc": "Vortex Shell, Mac, Windows 11 of KDE Plasma. Bij wisselen worden je apps opgeslagen en vanzelf heropend, zonder opnieuw je wachtwoord te typen",
+        "working": "Apps opslaan en van bureaublad wisselen…",
+        "in_use": "In gebruik",
+        "ram": "RAM",
+        "now": "nu",
+        "unmeasured": "RAM niet gemeten",
+        "switch": "Wissel naar",
+        "install": "Installeren",
+        "confirm_note": "Je apps sluiten (is iets niet opgeslagen, dan verandert er niets) en openen in het andere bureaublad."
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "Capsules",
               "numbers": "Nummers",
               "pacman": "Pacman"
-            }
+            },
+            "numbers": "Genummerd",
+            "pacman": "Geanimeerde arcadestippen",
+            "pills": "Minimale pilindicatoren"
           },
           "name": "Werkbladen"
         },
@@ -381,11 +509,17 @@
               "classic": "Klassiek",
               "material": "Material",
               "badge": "Puntmatrix"
-            }
+            },
+            "badge": "Gesegmenteerde capsulekaarten",
+            "classic": "Tijd en datum gestapeld, strak",
+            "material": "Grote cijfers schuin met accent"
           }
         },
         "info": "Opname/timer",
-        "weather": "Weer"
+        "weather": "Weer",
+        "notifications": "Meldingen",
+        "usage": "Systeemgebruik",
+        "clock": "Klok"
       },
       "position": {
         "title": "Positie van balk",
@@ -412,9 +546,21 @@
           "title": "Lege werkbladen verbergen",
           "desc": "Alleen bezette werkbladen en het actieve werkblad tonen"
         },
+        "per_monitor": {
+          "title": "Nummering per scherm",
+          "desc": "Alleen Hyprland. Nummert werkbladen vanaf 1 op elk scherm en stelt het aantal per scherm in",
+          "unavailable": "Alleen beschikbaar op Hyprland"
+        },
+        "monitor_count": {
+          "desc": "Werkbladen op dit scherm"
+        },
         "style": {
           "title": "Stijl",
           "desc": "Kies de visuele stijl voor werkbladindicatoren"
+        },
+        "app_icons": {
+          "title": "App-pictogrammen",
+          "desc": "Toon pictogrammen van open apps in elk werkblad (pilstijl)"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "Klassiek",
             "minimal": "Minimaal",
-            "text": "Tekst"
+            "text": "Tekst",
+            "button": "Knop"
           },
           "classic": "Capsule met verloopgolfvulling",
           "minimal": "iOS/Android-capsule met dopje",
-          "text": "Strakke tekst en pictogram zonder achtergrond"
+          "text": "Strakke tekst en pictogram zonder achtergrond",
+          "button": "Interactieve pilknop met achtergrond"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Extra info",
+          "desc": "Kies of de duur of de artiest wordt getoond",
+          "duration": "Duur",
+          "author": "Artiest"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Breedte",
+          "desc": "Breedte van het titelvak"
         },
         "show_icon": {
           "title": "Pictogram tonen",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "Titel van het nummer",
-          "author": "Song author"
+          "author": "Artiest van het nummer"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "Interactieve pictogramknoppen met achtergrond",
           "icon": "Strakke pictogrammen zonder achtergrond"
         }
+      },
+      "height": {
+        "title": "Balkhoogte",
+        "desc": "Balkhoogte als percentage instellen"
       }
     },
     "theme": {
@@ -741,7 +893,7 @@
         "desc": "Vervaagt de achtergrond achter elk element dat transparantie gebruikt",
         "style": {
           "blur": "Vervagen",
-          "liquid": "Liquid glass"
+          "liquid": "Vloeibaar glas"
         }
       },
       "apps": {
@@ -787,6 +939,36 @@
         "light": "Licht",
         "dark": "Donker",
         "fixed": "Bepaald door het gekozen kleurthema. Kies Matugen om de modus te wisselen"
+      },
+      "animated": {
+        "title": "Bewegende achtergronden",
+        "desc": "Videoachtergronden afspelen (mp4, webm…). Uit: ze staan stil op één beeld",
+        "covered": {
+          "title": "Pauze achter vensters",
+          "desc": "Ze stoppen zolang er een venster open is op het werkblad van dat scherm"
+        },
+        "battery": {
+          "title": "Pauze op accu",
+          "desc": "Op een laptop stoppen ze zolang hij niet aan de stroom ligt"
+        },
+        "optimize": {
+          "title": "Video's optimaliseren",
+          "desc": "Maakt een lichte kopie op schermformaat (max. 30 fps, zonder geluid) en speelt die af"
+        }
+      },
+      "otaku": {
+        "title": "Otakumodus",
+        "desc": "Achtergrond van Miku Nakano, ander lettertype en zachtere hoeken. Wordt bij aanzetten gedownload; uitzetten herstelt alles",
+        "working": "Bezig…"
+      },
+      "auto_wallpaper": {
+        "title": "Achtergronden die vanzelf wisselen",
+        "desc": "Af en toe een willekeurige afbeelding uit je achtergrondmap",
+        "off": "Uit",
+        "m15": "Elke 15 min",
+        "m30": "Elke 30 min",
+        "h1": "Elk uur",
+        "h3": "Elke 3 uur"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "Roze",
         "flamingo": "Flamingo",
         "rosewater": "Rozenwater"
-      }
+      },
+      "edit_title": "Eigen thema bewerken"
     },
     "wellbeing": {
       "desktop": "Bureaublad",
@@ -903,6 +1086,7 @@
         "excluded_apps": "Uitgesloten apps",
         "excluded_apps_desc": "Sluit apps voortaan uit van algemene registratie",
         "overall_limit_desc": "Waarschuw me wanneer de totale schermtijd deze waarde bereikt",
+        "add_app": "App toevoegen",
         "no_limits": "Geen applimieten ingesteld",
         "no_excluded": "Geen uitgesloten apps",
         "picker_search": "Apps zoeken...",
@@ -910,6 +1094,18 @@
         "picker_apply": "Toepassen",
         "picker_cancel": "Annuleren"
       },
+      "day": "Dag",
+      "week": "Week",
+      "screen_time": "Schermtijd",
+      "less_than_prev": "{time} minder dan de dag ervoor",
+      "more_than_prev": "{time} meer dan de dag ervoor",
+      "same_as_prev": "Gelijk aan de dag ervoor",
+      "limit_progress": "{used} van {limit} daglimiet",
+      "limit_reached": "Daglimiet van {limit} bereikt",
+      "peak_hour": "Piekuur",
+      "week_total": "Weektotaal",
+      "less": "Minder",
+      "more": "Meer",
       "notify": {
         "title": "Digitaal welzijn",
         "overall_reached": "Je totale daglimiet is bereikt",
@@ -1004,7 +1200,8 @@
         "shuffle": "Apps willekeurig rangschikken",
         "empty": "Geen applicaties geconfigureerd voor het dock",
         "enter_edit": "Bewerken",
-        "exit_edit": "Bewerkingsmodus sluiten"
+        "exit_edit": "Bewerkingsmodus sluiten",
+        "desc": "Stel de apps in het dock in en orden ze"
       },
       "picker": {
         "search": "Apps zoeken...",
@@ -1064,7 +1261,11 @@
         "workspace": "Alleen actief werkblad"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "Nieuw venster",
+        "pin": "Vastzetten in dock",
+        "unpin": "Uit dock verwijderen",
+        "untitled": "Untitled",
+        "quit_fully": "Volledig afsluiten"
       },
       "background": {
         "title": "Achtergrond achter apps tekenen",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "Instellingen zoeken...",
       "prompt": "Typ om instellingen te zoeken...",
-      "no_results": "Geen instellingen gevonden"
+      "no_results": "Geen instellingen gevonden",
+      "results": "Zoekresultaten"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "Stille uren",
         "desc": "Houd niet-dringende waarschuwingen tijdens deze uren tegen. Ernstige officiële waarschuwingen, onweer en ijzel komen nog wel binnen",
+        "range": {
+          "title": "Stille periode",
+          "desc": "Sleep de grepen om te kiezen wanneer meldingen worden vastgehouden"
+        },
         "start": {
           "title": "Begin stille uren",
           "desc": "Lokaal uur, van 0 tot 23"
@@ -1196,6 +1402,56 @@
           "desc": "Slechte luchtkwaliteit wordt verwacht"
         }
       }
+    },
+    "autostart": {
+      "add_button": "Toepassing toevoegen",
+      "browse_file": "Bestand kiezen",
+      "condition_ac_only": "Alleen op netstroom",
+      "condition_always": "Altijd",
+      "condition_battery_only": "Alleen op accu",
+      "condition_label": "Startvoorwaarde",
+      "condition_multi_monitor": "Alleen met meer schermen",
+      "count_desc": "Aantal exemplaren bij het opstarten",
+      "count_label": "Aantal keer starten",
+      "delay_desc": "Wachttijd in seconden vóór het starten",
+      "delay_label": "Startvertraging",
+      "delay_unit": "s",
+      "delete": "Verwijderen",
+      "desc": "Beheer programma's, binaire bestanden en scripts die bij inloggen starten",
+      "empty_desc": "Klik op ‘toepassing toevoegen’ om opdrachten, bestanden, vertraging en herhalingen op te geven.",
+      "empty_title": "Geen opstartapps",
+      "exec_label": "Uit te voeren opdracht",
+      "exec_placeholder": "Pad naar bestand of naam met opties (bv. discord --start-minimized)",
+      "master_switch": {
+        "desc": "Opstartapps uitvoeren bij inloggen",
+        "title": "Autostart aanzetten"
+      },
+      "name_label": "Naam",
+      "name_placeholder": "bv. Discord, Telegram, script",
+      "no_log": "Logboek is leeg",
+      "repeat_delay_desc": "Vertraging tussen herhalingen",
+      "repeat_delay_label": "Herhaalinterval",
+      "restart_crash_desc": "Dienst automatisch herstarten bij een fout",
+      "restart_crash_label": "Herstarten bij crash",
+      "run_now": "Nu uitvoeren",
+      "silent_desc": "Venster op de achtergrond openen zonder focus te pakken",
+      "silent_label": "Stil starten",
+      "status_failed": "Mislukt",
+      "status_idle": "Inactief",
+      "status_running": "Actief",
+      "status_success": "Voltooid",
+      "title": "Automatisch starten",
+      "toggle": "Aan / uit",
+      "view_log": "Logboek",
+      "workspace_default": "Standaard",
+      "workspace_label": "Werkblad"
+    },
+    "reset": {
+      "button": "Deze pagina herstellen",
+      "done": "Pagina hersteld",
+      "undo": "Ongedaan maken",
+      "already": "Staat al op de fabrieksinstellingen",
+      "failed": "De fabrieksinstellingen konden niet worden gelezen"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "Batterijniveau is {pct}%. Sluit uw oplader aan.",
       "critical_title": "Batterijniveau kritiek",
       "critical_body": "Batterijniveau is {pct}%. Sluit direct uw oplader aan."
+    },
+    "network": {
+      "gone_title": "Geen internet",
+      "gone_body": "Je bent met het netwerk verbonden, maar internet komt niet door. Ik meld het als het terug is.",
+      "back_title": "Internet is terug",
+      "back_min": "Was {n} min weg.",
+      "back_sec": "Was {n} s weg."
+    },
+    "device_battery": {
+      "unnamed": "Je apparaat",
+      "low_title": "{name}: batterij bijna leeg ({pct} %)",
+      "low_body": "Laad hem snel op, anders valt hij uit."
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "Huidige versie: v{local}. Klik om de changelog te bekijken en bij te werken."
     }
   },
+  "vista": {
+    "search": "Typ om een venster te zoeken",
+    "empty": "Geen open vensters",
+    "no_match": "Geen passend venster"
+  },
   "polkit": {
     "title": "Authenticatie vereist",
     "default_message": "Een applicatie vraagt om beheerdersrechten.",
     "default_description": "Authenticatie is vereist om deze actie als superuser uit te voeren.",
     "password_placeholder": "Wachtwoord",
-    "error_failed": "Authenticatie mislukt. Probeer het opnieuw."
+    "error_failed": "Authenticatie mislukt. Probeer het opnieuw.",
+    "enter_password": "Voer je wachtwoord in om door te gaan.",
+    "task": {
+      "time": "Automatische tijd aanzetten",
+      "bluetooth": "Bluetooth aanzetten",
+      "boot": "Een dienst verwijderen die het opstarten vertraagt",
+      "updates_lock": "Updates vrijmaken",
+      "disk": "Schijfruimte vrijmaken",
+      "android": "Android klaarmaken voor games",
+      "install": "Programma's installeren of bijwerken",
+      "remove": "Programma's verwijderen",
+      "firewall": "Een app door de firewall laten",
+      "vortex": "Een instelling van Vortexine's OS wijzigen",
+      "generic": "Het systeem wijzigen"
+    }
   },
   "applauncher": {
     "search": "Zoeken",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "Bestanden zoeken of pad invoeren...",
     "tab_emojis": "Emoji's",
     "placeholder_emojis": "Zoek emoji's op naam of trefwoord...",
+    "nothing_found": "Hier niets gevonden. Druk op Tab om in andere tabs te zoeken",
     "search_run": "Zoeken met {provider}",
-    "search_hint": "Typ om te zoeken met {provider}"
+    "search_hint": "Typ om te zoeken met {provider}",
+    "calc_result": "Uitkomst (Enter om te kopiëren)",
+    "command_hint": "Typ een opdracht om uit te voeren",
+    "command_run": "Opdracht uitvoeren: {cmd}",
+    "no_emojis_found": "Geen emoji gevonden",
+    "calc_currency": "Wisselkoers van vandaag (Enter om te kopiëren)",
+    "calc_currency_loading": "Wisselkoers opzoeken…",
+    "calc_currency_offline": "Geen wisselkoers: controleer je internet",
+    "close_verbs": "sluit, sluiten, afsluiten",
+    "setting_open": "Ctrl+Enter: openen",
+    "close_app": "{app} sluiten",
+    "close_one": "Wordt volledig afgesloten · {titulos}",
+    "close_many": "Wordt volledig afgesloten, met alle {n} vensters: {titulos}",
+    "close_none": "Er staat niets open dat “{nombre}” heet"
+  },
+  "atajos": {
+    "titulo": "Sneltoetsen",
+    "subtitulo": "Super is de Windows-toets. Dit overzicht open je met Super + F1.",
+    "buscar": "Zoeken: schermfoto, venster, wifi…",
+    "ninguno": "Geen sneltoets met ‘{q}’",
+    "tecla": {
+      "espacio": "Spatie",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "linksklik",
+      "clic_der": "rechtsklik",
+      "rueda": "wiel"
+    },
+    "basico": "De basis",
+    "abrir_apps": "Apps openen (tik op Super)",
+    "cerrar_ventana": "Venster sluiten",
+    "terminal": "Terminal",
+    "archivos": "Bestanden",
+    "navegador": "Browser (Vortex Web)",
+    "tienda": "Vortexine's Shop: apps installeren",
+    "ajustes": "Instellingen",
+    "hoja": "Dit sneltoetsenoverzicht",
+    "ventanas": "Vensters",
+    "cambiar_ventana": "Van venster wisselen",
+    "vista": "Al je vensters en bureaubladen bekijken",
+    "ventana_lado": "Naar het venster ernaast",
+    "maximizar": "Venster onder de muis maximaliseren (nogmaals: terug)",
+    "pantalla_completa": "Volledig scherm",
+    "flotante": "Zwevend of getegeld venster",
+    "mover_raton": "Venster met de muis verplaatsen",
+    "tamano_raton": "Formaat wijzigen met de muis",
+    "tamano_teclado": "Formaat wijzigen met het toetsenbord",
+    "fijar": "Venster op alle bureaubladen vastzetten",
+    "reabrir": "Laatst gesloten app heropenen",
+    "escritorios": "Bureaubladen",
+    "ir_escritorio": "Naar bureaublad 1 tot 10",
+    "mandar_escritorio": "Venster naar dat bureaublad sturen",
+    "escritorio_vecino": "Vorig of volgend bureaublad",
+    "escritorio_rueda": "Van bureaublad wisselen met het wiel",
+    "escritorio_rapido": "Snel bureaublad (tonen/verbergen)",
+    "paneles": "Panelen",
+    "internet": "Internet en wifi",
+    "volumen": "Volume en luidsprekers",
+    "notificaciones": "Meldingen",
+    "calendario": "Agenda, klok en weer",
+    "portapapeles": "Klembord (wat je gekopieerd hebt)",
+    "emojis": "Emoji's",
+    "fondos": "Achtergronden",
+    "musica": "Muziek",
+    "juegos": "Je games (Steam, Heroic en de rest)",
+    "apagar": "Afsluiten, herstarten, vergrendelen of uitloggen",
+    "capturas": "Schermafbeeldingen",
+    "capturar_zona": "Een gebied vastleggen (gekopieerd en in Afbeeldingen)",
+    "capturar_pantalla": "Het scherm vastleggen",
+    "capturar_ventana": "Het venster vastleggen",
+    "capturar_editar": "Vastleggen en bewerken",
+    "copiar_texto": "Tekst uit een deel van het scherm kopiëren",
+    "traducir": "Selectie vertalen (met de lokale AI)",
+    "dictar": "Dicteren: spreek en de tekst verschijnt (nogmaals: stop)",
+    "grabar": "Scherm opnemen (nogmaals: stop)",
+    "tomar_color": "Een kleur van het scherm pakken",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Spelmodus",
+    "monitor": "Systeemmonitor (zoals Taakbeheer)",
+    "miku": "Miku, de spraakassistent",
+    "claude": "Claude",
+    "bloquear": "Vergrendelen",
+    "dormir": "Slaapstand",
+    "barra": "Balk tonen of verbergen",
+    "reiniciar_shell": "Shell herstarten als iets vastloopt",
+    "cambiar_bocinas": "Wisselen tussen luidsprekers en koptelefoon",
+    "captura_larga": "Lange schermafbeelding: scrolt de pagina vanzelf (Esc of klik om te stoppen)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "Vliegtuigstand",
+    "on": "AAN",
+    "off": "UIT"
+  },
+  "bar": {
+    "on": "Aan",
+    "off": "Uit",
+    "headphones": "Koptelefoon"
   },
   "calendar": {
     "loading": "Laden...",
@@ -1254,6 +1640,13 @@
       "fr": "Vr",
       "sa": "Za",
       "su": "Zo"
+    },
+    "performance": {
+      "title": "Prestatiepaneel",
+      "cpu": "Processor",
+      "ram": "Geheugen",
+      "temp": "Temperatuur",
+      "disk": "Schijf"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "Wissen",
     "empty": "Niets gevonden",
     "recent": "Recent",
-    "pinned": "Vastgezet"
+    "pinned": "Vastgezet",
+    "undo_hint": "Verwijderd · Ctrl+Z om ongedaan te maken"
   },
   "lock": {
     "status": {
       "locked": "Vergrendeld",
       "access_denied": "Toegang geweigerd",
       "authenticating": "Verifiëren...",
-      "enter_pin": "Voer pincode in"
+      "enter_pin": "Voer pincode in",
+      "too_many_attempts": "Te veel pogingen",
+      "no_answer": "Het systeem reageerde niet. Druk op Enter om opnieuw te proberen.",
+      "pam_error": "Wachtwoord kon niet worden gecontroleerd. Probeer opnieuw.",
+      "caps_lock": "Caps Lock staat aan"
+    },
+    "error": {
+      "title": "Scherm vergrendelen mislukt",
+      "body": "Je sessie is nog open. Probeer opnieuw of log uit."
     },
     "fingerprint": {
       "ready": "Raak de sensor aan",
       "not_recognized": "Vingerafdruk niet herkend",
-      "recognized": "Vingerafdruk herkend"
+      "recognized": "Vingerafdruk herkend",
+      "blocked": "Vingerafdruk uit"
     },
     "power": {
       "suspend": "Stand-by",
@@ -1335,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "Er wordt niets afgespeeld",
+    "nothing_playing": "Niets speelt",
     "loading": "Laden...",
     "by_artist": "Door {artist}",
     "unknown_artist": "Onbekende artiest",
+    "unknown_track": "Onbekend nummer",
     "speaker": "Luidspreker",
     "via_source": "Via {source}",
     "offline": "Offline",
@@ -1347,7 +1751,10 @@
       "apply": "Toepassen",
       "saved": "Opgeslagen",
       "dynamic": "Dynamisch",
-      "dynamic_active": "Past zich aan je geluid aan"
+      "dynamic_active": "Past zich aan je geluid aan",
+      "freq_hint": "Klik: frequentie typen · wiel: aanpassen · rechtsklik: band wissen",
+      "add_band": "Band toevoegen (max. 16)",
+      "remove_band": "Deze band verwijderen"
     },
     "presets": {
       "flat": "Vlak",
@@ -1364,6 +1771,7 @@
     "no_lyrics": "Geen songtekst gevonden",
     "select_local_file": "Lokaal bestand selecteren",
     "lyrics": "Songtekst",
+    "open_player": "▶ Vortex Player openen",
     "audio": {
       "title": "Audio",
       "balance": "Kanaalbalans",
@@ -1375,7 +1783,7 @@
       "right_only": "Alleen rechts",
       "left_favored": "Meer links",
       "right_favored": "Meer rechts",
-      "test": "Test",
+      "test": "Testen",
       "stop_test": "Stoppen",
       "mono": "Mono-audio",
       "swap": "L/R omwisselen",
@@ -1392,10 +1800,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Verkeerd wachtwoord",
+      "enterprise": "Dit netwerk vraagt gebruikersnaam en wachtwoord. Stel het eens in met ‘nmtui’ in de terminal en verbind dan hier.",
       "no_ip": "Geen IP",
       "unknown": "Onbekend",
       "calculating": "Berekenen...",
       "open": "Open",
+      "secure": "Beveiligd",
+      "enterprise_type": "Zakelijk",
       "current_device": "Huidig apparaat",
       "powering_on": "Inschakelen...",
       "powering_off": "Uitschakelen...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "Ontkoppelen",
+      "share_qr": "Delen (QR)",
       "scan": "Scannen",
-      "sign_in": "Inloggen"
+      "sign_in": "Inloggen",
+      "forget": "Vergeten",
+      "forget_confirm": "Vergeten?",
+      "forget_connected": "Verbreken?"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "Systeem",
         "action": "Actie"
       },
+      "update": {
+        "fallback_summary": "Er is een update",
+        "fallback_body": "Er is een nieuwe versie van Serpantinum."
+      },
       "weather": {
         "fallback_summary": "Weerbericht",
         "fallback_body": "Geen gedetailleerde gegevens opgegeven.",
@@ -1429,8 +1849,27 @@
         "badge": "Schermafbeelding",
         "fallback_summary": "Vastgelegd scherm",
         "click_to_open": "Klik om de schermafbeeldingenmap te openen"
+      },
+      "battery": {
+        "title": "Batterij"
       }
-    }
+    },
+    "urgent": "Dringend",
+    "focus": {
+      "one": "Er kwam 1 melding binnen terwijl je je concentreerde",
+      "many": "Er kwamen %1 meldingen binnen terwijl je je concentreerde",
+      "where": "Ze wachten in het meldingenpaneel."
+    },
+    "sharing": {
+      "one": "Er kwam 1 melding binnen terwijl je je scherm deelde",
+      "many": "Er kwamen %1 meldingen binnen terwijl je je scherm deelde"
+    },
+    "game": {
+      "one": "Er kwam 1 melding binnen terwijl je speelde",
+      "many": "Er kwamen %1 meldingen binnen terwijl je speelde",
+      "open": "Tik om ze te bekijken."
+    },
+    "reply": "Antwoorden…"
   },
   "quickactions": {
     "systemusage": {
@@ -1438,7 +1877,7 @@
       "ram": "RAM",
       "temp": "Temp",
       "disk": "Schijf",
-      "net": "Net"
+      "net": "Netwerk"
     },
     "timer": {
       "tabs": {
@@ -1463,7 +1902,7 @@
         }
       },
       "notification": {
-        "app_name": "Quickshell timer",
+        "app_name": "Quickshell-timer",
         "timer_finished_title": "Timer afgelopen",
         "timer_finished_body": "Uw timer voor {time} is voltooid.",
         "focus_complete_title": "Focus voltooid",
@@ -1585,6 +2024,16 @@
       "ocr_uncertain_title": "Tekst gekopieerd, maar mogelijk onnauwkeurig",
       "ocr_language_hint": "De tekst staat mogelijk in een taal die niet is geïnstalleerd. Voeg talen toe in de screenshotinstellingen.",
       "ocr_open_settings": "Instellingen openen"
+    },
+    "long": {
+      "title": "Lange schermafbeelding",
+      "done": "Gekopieerd. Ook opgeslagen in Afbeeldingen/Capturas.",
+      "not_scrolled": "Daar viel niets te scrollen: wat zichtbaar was, is opgeslagen.",
+      "stopped": "Je hebt hem gestopt: opgeslagen tot waar hij was.",
+      "limit": "Maximale hoogte bereikt: tot daar opgeslagen.",
+      "cut": "Verder samenvoegen lukte niet: het goede deel is opgeslagen.",
+      "not_saved": "Gekopieerd, maar opslaan op de schijf is niet gelukt.",
+      "failed": "De lange schermafbeelding kon niet worden gemaakt."
     }
   },
   "start": {
@@ -1626,6 +2075,15 @@
       "system_name": "Systeem",
       "hibernate_error_title": "Slaapstand niet beschikbaar",
       "hibernate_error_body": "Slaapstand is niet beschikbaar op dit systeem. Controleer uw swap-configuratie."
+    },
+    "tiles": {
+      "night_light": "Nachtlicht",
+      "caffeine": "Cafeïne",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "Vliegtuigstand",
+      "on": "Aan",
+      "off": "Uit"
     }
   },
   "volumepopup": {
@@ -1634,10 +2092,22 @@
     "master_output_volume": "Hoofduitvoervolume",
     "no_active_streams": "Geen actieve audiostromen",
     "active_default": "Actieve standaard",
+    "unknown_device": "Onbekend apparaat",
+    "unknown_app": "Onbekende app",
+    "audio_stream": "Audiostream",
     "tabs": {
       "outputs": "Uitvoeren",
       "inputs": "Invoeren",
       "streams": "Audiostromen"
+    },
+    "salida": {
+      "bocinas": "Luidsprekers",
+      "audifonos": "Koptelefoon",
+      "pantalla": "Scherm",
+      "unica": "Dit is de enige audio-uitgang",
+      "ninguna": "Er is geen audio-uitgang",
+      "fallo": "De audio-uitgang kon niet worden gewisseld",
+      "sin_sonido": "Het geluidssysteem reageert niet"
     }
   },
   "wallpaper": {
@@ -1664,7 +2134,8 @@
       "blue": "Blauw",
       "purple": "Paars",
       "pink": "Roze",
-      "monochrome": "Monochroom"
+      "monochrome": "Monochroom",
+      "history": "Geschiedenis"
     }
   },
   "weather": {
@@ -1675,7 +2146,7 @@
       "mist": "Nevel",
       "rainy": "Regenachtig",
       "snow": "Sneeuw",
-      "storm": "Storm",
+      "storm": "Onweer",
       "unknown": "Onbekend",
       "offline": "Offline"
     },
@@ -1720,7 +2191,7 @@
       "desc": "Beheer wifi, ethernet en netwerkverbindingen"
     },
     "volume": {
-      "name": "Volume & audio",
+      "name": "Volume en geluid",
       "desc": "Geluidsapparaten en volumeniveaus beheren"
     },
     "guide": {
@@ -1773,7 +2244,8 @@
       "github": "GitHub",
       "time": "Tijd",
       "notes": "Notities",
-      "text": "Tekst"
+      "text": "Tekst",
+      "html": "HTML"
     },
     "variants": {
       "digital": "Digitaal",
@@ -1790,20 +2262,24 @@
       "material": "Material",
       "materialAnalog": "Material Analoog",
       "lockscreen": "Vergrendelscherm",
-      "stretched": "Stretched",
+      "stretched": "Uitgerekt",
       "lumen": "Lumen",
       "lyrics": "Songtekst",
-      "simpleLyrics": "Eenvoudige songtekst"
+      "simpleLyrics": "Eenvoudige songtekst",
+      "circle": "Cirkel"
     },
     "presets": {
       "minimal": {
-        "name": "Minimaal"
+        "name": "Minimaal",
+        "desc": "Strakke, rustige indeling met eenvoudige digitale klok en compact weer."
       },
       "media_station": {
-        "name": "Mediastation"
+        "name": "Mediastation",
+        "desc": "Multimedia-opstelling met gecentreerde visualisatiebalken en ronde muziekbediening."
       },
       "dashboard": {
-        "name": "Dashboard"
+        "name": "Dashboard",
+        "desc": "Volledige monitor met digitale klok, hardwaregebruik en accustatus."
       }
     },
     "github": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "Regels",
       "lyricsAlignment": "Uitlijning",
+      "usageStyle": "Stijl",
+      "lineThickness": "Dikte",
+      "visualizerStyle": "Visualisatiestijl",
+      "hideText": "Tekst verbergen",
       "textContent": "Tekst"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "Midden",
       "right": "Rechts"
     },
+    "style": {
+      "wave": "Golf",
+      "circle": "Cirkel"
+    },
     "notes": {
       "empty": "Nog geen notities"
     },
     "text": {
       "placeholder": "Voer tekst in"
+    },
+    "user": {
+      "lock": "Vergrendelen"
+    },
+    "battery": {
+      "none": "Geen batterij",
+      "ac": "Netstroom aangesloten"
+    },
+    "keybinds": {
+      "name": "Sneltoetsen",
+      "desc": "Alle sneltoetsen van Vortexine's OS (Super+F1)"
+    },
+    "juegos": {
+      "name": "Je games",
+      "desc": "Steam, Heroic en je andere games, met hoesjes (Super+Shift+G)",
+      "short": "Gamebibliotheek"
+    },
+    "htmlwidgets": {
+      "name": "HTML-widgets",
+      "desc": "Programmeer je eigen bureaubladwidgets in gewone HTML, met live voorbeeld"
+    },
+    "minecraft": {
+      "name": "Minecraft-mods",
+      "desc": "Installeer mods van Modrinth en CurseForge in Prism, TLauncher of elke Minecraft-map"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "Herstelpunten: ga terug naar je eerdere Hyprland, thema, balk of widgets als iets stukgaat"
+    },
+    "novedades": {
+      "name": "Wat is nieuw",
+      "desc": "Wat de nieuwste versie van Vortexine's OS brengt"
+    },
+    "arreglar": {
+      "name": "Iets werkt niet",
+      "desc": "Controleert en repareert geluid, internet, wifi, Bluetooth, schijf en tijd"
+    },
+    "onedrive": {
+      "desc": "Je OneDrive-bestanden als map (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "Metronoom en stemapparaat",
+      "desc": "Tempo, maat en tap; stem je stem of instrument (solfège, gitaar)",
+      "short": "Metronoom"
+    },
+    "apps_abiertas": {
+      "title": "Open apps",
+      "empty": "Geen",
+      "close": "Sluiten",
+      "go": "Ga naar"
+    },
+    "estudio": {
+      "name": "Studietimer",
+      "desc": "Pomodoro: studieblokken met pauzes, zonder meldingen tijdens het studeren",
+      "short": "Studie"
+    },
+    "buscaminas": {
+      "name": "Mijnenveger tryhard",
+      "desc": "Mijnenveger met records, 3BV/s en modi om te lijden: mist, tegen de klok, zonder vlaggen"
+    },
+    "notas": {
+      "save_failed": "Niet opgeslagen: schijf vol?",
+      "name": "Snelle notitie",
+      "desc": "Noteer snel iets; wordt vanzelf opgeslagen (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "Taken",
+      "desc": "Je huiswerk en taken met datum, uit je Obsidian; herinnert een dag eerder",
+      "short": "Taken"
+    },
+    "broken": {
+      "title": "Dit paneel kon niet worden geopend",
+      "body": "Een van de bestanden is beschadigd. Voer «vortex actualizar» uit in een terminal om het te herstellen."
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "Daemon draait al. Afsluiten...",
     "shutting_down": "Serpantinum-daemon afsluiten...",
     "launching": "Serpantinum-daemon starten...",
+    "crashed": "Het Vortexine's-bureaublad is meerdere keren achter elkaar gecrasht. Druk op Ctrl+Super+Alt+R om het weer te openen.",
     "cli": {
       "usage": "Gebruik: serpantinumd <opdracht> [opties...]",
       "description": "Achtergrondservice-daemon voor Serpantinum-desktopshell.",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "Systeempakketten synchroniseren en bijwerken (pacman -syyu)...",
+      "enabling_copr": "COPR-repository {repo} inschakelen...",
+      "enabling_terra": "Terra-repository inschakelen...",
+      "enabling_repo": "Repository {repo} inschakelen...",
       "all_installed": "-> Alle pakketten zijn al geïnstalleerd! Pakketdownloadfase wordt overgeslagen.",
       "missing_count": "-> {count} ontbrekende pakketten gevonden om te installeren.",
       "installing_title": "Systeempakketten en afhankelijkheden installeren...",
       "installing_pkg": "{pkg} installeren...",
       "install_ok": "{pkg} succesvol geïnstalleerd",
-      "install_failed": "Kan {pkg} niet installeren"
+      "install_failed": "Kan {pkg} niet installeren",
+      "quickshell_outdated": "Quickshell {version} is te oud, {minimum} of nieuwer nodig. Bijwerken...",
+      "quickshell_still_old": "Quickshell is nog ouder dan {minimum}. Werk het handmatig bij, anders openen de instellingen niet."
+    },
+    "ski": {
+      "installing": "Bestandsbeheerder Ski installeren...",
+      "up_to_date": "-> Ski {version} is al geïnstalleerd.",
+      "installed": "Ski {version} geïnstalleerd",
+      "install_failed": "Installeren van Ski mislukt",
+      "download_failed": "Ski downloaden mislukt, overgeslagen. Later te installeren via github.com/ilyamiro/Ski.",
+      "checksum_failed": "Controlesom van Ski klopt niet, overgeslagen.",
+      "unsupported_arch": "Kant-en-klare Ski-pakketten bestaan alleen voor x86_64, overgeslagen."
+    },
+    "audio": {
+      "installing": "Serpantinum-audiomotor installeren...",
+      "up_to_date": "-> Serpantinum-audiomotor {version} is al geïnstalleerd.",
+      "installed": "Serpantinum-audiomotor {version} geïnstalleerd",
+      "building": "Geen kant-en-klare audiomotor voor dit systeem, bouwen uit broncode...",
+      "install_failed": "Installeren van de Serpantinum-audiomotor mislukt. De equalizer werkt pas na installatie via github.com/ilyamiro/serpantinum-audio.",
+      "download_failed": "Audiomotor downloaden mislukt, overgeslagen. Later te installeren via github.com/ilyamiro/serpantinum-audio.",
+      "checksum_failed": "Controlesom van de audiomotor klopt niet, overgeslagen."
     },
     "deploy": {
       "configuring_sddm": "SDDM-inlogbeheerder configureren...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "Xorg niet gevonden, {compositor} wordt gebruikt voor SDDM.",
       "sddm_no_backend": "Noch Xorg noch een ondersteunde Wayland-compositor voor het inlogscherm (kwin_wayland/weston) is gevonden in /usr/local/bin, /usr/bin of /bin.",
       "sddm_skipped": "SDDM-configuratie overgeslagen: geen bruikbare displayserver of inlogcompositor gevonden. De huidige displaymanager blijft ongewijzigd."
+    },
+    "gamma": {
+      "installing": "Serpantinum-blauwlichtfilter installeren...",
+      "up_to_date": "-> Serpantinum-blauwlichtfilter {version} is al geïnstalleerd.",
+      "installed": "Serpantinum-blauwlichtfilter {version} geïnstalleerd",
+      "install_failed": "Installeren van het blauwlichtfilter mislukt. Het werkt pas na installatie via github.com/ilyamiro/serpantinum-gamma.",
+      "download_failed": "Blauwlichtfilter downloaden mislukt, overgeslagen. Later te installeren via github.com/ilyamiro/serpantinum-gamma.",
+      "checksum_failed": "Controlesom van het blauwlichtfilter klopt niet, overgeslagen.",
+      "unsupported_arch": "Kant-en-klare filterpakketten bestaan alleen voor x86_64, overgeslagen."
+    },
+    "core": {
+      "installing": "Serpantinum-basisdiensten installeren...",
+      "up_to_date": "-> Serpantinum-basisdiensten {version} zijn al geïnstalleerd.",
+      "installed": "Serpantinum-basisdiensten {version} geïnstalleerd",
+      "install_failed": "Installeren van de basisdiensten mislukt. Systeemgebruik, toetsindicatoren en klembord werken pas na installatie via github.com/ilyamiro/serpantinum-core.",
+      "download_failed": "Basisdiensten downloaden mislukt, overgeslagen. Later te installeren via github.com/ilyamiro/serpantinum-core.",
+      "checksum_failed": "Controlesom van de basisdiensten klopt niet, overgeslagen.",
+      "unsupported_arch": "Kant-en-klare basisdiensten bestaan alleen voor x86_64, overgeslagen."
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "Indien uitgeschakeld — oorspronkelijke klembordinhoud wordt hersteld na plakken"
   },
   "datetime": {
-    "full_date": "dddd, d MMMM"
+    "full_date": "dddd, d MMMM",
+    "just_now": "Zojuist",
+    "minutes_ago": "{mins} min geleden",
+    "yesterday": "Gisteren {time}"
+  },
+  "common": {
+    "select": "Kiezen..."
+  },
+  "config": {
+    "save_failed_title": "Instellingen niet opgeslagen",
+    "save_failed_body": "Controleer of er schijfruimte is. De vorige zijn nog bewaard.",
+    "damaged_title": "Je instellingen waren beschadigd",
+    "damaged_restored": "Ik heb die van je laatste sessie hersteld.",
+    "damaged_default": "Geen kopie: terug naar de fabrieksinstellingen. Het beschadigde bestand staat in settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "De opdracht vortex ontbreekt.",
+    "missing_otaku": "De opdracht vortex-otaku ontbreekt. In de map van Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "De assistent ontbreekt (pakket vortex-miku). In de map van Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2066,7 +2683,7 @@
       "none": "Geen dekking"
     },
     "sources": {
-      "nws": "US National Weather Service",
+      "nws": "Nationale Weerdienst van de VS",
       "eccc": "Environment Canada",
       "dwd": "Duitse weerdienst",
       "metno": "MET Norway",
@@ -2186,5 +2803,373 @@
       "today": "Mist vandaag. Maximum {max}, minimum {min}.",
       "tomorrow": "Mist morgen. Maximum {max}, minimum {min}."
     }
+  },
+  "juegos": {
+    "title": "Je games",
+    "count": "{n} games",
+    "count_one": "1 game",
+    "loading": "Je games zoeken…",
+    "search": "Game zoeken…",
+    "empty": "Nog geen games. Installeer ze met Steam of Heroic (of een Flatpak uit de winkel) en ze verschijnen hier.",
+    "no_match": "Geen game gevonden.",
+    "minutes": "{n} min",
+    "hours": "{n} u",
+    "hours_minutes": "{h} u {m} min",
+    "this_week": "{t} deze week",
+    "all_this_week": "alles deze week",
+    "week_total": "Deze week speelde je {t}",
+    "history": "Speeluren",
+    "last_today": "Vandaag gespeeld",
+    "last_yesterday": "Gisteren gespeeld",
+    "last_days": "{n} dagen geleden gespeeld",
+    "last_date": "Gespeeld op {d}",
+    "unnamed": "Naamloos spel"
+  },
+  "htmlwidgets": {
+    "title": "HTML-widgets",
+    "intro": "Programmeer je bureaubladwidgets in gewone HTML. Opslaan en het werkt zich bij.",
+    "saved": "Opgeslagen: de widget op het bureaublad is al bijgewerkt.",
+    "created": "Nieuwe widget. Bewerk hem en klik ‘Op bureaublad’.",
+    "placed": "Klaar: hij staat midden op het scherm. Verplaats of schaal hem via ‘Widgets bewerken’.",
+    "new": "Nieuwe widget",
+    "none": "Nog geen: klik ‘Nieuwe widget’.",
+    "preview": "Voorbeeld",
+    "save": "Opslaan",
+    "place": "Op bureaublad",
+    "file": "Bestand: {f}",
+    "empty_widget": "Maak er een in de starter → ‘HTML-widgets’",
+    "cheatsheet": "<b>Wat werkt</b><br>&lt;h1&gt;…&lt;h6&gt; titels<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/pad/afbeelding.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; link<br><br><b>Vult zichzelf in</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>Zonder JavaScript: bijna geen geheugen. Ctrl+S slaat op."
+  },
+  "minecraft": {
+    "title": "Minecraft-mods",
+    "intro": "Kies eerst je Minecraft: elke launcher heeft zijn eigen map.",
+    "install_to": "Installeren in:",
+    "other_folder": "Andere map…",
+    "no_instances": "Geen Minecraft gevonden. Open je launcher één keer of voeg zijn map toe met ‘Andere map…’.",
+    "search_placeholder": "Zoek op Modrinth: sodium, create, jei…",
+    "version": "Versie",
+    "any_loader": "Elke loader",
+    "mods": "Mods",
+    "resourcepacks": "Bronpakketten",
+    "shaders": "Shaders",
+    "no_results": "Niets voor die versie. Probeer een ander woord of een andere versie.",
+    "offline": "Modrinth niet bereikbaar. Ben je online?",
+    "by": "door",
+    "install": "Installeren",
+    "installing": "Installeren…",
+    "installed": "Geïnstalleerd",
+    "installed_in": "Geïnstalleerd in",
+    "error": "Het is niet gelukt.",
+    "cf_title": "1. Download de mod op CurseForge",
+    "cf_help": "CurseForge laat andere apps niet installeren, dus opent het in de browser. Kies het bestand voor jouw versie; staat het in Downloads, dan verschijnt het hieronder.",
+    "cf_open": "CurseForge openen",
+    "cf_downloads": "2. Verplaats de download naar",
+    "cf_empty": "Geen recente .jar of .zip. Download er een en hij verschijnt hier.",
+    "move": "Daarheen",
+    "group": {
+      "categories": "Categorieën",
+      "features": "Kenmerken",
+      "resolutions": "Resolutie",
+      "performance_impact": "Invloed op prestaties"
+    },
+    "no_filters": "Geen filters (ben je online?)",
+    "clear_filters": "Filters wissen",
+    "cat": {
+      "adventure": "Avontuur",
+      "cursed": "Vervloekt",
+      "decoration": "Decoratie",
+      "economy": "Economie",
+      "equipment": "Uitrusting",
+      "food": "Eten",
+      "game-mechanics": "Spelmechanieken",
+      "library": "Bibliotheken",
+      "magic": "Magie",
+      "management": "Beheer",
+      "minigame": "Minigame",
+      "mobs": "Wezens",
+      "optimization": "Optimalisatie",
+      "social": "Sociaal",
+      "storage": "Opslag",
+      "technology": "Technologie",
+      "transportation": "Transport",
+      "utility": "Hulpmiddelen",
+      "worldgen": "Wereldgeneratie",
+      "combat": "Gevecht",
+      "modded": "Gemod",
+      "realistic": "Realistisch",
+      "simplistic": "Eenvoudig",
+      "themed": "Thematisch",
+      "tweaks": "Aanpassingen",
+      "vanilla-like": "Vanillastijl",
+      "audio": "Audio",
+      "blocks": "Blokken",
+      "core-shaders": "Core shaders",
+      "entities": "Entiteiten",
+      "environment": "Omgeving",
+      "fonts": "Lettertypen",
+      "gui": "Interface",
+      "items": "Voorwerpen",
+      "locale": "Taal",
+      "models": "Modellen",
+      "cartoon": "Cartoon",
+      "fantasy": "Fantasy",
+      "semi-realistic": "Semirealistisch",
+      "atmosphere": "Sfeer",
+      "bloom": "Gloed",
+      "colored-lighting": "Gekleurd licht",
+      "foliage": "Gebladerte",
+      "path-tracing": "Path tracing",
+      "pbr": "PBR",
+      "reflections": "Reflecties",
+      "shadows": "Schaduwen",
+      "high": "Hoog",
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "potato": "Trage pc",
+      "screenshot": "Voor screenshots"
+    }
+  },
+  "restore": {
+    "intro": "Herstelpunten van het bureaublad: gaat er iets stuk, ga dan terug, helemaal of gedeeltelijk.",
+    "manual_note": "Handmatig punt",
+    "created": "Punt opgeslagen.",
+    "restored": "Klaar: terug naar dat punt.",
+    "error": "Het is niet gelukt.",
+    "note_placeholder": "Notitie (optioneel), bv. ‘voor ik de balk wijzig’",
+    "create": "Punt maken",
+    "empty": "Nog geen punten. Maak het eerste; vanaf nu wordt er ook vanzelf een opgeslagen als er iets verandert.",
+    "today": "Vandaag",
+    "yesterday": "Gisteren",
+    "latest": "· nieuwste",
+    "changed": "Gewijzigd:",
+    "cancel": "Annuleren",
+    "go_back": "Terugzetten",
+    "what": "Wat moet terug zoals op dit punt? De huidige staat wordt eerst opgeslagen, dus je kunt het ongedaan maken.",
+    "hint": "Start het bureaublad niet: Ctrl+Alt+F3, log in en typ ‘vortex emergencia’.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "Balk en thema",
+      "widgets": "Widgets",
+      "terminal": "Terminal",
+      "apariencia": "Uiterlijk van apps",
+      "vortex": "Vortexine's",
+      "todo": "Alles"
+    },
+    "types": {
+      "manual": "Van jou",
+      "auto": "Automatisch",
+      "inicio": "Inloggen",
+      "actualizar": "Voor update",
+      "antes": "Voor terugzetten",
+      "volver": "Teruggezet"
+    }
+  },
+  "novedades": {
+    "title": "Wat is nieuw",
+    "empty": "Deze versie heeft geen notities."
+  },
+  "arreglar": {
+    "open_log": "Openen met log",
+    "report": "Rapport maken",
+    "report_making": "Bezig…",
+    "title": "Werkt er iets niet?",
+    "checking": "Computer controleren…",
+    "all_good": "Alles lijkt in orde.",
+    "all_good_notes": "Alles werkt; er zijn wat opmerkingen.",
+    "one_problem": "1 probleem gevonden.",
+    "problems": "{n} problemen gevonden.",
+    "fix": "Repareren",
+    "fixing": "Repareren…",
+    "close_app": "Sluiten",
+    "speed_up": "Versnellen",
+    "open": "Openen",
+    "again": "Opnieuw controleren",
+    "hint": "Blijft het misgaan, dan lost de computer herstarten bijna alles op."
+  },
+  "onedrive": {
+    "connecting": "Verbinden…",
+    "not_connected": "Niet verbonden",
+    "not_mounted": "Verbonden, maar de map is niet beschikbaar",
+    "connected_personal": "Verbonden · persoonlijk account",
+    "connected_work": "Verbonden · werk- of schoolaccount",
+    "connected": "Verbonden",
+    "browser": "De browser is geopend: log in met je Microsoft-account en klik ‘Accepteren’. Voor persoonlijke, werk- en schoolaccounts.",
+    "browser_install": "Vraagt het eerst je wachtwoord, dan is dat om te installeren wat OneDrive nodig heeft (alleen de eerste keer).",
+    "intro": "Je OneDrive-bestanden als gewone map, ‘OneDrive’ in je persoonlijke map: openen, bewerken en opslaan; wijzigingen gaan vanzelf omhoog. Niets wordt gedownload tot je het opent.",
+    "connect": "OneDrive koppelen",
+    "space": "{u} van {t} gebruikt",
+    "open_folder": "Map openen",
+    "retry": "Opnieuw",
+    "open_web": "Openen op web",
+    "shared_title": "Iets met je gedeeld?",
+    "shared_desc": "Gedeelde items verschijnen niet vanzelf in de map. Ga op het web naar ‘Gedeeld’, rechtsklik en ‘Snelkoppeling toevoegen aan Mijn bestanden’: dan staat het in je OneDrive-map.",
+    "disconnect": "OneDrive van deze computer loskoppelen"
+  },
+  "musica": {
+    "title": "Metronoom en stemapparaat",
+    "metronome": "Metronoom",
+    "tuner": "Stemapparaat",
+    "la440": "A = 440 Hz",
+    "bpm": "slagen per minuut",
+    "stop": "Stoppen",
+    "start": "Starten",
+    "tap": "Tap",
+    "keeps_playing": "Blijft tikken als je sluit (Esc of ✕). Spatie stopt.",
+    "keys": "Spatie start/stop · ↑↓ ←→ tempo · T: tik de maat · F: volgende figuur",
+    "note_names": "C,C♯,D,D♯,E,F,F♯,G,G♯,A,A♯,B",
+    "flat": "te laag",
+    "sharp": "te hoog",
+    "in_tune": "Zuiver",
+    "go_up": "Iets hoger",
+    "go_down": "Iets lager",
+    "no_mic": "Ik hoor de microfoon niet. Controleer hem in het volumepaneel.",
+    "sing": "Zing of speel een noot dicht bij de microfoon.",
+    "fig_quarter": "Kwarten",
+    "fig_eighth": "Achtsten",
+    "fig_triplet": "Triolen",
+    "fig_sixteenth": "Zestienden",
+    "fig_syncopation": "Syncope"
+  },
+  "estudio": {
+    "title": "Studietimer",
+    "subtitle": "Studeer in blokken met pauzes. De teller loopt door in de balk.",
+    "ready": "Klaar",
+    "paused": "Gepauzeerd",
+    "studying": "Studeren",
+    "resting": "Pauze",
+    "start": "Starten",
+    "resume": "Hervatten",
+    "pause": "Pauzeren",
+    "skip_to_break": "Nu pauze",
+    "skip_to_study": "Nu studeren",
+    "option": "minuten studie / pauze",
+    "dnd": "Meldingen stil tijdens studie",
+    "today_none": "Vandaag nog geen studieblokken",
+    "today_one": "Vandaag: 1 studieblok",
+    "today": "Vandaag: {n} studieblokken",
+    "app": "Studietimer",
+    "break_title": "Tijd voor pauze",
+    "break_body": "Rust {m} minuten. Vandaag al {n} studieblokken.",
+    "long_break_body": "Vandaag al {n} studieblokken. Rust {m} minuten: sta op en drink water.",
+    "study_title": "Weer aan de studie",
+    "study_body": "{m} minuten. Stop via de balk of het paneel als je klaar bent."
+  },
+  "buscaminas": {
+    "title": "Mijnenveger tryhard",
+    "intro": "De eerste klik is altijd veilig. Daarna is het aan jou.",
+    "diff": {
+      "facil": "Makkelijk",
+      "medio": "Gemiddeld",
+      "experto": "Expert",
+      "tryhard": "Tryhard"
+    },
+    "mines_word": "mijnen",
+    "modifiers": "Aanpassingen:",
+    "mod": {
+      "sin_banderas": "Zonder vlaggen",
+      "contrarreloj": "Tegen de klok",
+      "niebla": "Mist",
+      "muerte_subita": "Sudden death"
+    },
+    "mod_desc": {
+      "sin_banderas": "Open alles zonder één mijn te markeren",
+      "contrarreloj": "1 seconde per 3BV-klik (1,5 bij Makkelijk en Gemiddeld): op is verloren",
+      "niebla": "Cijfers vervagen 2,5 s na openen: onthoud ze",
+      "muerte_subita": "Een vlag waar geen mijn is en je verliest meteen"
+    },
+    "again": "Nieuw (R)",
+    "stat": {
+      "mines": "Mijnen",
+      "time": "Tijd",
+      "left": "Tijd over",
+      "clicks": "Klikken",
+      "efficiency": "Efficiëntie",
+      "best": "Record",
+      "won": "Gewonnen"
+    },
+    "no_flags_hint": "Geen vlaggen in deze modus: open de rest",
+    "new_record": "Nieuw record!",
+    "won": "Gewonnen in %1 s",
+    "timeout": "Tijd om. R voor opnieuw",
+    "lost": "Boem. R voor opnieuw",
+    "ready": "Klik ergens om te beginnen",
+    "controls": "Links: openen · Rechts: vlag · Klik op cijfer of midden: akkoord · Spatie: vlag/akkoord · R: nieuw · 1-4: niveau"
+  },
+  "recordatorios": {
+    "app": "Herinnering",
+    "default_title": "Herinnering",
+    "body": "Je herinnering uit de starter",
+    "missed": "Was voor {hora}: de pc stond uit.",
+    "snooze": "Nog 5 min",
+    "launcher_desc": "Ik herinner je {falta} · Enter om op te slaan",
+    "none": "Geen herinneringen",
+    "none_hint": "Typ ‘remind me in 20 min to …’ om er een te maken",
+    "list_desc": "{falta} · Enter om te verwijderen",
+    "saved": "Oké, ik herinner je eraan",
+    "months_short": "jan,feb,mrt,apr,mei,jun,jul,aug,sep,okt,nov,dec",
+    "today_at": "vandaag om {hora}",
+    "tomorrow_at": "morgen om {hora}",
+    "day_after_at": "overmorgen om {hora}",
+    "date_at": "{dia} {mes} om {hora}",
+    "in_less": "over minder dan een minuut",
+    "in_min": "over {m} min",
+    "in_h": "over {h} u",
+    "in_h_min": "over {h} u {m} min",
+    "in_days": "over {d} dagen"
+  },
+  "notas": {
+    "title": "Snelle notitie",
+    "file": "Snelle notitie",
+    "saving": "Opslaan…",
+    "saved": "Opgeslagen",
+    "save_failed": "Niet opgeslagen: schijf vol?",
+    "placeholder": "Schrijf wat je wilt: wordt vanzelf opgeslagen.",
+    "where": "Staat in Documenten",
+    "copy": "Alles kopiëren",
+    "open": "In editor openen",
+    "to_obsidian": "Naar Obsidian",
+    "moved": "Naar Obsidian verplaatst",
+    "vault_folder": "Snelle notities"
+  },
+  "tareas": {
+    "title": "Taken",
+    "subtitle": "Die van vandaag en morgen staan in de balk, met een herinnering een dag eerder.",
+    "new": "Nieuwe taak… (Enter om toe te voegen)",
+    "today": "Vandaag",
+    "tomorrow": "Morgen",
+    "day_after": "Overmorgen",
+    "next_week": "Over een week",
+    "no_date": "Geen datum",
+    "yesterday": "Gisteren",
+    "overdue": "Te laat",
+    "bar_one": "1 taak",
+    "bar": "{n} taken",
+    "empty": "Niets open. Schrijf er hierboven een, of zet 📅 2026-11-03 bij een taak in je notities.",
+    "saved_obsidian": "Opgeslagen in je Obsidian (Tareas.md)",
+    "saved_file": "Opgeslagen in Documenten/Tareas.md",
+    "save_failed": "Opslaan mislukt",
+    "open": "Openen"
+  },
+  "bienvenida": {
+    "morning": "Goedemorgen",
+    "afternoon": "Goedemiddag",
+    "evening": "Goedenavond",
+    "music": "Verder met je muziek?"
+  },
+  "cuentas": {
+    "in_days": "{nombre} over {n} dagen",
+    "tomorrow": "{nombre} morgen",
+    "today": "{nombre} vandaag",
+    "offer_desc": "{fecha} · Enter om in de balk af te tellen",
+    "list_desc": "{fecha} · Enter om te verwijderen",
+    "none": "Je hebt geen aftellingen",
+    "none_hint": "Typ «examen op de 15e» om er een te maken",
+    "remove": "Verwijderen?",
+    "date_format": "dddd d MMMM",
+    "words_today": "vandaag",
+    "words_tomorrow": "morgen",
+    "words_on": "op,op de",
+    "words_next": "volgende",
+    "words_list": "aftellen"
   }
 }

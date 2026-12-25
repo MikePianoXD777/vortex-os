@@ -436,7 +436,7 @@ PanelWindow {
                         buttonText: I18n.t("music.via_source", { "source": sideMusicPopout.targetPlayer ? (sideMusicPopout.targetPlayer.identity || sideMusicPopout.targetPlayer.desktopEntry || "Media") : I18n.t("music.offline") })
                         textFontSize: sideMusicPopout.s(10)
                         accentColor: ThemeBackend.surface0
-                        textColor: ThemeBackend.overlay2
+                        textColor: ThemeBackend.medio
                     }
                 }
 

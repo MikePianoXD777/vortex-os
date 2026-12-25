@@ -20,6 +20,7 @@ Item {
 
     signal requestLoad(int order)
     signal releaseTab(int order)
+    signal reloadTab(int order)
 
     property int settledSlot: -1
     property var slotLoaded: ({})
@@ -595,8 +596,10 @@ Item {
         }
     }
 
+    // «ajustes»: lo que «Restablecer esta página» regresa a fábrica (Restablecer.js); [] si no tiene.
+    // Lo tuyo (idioma, carpetas, monitores, apps ancladas, presets, límites) no va.
     property var tabsModel: [
-        { id: "Welcome", key: "welcome", name: "Welcome", icon: "󰋜", file: "WelcomeTab.qml" },
+        { id: "Welcome", key: "welcome", name: "Welcome", icon: "󰋜", file: "WelcomeTab.qml", ajustes: [] },
         {
             id: "General",
             key: "general",
@@ -604,9 +607,10 @@ Item {
             icon: "󰒓",
             file: "general/GeneralTab.qml",
             subtabs: [
-                { id: "GeneralMain", key: "general_main", name: "General", icon: "󰒓", file: "general/GeneralTab.qml" },
-                { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" },
-                { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" }
+                { id: "GeneralMain", key: "general_main", name: "General", icon: "󰒓", file: "general/GeneralTab.qml", ajustes: [
+                    "general.muteSfx", "general.sfxVolume", "general.quickactions", "general.bienvenida", "bar.time"] },
+                { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml", ajustes: [] },
+                { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml", ajustes: ["general.weatherInterval", "general.weatherUnit", "weatherAlerts"] }
             ]
         },
         {
@@ -616,9 +620,9 @@ Item {
             icon: "󰃠",
             file: "display/DisplayMainTab.qml",
             subtabs: [
-                { id: "DisplayGeneral", key: "display_general", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml" },
-                { id: "DisplayWidgets", key: "display_widgets", name: "Widgets", icon: "󰕰", file: "display/DisplayWidgetsTab.qml" },
-                { id: "DisplayLockscreen", key: "display_lockscreen", name: "Lock screen", icon: "󰌾", file: "display/DisplayLockscreenTab.qml" }
+                { id: "DisplayGeneral", key: "display_general", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml", ajustes: [] },
+                { id: "DisplayWidgets", key: "display_widgets", name: "Widgets", icon: "󰕰", file: "display/DisplayWidgetsTab.qml", ajustes: ["widgets.hideBarInRedactor", "widgets.showDistances"] },
+                { id: "DisplayLockscreen", key: "display_lockscreen", name: "Lock screen", icon: "󰌾", file: "display/DisplayLockscreenTab.qml", ajustes: ["lockscreen"] }
             ]
         },
         {
@@ -628,9 +632,9 @@ Item {
             icon: "󰏘",
             file: "theme/ThemeTab.qml",
             subtabs: [
-                { id: "ThemeAppearance", key: "theme_appearance", name: "Appearance", icon: "󰏘", file: "theme/ThemeTab.qml" },
-                { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Wallpapers", icon: "󰸉", file: "wallpaper/WallpaperTab.qml" },
-                { id: "ThemeApps", key: "theme_apps", name: "App theming", icon: "󰏗", file: "theme/ThemeAppsTab.qml" }
+                { id: "ThemeAppearance", key: "theme_appearance", name: "Appearance", icon: "󰏘", file: "theme/ThemeTab.qml", ajustes: ["theme", "animatedWallpapers", "autoWallpaper"] },
+                { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Wallpapers", icon: "󰸉", file: "wallpaper/WallpaperTab.qml", ajustes: ["wallpaperTransition"] },
+                { id: "ThemeApps", key: "theme_apps", name: "App theming", icon: "󰏗", file: "theme/ThemeAppsTab.qml", ajustes: [] }
             ]
         },
         {
@@ -641,18 +645,27 @@ Item {
             separatorBefore: true,
             file: "bar/BarGeneralTab.qml",
             subtabs: [
-                { id: "BarGeneral", key: "bar_general", name: "General", icon: "󰍜", file: "bar/BarGeneralTab.qml" },
-                { id: "BarModules", key: "bar_modules", name: "Modules", icon: "󰐱", file: "bar/BarModulesTab.qml" }
+                { id: "BarGeneral", key: "bar_general", name: "General", icon: "󰍜", file: "bar/BarGeneralTab.qml", ajustes: [
+                    "bar.position", "bar.width", "bar.height", "bar.opacity", "bar.style", "bar.distinctPills",
+                    "bar.centerByEdges", "bar.autohide", "bar.autohideTimeout", "bar.modules", "bar.groupColors"] },
+                { id: "BarModules", key: "bar_modules", name: "Modules", icon: "󰐱", file: "bar/BarModulesTab.qml", ajustes: [
+                    "bar.workspacesStyle", "bar.workspaceCount", "bar.hideEmptyWorkspaces", "bar.workspaceIcons",
+                    "bar.workspaces", "bar.timeStyle", "bar.timeShowDate", "bar.visBarCount", "bar.visAlignment",
+                    "bar.visContinuous", "bar.sysmonStyle", "bar.sysmonStats", "bar.batStyle", "bar.batShowPercent",
+                    "bar.batShowIcon", "bar.menuStyle", "bar.menuItems", "bar.wifiStyle", "bar.wifiShowIcon",
+                    "bar.wifiShowName", "bar.btStyle", "bar.btShowIcon", "bar.btShowName", "bar.volStyle",
+                    "bar.volShowIcon", "bar.volShowPercent", "bar.kbStyle", "bar.kbShowIcon", "bar.mediaInfoMode",
+                    "bar.mediaWidth", "bar.mediaShowIcon", "bar.mediaShowControls", "bar.mediaHideWhenIdle"] }
             ]
         },
-        { id: "Dock", key: "dock", name: "Dock", icon: "󰮯", file: "DockTab.qml" },
-        { id: "Launcher", key: "launcher", name: "Launcher", icon: "󰵆", file: "LauncherTab.qml" },
-        { id: "On-Screen Display", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
-        { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
-        { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" },
-        { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", separatorBefore: true, file: "wellbeing/DigitalWellbeingTab.qml" },
-        { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" },
-        { id: "About", key: "about", name: "About", icon: "󰋽", separatorBefore: true, file: "AboutTab.qml" }
+        { id: "Dock", key: "dock", name: "Dock", icon: "󰮯", file: "DockTab.qml", ajustes: ["dock", "!dock.apps", "!dock.editing"] },
+        { id: "Launcher", key: "launcher", name: "Launcher", icon: "󰵆", file: "LauncherTab.qml", ajustes: ["launcher"] },
+        { id: "On-Screen Display", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml", ajustes: ["osd"] },
+        { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml", ajustes: ["notifications"] },
+        { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml", ajustes: ["general.screenshotCaptureOnRelease"] },
+        { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", separatorBefore: true, file: "wellbeing/DigitalWellbeingTab.qml", ajustes: [] },
+        { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml", ajustes: ["idle"] },
+        { id: "About", key: "about", name: "About", icon: "󰋽", separatorBefore: true, file: "AboutTab.qml", ajustes: [] }
     ]
 
     readonly property var currentTabModel: tabsModel[currentTab] || null
@@ -691,10 +704,13 @@ Item {
     function gotoTab(tabName, subTabName) {
         if (tabName === undefined || tabName === null || tabName === "") return;
         tabName = String(tabName);
+        let fila = "";
         if (!subTabName && tabName.indexOf(":") !== -1) {
+            // «pestaña:página:ajuste» (el lanzador, launcher/Ajustes.js) también lleva a la fila y la resalta
             let parts = tabName.split(":");
             tabName = parts[0];
             subTabName = parts[1];
+            fila = parts.slice(2).join(":");
         }
         let r = resolveIndices(tabName, subTabName);
         let num = parseInt(tabName);
@@ -708,6 +724,11 @@ Item {
         let t = tabsModel[r.tabIndex];
         expandedTab = (t.subtabs && t.subtabs.length > 0) ? r.tabIndex : -1;
         currentSubTab = Math.max(0, r.subIndex);
+        if (fila !== "") {
+            settleTab();
+            pendingHighlightItem = { id: fila, target: null };
+            highlightTimer.restart();
+        }
     }
 
     function getTabProgress(idx) {

@@ -202,7 +202,7 @@ Item {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    text: root.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : I18n.t("music.nothing_playing")
+                    text: root.isMediaActive ? (MprisController.trackTitle || I18n.t("music.unknown_track")) : I18n.t("music.nothing_playing")
                     color: ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Black
@@ -242,7 +242,7 @@ Item {
                         iconFontSize: root.iconSize
                         accentColor: ThemeBackend.surface1
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                         onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
                     }
 
@@ -270,7 +270,7 @@ Item {
                         iconFontSize: root.iconSize
                         accentColor: ThemeBackend.surface1
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                         onClicked: if (root.player && root.player.canGoNext) root.player.next()
                     }
                 }

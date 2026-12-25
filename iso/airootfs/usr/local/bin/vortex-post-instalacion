@@ -115,6 +115,19 @@ paso_teclado() {
   log "teclado del arranque: $layout${variante:+ ($variante)}"
 }
 
+# Calamares copia el sistema con «rsync -S», que no escribe los pedazos en ceros: deja un hueco. El kernel
+# termina en ceros, y con btrfs (lo de fábrica) GRUB se detiene en ese hueco: «fin prematuro del fichero
+# /@/boot/vmlinuz-linux-cachyos» y la PC no arranca (visto en la VM con BIOS, 24/12/2026). Se reescribe entero
+# el de /usr/lib/modules, porque de ahí lo vuelve a copiar mkinitcpio cuando se actualiza.
+sin_huecos() {
+  if cp --reflink=never --sparse=never --preserve=mode,ownership,timestamps "$1" "$1.vortex"; then
+    mv -f "$1.vortex" "$1"
+  else
+    rm -f "$1.vortex"
+    log "AVISO: no se pudo reescribir $1: con BIOS y btrfs puede no arrancar"
+  fi
+}
+
 paso_kernel() {
   # Antes de initcpio, que mete /etc/vconsole.conf en el arranque.
   paso_teclado
@@ -171,6 +184,7 @@ paso_kernel() {
   fi
 
   for pkgbase in "${bases[@]}"; do
+    sin_huecos "${imagen[$pkgbase]}"
     install -Dm644 "${imagen[$pkgbase]}" "$boot/vmlinuz-$pkgbase"
     preset="$raiz/etc/mkinitcpio.d/$pkgbase.preset"
     if [[ ! -e "$preset" ]]; then
@@ -264,7 +278,7 @@ paso_final() {
     /etc/modprobe.d/vortex-live-gpu.conf \
     /etc/systemd/system-preset/05-vortex-live.preset \
     /etc/systemd/system/systemd-firstboot.service
-  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-bios /usr/lib/calamares/modules/vortex-btrfs
+  rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-{bios,btrfs,desmontar}
   # Calamares y lo que solo usa el arranque del USB (sus dependencias de KDE se van con él).
   local sobran=()
   mapfile -t sobran < <(paquetes_del_live)
@@ -323,7 +337,12 @@ DESKTOP
   # la versión con la que se armó la ISO. «vortex actualizar» es de usuario (construye con makepkg y pide la
   # contraseña con sudo), así que no se corre aquí: con esta marca, vortex-sesion lo abre en una terminal la
   # primera vez que entra cada usuario, y se repite en cada inicio hasta que termine bien.
-  install -Dm644 /dev/null /var/lib/vortex/actualizar-al-entrar
+  # Una ISO armada con código sin publicar (iso/construir.sh deja esta marca) no: internet trae algo más viejo.
+  if [[ -e /etc/vortex/sin-publicar ]]; then
+    log "la ISO va adelante de lo publicado: no se actualiza sola al entrar"
+  else
+    install -Dm644 /dev/null /var/lib/vortex/actualizar-al-entrar
+  fi
   log "listo"
 }
 

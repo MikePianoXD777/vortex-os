@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "載入中...",
       "unknown": "未知",
+      "update_available": "新版本：v{version}",
+      "changelog": "有什麼新功能",
+      "update": "更新",
       "version_by": "v{version} • 由 {author} 製作",
       "hardware": {
         "device_name": "裝置名稱",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "桌布",
       "general_main": "一般",
       "general_presets": "預設集",
-      "general_weather": "天氣"
+      "general_weather": "天氣",
+      "autostart": "開機自動啟動"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "按滑鼠右鍵即可關閉通知"
       },
       "test": "測試通知",
-      "test_desc": "這是一則測試通知"
+      "test_desc": "這是一則測試通知",
+      "sound_link": {
+        "title": "從連結新增",
+        "desc": "myinstants.com 的按鈕，或 mp3、wav、ogg 連結",
+        "add": "新增",
+        "busy": "下載中…",
+        "added": "已新增「%1」",
+        "failed": "無法新增該音效"
+      },
+      "sound_mine": {
+        "desc": "我的音效",
+        "in_use": "使用中",
+        "use": "使用"
+      },
+      "focus": {
+        "title": "專注時靜音",
+        "desc": "編輯器、PDF 或影片全螢幕時，通知會在面板裡等著"
+      },
+      "sharing": {
+        "title": "分享螢幕時靜音",
+        "desc": "直播或分享螢幕時，通知會留在面板裡，不會被別人看到"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "快速控制項目",
         "desc": "啟用浮動快速控制面板"
       },
+      "toggle_failed": "無法變更",
       "location": {
         "title": "位置",
         "desc": "設定位置以自動排程日照時間與天氣",
         "popup_title": "位置詳細資訊",
         "autodetect": "自動偵測",
         "latitude": "緯度",
+        "invalid": "座標無效：緯度範圍 -90 到 90，經度範圍 -180 到 180（例如 19.43 與 -99.13）",
         "longitude": "經度",
         "apply": "套用"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "複製設定",
+        "done": "設定已複製到剪貼簿",
         "desc": "將設定 JSON 複製到剪貼簿",
         "button": "複製設定"
       },
@@ -267,7 +295,53 @@
           "dont_show": "不再顯示",
           "apply": "套用",
           "cancel": "取消"
+        },
+        "import": {
+          "title": "匯入預設組",
+          "desc": "從 JSON 檔案新增預設組",
+          "button": "匯入",
+          "picker": "選擇預設組檔案",
+          "failed": "這個檔案不是預設組"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "預設關閉。開啟後可用 Super+A 使用 Claude（透過麥克風說話；只有你要求時它才看螢幕）。需要網路和你的 Claude 帳號：第一次使用會要求登入",
+        "working": "處理中…"
+      },
+      "assistant": {
+        "title": "3D 版 Miku",
+        "desc": "Super + O 開啟與關閉你的語音助理 Miku。開啟：螢幕側邊顯示她的 3D 模型；關閉：只保留聲音，佔用記憶體較少。她用 Claude 思考（見上一節），沒有帳號時用電腦上的本機 AI：用「vortex-miku ia」選擇",
+        "working": "切換中…",
+        "missing": "助理未安裝（vortex-miku 套件）",
+        "claude_off": "Claude 已關閉：請在上方開啟，或在 Miku 視窗按「Usar IA local」，讓她在你的電腦上思考，不需帳號",
+        "internet_title": "Miku 連網",
+        "internet_desc": "她可以搜尋網路、閱讀網頁；每次都會先徵求你的同意",
+        "platicadora_title": "玩遊戲時 Miku 聊天",
+        "platicadora_desc": "你玩遊戲時她偶爾來說幾句話（不開麥克風），結束後問你玩得如何。好感度越高越常出現",
+        "camera_title": "允許 Miku 使用攝影機",
+        "camera_desc": "當你要求時（「Miku，看看我的房間」），她只拍一張照片。照片會傳給你使用中的 AI（連網的 Claude 或本機 AI），不會儲存，也絕不錄影。每次都會提示",
+        "companion_title": "陪伴模式",
+        "companion_desc": "偶爾（最多每 45 分鐘一次、每天 6 次，23 點到 9 點與玩遊戲時除外）Miku 會探出頭：跟你說話、倒數 5 秒，你沒拒絕就拍一張照片。說「不要」或按 Esc 即可阻止。開啟時她會先說明",
+        "companion_nocount_title": "允許 Miku 不打招呼就探頭",
+        "companion_nocount_desc": "僅限 18 歲以上。陪伴模式中 Miku 可隨時拍攝房間，不倒數。每次拍照都會顯示指示與通知，並寫入記錄",
+        "companion_tone_title": "Miku 的語氣",
+        "companion_tone_desc": "親暱：看到你很開心、愛撒嬌。溫和：安靜簡短",
+        "tone_affectionate": "親暱",
+        "tone_gentle": "溫和"
+      },
+      "fps": {
+        "title": "遊戲 FPS 計數",
+        "desc": "在遊戲角落顯示 FPS、GPU、CPU（MangoHud）。右 Shift + F12 隱藏。變更後請重開 Steam"
+      },
+      "mascota": {
+        "title": "桌面夥伴",
+        "desc": "一個像素小人在螢幕上走動、爬上視窗。按一下：她開口說話；按兩下：和 Miku 迷你聊天；右鍵：請她離開。玩遊戲時會躲起來",
+        "missing": "尚未安裝：請執行「vortex actualizar」"
+      },
+      "bienvenida": {
+        "title": "登入問候",
+        "desc": "一張卡片：天氣、今天的待辦和你的音樂"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "跟隨桌布",
           "none": "未選擇背景"
         }
+      },
+      "colorblind": {
+        "title": "色覺輔助",
+        "no": "不使用",
+        "protanopia": "紅",
+        "deuteranopia": "綠",
+        "tritanopia": "藍",
+        "grises": "灰",
+        "no_desc": "如果某個顏色不好分辨，選取它，整個螢幕都會校正：桌面、應用程式和遊戲",
+        "protanopia_desc": "紅色盲：為不易分辨紅色的人校正色彩",
+        "deuteranopia_desc": "綠色盲：為不易分辨綠色的人校正色彩（最常見）",
+        "tritanopia_desc": "藍色盲：為不易分辨藍色與黃色的人校正色彩",
+        "grises_desc": "整個螢幕灰階顯示"
+      },
+      "performance": {
+        "title": "效能",
+        "ultra": "極致",
+        "alto": "高",
+        "medio": "中",
+        "bajo": "低",
+        "ultra_desc": "全部開啟：特效、動畫與影片桌布。",
+        "alto_desc": "不模糊。其餘不變。",
+        "medio_desc": "不模糊、無視窗動畫。",
+        "bajo_desc": "最低：同時使用靜態桌布、無快速動作與遊戲片段，Shell 60 Hz。"
+      },
+      "window_manager": {
+        "title": "視窗管理員",
+        "desc": "並排（類似 qtile）：每個視窗各佔一處，互不重疊。KDE：有標題列的浮動視窗，像 KDE 或 Windows。切換時 Shell 會重新啟動",
+        "tiling": "並排",
+        "floating": "KDE",
+        "working": "切換中…"
+      },
+      "alt_tab": {
+        "title": "含視窗檢視的 Alt+Tab",
+        "desc": "按住 Alt 再按 Tab 可即時查看所有視窗；快速輕按可切換到上一個視窗。關閉：像以前一樣切換到旁邊的視窗"
+      },
+      "laptop": {
+        "title": "筆電模式",
+        "desc": "未插電：省電、無動畫、螢幕調暗、60 Hz。插電後全部恢復"
+      },
+      "desktop": {
+        "title": "桌面",
+        "desc": "Vortex Shell、Mac、Windows 11 或 KDE Plasma。切換時應用程式會儲存並自動重新開啟，不需再輸入密碼",
+        "working": "正在儲存應用程式並切換桌面…",
+        "in_use": "使用中",
+        "ram": "記憶體",
+        "now": "目前",
+        "unmeasured": "未測量記憶體",
+        "switch": "切換到",
+        "install": "安裝",
+        "confirm_note": "應用程式會關閉（若有未儲存的內容則不做任何變更），並在另一個桌面重新開啟。"
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "膠囊",
               "numbers": "數字",
               "pacman": "小精靈"
-            }
+            },
+            "numbers": "編號",
+            "pacman": "大型電玩風格的動態圓點",
+            "pills": "簡約膠囊指示器"
           },
           "name": "工作區"
         },
@@ -381,11 +509,17 @@
               "classic": "傳統",
               "material": "Material",
               "badge": "點陣"
-            }
+            },
+            "badge": "分段膠囊卡片",
+            "classic": "時間與日期上下排列，簡潔",
+            "material": "帶強調色的斜排大數字"
           }
         },
         "info": "錄影/計時器",
-        "weather": "天氣"
+        "weather": "天氣",
+        "notifications": "通知",
+        "usage": "系統使用量",
+        "clock": "時鐘"
       },
       "position": {
         "title": "狀態列位置",
@@ -412,9 +546,21 @@
           "title": "隱藏空白工作區",
           "desc": "僅顯示已占用的工作區與目前作用中的工作區"
         },
+        "per_monitor": {
+          "title": "依螢幕編號",
+          "desc": "僅限 Hyprland。每個螢幕的工作區從 1 編號，並設定各螢幕的數量",
+          "unavailable": "僅在 Hyprland 可用"
+        },
+        "monitor_count": {
+          "desc": "此螢幕的工作區"
+        },
         "style": {
           "title": "樣式",
           "desc": "選擇工作區指示器的視覺樣式"
+        },
+        "app_icons": {
+          "title": "應用程式圖示",
+          "desc": "在各工作區顯示已開啟應用程式的圖示（膠囊樣式）"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "傳統",
             "minimal": "極簡",
-            "text": "純文字"
+            "text": "純文字",
+            "button": "按鈕"
           },
           "classic": "具漸層波形填滿的膠囊",
           "minimal": "iOS/Android 附端蓋膠囊",
-          "text": "簡潔文字與圖示，無背景"
+          "text": "簡潔文字與圖示，無背景",
+          "button": "有背景的互動膠囊按鈕"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "次要資訊",
+          "desc": "選擇顯示歌曲長度或演出者",
+          "duration": "長度",
+          "author": "演出者"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "寬度",
+          "desc": "標題區域寬度"
         },
         "show_icon": {
           "title": "顯示圖示",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "歌曲標題",
-          "author": "Song author"
+          "author": "歌曲演出者"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "帶背景的互動式圖示按鈕",
           "icon": "無背景的簡潔圖示"
         }
+      },
+      "height": {
+        "title": "狀態列高度",
+        "desc": "以百分比設定狀態列高度"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "淺色",
         "dark": "深色",
         "fixed": "由所選配色主題決定。選擇 Matugen 以切換模式"
+      },
+      "animated": {
+        "title": "動態桌布",
+        "desc": "播放影片桌布（mp4、webm…）。關閉後停在單一畫面",
+        "covered": {
+          "title": "視窗後方暫停",
+          "desc": "該螢幕的工作區有開啟的視窗時暫停"
+        },
+        "battery": {
+          "title": "使用電池時暫停",
+          "desc": "筆電未接電源時暫停"
+        },
+        "optimize": {
+          "title": "最佳化影片",
+          "desc": "產生螢幕大小的輕量副本（最高 30 fps、無聲）並播放它"
+        }
+      },
+      "otaku": {
+        "title": "宅宅模式",
+        "desc": "中野三玖桌布、另一種字型與更圓潤的邊角。開啟時下載；關閉後全部復原",
+        "working": "處理中…"
+      },
+      "auto_wallpaper": {
+        "title": "桌布自動更換",
+        "desc": "每隔一段時間從桌布資料夾隨機挑一張",
+        "off": "關閉",
+        "m15": "每 15 分鐘",
+        "m30": "每 30 分鐘",
+        "h1": "每小時",
+        "h3": "每 3 小時"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "粉紅",
         "flamingo": "紅鶴",
         "rosewater": "玫瑰水"
-      }
+      },
+      "edit_title": "編輯自訂主題"
     },
     "wellbeing": {
       "desktop": "桌面",
@@ -903,6 +1086,7 @@
         "excluded_apps": "已排除的應用程式",
         "excluded_apps_desc": "日後從整體使用記錄追蹤中排除的應用程式",
         "overall_limit_desc": "總螢幕使用時間達到此值時通知我",
+        "add_app": "新增應用程式",
         "no_limits": "未設定應用程式限制",
         "no_excluded": "沒有排除的應用程式",
         "picker_search": "搜尋應用程式...",
@@ -910,6 +1094,18 @@
         "picker_apply": "套用",
         "picker_cancel": "取消"
       },
+      "day": "日",
+      "week": "週",
+      "screen_time": "螢幕使用時間",
+      "less_than_prev": "比前一天少 {time}",
+      "more_than_prev": "比前一天多 {time}",
+      "same_as_prev": "與前一天相同",
+      "limit_progress": "每日上限 {limit}，已用 {used}",
+      "limit_reached": "已達每日上限 {limit}",
+      "peak_hour": "尖峰時段",
+      "week_total": "本週合計",
+      "less": "少",
+      "more": "多",
       "notify": {
         "title": "數位健康",
         "overall_reached": "已達到每日總使用上限",
@@ -1004,7 +1200,8 @@
         "shuffle": "隨機排列應用程式",
         "empty": "尚未為 Dock 設定任何應用程式",
         "enter_edit": "編輯",
-        "exit_edit": "結束編輯模式"
+        "exit_edit": "結束編輯模式",
+        "desc": "設定並排列 Dock 中顯示的應用程式"
       },
       "picker": {
         "search": "搜尋應用程式...",
@@ -1064,7 +1261,11 @@
         "workspace": "僅作用中工作區"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "開新視窗",
+        "pin": "固定到 Dock",
+        "unpin": "從 Dock 移除",
+        "untitled": "Untitled",
+        "quit_fully": "完全結束"
       },
       "background": {
         "title": "在應用程式後繪製背景",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "搜尋設定...",
       "prompt": "輸入以搜尋設定...",
-      "no_results": "找不到相關設定"
+      "no_results": "找不到相關設定",
+      "results": "搜尋結果"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "勿擾時段",
         "desc": "在這些時段內暫緩非緊急提醒。嚴重的政府警報、雷暴和結冰仍會送達",
+        "range": {
+          "title": "勿擾時段",
+          "desc": "拖曳把手，選擇何時暫緩提醒"
+        },
         "start": {
           "title": "勿擾開始時間",
           "desc": "當地時間小時，0 到 23"
@@ -1196,6 +1402,56 @@
           "desc": "預報空氣品質不佳"
         }
       }
+    },
+    "autostart": {
+      "add_button": "新增應用程式",
+      "browse_file": "瀏覽檔案",
+      "condition_ac_only": "僅接電源時",
+      "condition_always": "一律",
+      "condition_battery_only": "僅使用電池時",
+      "condition_label": "啟動條件",
+      "condition_multi_monitor": "僅多螢幕時",
+      "count_desc": "啟動時執行的執行個體數",
+      "count_label": "執行次數",
+      "delay_desc": "啟動前等待秒數",
+      "delay_label": "啟動延遲",
+      "delay_unit": "秒",
+      "delete": "刪除",
+      "desc": "管理登入時啟動的程式、二進位檔與指令稿",
+      "empty_desc": "按「新增應用程式」設定指令、檔案、延遲與重複次數。",
+      "empty_title": "沒有開機啟動的應用程式",
+      "exec_label": "要執行的指令",
+      "exec_placeholder": "二進位檔路徑或含參數的名稱（例如 discord --start-minimized）",
+      "master_switch": {
+        "desc": "登入時執行開機啟動清單",
+        "title": "啟用開機自動啟動"
+      },
+      "name_label": "名稱",
+      "name_placeholder": "例如 Discord、Telegram、指令稿",
+      "no_log": "記錄是空的",
+      "repeat_delay_desc": "重複之間的延遲",
+      "repeat_delay_label": "重複間隔",
+      "restart_crash_desc": "失敗時自動重新啟動服務",
+      "restart_crash_label": "當掉後重新啟動",
+      "run_now": "立即執行",
+      "silent_desc": "在背景開啟視窗，不搶走焦點",
+      "silent_label": "安靜啟動",
+      "status_failed": "失敗",
+      "status_idle": "未執行",
+      "status_running": "執行中",
+      "status_success": "已完成",
+      "title": "開機自動啟動",
+      "toggle": "開啟 / 關閉",
+      "view_log": "記錄",
+      "workspace_default": "預設",
+      "workspace_label": "工作區"
+    },
+    "reset": {
+      "button": "重設此頁",
+      "done": "此頁已重設",
+      "undo": "復原",
+      "already": "已經是原廠設定",
+      "failed": "無法讀取原廠設定"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "電池電量為 {pct}%。請連接充電器。",
       "critical_title": "電池電量嚴重不足",
       "critical_body": "電池電量為 {pct}%。請立即連接充電器。"
+    },
+    "network": {
+      "gone_title": "網路斷線了",
+      "gone_body": "已連上區域網路，但無法上網。恢復時我會通知你。",
+      "back_title": "網路恢復了",
+      "back_min": "斷線 {n} 分鐘。",
+      "back_sec": "斷線 {n} 秒。"
+    },
+    "device_battery": {
+      "unnamed": "你的裝置",
+      "low_title": "{name}：電量不足（{pct} %）",
+      "low_body": "請盡快充電，以免中途關機。"
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "目前版本：v{local}。按一下以檢視更新記錄並進行更新。"
     }
   },
+  "vista": {
+    "search": "輸入以尋找視窗",
+    "empty": "沒有開啟的視窗",
+    "no_match": "沒有符合的視窗"
+  },
   "polkit": {
     "title": "需要身分驗證",
     "default_message": "應用程式正在請求管理員權限。",
     "default_description": "需要驗證身分才能以超級使用者身分執行此操作。",
     "password_placeholder": "密碼",
-    "error_failed": "驗證失敗。請再試一次。"
+    "error_failed": "驗證失敗。請再試一次。",
+    "enter_password": "輸入密碼以繼續。",
+    "task": {
+      "time": "開啟自動時間",
+      "bluetooth": "開啟 Bluetooth",
+      "boot": "移除拖慢開機的服務",
+      "updates_lock": "解除卡住的更新",
+      "disk": "釋放磁碟空間",
+      "android": "為遊戲準備 Android",
+      "install": "安裝或更新程式",
+      "remove": "移除程式",
+      "firewall": "讓應用程式通過防火牆",
+      "vortex": "變更 Vortexine's OS 設定",
+      "generic": "對系統進行變更"
+    }
   },
   "applauncher": {
     "search": "搜尋",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "搜尋檔案或輸入路徑...",
     "tab_emojis": "表情符號",
     "placeholder_emojis": "依名稱或關鍵字搜尋表情符號...",
+    "nothing_found": "這裡沒有結果。按 Tab 搜尋其他分頁",
     "search_run": "使用 {provider} 搜尋",
-    "search_hint": "輸入內容以使用 {provider} 搜尋"
+    "search_hint": "輸入內容以使用 {provider} 搜尋",
+    "calc_result": "計算結果（按 Enter 複製）",
+    "command_hint": "輸入要執行的指令",
+    "command_run": "執行指令：{cmd}",
+    "no_emojis_found": "找不到表情符號",
+    "calc_currency": "今日匯率（按 Enter 複製）",
+    "calc_currency_loading": "正在查詢匯率…",
+    "calc_currency_offline": "查無匯率：請檢查網路連線",
+    "close_verbs": "關閉, 關掉, 退出",
+    "setting_open": "Ctrl+Enter：開啟",
+    "close_app": "關閉 {app}",
+    "close_one": "將完全結束 · {titulos}",
+    "close_many": "將連同 {n} 個視窗完全結束：{titulos}",
+    "close_none": "沒有開啟名為「{nombre}」的應用程式"
+  },
+  "atajos": {
+    "titulo": "鍵盤快速鍵",
+    "subtitulo": "Super 就是 Windows 鍵。按 Super + F1 開啟這張速查表。",
+    "buscar": "搜尋：截圖、視窗、Wi-Fi…",
+    "ninguno": "沒有包含「{q}」的快速鍵",
+    "tecla": {
+      "espacio": "空白鍵",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "按左鍵",
+      "clic_der": "按右鍵",
+      "rueda": "滾輪"
+    },
+    "basico": "基本操作",
+    "abrir_apps": "開啟應用程式（輕按 Super）",
+    "cerrar_ventana": "關閉視窗",
+    "terminal": "終端機",
+    "archivos": "檔案",
+    "navegador": "瀏覽器（Vortex Web）",
+    "tienda": "Vortexine's Shop：安裝應用程式",
+    "ajustes": "設定",
+    "hoja": "這張快速鍵速查表",
+    "ventanas": "視窗",
+    "cambiar_ventana": "切換視窗",
+    "vista": "查看所有視窗和桌面",
+    "ventana_lado": "切到相鄰視窗",
+    "maximizar": "將游標下的視窗最大化（再按：還原）",
+    "pantalla_completa": "全螢幕",
+    "flotante": "浮動或並排視窗",
+    "mover_raton": "用滑鼠移動視窗",
+    "tamano_raton": "用滑鼠調整大小",
+    "tamano_teclado": "用鍵盤調整大小",
+    "fijar": "將視窗固定在所有桌面",
+    "reabrir": "重新開啟最後關閉的應用程式",
+    "escritorios": "桌面",
+    "ir_escritorio": "切換到桌面 1 到 10",
+    "mandar_escritorio": "將視窗移到該桌面",
+    "escritorio_vecino": "上一個或下一個桌面",
+    "escritorio_rueda": "用滾輪切換桌面",
+    "escritorio_rapido": "快速桌面（顯示/隱藏）",
+    "paneles": "面板",
+    "internet": "網際網路與 Wi-Fi",
+    "volumen": "音量與喇叭",
+    "notificaciones": "通知",
+    "calendario": "行事曆、時鐘與天氣",
+    "portapapeles": "剪貼簿（你複製過的內容）",
+    "emojis": "表情符號",
+    "fondos": "桌布",
+    "musica": "音樂",
+    "juegos": "你的遊戲（Steam、Heroic 等）",
+    "apagar": "關機、重新開機、鎖定或登出",
+    "capturas": "螢幕截圖",
+    "capturar_zona": "擷取區域（複製並儲存到圖片）",
+    "capturar_pantalla": "擷取螢幕",
+    "capturar_ventana": "擷取視窗",
+    "capturar_editar": "截圖並編輯",
+    "copiar_texto": "複製螢幕某處的文字",
+    "traducir": "翻譯選取內容（本機 AI）",
+    "dictar": "聽寫：開口說話即輸入文字（再按：停止）",
+    "grabar": "螢幕錄影（再按：停止）",
+    "tomar_color": "從螢幕取色",
+    "vortexine": "Vortexine's",
+    "modo_juego": "遊戲模式",
+    "monitor": "系統監視器（類似工作管理員）",
+    "miku": "語音助理 Miku",
+    "claude": "Claude",
+    "bloquear": "鎖定",
+    "dormir": "睡眠",
+    "barra": "隱藏或顯示狀態列",
+    "reiniciar_shell": "卡住時重新啟動 Shell",
+    "cambiar_bocinas": "在喇叭和耳機之間切換",
+    "captura_larga": "長截圖：自動捲動頁面（按 Esc 或點擊停止）"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "飛航模式",
+    "on": "開",
+    "off": "關"
+  },
+  "bar": {
+    "on": "開",
+    "off": "關閉",
+    "headphones": "耳機"
   },
   "calendar": {
     "loading": "載入中...",
@@ -1254,6 +1640,13 @@
       "fr": "五",
       "sa": "六",
       "su": "日"
+    },
+    "performance": {
+      "title": "效能面板",
+      "cpu": "處理器",
+      "ram": "記憶體",
+      "temp": "溫度",
+      "disk": "磁碟"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "清除",
     "empty": "找不到任何項目",
     "recent": "最近使用",
-    "pinned": "已釘選"
+    "pinned": "已釘選",
+    "undo_hint": "已刪除 · 按 Ctrl+Z 復原"
   },
   "lock": {
     "status": {
       "locked": "已鎖定",
       "access_denied": "存取遭拒",
       "authenticating": "正在驗證...",
-      "enter_pin": "輸入 PIN 碼"
+      "enter_pin": "輸入 PIN 碼",
+      "too_many_attempts": "嘗試次數過多",
+      "no_answer": "系統沒有回應。按 Enter 重試。",
+      "pam_error": "無法驗證密碼。請再試一次。",
+      "caps_lock": "Caps Lock 已開啟"
+    },
+    "error": {
+      "title": "無法鎖定螢幕",
+      "body": "你的工作階段仍開著。請重試或登出。"
     },
     "fingerprint": {
       "ready": "請觸碰感應器",
       "not_recognized": "未辨識到指紋",
-      "recognized": "指紋已辨識"
+      "recognized": "指紋已辨識",
+      "blocked": "指紋已關閉"
     },
     "power": {
       "suspend": "睡眠",
@@ -1335,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "未播放任何內容",
+    "nothing_playing": "未在播放",
     "loading": "載入中...",
     "by_artist": "演唱/演奏者：{artist}",
     "unknown_artist": "未知演出者",
+    "unknown_track": "未知曲目",
     "speaker": "揚聲器",
     "via_source": "來源：{source}",
     "offline": "離線",
@@ -1347,7 +1751,10 @@
       "apply": "套用",
       "saved": "已儲存",
       "dynamic": "動態",
-      "dynamic_active": "正在適應你的聲音"
+      "dynamic_active": "正在適應你的聲音",
+      "freq_hint": "按一下：輸入頻率 · 滾輪：調整 · 右鍵：刪除頻段",
+      "add_band": "新增頻段（最多 16 個）",
+      "remove_band": "刪除此頻段"
     },
     "presets": {
       "flat": "平直",
@@ -1364,6 +1771,7 @@
     "no_lyrics": "找不到歌詞",
     "select_local_file": "選取本機檔案",
     "lyrics": "歌詞",
+    "open_player": "▶ 開啟 Vortex Player",
     "audio": {
       "title": "音訊",
       "balance": "聲道平衡",
@@ -1392,10 +1800,14 @@
       "bluetooth": "藍牙"
     },
     "status": {
+      "wrong_password": "密碼錯誤",
+      "enterprise": "此網路需要使用者名稱和密碼。先在終端機用「nmtui」設定一次，再到這裡連線。",
       "no_ip": "無 IP",
       "unknown": "未知",
       "calculating": "計算中...",
       "open": "開放網路",
+      "secure": "加密",
+      "enterprise_type": "企業級",
       "current_device": "目前裝置",
       "powering_on": "正在開啟電源...",
       "powering_off": "正在關閉電源...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "取消配對",
+      "share_qr": "分享（QR）",
       "scan": "掃描",
-      "sign_in": "登入"
+      "sign_in": "登入",
+      "forget": "忘記",
+      "forget_confirm": "忘記？",
+      "forget_connected": "中斷連線？"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "系統",
         "action": "動作"
       },
+      "update": {
+        "fallback_summary": "有可用的更新",
+        "fallback_body": "Serpantinum 推出新版本了。"
+      },
       "weather": {
         "fallback_summary": "天氣報告",
         "fallback_body": "未提供詳細資料。",
@@ -1429,8 +1849,27 @@
         "badge": "螢幕擷圖",
         "fallback_summary": "已擷取的畫面",
         "click_to_open": "按一下以開啟螢幕擷圖資料夾"
+      },
+      "battery": {
+        "title": "電池"
       }
-    }
+    },
+    "urgent": "緊急",
+    "focus": {
+      "one": "你專注時收到 1 則通知",
+      "many": "你專注時收到 %1 則通知",
+      "where": "它們在通知面板裡。"
+    },
+    "sharing": {
+      "one": "分享螢幕時收到 1 則通知",
+      "many": "分享螢幕時收到 %1 則通知"
+    },
+    "game": {
+      "one": "你玩遊戲時收到了 1 則通知",
+      "many": "你玩遊戲時收到了 %1 則通知",
+      "open": "點一下查看。"
+    },
+    "reply": "回覆…"
   },
   "quickactions": {
     "systemusage": {
@@ -1585,6 +2024,16 @@
       "ocr_uncertain_title": "文字已複製，但可能不準確",
       "ocr_language_hint": "文字可能使用了未安裝的語言。請在螢幕截圖設定中新增語言。",
       "ocr_open_settings": "開啟設定"
+    },
+    "long": {
+      "title": "長截圖",
+      "done": "已複製，同時儲存到「圖片/Capturas」。",
+      "not_scrolled": "那裡沒有可捲動的內容：已儲存看到的部分。",
+      "stopped": "你已停止：已儲存到目前位置。",
+      "limit": "已達最大高度：已儲存到此處。",
+      "cut": "無法繼續拼接：已儲存拼接正確的部分。",
+      "not_saved": "已複製，但無法儲存到磁碟。",
+      "failed": "無法完成長截圖。"
     }
   },
   "start": {
@@ -1626,6 +2075,15 @@
       "system_name": "系統",
       "hibernate_error_title": "無法使用休眠",
       "hibernate_error_body": "此系統無法使用休眠功能。請檢查您的 Swap 設定。"
+    },
+    "tiles": {
+      "night_light": "夜間模式",
+      "caffeine": "咖啡因",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "飛航模式",
+      "on": "開啟",
+      "off": "關閉"
     }
   },
   "volumepopup": {
@@ -1634,10 +2092,22 @@
     "master_output_volume": "主輸出音量",
     "no_active_streams": "無使用中的串流",
     "active_default": "使用中的預設裝置",
+    "unknown_device": "未知裝置",
+    "unknown_app": "未知應用程式",
+    "audio_stream": "音訊串流",
     "tabs": {
       "outputs": "輸出",
       "inputs": "輸入",
       "streams": "串流"
+    },
+    "salida": {
+      "bocinas": "喇叭",
+      "audifonos": "耳機",
+      "pantalla": "螢幕",
+      "unica": "只有這一個音訊輸出",
+      "ninguna": "沒有任何音訊輸出",
+      "fallo": "無法切換音訊輸出",
+      "sin_sonido": "音效系統沒有回應"
     }
   },
   "wallpaper": {
@@ -1664,7 +2134,8 @@
       "blue": "藍",
       "purple": "紫",
       "pink": "粉紅",
-      "monochrome": "單色"
+      "monochrome": "單色",
+      "history": "歷史記錄"
     }
   },
   "weather": {
@@ -1773,7 +2244,8 @@
       "github": "GitHub",
       "time": "時間",
       "notes": "筆記",
-      "text": "文字"
+      "text": "文字",
+      "html": "HTML"
     },
     "variants": {
       "digital": "數位",
@@ -1790,20 +2262,24 @@
       "material": "Material",
       "materialAnalog": "Material 類比",
       "lockscreen": "鎖定畫面",
-      "stretched": "Stretched",
+      "stretched": "拉伸",
       "lumen": "Lumen",
       "lyrics": "歌詞",
-      "simpleLyrics": "簡約歌詞"
+      "simpleLyrics": "簡約歌詞",
+      "circle": "圓形"
     },
     "presets": {
       "minimal": {
-        "name": "極簡"
+        "name": "極簡",
+        "desc": "簡潔低調的版面：簡單的數位時鐘與精簡天氣。"
       },
       "media_station": {
-        "name": "媒體中心"
+        "name": "媒體中心",
+        "desc": "多媒體版面：置中的視覺化效果與圓形音樂控制器。"
       },
       "dashboard": {
-        "name": "儀表板"
+        "name": "儀表板",
+        "desc": "完整監看：數位時鐘、硬體使用量與電池狀態。"
       }
     },
     "github": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "行數",
       "lyricsAlignment": "對齊方式",
+      "usageStyle": "樣式",
+      "lineThickness": "粗細",
+      "visualizerStyle": "視覺化樣式",
+      "hideText": "隱藏文字",
       "textContent": "文字"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "置中",
       "right": "靠右"
     },
+    "style": {
+      "wave": "波浪",
+      "circle": "圓形"
+    },
     "notes": {
       "empty": "尚無筆記"
     },
     "text": {
       "placeholder": "輸入文字"
+    },
+    "user": {
+      "lock": "鎖定"
+    },
+    "battery": {
+      "none": "沒有電池",
+      "ac": "已接電源"
+    },
+    "keybinds": {
+      "name": "鍵盤快速鍵",
+      "desc": "Vortexine's OS 的所有快速鍵（Super+F1）"
+    },
+    "juegos": {
+      "name": "你的遊戲",
+      "desc": "Steam、Heroic 和其他遊戲，附封面（Super+Shift+G）",
+      "short": "遊戲庫"
+    },
+    "htmlwidgets": {
+      "name": "HTML 小工具",
+      "desc": "用簡單的 HTML 寫自己的桌面小工具，即時預覽"
+    },
+    "minecraft": {
+      "name": "Minecraft 模組",
+      "desc": "把 Modrinth 與 CurseForge 模組安裝到 Prism、TLauncher 或任何 Minecraft 資料夾"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "還原點：出問題時回到先前的 Hyprland、主題、狀態列或小工具"
+    },
+    "novedades": {
+      "name": "新消息",
+      "desc": "最新版 Vortexine's OS 帶來什麼"
+    },
+    "arreglar": {
+      "name": "有東西不能用",
+      "desc": "檢查並修復音效、網路、Wi-Fi、Bluetooth、磁碟與時間"
+    },
+    "onedrive": {
+      "desc": "以資料夾方式使用 OneDrive（Microsoft、Office）"
+    },
+    "musica": {
+      "name": "節拍器與調音器",
+      "desc": "速度、拍號與點拍；為嗓音或樂器調音（唱名、吉他）",
+      "short": "節拍器"
+    },
+    "apps_abiertas": {
+      "title": "開啟中的應用程式",
+      "empty": "無",
+      "close": "關閉",
+      "go": "前往"
+    },
+    "estudio": {
+      "name": "讀書計時器",
+      "desc": "番茄鐘：含休息的讀書時段，讀書時不打擾",
+      "short": "讀書"
+    },
+    "buscaminas": {
+      "name": "硬核踩地雷",
+      "desc": "有紀錄、3BV/s 和自虐模式的踩地雷：迷霧、限時、禁旗"
+    },
+    "notas": {
+      "save_failed": "未儲存：磁碟滿了？",
+      "name": "快速筆記",
+      "desc": "隨手記下，自動儲存（Super+Alt+N）"
+    },
+    "tareas": {
+      "name": "待辦事項",
+      "desc": "來自 Obsidian 的作業與有日期的事項；提前一天提醒",
+      "short": "待辦事項"
+    },
+    "broken": {
+      "title": "無法開啟此面板",
+      "body": "它的一個檔案已損壞。在終端機執行 «vortex actualizar» 即可修復。"
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "常駐程式已在執行中。正在結束...",
     "shutting_down": "正在關閉 serpantinum 常駐程式...",
     "launching": "正在啟動 serpantinum 常駐程式...",
+    "crashed": "Vortexine's 桌面連續多次當機。按 Ctrl+Super+Alt+R 可重新開啟。",
     "cli": {
       "usage": "用法：serpantinumd <指令> [選項...]",
       "description": "serpantinum 桌面 shell 的背景服務常駐程式。",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "正在同步並更新系統套件 (pacman -syyu)...",
+      "enabling_copr": "正在啟用 COPR 套件庫 {repo}...",
+      "enabling_terra": "正在啟用 Terra 套件庫...",
+      "enabling_repo": "正在啟用套件庫 {repo}...",
       "all_installed": "-> 所有套件皆已安裝！跳過套件下載階段。",
       "missing_count": "-> 發現 {count} 個缺少的套件待安裝。",
       "installing_title": "正在安裝系統套件與相依套件...",
       "installing_pkg": "正在安裝 {pkg}...",
       "install_ok": "已成功安裝 {pkg}",
-      "install_failed": "安裝 {pkg} 失敗"
+      "install_failed": "安裝 {pkg} 失敗",
+      "quickshell_outdated": "Quickshell {version} 版本太舊，需要 {minimum} 或更新版本。更新中...",
+      "quickshell_still_old": "Quickshell 仍舊於 {minimum}。請手動更新，否則設定無法開啟。"
+    },
+    "ski": {
+      "installing": "正在安裝 Ski 檔案管理器...",
+      "up_to_date": "-> Ski {version} 已安裝。",
+      "installed": "已安裝 Ski {version}",
+      "install_failed": "Ski 安裝失敗",
+      "download_failed": "無法下載 Ski，已略過。之後可從 github.com/ilyamiro/Ski 安裝。",
+      "checksum_failed": "Ski 下載的總和檢查碼不符，已略過。",
+      "unsupported_arch": "Ski 預先建置的套件只支援 x86_64，已略過。"
+    },
+    "audio": {
+      "installing": "正在安裝 Serpantinum 音訊引擎...",
+      "up_to_date": "-> Serpantinum 音訊引擎 {version} 已安裝。",
+      "installed": "已安裝 Serpantinum 音訊引擎 {version}",
+      "building": "此系統沒有預先建置的音訊引擎，從原始碼建置中...",
+      "install_failed": "Serpantinum 音訊引擎安裝失敗。需從 github.com/ilyamiro/serpantinum-audio 安裝後等化器才能使用。",
+      "download_failed": "無法下載音訊引擎，已略過。之後可從 github.com/ilyamiro/serpantinum-audio 安裝。",
+      "checksum_failed": "音訊引擎總和檢查碼不符，已略過。"
     },
     "deploy": {
       "configuring_sddm": "正在設定 SDDM 顯示管理器...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "找不到 Xorg，SDDM 將使用 {compositor}。",
       "sddm_no_backend": "在 /usr/local/bin、/usr/bin 或 /bin 中既找不到 Xorg，也找不到登入畫面支援的 Wayland 合成器（kwin_wayland/weston）。",
       "sddm_skipped": "已略過 SDDM 設定：找不到可用的顯示伺服器或登入合成器。目前的顯示管理器保持不變。"
+    },
+    "gamma": {
+      "installing": "正在安裝 Serpantinum 藍光濾鏡...",
+      "up_to_date": "-> Serpantinum 藍光濾鏡 {version} 已安裝。",
+      "installed": "已安裝 Serpantinum 藍光濾鏡 {version}",
+      "install_failed": "藍光濾鏡安裝失敗。需從 github.com/ilyamiro/serpantinum-gamma 安裝後才能使用。",
+      "download_failed": "無法下載藍光濾鏡，已略過。之後可從 github.com/ilyamiro/serpantinum-gamma 安裝。",
+      "checksum_failed": "藍光濾鏡總和檢查碼不符，已略過。",
+      "unsupported_arch": "濾鏡預先建置的套件只支援 x86_64，已略過。"
+    },
+    "core": {
+      "installing": "正在安裝 Serpantinum 核心服務...",
+      "up_to_date": "-> Serpantinum 核心服務 {version} 已安裝。",
+      "installed": "已安裝 Serpantinum 核心服務 {version}",
+      "install_failed": "核心服務安裝失敗。需從 github.com/ilyamiro/serpantinum-core 安裝後，系統使用量、鎖定鍵指示和剪貼簿才能使用。",
+      "download_failed": "無法下載核心服務，已略過。之後可從 github.com/ilyamiro/serpantinum-core 安裝。",
+      "checksum_failed": "核心服務總和檢查碼不符，已略過。",
+      "unsupported_arch": "核心服務預先建置的套件只支援 x86_64，已略過。"
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "若停用 — 貼上後將還原剪貼簿原本的內容"
   },
   "datetime": {
-    "full_date": "MMMM d日 dddd"
+    "full_date": "MMMM d日 dddd",
+    "just_now": "剛剛",
+    "minutes_ago": "{mins} 分鐘前",
+    "yesterday": "昨天 {time}"
+  },
+  "common": {
+    "select": "選擇..."
+  },
+  "config": {
+    "save_failed_title": "設定未儲存",
+    "save_failed_body": "請確認磁碟還有空間。先前的設定仍保留著。",
+    "damaged_title": "你的設定檔損毀了",
+    "damaged_restored": "已還原上次登入時的設定。",
+    "damaged_default": "沒有備份：已回到原廠設定。損毀的檔案在 settings.json.danado。"
+  },
+  "errors": {
+    "missing_vortex": "缺少 vortex 指令。",
+    "missing_otaku": "缺少 vortex-otaku 指令。在 Vortex 資料夾執行：sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "缺少助理（vortex-miku 套件）。在 Vortex 資料夾執行：cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2186,5 +2803,373 @@
       "today": "今天有霧。最高 {max}，最低 {min}。",
       "tomorrow": "明天有霧。最高 {max}，最低 {min}。"
     }
+  },
+  "juegos": {
+    "title": "你的遊戲",
+    "count": "{n} 款遊戲",
+    "count_one": "1 款遊戲",
+    "loading": "正在尋找你的遊戲…",
+    "search": "搜尋遊戲…",
+    "empty": "還沒有遊戲。用 Steam 或 Heroic（或商店裡的 Flatpak）安裝後就會出現在這裡。",
+    "no_match": "沒有符合的遊戲。",
+    "minutes": "{n} 分鐘",
+    "hours": "{n} 小時",
+    "hours_minutes": "{h} 小時 {m} 分鐘",
+    "this_week": "本週 {t}",
+    "all_this_week": "本週合計",
+    "week_total": "本週你玩了 {t}",
+    "history": "遊戲時數",
+    "last_today": "今天玩過",
+    "last_yesterday": "昨天玩過",
+    "last_days": "{n} 天前玩過",
+    "last_date": "{d} 玩過",
+    "unnamed": "未命名遊戲"
+  },
+  "htmlwidgets": {
+    "title": "HTML 小工具",
+    "intro": "用簡單的 HTML 寫桌面小工具。儲存後自動更新。",
+    "saved": "已儲存：桌面上的小工具已更新。",
+    "created": "新小工具。編輯後按「放到桌面」。",
+    "placed": "完成：它在螢幕中央。在「編輯小工具」中移動或縮放。",
+    "new": "新增小工具",
+    "none": "還沒有：按「新增小工具」。",
+    "preview": "預覽",
+    "save": "儲存",
+    "place": "放到桌面",
+    "file": "檔案：{f}",
+    "empty_widget": "到啟動器 →「HTML 小工具」建立",
+    "cheatsheet": "<b>可用內容</b><br>&lt;h1&gt;…&lt;h6&gt; 標題<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/路徑/圖片.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; 連結<br><br><b>自動填入</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>不含 JavaScript：幾乎不佔記憶體。Ctrl+S 儲存。"
+  },
+  "minecraft": {
+    "title": "Minecraft 模組",
+    "intro": "先選擇你的 Minecraft：每個啟動器有自己的資料夾。",
+    "install_to": "安裝到：",
+    "other_folder": "其他資料夾…",
+    "no_instances": "找不到 Minecraft。請先開啟一次啟動器，或用「其他資料夾…」加入。",
+    "search_placeholder": "在 Modrinth 搜尋：sodium, create, jei…",
+    "version": "版本",
+    "any_loader": "任何載入器",
+    "mods": "模組",
+    "resourcepacks": "資源包",
+    "shaders": "光影",
+    "no_results": "這個版本沒有結果。換個詞或版本試試。",
+    "offline": "無法連上 Modrinth。有連網嗎？",
+    "by": "作者：",
+    "install": "安裝",
+    "installing": "安裝中…",
+    "installed": "已安裝",
+    "installed_in": "已安裝到",
+    "error": "沒有成功。",
+    "cf_title": "1. 從 CurseForge 下載模組",
+    "cf_help": "CurseForge 不允許其他應用程式安裝，所以用瀏覽器開啟。選擇符合你版本的檔案；下載到「下載」資料夾後會顯示在下方。",
+    "cf_open": "開啟 CurseForge",
+    "cf_downloads": "2. 將下載的檔案移到",
+    "cf_empty": "最近沒有下載 .jar 或 .zip。下載一個後會顯示在這裡。",
+    "move": "移到那裡",
+    "group": {
+      "categories": "類別",
+      "features": "特色",
+      "resolutions": "解析度",
+      "performance_impact": "效能影響"
+    },
+    "no_filters": "沒有篩選項目（有連網嗎？）",
+    "clear_filters": "清除篩選",
+    "cat": {
+      "adventure": "冒險",
+      "cursed": "詛咒",
+      "decoration": "裝飾",
+      "economy": "經濟",
+      "equipment": "裝備",
+      "food": "食物",
+      "game-mechanics": "遊戲機制",
+      "library": "函式庫",
+      "magic": "魔法",
+      "management": "管理",
+      "minigame": "小遊戲",
+      "mobs": "生物",
+      "optimization": "最佳化",
+      "social": "社交",
+      "storage": "儲存",
+      "technology": "科技",
+      "transportation": "運輸",
+      "utility": "實用工具",
+      "worldgen": "世界生成",
+      "combat": "戰鬥",
+      "modded": "模組支援",
+      "realistic": "寫實",
+      "simplistic": "簡約",
+      "themed": "主題",
+      "tweaks": "微調",
+      "vanilla-like": "原版風格",
+      "audio": "音效",
+      "blocks": "方塊",
+      "core-shaders": "核心著色器",
+      "entities": "實體",
+      "environment": "環境",
+      "fonts": "字型",
+      "gui": "GUI",
+      "items": "物品",
+      "locale": "語言",
+      "models": "模型",
+      "cartoon": "卡通",
+      "fantasy": "奇幻",
+      "semi-realistic": "半寫實",
+      "atmosphere": "大氣",
+      "bloom": "泛光",
+      "colored-lighting": "彩色光源",
+      "foliage": "植被",
+      "path-tracing": "路徑追蹤",
+      "pbr": "PBR",
+      "reflections": "反射",
+      "shadows": "陰影",
+      "high": "高",
+      "low": "低",
+      "medium": "中",
+      "potato": "低階電腦",
+      "screenshot": "拍截圖用"
+    }
+  },
+  "restore": {
+    "intro": "桌面還原點：出問題時回到先前的狀態，全部或部分。",
+    "manual_note": "手動還原點",
+    "created": "還原點已儲存。",
+    "restored": "完成：已回到該還原點。",
+    "error": "沒有成功。",
+    "note_placeholder": "備註（選填），例如「改狀態列之前」",
+    "create": "建立還原點",
+    "empty": "還沒有還原點。建立第一個；之後每次變更也會自動儲存。",
+    "today": "今天",
+    "yesterday": "昨天",
+    "latest": "· 最新",
+    "changed": "已變更：",
+    "cancel": "取消",
+    "go_back": "還原",
+    "what": "哪些內容要恢復到此還原點？會先儲存目前狀態，因此可以復原。",
+    "hint": "如果桌面無法啟動：Ctrl+Alt+F3 登入後輸入「vortex emergencia」。",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "狀態列與主題",
+      "widgets": "小工具",
+      "terminal": "終端機",
+      "apariencia": "應用程式外觀",
+      "vortex": "Vortexine's",
+      "todo": "全部"
+    },
+    "types": {
+      "manual": "自建",
+      "auto": "自動",
+      "inicio": "登入時",
+      "actualizar": "更新前",
+      "antes": "還原前",
+      "volver": "已還原"
+    }
+  },
+  "novedades": {
+    "title": "新消息",
+    "empty": "此版本沒有說明。"
+  },
+  "arreglar": {
+    "open_log": "附記錄開啟",
+    "report": "產生報告",
+    "report_making": "產生中…",
+    "title": "有東西不能用嗎？",
+    "checking": "正在檢查電腦…",
+    "all_good": "一切看起來正常。",
+    "all_good_notes": "全部可用；有幾點說明。",
+    "one_problem": "發現 1 個問題。",
+    "problems": "發現 {n} 個問題。",
+    "fix": "修復",
+    "fixing": "修復中…",
+    "close_app": "關閉",
+    "speed_up": "加速",
+    "open": "開啟",
+    "again": "重新檢查",
+    "hint": "如果仍有問題，重新開機幾乎都能解決。"
+  },
+  "onedrive": {
+    "connecting": "連線中…",
+    "not_connected": "未連線",
+    "not_mounted": "已連線，但資料夾無法使用",
+    "connected_personal": "已連線 · 個人帳號",
+    "connected_work": "已連線 · 公司或學校帳號",
+    "connected": "已連線",
+    "browser": "瀏覽器已開啟：用 Microsoft 帳號登入並按「接受」。個人、公司和學校帳號皆可。",
+    "browser_install": "如果先要求輸入你的密碼，是為了安裝 OneDrive 需要的元件（僅第一次）。",
+    "intro": "OneDrive 檔案就像家目錄裡的一般資料夾「OneDrive」：開啟、編輯、儲存，自動上傳。開啟前不會下載。",
+    "connect": "連結 OneDrive",
+    "space": "已用 {u}，共 {t}",
+    "open_folder": "開啟資料夾",
+    "retry": "重試",
+    "open_web": "在網頁開啟",
+    "shared_title": "有人分享東西給你嗎？",
+    "shared_desc": "分享的內容不會自動出現在資料夾。到網頁版的「與我共用」，按右鍵選「新增捷徑到我的檔案」，之後就在 OneDrive 資料夾裡。",
+    "disconnect": "在這台電腦中斷 OneDrive 連結"
+  },
+  "musica": {
+    "title": "節拍器與調音器",
+    "metronome": "節拍器",
+    "tuner": "調音器",
+    "la440": "A = 440 Hz",
+    "bpm": "拍/分鐘",
+    "stop": "停止",
+    "start": "開始",
+    "tap": "點拍",
+    "keeps_playing": "關閉後仍繼續響（Esc 或 ✕）。空白鍵停止。",
+    "keys": "空白鍵 開始/停止 · ↑↓ ←→ 速度 · T：點出節奏 · F：下一個音型",
+    "note_names": "C,C♯,D,D♯,E,F,F♯,G,G♯,A,A♯,B",
+    "flat": "偏低",
+    "sharp": "偏高",
+    "in_tune": "音準",
+    "go_up": "升高一點",
+    "go_down": "降低一點",
+    "no_mic": "聽不到麥克風。請在音量面板檢查。",
+    "sing": "在麥克風旁唱或彈一個音。",
+    "fig_quarter": "四分音符",
+    "fig_eighth": "八分音符",
+    "fig_triplet": "三連音",
+    "fig_sixteenth": "十六分音符",
+    "fig_syncopation": "切分音"
+  },
+  "estudio": {
+    "title": "讀書計時器",
+    "subtitle": "分段讀書、中間休息。計時在狀態列繼續。",
+    "ready": "就緒",
+    "paused": "已暫停",
+    "studying": "讀書中",
+    "resting": "休息",
+    "start": "開始",
+    "resume": "繼續",
+    "pause": "暫停",
+    "skip_to_break": "現在休息",
+    "skip_to_study": "現在讀書",
+    "option": "分鐘讀書 / 休息",
+    "dnd": "讀書時靜音通知",
+    "today_none": "今天還沒有讀書時段",
+    "today_one": "今天：1 個讀書時段",
+    "today": "今天：{n} 個讀書時段",
+    "app": "讀書計時器",
+    "break_title": "該休息了",
+    "break_body": "休息 {m} 分鐘。今天已完成 {n} 個讀書時段。",
+    "long_break_body": "今天已完成 {n} 個讀書時段。休息 {m} 分鐘：起來喝點水。",
+    "study_title": "回來讀書",
+    "study_body": "{m} 分鐘。結束時在狀態列或面板停止。"
+  },
+  "buscaminas": {
+    "title": "硬核踩地雷",
+    "intro": "第一下永遠安全。之後看你的了。",
+    "diff": {
+      "facil": "初級",
+      "medio": "中級",
+      "experto": "高級",
+      "tryhard": "硬核"
+    },
+    "mines_word": "顆雷",
+    "modifiers": "附加條件：",
+    "mod": {
+      "sin_banderas": "禁旗",
+      "contrarreloj": "限時",
+      "niebla": "迷霧",
+      "muerte_subita": "猝死"
+    },
+    "mod_desc": {
+      "sin_banderas": "不標記任何地雷，翻開全部",
+      "contrarreloj": "每個 3BV 點擊 1 秒（初級與中級 1.5 秒）：時間用完就輸",
+      "niebla": "數字翻開 2.5 秒後消失：記住它們",
+      "muerte_subita": "在沒有地雷處插旗立刻輸"
+    },
+    "again": "新局（R）",
+    "stat": {
+      "mines": "地雷",
+      "time": "時間",
+      "left": "剩餘時間",
+      "clicks": "點擊數",
+      "efficiency": "效率",
+      "best": "紀錄",
+      "won": "勝場"
+    },
+    "no_flags_hint": "此模式沒有旗子：翻開其餘全部",
+    "new_record": "新紀錄！",
+    "won": "%1 秒獲勝",
+    "timeout": "時間到。按 R 再來",
+    "lost": "轟。按 R 再來",
+    "ready": "按任意處開始",
+    "controls": "左鍵：翻開 · 右鍵：插旗 · 按數字或中鍵：連開 · 空白鍵：旗/連開 · R：新局 · 1-4：難度"
+  },
+  "recordatorios": {
+    "app": "提醒",
+    "default_title": "提醒",
+    "body": "你在啟動器設的提醒",
+    "missed": "原訂 {hora}：當時電腦關機。",
+    "snooze": "再過 5 分鐘",
+    "launcher_desc": "{falta}提醒你 · 按 Enter 儲存",
+    "none": "沒有提醒",
+    "none_hint": "輸入「remind me in 20 min to …」建立提醒",
+    "list_desc": "{falta} · 按 Enter 刪除",
+    "saved": "好的，我會提醒你",
+    "months_short": "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
+    "today_at": "今天 {hora}",
+    "tomorrow_at": "明天 {hora}",
+    "day_after_at": "後天 {hora}",
+    "date_at": "{mes}{dia}日 {hora}",
+    "in_less": "不到 1 分鐘後",
+    "in_min": "{m} 分鐘後",
+    "in_h": "{h} 小時後",
+    "in_h_min": "{h} 小時 {m} 分鐘後",
+    "in_days": "{d} 天後"
+  },
+  "notas": {
+    "title": "快速筆記",
+    "file": "快速筆記",
+    "saving": "儲存中…",
+    "saved": "已儲存",
+    "save_failed": "未儲存：磁碟滿了？",
+    "placeholder": "想寫什麼就寫什麼：自動儲存。",
+    "where": "儲存在「文件」中",
+    "copy": "全部複製",
+    "open": "在編輯器中開啟",
+    "to_obsidian": "移到 Obsidian",
+    "moved": "已移到 Obsidian",
+    "vault_folder": "快速筆記"
+  },
+  "tareas": {
+    "title": "待辦事項",
+    "subtitle": "今天與明天的會顯示在狀態列，並提前一天提醒。",
+    "new": "新待辦…（按 Enter 新增）",
+    "today": "今天",
+    "tomorrow": "明天",
+    "day_after": "後天",
+    "next_week": "一週後",
+    "no_date": "無日期",
+    "yesterday": "昨天",
+    "overdue": "已逾期",
+    "bar_one": "1 項待辦",
+    "bar": "{n} 項待辦",
+    "empty": "沒有待辦事項。在上面寫一條，或在筆記的待辦上加 📅 2026-11-03。",
+    "saved_obsidian": "儲存在你的 Obsidian（Tareas.md）",
+    "saved_file": "儲存在「文件/Tareas.md」",
+    "save_failed": "無法儲存",
+    "open": "開啟"
+  },
+  "bienvenida": {
+    "morning": "早安",
+    "afternoon": "午安",
+    "evening": "晚安",
+    "music": "繼續聽你的音樂嗎？"
+  },
+  "cuentas": {
+    "in_days": "距{nombre}還有{n}天",
+    "tomorrow": "明天{nombre}",
+    "today": "今天{nombre}",
+    "offer_desc": "{fecha} · 按 Enter 在狀態列倒數",
+    "list_desc": "{fecha} · 按 Enter 刪除",
+    "none": "沒有倒數",
+    "none_hint": "輸入「考試15號」即可建立",
+    "remove": "刪除？",
+    "date_format": "M月d日 dddd",
+    "words_today": "今天",
+    "words_tomorrow": "明天",
+    "words_on": "",
+    "words_next": "下",
+    "words_list": "倒數"
   }
 }

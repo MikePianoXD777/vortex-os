@@ -223,7 +223,7 @@ SettingsBlob {
                     Text {
                         Layout.fillWidth: true
                         text: tarjeta.modelData.credito
-                        color: ThemeBackend.overlay1
+                        color: ThemeBackend.tenue
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: section.s(9.5)
                         wrapMode: Text.WordWrap

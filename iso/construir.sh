@@ -288,6 +288,18 @@ else
   fi
 fi
 
+# Una ISO de prueba con código que todavía no está publicado: lo instalado no debe correr «vortex actualizar» solo al
+# entrar, porque lo «último» de internet es más viejo que lo que trae y lo regresaría. Se marca únicamente si main
+# público es un commit de antes de este (sin red, o si no se conoce ese commit, se queda como siempre).
+if git_raiz rev-parse --git-dir >/dev/null 2>&1; then
+  publicado="$(GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$URL_PUBLICO" refs/heads/main 2>/dev/null | cut -f1 || true)"
+  if [[ -n "$publicado" && "$publicado" != "$(git_raiz rev-parse HEAD)" ]] &&
+    git_raiz merge-base --is-ancestor "$publicado" HEAD 2>/dev/null; then
+    install -Dm644 /dev/null "$raiz/etc/vortex/sin-publicar"
+    echo "Aviso: esta ISO va adelante de lo publicado (${publicado:0:7}): lo instalado no se actualiza solo al entrar." >&2
+  fi
+fi
+
 version="$(sed -n 's/^VORTEX_VERSION="\(.*\)"$/\1/p' "$RAIZ/install/lib.sh")"
 printf 'NAME="Vortexine'\''s OS"\nVERSION="%s"\nVORTEX_REPO="/usr/share/vortex-os"\n' "$version" >"$raiz/etc/vortex-release"
 # Marca del live: vortex-sesion abre el instalador. vortex-post-instalacion la borra.

@@ -90,7 +90,10 @@ inscribir() {
   rm -f -- "$hash"
   if ((r == 0)); then
     : >"$LLAVE/pendiente"
-    log "al reiniciar sale MokManager (pantalla azul): Enroll MOK → Continue → Yes → escribe $CLAVE_MOK → Reboot"
+    # MokManager solo espera 10 segundos a que piques una tecla: si te distraes, tira la petición, dice «Verification
+    # failed: Security Violation» y ya no sale «Enroll MOK». Con -1 se queda esperando.
+    mokutil --timeout -1 >/dev/null 2>&1 || log "no pude quitarle la prisa a MokManager: espera solo 10 segundos"
+    log "al reiniciar sale MokManager (pantalla azul): baja a Enroll MOK → Continue → Yes → escribe $CLAVE_MOK → Reboot"
   fi
   return "$r"
 }

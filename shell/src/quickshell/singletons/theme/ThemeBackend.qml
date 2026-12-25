@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../../"
+import "Contraste.js" as Contraste
 
 Item {
     id: root
@@ -34,8 +35,18 @@ Item {
     property color _subtext0: "#a6adc8"
     property color _subtext1: "#bac2de"
     readonly property color text: liquidGlass ? "#ffffff" : _text
-    readonly property color subtext0: liquidGlass ? "#ffffff" : _subtext0
-    readonly property color subtext1: liquidGlass ? "#ffffff" : _subtext1
+    // Las letras secundarias se leen en todos los temas (Contraste.js): en 91 de 94, el gris de «tenue»
+    // (overlay) no llegaba al contraste mínimo. Para letras se usan «tenue» y «medio»; overlay queda para
+    // bordes y adornos.
+    readonly property color subtext0: liquidGlass ? "#ffffff" : legible(_subtext0)
+    readonly property color subtext1: liquidGlass ? "#ffffff" : legible(_subtext1)
+    readonly property color tenue: liquidGlass ? "#d9d9d9" : legible(overlay1)
+    readonly property color medio: liquidGlass ? "#e6e6e6" : legible(overlay2)
+    function legible(color, minimo) {
+        let c = Qt.color(color);
+        let t = Contraste.cuanto(c, _text, [base, surface0], minimo || 4.5);
+        return t === 0 ? c : Qt.rgba(c.r + (_text.r - c.r) * t, c.g + (_text.g - c.g) * t, c.b + (_text.b - c.b) * t, 1);
+    }
     property color surface0: "#313244"
     property color surface1: "#45475a"
     property color surface2: "#585b70"

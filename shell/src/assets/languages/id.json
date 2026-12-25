@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "Memuat...",
       "unknown": "Tidak diketahui",
+      "update_available": "Versi baru: v{version}",
+      "changelog": "Apa yang baru",
+      "update": "Perbarui",
       "version_by": "v{version} • oleh {author}",
       "hardware": {
         "device_name": "Nama perangkat",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "Wallpaper",
       "general_main": "Umum",
       "general_presets": "Preset",
-      "general_weather": "Cuaca"
+      "general_weather": "Cuaca",
+      "autostart": "Mulai otomatis"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "Tutup notifikasi dengan klik kanan"
       },
       "test": "Uji notifikasi",
-      "test_desc": "Ini adalah notifikasi uji coba"
+      "test_desc": "Ini adalah notifikasi uji coba",
+      "sound_link": {
+        "title": "Tambah dari tautan",
+        "desc": "Tombol dari myinstants.com atau tautan ke mp3, wav, atau ogg",
+        "add": "Tambah",
+        "busy": "Mengunduh…",
+        "added": "“%1” ditambahkan",
+        "failed": "Tidak bisa menambahkan suara itu"
+      },
+      "sound_mine": {
+        "desc": "Milik Anda",
+        "in_use": "Dipakai",
+        "use": "Pakai"
+      },
+      "focus": {
+        "title": "Senyap saat fokus",
+        "desc": "Saat editor, PDF, atau video layar penuh, notifikasi menunggu di panel"
+      },
+      "sharing": {
+        "title": "Senyap saat berbagi layar",
+        "desc": "Saat siaran atau berbagi layar, notifikasi menunggu di panel agar tak ada yang melihatnya"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "Tindakan cepat",
         "desc": "Aktifkan hamparan tindakan cepat mengambang"
       },
+      "toggle_failed": "Tidak bisa mengubah",
       "location": {
         "title": "Lokasi",
         "desc": "Konfigurasikan lokasi untuk jadwal matahari otomatis dan cuaca",
         "popup_title": "Detail lokasi",
         "autodetect": "Deteksi otomatis",
         "latitude": "Garis Lintang",
+        "invalid": "Koordinat tidak valid: lintang -90 sampai 90, bujur -180 sampai 180 (mis. 19.43 dan -99.13)",
         "longitude": "Garis Bujur",
         "apply": "Terapkan"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "Salin pengaturan",
+        "done": "Pengaturan disalin ke papan klip",
         "desc": "Salin konfigurasi JSON ke papan klip",
         "button": "Salin pengaturan"
       },
@@ -267,7 +295,53 @@
           "dont_show": "Jangan tampilkan lagi",
           "apply": "Terapkan",
           "cancel": "Batal"
+        },
+        "import": {
+          "title": "Impor preset",
+          "desc": "Tambah preset dari berkas JSON",
+          "button": "Impor",
+          "picker": "Pilih berkas preset",
+          "failed": "Berkas itu bukan preset"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "Mati secara bawaan. Nyalakan untuk memakai Claude lewat Super+A (bicara lewat mikrofon; layar hanya dilihat bila Anda minta). Perlu internet dan akun Claude: pertama kali akan diminta masuk",
+        "working": "Sedang bekerja…"
+      },
+      "assistant": {
+        "title": "Miku 3D",
+        "desc": "Super + O membuka dan menutup Miku, asisten suara Anda. Aktif: model 3D-nya muncul di sisi layar; nonaktif: hanya suara dan lebih hemat RAM. Ia berpikir dengan Claude (bagian di atas) atau, tanpa akun, dengan AI lokal di komputer: pilih dengan “vortex-miku ia”",
+        "working": "Mengganti…",
+        "missing": "Asisten belum terpasang (paket vortex-miku)",
+        "claude_off": "Claude mati: nyalakan di atas, atau ketuk “Usar IA local” di jendela Miku agar ia berpikir di komputer Anda tanpa akun",
+        "internet_title": "Miku dengan internet",
+        "internet_desc": "Bisa mencari di web dan membaca halaman; selalu minta izin dulu",
+        "platicadora_title": "Miku mengobrol saat Anda bermain",
+        "platicadora_desc": "Sesekali ia menyapa saat Anda bermain (tanpa membuka mikrofon), dan setelah selesai bertanya bagaimana tadi. Makin sayang, makin sering",
+        "camera_title": "Miku boleh memakai kamera",
+        "camera_desc": "Saat Anda minta (“Miku, lihat kamarku”), ia mengambil SATU foto. Foto dikirim ke AI yang dipakai (Claude lewat internet atau AI lokal), tidak disimpan dan tidak pernah merekam video. Selalu ada pemberitahuan",
+        "companion_title": "Mode pendamping",
+        "companion_desc": "Sesekali (paling banyak tiap 45 menit dan 6 kali sehari, tidak pernah pukul 23-09 atau saat bermain) Miku mengintip: menyapa, menghitung 5 detik, dan kalau Anda tak menolak mengambil SATU foto. Katakan “tidak” atau tekan Esc untuk menghentikan. Saat diaktifkan ia menjelaskan dulu",
+        "companion_nocount_title": "Biarkan Miku mengintip tanpa aba-aba",
+        "companion_nocount_desc": "Khusus 18+. Dalam mode pendamping Miku bisa memotret ruangan kapan saja tanpa hitung mundur. Tiap foto ada indikator dan notifikasi, dan tercatat",
+        "companion_tone_title": "Nada bicara Miku",
+        "companion_tone_desc": "Manja: senang melihat Anda dan jahil. Lembut: tenang dan singkat",
+        "tone_affectionate": "Manja",
+        "tone_gentle": "Lembut"
+      },
+      "fps": {
+        "title": "Penghitung FPS dalam gim",
+        "desc": "FPS, GPU, dan CPU di pojok gim (MangoHud). Shift kanan + F12 menyembunyikan. Buka ulang Steam setelah diubah"
+      },
+      "mascota": {
+        "title": "Teman desktop",
+        "desc": "Karakter pixel art yang berjalan di layar dan memanjat jendela. Klik: ia bicara (bersuara), klik ganda: obrolan mini dengan Miku, klik kanan: pergi. Bersembunyi saat bermain",
+        "missing": "Belum terpasang: jalankan “vortex actualizar”"
+      },
+      "bienvenida": {
+        "title": "Sambutan saat masuk",
+        "desc": "Kartu berisi cuaca, tugas hari ini, dan musik Anda"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "Mengikuti wallpaper",
           "none": "Tidak ada latar belakang dipilih"
         }
+      },
+      "colorblind": {
+        "title": "Buta warna",
+        "no": "Tidak",
+        "protanopia": "Merah",
+        "deuteranopia": "Hijau",
+        "tritanopia": "Biru",
+        "grises": "Abu-abu",
+        "no_desc": "Jika suatu warna sulit dibedakan, pilih itu dan seluruh layar mengoreksinya: desktop, aplikasi, dan gim",
+        "protanopia_desc": "Protanopia: koreksi untuk yang sulit membedakan merah",
+        "deuteranopia_desc": "Deuteranopia: koreksi untuk yang sulit membedakan hijau (paling umum)",
+        "tritanopia_desc": "Tritanopia: koreksi untuk yang sulit membedakan biru dan kuning",
+        "grises_desc": "Seluruh layar skala abu-abu"
+      },
+      "performance": {
+        "title": "Performa",
+        "ultra": "Ultra",
+        "alto": "Tinggi",
+        "medio": "Sedang",
+        "bajo": "Rendah",
+        "ultra_desc": "Semua aktif: efek, animasi, dan wallpaper video.",
+        "alto_desc": "Tanpa buram. Lainnya tetap.",
+        "medio_desc": "Tanpa buram dan animasi jendela.",
+        "bajo_desc": "Minimum: ditambah wallpaper diam, tanpa aksi cepat atau klip gim, dan shell 60 Hz."
+      },
+      "window_manager": {
+        "title": "Pengelola jendela",
+        "desc": "Ubin (seperti qtile): tiap jendela menempati tempatnya tanpa tumpang tindih. KDE: jendela melayang dengan bilah judul seperti KDE atau Windows. Mengganti akan memulai ulang shell",
+        "tiling": "Ubin",
+        "floating": "KDE",
+        "working": "Mengganti…"
+      },
+      "alt_tab": {
+        "title": "Alt+Tab dengan tampilan jendela",
+        "desc": "Tahan Alt lalu tekan Tab untuk melihat semua jendela secara langsung; ketukan cepat kembali ke jendela sebelumnya. Mati: pindah ke jendela di sebelahnya, seperti dulu"
+      },
+      "laptop": {
+        "title": "Mode laptop",
+        "desc": "Tanpa colokan: hemat daya, tanpa animasi, layar redup, dan 60 Hz. Semua kembali saat dicolok"
+      },
+      "desktop": {
+        "title": "Desktop",
+        "desc": "Vortex Shell, Mac, Windows 11, atau KDE Plasma. Saat berpindah, aplikasi disimpan dan terbuka sendiri, tanpa mengetik sandi lagi",
+        "working": "Menyimpan aplikasi dan mengganti desktop…",
+        "in_use": "Dipakai",
+        "ram": "RAM",
+        "now": "sekarang",
+        "unmeasured": "RAM belum diukur",
+        "switch": "Pindah ke",
+        "install": "Pasang",
+        "confirm_note": "Aplikasi ditutup (jika ada yang belum disimpan, tidak ada yang berubah) lalu dibuka di desktop lain."
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "Kapsul",
               "numbers": "Angka",
               "pacman": "Pacman"
-            }
+            },
+            "numbers": "Bernomor",
+            "pacman": "Titik animasi ala arkade",
+            "pills": "Indikator pil sederhana"
           },
           "name": "Ruang kerja"
         },
@@ -380,12 +508,18 @@
             "name": {
               "classic": "Klasik",
               "material": "Material",
-              "badge": "Dot Matrix"
-            }
+              "badge": "Matriks titik"
+            },
+            "badge": "Kartu kapsul tersegmen",
+            "classic": "Jam dan tanggal bertumpuk, rapi",
+            "material": "Angka besar miring dengan aksen"
           }
         },
         "info": "Perekaman/timer",
-        "weather": "Cuaca"
+        "weather": "Cuaca",
+        "notifications": "Notifikasi",
+        "usage": "Penggunaan sistem",
+        "clock": "Jam"
       },
       "position": {
         "title": "Posisi bilah",
@@ -412,9 +546,21 @@
           "title": "Sembunyikan ruang kerja kosong",
           "desc": "Hanya tampilkan ruang kerja yang terisi dan yang sedang aktif"
         },
+        "per_monitor": {
+          "title": "Penomoran per monitor",
+          "desc": "Hanya Hyprland. Menomori ruang dari 1 di tiap monitor dan mengatur jumlahnya per monitor",
+          "unavailable": "Hanya tersedia di Hyprland"
+        },
+        "monitor_count": {
+          "desc": "Ruang kerja monitor ini"
+        },
         "style": {
           "title": "Gaya",
           "desc": "Pilih gaya visual untuk indikator ruang kerja"
+        },
+        "app_icons": {
+          "title": "Ikon aplikasi",
+          "desc": "Tampilkan ikon aplikasi terbuka di tiap ruang (gaya pil)"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "Klasik",
             "minimal": "Minimalis",
-            "text": "Teks"
+            "text": "Teks",
+            "button": "Tombol"
           },
           "classic": "Kapsul dengan isian gelombang gradien",
           "minimal": "Kapsul gaya iOS/Android dengan tutup",
-          "text": "Teks dan ikon bersih tanpa latar belakang"
+          "text": "Teks dan ikon bersih tanpa latar belakang",
+          "button": "Tombol pil interaktif berlatar"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Info kedua",
+          "desc": "Pilih menampilkan durasi lagu atau artis",
+          "duration": "Durasi",
+          "author": "Artis"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Lebar",
+          "desc": "Lebar area judul"
         },
         "show_icon": {
           "title": "Tampilkan ikon",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "Judul lagu",
-          "author": "Song author"
+          "author": "Artis lagu"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "Tombol ikon interaktif dengan latar belakang",
           "icon": "Ikon bersih tanpa latar belakang"
         }
+      },
+      "height": {
+        "title": "Tinggi bilah",
+        "desc": "Atur tinggi bilah dalam persen"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "Terang",
         "dark": "Gelap",
         "fixed": "Ditetapkan oleh tema warna yang dipilih. Pilih Matugen untuk mengganti mode"
+      },
+      "animated": {
+        "title": "Wallpaper bergerak",
+        "desc": "Putar wallpaper video (mp4, webm…). Jika mati, diam di satu bingkai",
+        "covered": {
+          "title": "Jeda di balik jendela",
+          "desc": "Berhenti selama ada jendela terbuka di ruang monitor itu"
+        },
+        "battery": {
+          "title": "Jeda saat baterai",
+          "desc": "Di laptop, berhenti saat tidak dicolok"
+        },
+        "optimize": {
+          "title": "Optimalkan video",
+          "desc": "Membuat salinan ringan seukuran layar (maks. 30 fps, tanpa suara) lalu memutarnya"
+        }
+      },
+      "otaku": {
+        "title": "Mode otaku",
+        "desc": "Wallpaper Miku Nakano, fon lain, dan sudut lebih lembut. Diunduh saat diaktifkan; mematikannya mengembalikan semua",
+        "working": "Sedang bekerja…"
+      },
+      "auto_wallpaper": {
+        "title": "Wallpaper berganti sendiri",
+        "desc": "Sesekali gambar acak dari folder wallpaper",
+        "off": "Mati",
+        "m15": "Tiap 15 mnt",
+        "m30": "Tiap 30 mnt",
+        "h1": "Tiap jam",
+        "h3": "Tiap 3 jam"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "Merah Muda",
         "flamingo": "Flamingo",
         "rosewater": "Air Mawar"
-      }
+      },
+      "edit_title": "Edit tema khusus"
     },
     "wellbeing": {
       "desktop": "Desktop",
@@ -903,6 +1086,7 @@
         "excluded_apps": "Aplikasi yang dikecualikan",
         "excluded_apps_desc": "Kecualikan aplikasi dari pelacakan keseluruhan ke depan",
         "overall_limit_desc": "Beri tahu saya saat total waktu layar mencapai batas ini",
+        "add_app": "Tambah aplikasi",
         "no_limits": "Belum ada batas aplikasi",
         "no_excluded": "Tidak ada aplikasi yang dikecualikan",
         "picker_search": "Cari aplikasi...",
@@ -910,6 +1094,18 @@
         "picker_apply": "Terapkan",
         "picker_cancel": "Batal"
       },
+      "day": "Hari",
+      "week": "Minggu",
+      "screen_time": "Waktu layar",
+      "less_than_prev": "{time} lebih sedikit dari hari sebelumnya",
+      "more_than_prev": "{time} lebih banyak dari hari sebelumnya",
+      "same_as_prev": "Sama dengan hari sebelumnya",
+      "limit_progress": "{used} dari batas harian {limit}",
+      "limit_reached": "Batas harian {limit} tercapai",
+      "peak_hour": "Jam puncak",
+      "week_total": "Total minggu",
+      "less": "Sedikit",
+      "more": "Banyak",
       "notify": {
         "title": "Kesejahteraan digital",
         "overall_reached": "Batas harian total Anda telah tercapai",
@@ -1004,7 +1200,8 @@
         "shuffle": "Acak Aplikasi",
         "empty": "Tidak ada aplikasi yang dikonfigurasikan untuk dok",
         "enter_edit": "Edit",
-        "exit_edit": "Keluar dari mode edit"
+        "exit_edit": "Keluar dari mode edit",
+        "desc": "Atur dan urutkan aplikasi di dok"
       },
       "picker": {
         "search": "Cari aplikasi...",
@@ -1064,7 +1261,11 @@
         "workspace": "Hanya ruang kerja aktif"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "Jendela baru",
+        "pin": "Sematkan ke dok",
+        "unpin": "Lepas dari dok",
+        "untitled": "Untitled",
+        "quit_fully": "Keluar sepenuhnya"
       },
       "background": {
         "title": "Gambar latar di belakang aplikasi",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "Cari pengaturan...",
       "prompt": "Ketik untuk mencari pengaturan...",
-      "no_results": "Pengaturan tidak ditemukan"
+      "no_results": "Pengaturan tidak ditemukan",
+      "results": "Hasil pencarian"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "Jam tenang",
         "desc": "Tahan peringatan yang tidak mendesak selama jam ini. Peringatan pemerintah yang parah, badai petir, dan es tetap akan diterima",
+        "range": {
+          "title": "Jam tenang",
+          "desc": "Seret pegangan untuk memilih kapan peringatan ditahan"
+        },
         "start": {
           "title": "Mulai jam tenang",
           "desc": "Jam lokal, dari 0 sampai 23"
@@ -1196,6 +1402,56 @@
           "desc": "Kualitas udara buruk diperkirakan"
         }
       }
+    },
+    "autostart": {
+      "add_button": "Tambah aplikasi",
+      "browse_file": "Telusuri berkas",
+      "condition_ac_only": "Hanya saat dicolok",
+      "condition_always": "Selalu",
+      "condition_battery_only": "Hanya saat baterai",
+      "condition_label": "Syarat jalan",
+      "condition_multi_monitor": "Hanya dengan banyak monitor",
+      "count_desc": "Jumlah instans saat mulai",
+      "count_label": "Jumlah eksekusi",
+      "delay_desc": "Detik menunggu sebelum dijalankan",
+      "delay_label": "Tunda mulai",
+      "delay_unit": "dtk",
+      "delete": "Hapus",
+      "desc": "Kelola program, biner, dan skrip yang jalan saat masuk",
+      "empty_desc": "Klik “tambah aplikasi” untuk menentukan perintah, biner, penundaan, dan pengulangan.",
+      "empty_title": "Tidak ada aplikasi awal",
+      "exec_label": "Perintah yang dijalankan",
+      "exec_placeholder": "Lokasi biner atau nama dengan opsi (mis. discord --start-minimized)",
+      "master_switch": {
+        "desc": "Jalankan daftar aplikasi awal saat masuk",
+        "title": "Aktifkan mulai otomatis"
+      },
+      "name_label": "Nama",
+      "name_placeholder": "mis. Discord, Telegram, skrip",
+      "no_log": "Log kosong",
+      "repeat_delay_desc": "Jeda antar pengulangan",
+      "repeat_delay_label": "Selang pengulangan",
+      "restart_crash_desc": "Mulai ulang layanan otomatis bila gagal",
+      "restart_crash_label": "Mulai ulang bila macet",
+      "run_now": "Jalankan sekarang",
+      "silent_desc": "Buka jendela di latar tanpa merebut fokus",
+      "silent_label": "Mulai diam-diam",
+      "status_failed": "Gagal",
+      "status_idle": "Tidak aktif",
+      "status_running": "Berjalan",
+      "status_success": "Selesai",
+      "title": "Mulai otomatis",
+      "toggle": "Nyalakan / matikan",
+      "view_log": "Log",
+      "workspace_default": "Bawaan",
+      "workspace_label": "Ruang kerja"
+    },
+    "reset": {
+      "button": "Setel ulang halaman ini",
+      "done": "Halaman disetel ulang",
+      "undo": "Urungkan",
+      "already": "Sudah seperti bawaan",
+      "failed": "Pengaturan bawaan tidak bisa dibaca"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "Tingkat baterai berada di {pct}%. Silakan sambungkan pengisi daya Anda.",
       "critical_title": "Baterai kritis",
       "critical_body": "Tingkat baterai berada di {pct}%. Sambungkan pengisi daya Anda segera."
+    },
+    "network": {
+      "gone_title": "Internet putus",
+      "gone_body": "Anda tersambung ke jaringan tapi internet tidak masuk. Saya kabari kalau sudah kembali.",
+      "back_title": "Internet sudah kembali",
+      "back_min": "Putus selama {n} mnt.",
+      "back_sec": "Putus selama {n} dtk."
+    },
+    "device_battery": {
+      "unnamed": "Perangkat Anda",
+      "low_title": "{name}: baterai lemah ({pct} %)",
+      "low_body": "Segera isi daya agar tidak mati di tengah jalan."
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "Versi saat ini: v{local}. Klik untuk melihat catatan rilis dan memperbarui."
     }
   },
+  "vista": {
+    "search": "Ketik untuk mencari jendela",
+    "empty": "Tidak ada jendela terbuka",
+    "no_match": "Tidak ada jendela yang cocok"
+  },
   "polkit": {
     "title": "Autentikasi",
     "default_message": "Autentikasi diperlukan",
     "default_description": "Suatu aplikasi meminta izin untuk melakukan tindakan yang memerlukan hak istimewa.",
     "password_placeholder": "Masukkan kata sandi...",
-    "error_failed": "Autentikasi gagal. Coba lagi."
+    "error_failed": "Autentikasi gagal. Coba lagi.",
+    "enter_password": "Masukkan kata sandi untuk melanjutkan.",
+    "task": {
+      "time": "Nyalakan waktu otomatis",
+      "bluetooth": "Nyalakan Bluetooth",
+      "boot": "Hapus layanan yang memperlambat boot",
+      "updates_lock": "Lancarkan pembaruan yang macet",
+      "disk": "Kosongkan ruang disk",
+      "android": "Siapkan Android untuk gim",
+      "install": "Pasang atau perbarui program",
+      "remove": "Copot program",
+      "firewall": "Izinkan aplikasi lewat firewall",
+      "vortex": "Ubah setelan Vortexine's OS",
+      "generic": "Ubah sistem"
+    }
   },
   "applauncher": {
     "search": "Cari",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "Cari berkas atau masukkan jalur...",
     "tab_emojis": "Emoji",
     "placeholder_emojis": "Cari emoji berdasarkan nama atau kata kunci...",
+    "nothing_found": "Tidak ada di sini. Tekan Tab untuk mencari di tab lain",
     "search_run": "Cari dengan {provider}",
-    "search_hint": "Ketik untuk mencari dengan {provider}"
+    "search_hint": "Ketik untuk mencari dengan {provider}",
+    "calc_result": "Hasil hitungan (Enter untuk salin)",
+    "command_hint": "Ketik perintah untuk dijalankan",
+    "command_run": "Jalankan perintah: {cmd}",
+    "no_emojis_found": "Emoji tidak ditemukan",
+    "calc_currency": "Kurs hari ini (Enter untuk salin)",
+    "calc_currency_loading": "Mencari kurs…",
+    "calc_currency_offline": "Kurs tidak ada: periksa koneksi internet",
+    "close_verbs": "tutup",
+    "setting_open": "Ctrl+Enter: buka",
+    "close_app": "Tutup {app}",
+    "close_one": "Ditutup sepenuhnya · {titulos}",
+    "close_many": "Ditutup sepenuhnya beserta {n} jendelanya: {titulos}",
+    "close_none": "Tidak ada yang terbuka bernama “{nombre}”"
+  },
+  "atajos": {
+    "titulo": "Pintasan papan ketik",
+    "subtitulo": "Super adalah tombol Windows. Lembar ini dibuka dengan Super + F1.",
+    "buscar": "Cari: tangkapan, jendela, Wi-Fi…",
+    "ninguno": "Tidak ada pintasan berisi “{q}”",
+    "tecla": {
+      "espacio": "Spasi",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "klik kiri",
+      "clic_der": "klik kanan",
+      "rueda": "roda"
+    },
+    "basico": "Dasar",
+    "abrir_apps": "Buka aplikasi (ketuk Super)",
+    "cerrar_ventana": "Tutup jendela",
+    "terminal": "Terminal",
+    "archivos": "Berkas",
+    "navegador": "Peramban (Vortex Web)",
+    "tienda": "Vortexine's Shop: pasang aplikasi",
+    "ajustes": "Pengaturan",
+    "hoja": "Lembar pintasan ini",
+    "ventanas": "Jendela",
+    "cambiar_ventana": "Ganti jendela",
+    "vista": "Lihat semua jendela dan desktop",
+    "ventana_lado": "Ke jendela sebelah",
+    "maximizar": "Perbesar jendela di bawah kursor (lagi: kembali)",
+    "pantalla_completa": "Layar penuh",
+    "flotante": "Jendela melayang atau ubin",
+    "mover_raton": "Pindahkan jendela dengan tetikus",
+    "tamano_raton": "Ubah ukuran dengan tetikus",
+    "tamano_teclado": "Ubah ukuran dengan papan ketik",
+    "fijar": "Sematkan jendela di semua desktop",
+    "reabrir": "Buka lagi aplikasi terakhir yang ditutup",
+    "escritorios": "Desktop",
+    "ir_escritorio": "Ke desktop 1 sampai 10",
+    "mandar_escritorio": "Kirim jendela ke desktop itu",
+    "escritorio_vecino": "Desktop sebelumnya atau berikutnya",
+    "escritorio_rueda": "Ganti desktop dengan roda",
+    "escritorio_rapido": "Desktop cepat (tampil/sembunyi)",
+    "paneles": "Panel",
+    "internet": "Internet dan Wi-Fi",
+    "volumen": "Volume dan pengeras suara",
+    "notificaciones": "Notifikasi",
+    "calendario": "Kalender, jam, dan cuaca",
+    "portapapeles": "Papan klip (yang Anda salin)",
+    "emojis": "Emoji",
+    "fondos": "Wallpaper",
+    "musica": "Musik",
+    "juegos": "Gim Anda (Steam, Heroic, dan lainnya)",
+    "apagar": "Matikan, mulai ulang, kunci, atau keluar",
+    "capturas": "Tangkapan layar",
+    "capturar_zona": "Tangkap area (disalin dan disimpan di Gambar)",
+    "capturar_pantalla": "Tangkap layar",
+    "capturar_ventana": "Tangkap jendela",
+    "capturar_editar": "Tangkap dan edit",
+    "copiar_texto": "Salin teks dari sebagian layar",
+    "traducir": "Terjemahkan pilihan (dengan AI lokal)",
+    "dictar": "Dikte: bicara, teks diketik (lagi: berhenti)",
+    "grabar": "Rekam layar (lagi: berhenti)",
+    "tomar_color": "Ambil warna dari layar",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Mode gim",
+    "monitor": "Monitor sistem (seperti Task Manager)",
+    "miku": "Miku, asisten suara",
+    "claude": "Claude",
+    "bloquear": "Kunci",
+    "dormir": "Tidurkan",
+    "barra": "Sembunyikan atau tampilkan bilah",
+    "reiniciar_shell": "Mulai ulang shell bila macet",
+    "cambiar_bocinas": "Beralih antara speaker dan headphone",
+    "captura_larga": "Tangkapan panjang: halaman bergulir sendiri (Esc atau klik untuk berhenti)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "Mode pesawat",
+    "on": "AKTIF",
+    "off": "MATI"
+  },
+  "bar": {
+    "on": "Aktif",
+    "off": "Mati",
+    "headphones": "Headphone"
   },
   "calendar": {
     "loading": "Memuat...",
@@ -1254,6 +1640,13 @@
       "fr": "Jm",
       "sa": "Sb",
       "su": "Mg"
+    },
+    "performance": {
+      "title": "Panel performa",
+      "cpu": "Prosesor",
+      "ram": "Memori",
+      "temp": "Suhu",
+      "disk": "Disk"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "Bersihkan",
     "empty": "Tidak ada yang ditemukan",
     "recent": "Terbaru",
-    "pinned": "Disematkan"
+    "pinned": "Disematkan",
+    "undo_hint": "Dihapus · Ctrl+Z untuk mengurungkan"
   },
   "lock": {
     "status": {
       "locked": "Terkunci",
       "access_denied": "Akses ditolak",
       "authenticating": "Mengautentikasi...",
-      "enter_pin": "Masukkan PIN"
+      "enter_pin": "Masukkan PIN",
+      "too_many_attempts": "Terlalu banyak percobaan",
+      "no_answer": "Sistem tidak merespons. Tekan Enter untuk mencoba lagi.",
+      "pam_error": "Tidak bisa memeriksa kata sandi. Coba lagi.",
+      "caps_lock": "Caps Lock aktif"
+    },
+    "error": {
+      "title": "Tidak bisa mengunci layar",
+      "body": "Sesi Anda masih terbuka. Coba lagi atau keluar."
     },
     "fingerprint": {
       "ready": "Sentuh sensor",
       "not_recognized": "Sidik jari tidak dikenali",
-      "recognized": "Sidik jari dikenali"
+      "recognized": "Sidik jari dikenali",
+      "blocked": "Sidik jari mati"
     },
     "power": {
       "suspend": "Suspensi",
@@ -1335,19 +1738,23 @@
     }
   },
   "music": {
-    "nothing_playing": "Tidak ada yang diputar",
+    "nothing_playing": "Tidak memutar",
     "loading": "Memuat...",
     "by_artist": "Oleh {artist}",
     "unknown_artist": "Artis tidak dikenal",
-    "speaker": "Speaker",
+    "unknown_track": "Lagu tak dikenal",
+    "speaker": "Pengeras suara",
     "via_source": "Melalui {source}",
-    "offline": "Offline",
-    "equalizer": "Equalizer",
+    "offline": "Luring",
+    "equalizer": "Ekualiser",
     "eq": {
       "apply": "Terapkan",
       "saved": "Disimpan",
       "dynamic": "Dinamis",
-      "dynamic_active": "Menyesuaikan dengan suaramu"
+      "dynamic_active": "Menyesuaikan dengan suaramu",
+      "freq_hint": "Klik: ketik frekuensi · roda: atur · klik kanan: hapus pita",
+      "add_band": "Tambah pita (maks. 16)",
+      "remove_band": "Hapus pita ini"
     },
     "presets": {
       "flat": "Datar",
@@ -1364,6 +1771,7 @@
     "no_lyrics": "Lirik tidak ditemukan",
     "select_local_file": "Pilih berkas lokal",
     "lyrics": "Lirik",
+    "open_player": "▶ Buka Vortex Player",
     "audio": {
       "title": "Audio",
       "balance": "Keseimbangan kanal",
@@ -1392,10 +1800,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Kata sandi salah",
+      "enterprise": "Jaringan ini perlu nama pengguna dan sandi. Atur sekali dengan “nmtui” di terminal, lalu sambungkan dari sini.",
       "no_ip": "Tidak ada IP",
       "unknown": "Tidak diketahui",
       "calculating": "Menghitung...",
       "open": "Terbuka",
+      "secure": "Aman",
+      "enterprise_type": "Perusahaan",
       "current_device": "Perangkat saat ini",
       "powering_on": "Menyalakan...",
       "powering_off": "Mematikan...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "Putuskan pasangan",
+      "share_qr": "Bagikan (QR)",
       "scan": "Pindai",
-      "sign_in": "Masuk"
+      "sign_in": "Masuk",
+      "forget": "Lupakan",
+      "forget_confirm": "Lupakan?",
+      "forget_connected": "Putuskan?"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "Sistem",
         "action": "Tindakan"
       },
+      "update": {
+        "fallback_summary": "Ada pembaruan",
+        "fallback_body": "Ada versi baru Serpantinum."
+      },
       "weather": {
         "fallback_summary": "Laporan cuaca",
         "fallback_body": "Tidak ada rincian data yang disediakan.",
@@ -1429,8 +1849,27 @@
         "badge": "Tangkapan Layar",
         "fallback_summary": "Layar tertangkap",
         "click_to_open": "Klik untuk membuka folder tangkapan layar"
+      },
+      "battery": {
+        "title": "Baterai"
       }
-    }
+    },
+    "urgent": "Mendesak",
+    "focus": {
+      "one": "1 notifikasi masuk saat Anda fokus",
+      "many": "%1 notifikasi masuk saat Anda fokus",
+      "where": "Semuanya menunggu di panel notifikasi."
+    },
+    "sharing": {
+      "one": "1 notifikasi masuk saat Anda berbagi layar",
+      "many": "%1 notifikasi masuk saat Anda berbagi layar"
+    },
+    "game": {
+      "one": "1 notifikasi masuk saat kamu bermain",
+      "many": "%1 notifikasi masuk saat kamu bermain",
+      "open": "Ketuk untuk melihatnya."
+    },
+    "reply": "Balas…"
   },
   "quickactions": {
     "systemusage": {
@@ -1486,7 +1925,7 @@
         "failed_body": "Tidak dapat menyimpan gambar"
       },
       "palette": "Palet",
-      "palette_default": "Default"
+      "palette_default": "Bawaan"
     },
     "notes": {
       "title": "Catatan",
@@ -1585,6 +2024,16 @@
       "ocr_uncertain_title": "Teks disalin, tetapi mungkin tidak akurat",
       "ocr_language_hint": "Teks mungkin dalam bahasa yang belum terpasang. Tambahkan bahasa di pengaturan tangkapan layar.",
       "ocr_open_settings": "Buka pengaturan"
+    },
+    "long": {
+      "title": "Tangkapan layar panjang",
+      "done": "Disalin. Juga disimpan di Gambar/Capturas.",
+      "not_scrolled": "Tidak ada yang bisa digulir di sana: yang terlihat sudah disimpan.",
+      "stopped": "Kamu menghentikannya: disimpan sampai sejauh itu.",
+      "limit": "Mencapai tinggi maksimum: disimpan sampai di situ.",
+      "cut": "Tidak bisa lanjut menggabungkan: bagian yang bagus disimpan.",
+      "not_saved": "Disalin, tetapi tidak bisa disimpan ke disk.",
+      "failed": "Tangkapan layar panjang tidak bisa diambil."
     }
   },
   "start": {
@@ -1626,6 +2075,15 @@
       "system_name": "Sistem",
       "hibernate_error_title": "Hibernasi tidak tersedia",
       "hibernate_error_body": "Hibernasi tidak tersedia pada sistem ini. Silakan periksa konfigurasi swap Anda."
+    },
+    "tiles": {
+      "night_light": "Cahaya malam",
+      "caffeine": "Kafein",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "Mode pesawat",
+      "on": "Aktif",
+      "off": "Nonaktif"
     }
   },
   "volumepopup": {
@@ -1634,10 +2092,22 @@
     "master_output_volume": "Volume output utama",
     "no_active_streams": "Tidak ada aliran aktif",
     "active_default": "Default aktif",
+    "unknown_device": "Perangkat tak dikenal",
+    "unknown_app": "Aplikasi tak dikenal",
+    "audio_stream": "Aliran suara",
     "tabs": {
       "outputs": "Output",
       "inputs": "Input",
       "streams": "Aliran"
+    },
+    "salida": {
+      "bocinas": "Speaker",
+      "audifonos": "Headphone",
+      "pantalla": "Layar",
+      "unica": "Ini satu-satunya keluaran audio",
+      "ninguna": "Tidak ada keluaran audio",
+      "fallo": "Tidak bisa mengganti keluaran audio",
+      "sin_sonido": "Sistem suara tidak merespons"
     }
   },
   "wallpaper": {
@@ -1664,7 +2134,8 @@
       "blue": "Biru",
       "purple": "Ungu",
       "pink": "Merah Muda",
-      "monochrome": "Monokrom"
+      "monochrome": "Monokrom",
+      "history": "Riwayat"
     }
   },
   "weather": {
@@ -1677,7 +2148,7 @@
       "snow": "Salju",
       "storm": "Badai",
       "unknown": "Tidak diketahui",
-      "offline": "Offline"
+      "offline": "Luring"
     },
     "days": {
       "mon": "Sen",
@@ -1720,7 +2191,7 @@
       "desc": "Kelola koneksi Wi-Fi, ethernet, dan jaringan"
     },
     "volume": {
-      "name": "Volume & audio",
+      "name": "Suara",
       "desc": "Kelola perangkat suara dan tingkat volume"
     },
     "guide": {
@@ -1773,7 +2244,8 @@
       "github": "Github",
       "time": "Waktu",
       "notes": "Catatan",
-      "text": "Teks"
+      "text": "Teks",
+      "html": "HTML"
     },
     "variants": {
       "digital": "Digital",
@@ -1786,24 +2258,28 @@
       "rounded": "Membulat",
       "bars": "Bilah",
       "continuous": "Berkelanjutan",
-      "default": "Default",
+      "default": "Bawaan",
       "material": "Material",
-      "materialAnalog": "Material Analog",
-      "lockscreen": "Lockscreen",
-      "stretched": "Stretched",
+      "materialAnalog": "Analog Material",
+      "lockscreen": "Layar kunci",
+      "stretched": "Direntangkan",
       "lumen": "Lumen",
       "lyrics": "Lirik",
-      "simpleLyrics": "Lirik Sederhana"
+      "simpleLyrics": "Lirik Sederhana",
+      "circle": "Lingkaran"
     },
     "presets": {
       "minimal": {
-        "name": "Minimalis"
+        "name": "Minimalis",
+        "desc": "Tata letak bersih dan tenang dengan jam digital sederhana dan cuaca ringkas."
       },
       "media_station": {
-        "name": "Stasiun media"
+        "name": "Stasiun media",
+        "desc": "Susunan multimedia dengan visualisasi di tengah dan pengontrol musik melingkar."
       },
       "dashboard": {
-        "name": "Dasbor"
+        "name": "Dasbor",
+        "desc": "Monitor lengkap dengan jam digital, penggunaan perangkat keras, dan status baterai."
       }
     },
     "github": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "Baris",
       "lyricsAlignment": "Perataan",
+      "usageStyle": "Gaya",
+      "lineThickness": "Ketebalan",
+      "visualizerStyle": "Gaya visualisasi",
+      "hideText": "Sembunyikan teks",
       "textContent": "Teks"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "Tengah",
       "right": "Kanan"
     },
+    "style": {
+      "wave": "Gelombang",
+      "circle": "Lingkaran"
+    },
     "notes": {
       "empty": "Belum ada catatan"
     },
     "text": {
       "placeholder": "Masukkan teks"
+    },
+    "user": {
+      "lock": "Kunci"
+    },
+    "battery": {
+      "none": "Tanpa baterai",
+      "ac": "Dicolok"
+    },
+    "keybinds": {
+      "name": "Pintasan papan ketik",
+      "desc": "Semua pintasan Vortexine's OS (Super+F1)"
+    },
+    "juegos": {
+      "name": "Gim Anda",
+      "desc": "Steam, Heroic, dan gim lain, dengan sampulnya (Super+Shift+G)",
+      "short": "Pustaka gim"
+    },
+    "htmlwidgets": {
+      "name": "Widget HTML",
+      "desc": "Buat widget desktop sendiri dengan HTML biasa, dengan pratinjau langsung"
+    },
+    "minecraft": {
+      "name": "Mod Minecraft",
+      "desc": "Pasang mod Modrinth dan CurseForge ke Prism, TLauncher, atau folder Minecraft mana pun"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "Titik pemulihan: kembali ke Hyprland, tema, bilah, atau widget sebelumnya bila ada yang rusak"
+    },
+    "novedades": {
+      "name": "Yang baru",
+      "desc": "Isi versi terbaru Vortexine's OS"
+    },
+    "arreglar": {
+      "name": "Ada yang tidak jalan",
+      "desc": "Memeriksa dan memperbaiki suara, internet, Wi-Fi, Bluetooth, disk, dan jam"
+    },
+    "onedrive": {
+      "desc": "Berkas OneDrive sebagai folder (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "Metronom dan penala",
+      "desc": "Tempo, birama, dan ketuk; setel suara atau alat musik (solmisasi, gitar)",
+      "short": "Metronom"
+    },
+    "apps_abiertas": {
+      "title": "Aplikasi terbuka",
+      "empty": "Tidak ada",
+      "close": "Tutup",
+      "go": "Buka"
+    },
+    "estudio": {
+      "name": "Timer belajar",
+      "desc": "Pomodoro: blok belajar dengan jeda, tanpa notifikasi saat belajar",
+      "short": "Belajar"
+    },
+    "buscaminas": {
+      "name": "Penyapu ranjau tryhard",
+      "desc": "Penyapu ranjau dengan rekor, 3BV/s, dan mode menyiksa: kabut, lawan waktu, tanpa bendera"
+    },
+    "notas": {
+      "save_failed": "Tidak tersimpan: disk penuh?",
+      "name": "Catatan cepat",
+      "desc": "Catat sesuatu seketika; tersimpan sendiri (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "Tugas",
+      "desc": "PR dan tugas bertanggal dari Obsidian Anda; diingatkan sehari sebelumnya",
+      "short": "Tugas"
+    },
+    "broken": {
+      "title": "Panel ini tidak dapat dibuka",
+      "body": "Salah satu berkasnya rusak. Jalankan «vortex actualizar» di terminal untuk memperbaikinya."
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "Daemon sudah berjalan. Keluar...",
     "shutting_down": "Mematikan daemon serpantinum...",
     "launching": "Meluncurkan daemon serpantinum...",
+    "crashed": "Desktop Vortexine's macet beberapa kali berturut-turut. Tekan Ctrl+Super+Alt+R untuk membukanya lagi.",
     "cli": {
       "usage": "Penggunaan: serpantinumd <perintah> [opsi...]",
       "description": "Daemon layanan latar belakang untuk shell desktop serpantinum.",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "Menyinkronkan dan memperbarui paket sistem (pacman -Syyu)...",
+      "enabling_copr": "Mengaktifkan repositori COPR {repo}...",
+      "enabling_terra": "Mengaktifkan repositori Terra...",
+      "enabling_repo": "Mengaktifkan repositori {repo}...",
       "all_installed": "-> Semua paket sudah terinstal! Melewati tahap pengunduhan paket.",
       "missing_count": "-> Ditemukan {count} paket yang hilang untuk diinstal.",
       "installing_title": "Menginstal paket sistem dan dependensi...",
       "installing_pkg": "Menginstal {pkg}...",
       "install_ok": "Berhasil menginstal {pkg}",
-      "install_failed": "Gagal menginstal {pkg}"
+      "install_failed": "Gagal menginstal {pkg}",
+      "quickshell_outdated": "Quickshell {version} terlalu lama, perlu {minimum} atau lebih baru. Memperbarui...",
+      "quickshell_still_old": "Quickshell masih lebih lama dari {minimum}. Perbarui manual, atau pengaturan tidak akan terbuka."
+    },
+    "ski": {
+      "installing": "Memasang pengelola berkas Ski...",
+      "up_to_date": "-> Ski {version} sudah terpasang.",
+      "installed": "Ski {version} terpasang",
+      "install_failed": "Gagal memasang Ski",
+      "download_failed": "Tidak bisa mengunduh Ski, dilewati. Pasang nanti dari github.com/ilyamiro/Ski.",
+      "checksum_failed": "Checksum unduhan Ski tidak cocok, dilewati.",
+      "unsupported_arch": "Paket jadi Ski hanya untuk x86_64, dilewati."
+    },
+    "audio": {
+      "installing": "Memasang mesin audio Serpantinum...",
+      "up_to_date": "-> Mesin audio Serpantinum {version} sudah terpasang.",
+      "installed": "Mesin audio Serpantinum {version} terpasang",
+      "building": "Tidak ada mesin audio jadi untuk sistem ini, membangun dari sumber...",
+      "install_failed": "Gagal memasang mesin audio Serpantinum. Ekualiser baru jalan setelah dipasang dari github.com/ilyamiro/serpantinum-audio.",
+      "download_failed": "Tidak bisa mengunduh mesin audio, dilewati. Pasang nanti dari github.com/ilyamiro/serpantinum-audio.",
+      "checksum_failed": "Checksum mesin audio tidak cocok, dilewati."
     },
     "deploy": {
       "configuring_sddm": "Mengonfigurasi manajer tampilan SDDM...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "Xorg tidak ditemukan, SDDM menggunakan {compositor}.",
       "sddm_no_backend": "Xorg maupun compositor Wayland yang didukung untuk layar login (kwin_wayland/weston) tidak ditemukan di /usr/local/bin, /usr/bin atau /bin.",
       "sddm_skipped": "Pengaturan SDDM dilewati: tidak ada server tampilan atau compositor login yang dapat digunakan. Display manager saat ini tidak diubah."
+    },
+    "gamma": {
+      "installing": "Memasang filter cahaya biru Serpantinum...",
+      "up_to_date": "-> Filter cahaya biru Serpantinum {version} sudah terpasang.",
+      "installed": "Filter cahaya biru Serpantinum {version} terpasang",
+      "install_failed": "Gagal memasang filter cahaya biru. Baru jalan setelah dipasang dari github.com/ilyamiro/serpantinum-gamma.",
+      "download_failed": "Tidak bisa mengunduh filter cahaya biru, dilewati. Pasang nanti dari github.com/ilyamiro/serpantinum-gamma.",
+      "checksum_failed": "Checksum filter cahaya biru tidak cocok, dilewati.",
+      "unsupported_arch": "Paket jadi filter hanya untuk x86_64, dilewati."
+    },
+    "core": {
+      "installing": "Memasang layanan inti Serpantinum...",
+      "up_to_date": "-> Layanan inti Serpantinum {version} sudah terpasang.",
+      "installed": "Layanan inti Serpantinum {version} terpasang",
+      "install_failed": "Gagal memasang layanan inti. Penggunaan sistem, indikator tombol kunci, dan papan klip baru jalan setelah dipasang dari github.com/ilyamiro/serpantinum-core.",
+      "download_failed": "Tidak bisa mengunduh layanan inti, dilewati. Pasang nanti dari github.com/ilyamiro/serpantinum-core.",
+      "checksum_failed": "Checksum layanan inti tidak cocok, dilewati.",
+      "unsupported_arch": "Paket jadi layanan inti hanya untuk x86_64, dilewati."
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "Jika dinonaktifkan — konten papan klip asli dipulihkan setelah menempel"
   },
   "datetime": {
-    "full_date": "dddd, d MMMM"
+    "full_date": "dddd, d MMMM",
+    "just_now": "Baru saja",
+    "minutes_ago": "{mins} mnt lalu",
+    "yesterday": "Kemarin {time}"
+  },
+  "common": {
+    "select": "Pilih..."
+  },
+  "config": {
+    "save_failed_title": "Pengaturan tidak tersimpan",
+    "save_failed_body": "Periksa apakah disk masih ada ruang. Yang sebelumnya masih tersimpan.",
+    "damaged_title": "Pengaturan Anda rusak",
+    "damaged_restored": "Saya pulihkan pengaturan dari login terakhir.",
+    "damaged_default": "Tidak ada salinan: kembali ke bawaan pabrik. Berkas rusak ada di settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "Perintah vortex tidak ada.",
+    "missing_otaku": "Perintah vortex-otaku tidak ada. Di folder Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "Asisten tidak ada (paket vortex-miku). Di folder Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2066,7 +2683,7 @@
       "none": "Tidak ada cakupan"
     },
     "sources": {
-      "nws": "US National Weather Service",
+      "nws": "Layanan Cuaca Nasional AS",
       "eccc": "Environment Canada",
       "dwd": "Dinas Cuaca Jerman",
       "metno": "MET Norway",
@@ -2186,5 +2803,373 @@
       "today": "Kabut hari ini. Tertinggi {max}, terendah {min}.",
       "tomorrow": "Kabut besok. Tertinggi {max}, terendah {min}."
     }
+  },
+  "juegos": {
+    "title": "Gim Anda",
+    "count": "{n} gim",
+    "count_one": "1 gim",
+    "loading": "Mencari gim Anda…",
+    "search": "Cari gim…",
+    "empty": "Belum ada gim. Pasang lewat Steam atau Heroic (atau Flatpak dari toko) dan akan muncul di sini.",
+    "no_match": "Tidak ada gim yang cocok.",
+    "minutes": "{n} mnt",
+    "hours": "{n} jam",
+    "hours_minutes": "{h} jam {m} mnt",
+    "this_week": "{t} minggu ini",
+    "all_this_week": "total minggu ini",
+    "week_total": "Minggu ini Anda bermain {t}",
+    "history": "Jam bermain",
+    "last_today": "Dimainkan hari ini",
+    "last_yesterday": "Dimainkan kemarin",
+    "last_days": "Dimainkan {n} hari lalu",
+    "last_date": "Dimainkan {d}",
+    "unnamed": "Game tanpa nama"
+  },
+  "htmlwidgets": {
+    "title": "Widget HTML",
+    "intro": "Buat widget desktop dengan HTML biasa. Simpan dan langsung diperbarui.",
+    "saved": "Tersimpan: widget di desktop sudah diperbarui.",
+    "created": "Widget baru. Edit lalu klik “Taruh di desktop”.",
+    "placed": "Selesai: ada di tengah layar. Pindahkan atau ubah ukuran lewat “Edit widget”.",
+    "new": "Widget baru",
+    "none": "Belum ada: klik “Widget baru”.",
+    "preview": "Pratinjau",
+    "save": "Simpan",
+    "place": "Taruh di desktop",
+    "file": "Berkas: {f}",
+    "empty_widget": "Buat di peluncur → “Widget HTML”",
+    "cheatsheet": "<b>Yang bisa dipakai</b><br>&lt;h1&gt;…&lt;h6&gt; judul<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/lokasi/gambar.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; tautan<br><br><b>Terisi sendiri</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>Tanpa JavaScript: hampir tidak memakai memori. Ctrl+S menyimpan."
+  },
+  "minecraft": {
+    "title": "Mod Minecraft",
+    "intro": "Pilih Minecraft Anda dulu: tiap launcher punya folder sendiri.",
+    "install_to": "Pasang ke:",
+    "other_folder": "Folder lain…",
+    "no_instances": "Minecraft tidak ditemukan. Buka launcher sekali, atau tambahkan foldernya lewat “Folder lain…”.",
+    "search_placeholder": "Cari di Modrinth: sodium, create, jei…",
+    "version": "Versi",
+    "any_loader": "Loader apa saja",
+    "mods": "Mod",
+    "resourcepacks": "Paket sumber daya",
+    "shaders": "Shader",
+    "no_results": "Tidak ada untuk versi itu. Coba kata atau versi lain.",
+    "offline": "Tidak bisa menghubungi Modrinth. Anda daring?",
+    "by": "oleh",
+    "install": "Pasang",
+    "installing": "Memasang…",
+    "installed": "Terpasang",
+    "installed_in": "Terpasang di",
+    "error": "Tidak berhasil.",
+    "cf_title": "1. Unduh mod dari CurseForge",
+    "cf_help": "CurseForge tidak mengizinkan aplikasi lain memasang, jadi dibuka di peramban. Pilih berkas versi Anda; setelah ada di Unduhan akan muncul di bawah.",
+    "cf_open": "Buka CurseForge",
+    "cf_downloads": "2. Pindahkan unduhan ke",
+    "cf_empty": "Tidak ada .jar atau .zip baru. Unduh satu dan akan muncul di sini.",
+    "move": "Pindahkan ke sana",
+    "group": {
+      "categories": "Kategori",
+      "features": "Fitur",
+      "resolutions": "Resolusi",
+      "performance_impact": "Dampak performa"
+    },
+    "no_filters": "Tidak ada filter (Anda daring?)",
+    "clear_filters": "Hapus filter",
+    "cat": {
+      "adventure": "Petualangan",
+      "cursed": "Terkutuk",
+      "decoration": "Dekorasi",
+      "economy": "Ekonomi",
+      "equipment": "Perlengkapan",
+      "food": "Makanan",
+      "game-mechanics": "Mekanisme gim",
+      "library": "Pustaka",
+      "magic": "Sihir",
+      "management": "Manajemen",
+      "minigame": "Gim mini",
+      "mobs": "Makhluk",
+      "optimization": "Optimisasi",
+      "social": "Sosial",
+      "storage": "Penyimpanan",
+      "technology": "Teknologi",
+      "transportation": "Transportasi",
+      "utility": "Utilitas",
+      "worldgen": "Pembentukan dunia",
+      "combat": "Pertarungan",
+      "modded": "Bermod",
+      "realistic": "Realistis",
+      "simplistic": "Sederhana",
+      "themed": "Bertema",
+      "tweaks": "Penyesuaian",
+      "vanilla-like": "Gaya vanilla",
+      "audio": "Audio",
+      "blocks": "Blok",
+      "core-shaders": "Core shader",
+      "entities": "Entitas",
+      "environment": "Lingkungan",
+      "fonts": "Fon",
+      "gui": "Antarmuka",
+      "items": "Item",
+      "locale": "Bahasa",
+      "models": "Model",
+      "cartoon": "Kartun",
+      "fantasy": "Fantasi",
+      "semi-realistic": "Semi-realistis",
+      "atmosphere": "Atmosfer",
+      "bloom": "Pendar",
+      "colored-lighting": "Lampu berwarna",
+      "foliage": "Dedaunan",
+      "path-tracing": "Path tracing",
+      "pbr": "PBR",
+      "reflections": "Pantulan",
+      "shadows": "Bayangan",
+      "high": "Tinggi",
+      "low": "Rendah",
+      "medium": "Sedang",
+      "potato": "PC lemah",
+      "screenshot": "Untuk tangkapan"
+    }
+  },
+  "restore": {
+    "intro": "Titik pemulihan desktop: bila ada yang rusak, kembali ke sebelumnya, seluruhnya atau sebagian.",
+    "manual_note": "Titik manual",
+    "created": "Titik disimpan.",
+    "restored": "Selesai: kembali ke titik itu.",
+    "error": "Tidak berhasil.",
+    "note_placeholder": "Catatan (opsional), mis. “sebelum ubah bilah”",
+    "create": "Buat titik",
+    "empty": "Belum ada titik. Buat yang pertama; mulai sekarang juga tersimpan sendiri tiap ada perubahan.",
+    "today": "Hari ini",
+    "yesterday": "Kemarin",
+    "latest": "· terbaru",
+    "changed": "Berubah:",
+    "cancel": "Batal",
+    "go_back": "Kembalikan",
+    "what": "Apa yang dikembalikan seperti di titik ini? Keadaan sekarang disimpan dulu, jadi bisa dibatalkan.",
+    "hint": "Jika desktop tidak menyala: Ctrl+Alt+F3, masuk, lalu ketik “vortex emergencia”.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "Bilah dan tema",
+      "widgets": "Widget",
+      "terminal": "Terminal",
+      "apariencia": "Tampilan aplikasi",
+      "vortex": "Vortexine's",
+      "todo": "Semua"
+    },
+    "types": {
+      "manual": "Buatan Anda",
+      "auto": "Otomatis",
+      "inicio": "Saat masuk",
+      "actualizar": "Sebelum pembaruan",
+      "antes": "Sebelum kembali",
+      "volver": "Dikembalikan"
+    }
+  },
+  "novedades": {
+    "title": "Yang baru",
+    "empty": "Versi ini tidak punya catatan."
+  },
+  "arreglar": {
+    "open_log": "Buka dengan log",
+    "report": "Buat laporan",
+    "report_making": "Membuat…",
+    "title": "Ada yang tidak jalan?",
+    "checking": "Memeriksa komputer…",
+    "all_good": "Semua tampak baik.",
+    "all_good_notes": "Semua jalan; ada beberapa catatan.",
+    "one_problem": "Ditemukan 1 masalah.",
+    "problems": "Ditemukan {n} masalah.",
+    "fix": "Perbaiki",
+    "fixing": "Memperbaiki…",
+    "close_app": "Tutup",
+    "speed_up": "Percepat",
+    "open": "Buka",
+    "again": "Periksa lagi",
+    "hint": "Kalau masih bermasalah, memulai ulang komputer biasanya menyelesaikan."
+  },
+  "onedrive": {
+    "connecting": "Menyambung…",
+    "not_connected": "Belum tersambung",
+    "not_mounted": "Tersambung, tapi folder tidak tersedia",
+    "connected_personal": "Tersambung · akun pribadi",
+    "connected_work": "Tersambung · kerja atau sekolah",
+    "connected": "Tersambung",
+    "browser": "Peramban terbuka: masuk dengan akun Microsoft dan klik “Terima”. Berlaku untuk akun pribadi, kerja, dan sekolah.",
+    "browser_install": "Jika lebih dulu meminta sandi Anda, itu untuk memasang kebutuhan OneDrive (hanya pertama kali).",
+    "intro": "Berkas OneDrive sebagai folder biasa “OneDrive” di folder pribadi: buka, edit, simpan; terunggah sendiri. Tidak diunduh sebelum dibuka.",
+    "connect": "Sambungkan OneDrive",
+    "space": "{u} dari {t} terpakai",
+    "open_folder": "Buka folder",
+    "retry": "Coba lagi",
+    "open_web": "Buka di web",
+    "shared_title": "Ada yang berbagi sesuatu?",
+    "shared_desc": "Yang dibagikan tidak muncul sendiri di folder. Di web, buka “Dibagikan”, klik kanan “Tambahkan pintasan ke File saya”: lalu ada di folder OneDrive.",
+    "disconnect": "Putuskan OneDrive dari komputer ini"
+  },
+  "musica": {
+    "title": "Metronom dan penala",
+    "metronome": "Metronom",
+    "tuner": "Penala",
+    "la440": "La = 440 Hz",
+    "bpm": "ketukan per menit",
+    "stop": "Berhenti",
+    "start": "Mulai",
+    "tap": "Ketuk",
+    "keeps_playing": "Tetap berbunyi saat ditutup (Esc atau ✕). Spasi menghentikan.",
+    "keys": "Spasi mulai/henti · ↑↓ ←→ tempo · T: ketuk irama · F: pola berikutnya",
+    "note_names": "Do,Do♯,Re,Re♯,Mi,Fa,Fa♯,Sol,Sol♯,La,La♯,Si",
+    "flat": "rendah",
+    "sharp": "tinggi",
+    "in_tune": "Pas",
+    "go_up": "Naikkan sedikit",
+    "go_down": "Turunkan sedikit",
+    "no_mic": "Mikrofon tidak terdengar. Periksa di panel volume.",
+    "sing": "Nyanyikan atau mainkan satu nada dekat mikrofon.",
+    "fig_quarter": "Not seperempat",
+    "fig_eighth": "Not seperdelapan",
+    "fig_triplet": "Triplet",
+    "fig_sixteenth": "Not seperenam belas",
+    "fig_syncopation": "Sinkop"
+  },
+  "estudio": {
+    "title": "Timer belajar",
+    "subtitle": "Belajar per blok dengan jeda. Hitungan berlanjut di bilah.",
+    "ready": "Siap",
+    "paused": "Dijeda",
+    "studying": "Belajar",
+    "resting": "Istirahat",
+    "start": "Mulai",
+    "resume": "Lanjutkan",
+    "pause": "Jeda",
+    "skip_to_break": "Istirahat sekarang",
+    "skip_to_study": "Belajar sekarang",
+    "option": "menit belajar / istirahat",
+    "dnd": "Senyapkan notifikasi saat belajar",
+    "today_none": "Belum ada blok belajar hari ini",
+    "today_one": "Hari ini: 1 blok belajar",
+    "today": "Hari ini: {n} blok belajar",
+    "app": "Timer belajar",
+    "break_title": "Waktunya istirahat",
+    "break_body": "Istirahat {m} menit. Hari ini sudah {n} blok belajar.",
+    "long_break_body": "Hari ini sudah {n} blok belajar. Istirahat {m} menit: berdiri dan minum air.",
+    "study_title": "Kembali belajar",
+    "study_body": "{m} menit. Hentikan dari bilah atau panel bila selesai."
+  },
+  "buscaminas": {
+    "title": "Penyapu ranjau tryhard",
+    "intro": "Klik pertama selalu aman. Selanjutnya terserah Anda.",
+    "diff": {
+      "facil": "Mudah",
+      "medio": "Sedang",
+      "experto": "Ahli",
+      "tryhard": "Tryhard"
+    },
+    "mines_word": "ranjau",
+    "modifiers": "Pengubah:",
+    "mod": {
+      "sin_banderas": "Tanpa bendera",
+      "contrarreloj": "Lawan waktu",
+      "niebla": "Kabut",
+      "muerte_subita": "Mati mendadak"
+    },
+    "mod_desc": {
+      "sin_banderas": "Buka semua tanpa menandai satu ranjau pun",
+      "contrarreloj": "1 detik per klik 3BV (1,5 di Mudah dan Sedang): habis berarti kalah",
+      "niebla": "Angka memudar 2,5 dtk setelah dibuka: hafalkan",
+      "muerte_subita": "Bendera tanpa ranjau dan langsung kalah"
+    },
+    "again": "Baru (R)",
+    "stat": {
+      "mines": "Ranjau",
+      "time": "Waktu",
+      "left": "Sisa waktu",
+      "clicks": "Klik",
+      "efficiency": "Efisiensi",
+      "best": "Rekor",
+      "won": "Menang"
+    },
+    "no_flags_hint": "Tanpa bendera di mode ini: buka sisanya",
+    "new_record": "Rekor baru!",
+    "won": "Menang dalam %1 dtk",
+    "timeout": "Waktu habis. R untuk lagi",
+    "lost": "Duar. R untuk lagi",
+    "ready": "Klik di mana saja untuk mulai",
+    "controls": "Kiri: buka · Kanan: bendera · Klik angka atau tengah: buka sekitar · Spasi: bendera/buka · R: baru · 1-4: tingkat"
+  },
+  "recordatorios": {
+    "app": "Pengingat",
+    "default_title": "Pengingat",
+    "body": "Pengingat Anda dari peluncur",
+    "missed": "Seharusnya {hora}: komputer mati.",
+    "snooze": "5 mnt lagi",
+    "launcher_desc": "Saya ingatkan {falta} · Enter untuk simpan",
+    "none": "Tidak ada pengingat",
+    "none_hint": "Ketik “remind me in 20 min to …” untuk membuat",
+    "list_desc": "{falta} · Enter untuk hapus",
+    "saved": "Siap, saya ingatkan",
+    "months_short": "Jan,Feb,Mar,Apr,Mei,Jun,Jul,Agu,Sep,Okt,Nov,Des",
+    "today_at": "hari ini pukul {hora}",
+    "tomorrow_at": "besok pukul {hora}",
+    "day_after_at": "lusa pukul {hora}",
+    "date_at": "{dia} {mes} pukul {hora}",
+    "in_less": "kurang dari semenit lagi",
+    "in_min": "{m} mnt lagi",
+    "in_h": "{h} jam lagi",
+    "in_h_min": "{h} jam {m} mnt lagi",
+    "in_days": "{d} hari lagi"
+  },
+  "notas": {
+    "title": "Catatan cepat",
+    "file": "Catatan cepat",
+    "saving": "Menyimpan…",
+    "saved": "Tersimpan",
+    "save_failed": "Tidak tersimpan: disk penuh?",
+    "placeholder": "Tulis apa saja: tersimpan sendiri.",
+    "where": "Disimpan di Dokumen",
+    "copy": "Salin semua",
+    "open": "Buka di editor",
+    "to_obsidian": "Ke Obsidian",
+    "moved": "Dipindah ke Obsidian",
+    "vault_folder": "Catatan cepat"
+  },
+  "tareas": {
+    "title": "Tugas",
+    "subtitle": "Tugas hari ini dan besok tampak di bilah, dan diingatkan sehari sebelumnya.",
+    "new": "Tugas baru… (Enter untuk tambah)",
+    "today": "Hari ini",
+    "tomorrow": "Besok",
+    "day_after": "Lusa",
+    "next_week": "Seminggu lagi",
+    "no_date": "Tanpa tanggal",
+    "yesterday": "Kemarin",
+    "overdue": "Terlambat",
+    "bar_one": "1 tugas",
+    "bar": "{n} tugas",
+    "empty": "Tidak ada yang tertunda. Tulis di atas, atau beri 📅 2026-11-03 pada tugas di catatan Anda.",
+    "saved_obsidian": "Disimpan di Obsidian Anda (Tareas.md)",
+    "saved_file": "Disimpan di Dokumen/Tareas.md",
+    "save_failed": "Tidak bisa menyimpan",
+    "open": "Buka"
+  },
+  "bienvenida": {
+    "morning": "Selamat pagi",
+    "afternoon": "Selamat siang",
+    "evening": "Selamat malam",
+    "music": "Lanjutkan musik Anda?"
+  },
+  "cuentas": {
+    "in_days": "{nombre} {n} hari lagi",
+    "tomorrow": "{nombre} besok",
+    "today": "{nombre} hari ini",
+    "offer_desc": "{fecha} · Enter untuk hitung mundur di bilah",
+    "list_desc": "{fecha} · Enter untuk menghapus",
+    "none": "Tidak ada hitung mundur",
+    "none_hint": "Ketik «exam on the 15th» untuk membuatnya",
+    "remove": "Hapus?",
+    "date_format": "dddd, d MMMM",
+    "words_today": "hari ini",
+    "words_tomorrow": "besok",
+    "words_on": "tanggal,pada",
+    "words_next": "depan",
+    "words_list": "hitung mundur"
   }
 }

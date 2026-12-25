@@ -1308,6 +1308,12 @@ PanelWindow {
                     IconButton { size: s(36); cornerRadius: ThemeBackend.borderRadius; buttonIcon: "󰏫"; iconFontSize: s(18); accentColor: ThemeBackend.surface0; textColor: ThemeBackend.text; onClicked: root.executeCapture(true, false) }
                 }
 
+                // Captura larga: baja sola por la zona elegida y une todo (vortex-captura-larga).
+                AnimWrap {
+                    isShown: !root.isVideoMode; contentWidth: s(36)
+                    IconButton { size: s(36); cornerRadius: ThemeBackend.borderRadius; buttonIcon: "󰡏"; iconFontSize: s(18); accentColor: ThemeBackend.surface0; textColor: ThemeBackend.text; onClicked: root.executeLongCapture() }
+                }
+
                 AnimWrap {
                     isShown: !root.isVideoMode; contentWidth: s(36)
                     IconButton { size: s(36); cornerRadius: ThemeBackend.borderRadius; buttonIcon: "⿻"; iconFontSize: s(18); accentColor: ThemeBackend.surface0; textColor: ThemeBackend.text; onClicked: root.performQrScan() }
@@ -1671,6 +1677,13 @@ PanelWindow {
         if (root.freezeImg === "" || root.isVideoMode || root.isRefreezing) return "";
         let rect = `${Math.round(root.selX)},${Math.round(root.selY)} ${Math.round(root.selW)}x${Math.round(root.selH)}`;
         return ` --source "${root.freezeImg}" --crop "${rect}" --logical-size "${Math.round(root.width)}x${Math.round(root.height)}"`;
+    }
+
+    function executeLongCapture() {
+        root.animateChanges = false;
+        captureTimer.pendingCmd = `vortex-captura larga "${root.geometryString}"`;
+        captureTimer.start();
+        root.deactivate();
     }
 
     function executeCapture(openEditor, isRecord) {

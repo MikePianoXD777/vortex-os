@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "불러오는 중...",
       "unknown": "알 수 없음",
+      "update_available": "새 버전: v{version}",
+      "changelog": "새로운 기능",
+      "update": "업데이트",
       "version_by": "v{version} • {author} 제작",
       "hardware": {
         "device_name": "장치 이름",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "배경화면",
       "general_main": "일반",
       "general_presets": "프리셋",
-      "general_weather": "날씨"
+      "general_weather": "날씨",
+      "autostart": "자동 시작"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "마우스 오른쪽 클릭으로 알림을 닫습니다"
       },
       "test": "알림 테스트",
-      "test_desc": "이것은 테스트 알림입니다"
+      "test_desc": "이것은 테스트 알림입니다",
+      "sound_link": {
+        "title": "링크로 추가",
+        "desc": "myinstants.com 버튼 또는 mp3, wav, ogg 링크",
+        "add": "추가",
+        "busy": "다운로드 중…",
+        "added": "'%1' 추가됨",
+        "failed": "소리를 추가할 수 없습니다"
+      },
+      "sound_mine": {
+        "desc": "내 소리",
+        "in_use": "사용 중",
+        "use": "사용"
+      },
+      "focus": {
+        "title": "집중할 때 무음",
+        "desc": "편집기, PDF, 동영상이 전체 화면일 때는 알림이 패널에서 기다립니다"
+      },
+      "sharing": {
+        "title": "화면 공유 중 무음",
+        "desc": "방송하거나 화면을 공유하는 동안에는 아무도 못 보도록 알림이 패널에서 기다립니다"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "퀵액션",
         "desc": "떠 있는 퀵액션 오버레이를 활성화합니다"
       },
+      "toggle_failed": "변경할 수 없습니다",
       "location": {
         "title": "위치",
         "desc": "자동 일출·일몰 일정과 날씨에 사용할 위치를 설정합니다",
         "popup_title": "위치 상세 정보",
         "autodetect": "자동 감지",
         "latitude": "위도",
+        "invalid": "잘못된 좌표: 위도는 -90~90, 경도는 -180~180 (예: 19.43, -99.13)",
         "longitude": "경도",
         "apply": "적용"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "설정 복사",
+        "done": "설정을 클립보드에 복사했습니다",
         "desc": "설정 JSON을 클립보드에 복사합니다",
         "button": "설정 복사"
       },
@@ -267,7 +295,53 @@
           "dont_show": "다시 표시하지 않기",
           "apply": "적용",
           "cancel": "취소"
+        },
+        "import": {
+          "title": "프리셋 가져오기",
+          "desc": "JSON 파일에서 프리셋 추가",
+          "button": "가져오기",
+          "picker": "프리셋 파일 선택",
+          "failed": "이 파일은 프리셋이 아닙니다"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "기본적으로 꺼져 있습니다. 켜면 Super+A로 Claude를 쓸 수 있습니다(마이크로 말하며, 화면은 요청할 때만 봅니다). 인터넷과 Claude 계정이 필요하며 처음에는 로그인해야 합니다",
+        "working": "작업 중…"
+      },
+      "assistant": {
+        "title": "3D Miku",
+        "desc": "Super + O로 음성 도우미 Miku를 열고 닫습니다. 켜면 화면 옆에 3D 모델이 나타나고, 끄면 목소리만 남아 RAM을 덜 씁니다. Claude(위 항목)로 생각하거나, 계정이 없으면 PC의 로컬 AI로 생각합니다. 'vortex-miku ia'로 선택하세요",
+        "working": "변경 중…",
+        "missing": "도우미가 설치되지 않았습니다 (vortex-miku 패키지)",
+        "claude_off": "Claude가 꺼져 있습니다. 위에서 켜거나 Miku 창의 'Usar IA local'을 누르면 계정 없이 PC에서 생각합니다",
+        "internet_title": "Miku 인터넷 사용",
+        "internet_desc": "웹을 검색하고 페이지를 읽을 수 있으며 매번 허락을 구합니다",
+        "platicadora_title": "게임 중 Miku 수다",
+        "platicadora_desc": "게임하는 동안 가끔 말을 걸고(마이크는 열지 않음) 끝나면 어땠는지 묻습니다. 호감도가 높을수록 자주 합니다",
+        "camera_title": "Miku 카메라 허용",
+        "camera_desc": "요청하면('Miku, 내 방 좀 봐') 사진을 한 장만 찍습니다. 사진은 사용 중인 AI(인터넷의 Claude 또는 로컬 AI)로 보내지며 저장되지 않고 동영상은 절대 녹화하지 않습니다. 매번 알려 줍니다",
+        "companion_title": "동반자 모드",
+        "companion_desc": "가끔(45분에 한 번, 하루 6번까지, 23시~9시와 게임 중에는 안 함) Miku가 얼굴을 내밀어 말을 걸고 5초를 센 뒤, 거절하지 않으면 사진을 한 장 찍습니다. \"아니\"라고 말하거나 Esc를 누르면 멈춥니다. 켤 때 먼저 설명합니다",
+        "companion_nocount_title": "예고 없이 들여다보기 허용",
+        "companion_nocount_desc": "18세 이상 전용. 동반자 모드의 Miku가 카운트다운 없이 언제든 방을 찍을 수 있습니다. 찍을 때마다 표시와 알림이 뜨고 기록이 남습니다",
+        "companion_tone_title": "Miku 말투",
+        "companion_tone_desc": "다정함: 만나서 반가워하고 장난기 있음. 차분함: 조용하고 짧게",
+        "tone_affectionate": "다정함",
+        "tone_gentle": "차분함"
+      },
+      "fps": {
+        "title": "게임 FPS 표시",
+        "desc": "게임 구석에 FPS, GPU, CPU 표시 (MangoHud). 오른쪽 Shift + F12로 숨깁니다. 바꾼 뒤 Steam을 다시 여세요"
+      },
+      "mascota": {
+        "title": "데스크톱 친구",
+        "desc": "픽셀 캐릭터가 화면을 걷고 창을 타고 오릅니다. 클릭: 소리 내어 말하기, 더블 클릭: Miku와 미니 채팅, 오른쪽 클릭: 보내기. 게임 중에는 숨습니다",
+        "missing": "아직 설치되지 않음: 'vortex actualizar'를 실행하세요"
+      },
+      "bienvenida": {
+        "title": "로그인 환영",
+        "desc": "날씨, 오늘 할 일, 내 음악이 담긴 카드"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "배경화면을 따라갑니다",
           "none": "선택된 배경 없음"
         }
+      },
+      "colorblind": {
+        "title": "색각 보정",
+        "no": "없음",
+        "protanopia": "빨강",
+        "deuteranopia": "초록",
+        "tritanopia": "파랑",
+        "grises": "회색",
+        "no_desc": "구분하기 어려운 색을 고르면 데스크톱, 앱, 게임까지 화면 전체를 보정합니다",
+        "protanopia_desc": "적색맹: 빨강 구분이 어려운 사람을 위한 보정",
+        "deuteranopia_desc": "녹색맹: 초록 구분이 어려운 사람을 위한 보정 (가장 흔함)",
+        "tritanopia_desc": "청색맹: 파랑과 노랑 구분이 어려운 사람을 위한 보정",
+        "grises_desc": "화면 전체를 흑백으로"
+      },
+      "performance": {
+        "title": "성능",
+        "ultra": "최상",
+        "alto": "높음",
+        "medio": "중간",
+        "bajo": "낮음",
+        "ultra_desc": "모두 켬: 효과, 애니메이션, 동영상 배경.",
+        "alto_desc": "흐림 효과 없음. 나머지는 그대로.",
+        "medio_desc": "흐림 효과와 창 애니메이션 없음.",
+        "bajo_desc": "최소: 배경도 정지, 빠른 동작과 게임 클립 없음, 셸은 60 Hz."
+      },
+      "window_manager": {
+        "title": "창 관리자",
+        "desc": "타일링(qtile처럼): 창이 겹치지 않고 자리를 잡습니다. KDE: KDE나 Windows처럼 제목 표시줄이 있는 떠 있는 창. 바꾸면 셸이 다시 시작됩니다",
+        "tiling": "타일링",
+        "floating": "KDE",
+        "working": "변경 중…"
+      },
+      "alt_tab": {
+        "title": "창 보기가 있는 Alt+Tab",
+        "desc": "Alt를 누른 채 Tab을 누르면 모든 창이 실시간으로 보입니다. 짧게 누르면 이전 창으로 이동합니다. 끄면 예전처럼 옆 창으로 이동합니다"
+      },
+      "laptop": {
+        "title": "노트북 모드",
+        "desc": "전원 미연결: 절전, 애니메이션 없음, 어두운 화면, 60 Hz. 연결하면 모두 돌아옵니다"
+      },
+      "desktop": {
+        "title": "데스크톱",
+        "desc": "Vortex Shell, Mac, Windows 11, KDE Plasma. 전환할 때 앱을 저장하고 알아서 다시 열며 비밀번호를 다시 입력하지 않습니다",
+        "working": "앱을 저장하고 데스크톱을 전환하는 중…",
+        "in_use": "사용 중",
+        "ram": "RAM",
+        "now": "지금",
+        "unmeasured": "RAM 측정 안 됨",
+        "switch": "전환",
+        "install": "설치",
+        "confirm_note": "앱이 닫히고(저장하지 않은 것이 있으면 아무것도 바뀌지 않음) 다른 데스크톱에서 다시 열립니다."
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "알약",
               "numbers": "숫자",
               "pacman": "팩맨"
-            }
+            },
+            "numbers": "번호 표시",
+            "pacman": "아케이드 스타일의 움직이는 점",
+            "pills": "간결한 알약 표시기"
           },
           "name": "작업 공간"
         },
@@ -381,11 +509,17 @@
               "classic": "클래식",
               "material": "머티리얼",
               "badge": "도트 매트릭스"
-            }
+            },
+            "badge": "분할 캡슐 카드",
+            "classic": "시간과 날짜를 위아래로 깔끔하게",
+            "material": "강조색 대각선 큰 숫자"
           }
         },
         "info": "녹화/타이머",
-        "weather": "날씨"
+        "weather": "날씨",
+        "notifications": "알림",
+        "usage": "시스템 사용량",
+        "clock": "시계"
       },
       "position": {
         "title": "바 위치",
@@ -412,9 +546,21 @@
           "title": "빈 작업 공간 숨기기",
           "desc": "사용 중인 작업 공간과 현재 작업 공간만 표시"
         },
+        "per_monitor": {
+          "title": "모니터별 번호",
+          "desc": "Hyprland 전용. 모니터마다 1부터 번호를 매기고 모니터별 개수를 정합니다",
+          "unavailable": "Hyprland에서만 사용 가능"
+        },
+        "monitor_count": {
+          "desc": "이 모니터의 작업 공간"
+        },
         "style": {
           "title": "스타일",
           "desc": "워크스페이스 표시기의 시각적 스타일을 선택합니다"
+        },
+        "app_icons": {
+          "title": "앱 아이콘",
+          "desc": "각 작업 공간에 열린 앱 아이콘 표시 (알약형)"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "클래식",
             "minimal": "미니멀",
-            "text": "텍스트"
+            "text": "텍스트",
+            "button": "버튼"
           },
           "classic": "그라디언트 웨이브 알약 스타일",
           "minimal": "캡이 있는 iOS/Android 캡슐 스타일",
-          "text": "배경 없는 깔끔한 텍스트 및 아이콘"
+          "text": "배경 없는 깔끔한 텍스트 및 아이콘",
+          "button": "배경이 있는 대화형 알약 버튼"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "보조 정보",
+          "desc": "곡 길이를 표시할지 아티스트를 표시할지 선택",
+          "duration": "길이",
+          "author": "아티스트"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "너비",
+          "desc": "제목 영역 너비"
         },
         "show_icon": {
           "title": "아이콘 표시",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "곡 제목",
-          "author": "Song author"
+          "author": "곡의 아티스트"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "배경이 있는 인터랙티브 아이콘 버튼",
           "icon": "배경 없는 깔끔한 아이콘"
         }
+      },
+      "height": {
+        "title": "바 높이",
+        "desc": "바 높이를 백분율로 설정"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "라이트",
         "dark": "다크",
         "fixed": "선택한 색상 테마에 의해 고정됩니다. 모드를 전환하려면 Matugen을 선택하세요"
+      },
+      "animated": {
+        "title": "움직이는 배경화면",
+        "desc": "동영상 배경(mp4, webm…)을 재생합니다. 끄면 한 장면으로 멈춥니다",
+        "covered": {
+          "title": "창 뒤에서 일시정지",
+          "desc": "해당 모니터의 작업 공간에 창이 열려 있으면 멈춥니다"
+        },
+        "battery": {
+          "title": "배터리 사용 시 일시정지",
+          "desc": "노트북이 전원에 연결되지 않으면 멈춥니다"
+        },
+        "optimize": {
+          "title": "동영상 최적화",
+          "desc": "화면 크기의 가벼운 사본(최대 30fps, 무음)을 만들어 재생합니다"
+        }
+      },
+      "otaku": {
+        "title": "오타쿠 모드",
+        "desc": "나카노 미쿠 배경, 다른 글꼴, 더 부드러운 모서리. 켤 때 내려받고, 끄면 원래대로 돌아갑니다",
+        "working": "작업 중…"
+      },
+      "auto_wallpaper": {
+        "title": "자동 배경 바꾸기",
+        "desc": "가끔 배경 폴더에서 무작위 이미지를 고릅니다",
+        "off": "끔",
+        "m15": "15분마다",
+        "m30": "30분마다",
+        "h1": "1시간마다",
+        "h3": "3시간마다"
       }
     },
     "file_picker": {
@@ -841,21 +1023,22 @@
         "over0": "Over0",
         "over1": "Over1",
         "over2": "Over2",
-        "blue": "Blue",
-        "lavender": "Lavender",
-        "sapphire": "Sapphire",
-        "sky": "Sky",
-        "teal": "Teal",
-        "green": "Green",
-        "yellow": "Yellow",
-        "peach": "Peach",
-        "maroon": "Maroon",
-        "red": "Red",
-        "mauve": "Mauve",
-        "pink": "Pink",
-        "flamingo": "Flamingo",
-        "rosewater": "Rosewater"
-      }
+        "blue": "파랑",
+        "lavender": "라벤더",
+        "sapphire": "사파이어",
+        "sky": "하늘색",
+        "teal": "청록",
+        "green": "초록",
+        "yellow": "노랑",
+        "peach": "복숭아",
+        "maroon": "고동색",
+        "red": "빨강",
+        "mauve": "연보라",
+        "pink": "분홍",
+        "flamingo": "플라밍고",
+        "rosewater": "장밋빛"
+      },
+      "edit_title": "사용자 테마 편집"
     },
     "wellbeing": {
       "desktop": "데스크톱",
@@ -903,6 +1086,7 @@
         "excluded_apps": "제외된 앱",
         "excluded_apps_desc": "앞으로 전체 사용량 집계에서 제외할 앱을 지정합니다",
         "overall_limit_desc": "총 화면 시간이 이 값에 도달하면 알림",
+        "add_app": "앱 추가",
         "no_limits": "설정된 앱 제한이 없습니다",
         "no_excluded": "제외된 앱이 없습니다",
         "picker_search": "앱 검색...",
@@ -910,6 +1094,18 @@
         "picker_apply": "적용",
         "picker_cancel": "취소"
       },
+      "day": "일",
+      "week": "주",
+      "screen_time": "화면 사용 시간",
+      "less_than_prev": "전날보다 {time} 적음",
+      "more_than_prev": "전날보다 {time} 많음",
+      "same_as_prev": "전날과 같음",
+      "limit_progress": "하루 한도 {limit} 중 {used}",
+      "limit_reached": "하루 한도 {limit}에 도달했습니다",
+      "peak_hour": "최다 사용 시간",
+      "week_total": "주간 합계",
+      "less": "적음",
+      "more": "많음",
       "notify": {
         "title": "디지털 웰빙",
         "overall_reached": "전체 일일 한도에 도달했습니다",
@@ -1004,7 +1200,8 @@
         "shuffle": "앱 셔플",
         "empty": "독에 구성된 애플리케이션이 없습니다",
         "enter_edit": "편집 모드 시작",
-        "exit_edit": "편집 모드 종료"
+        "exit_edit": "편집 모드 종료",
+        "desc": "도크에 표시할 앱 설정 및 정렬"
       },
       "picker": {
         "search": "앱 검색...",
@@ -1064,7 +1261,11 @@
         "workspace": "활성 작업 공간만"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "새 창",
+        "pin": "도크에 고정",
+        "unpin": "도크에서 제거",
+        "untitled": "Untitled",
+        "quit_fully": "완전히 종료"
       },
       "background": {
         "title": "앱 뒤에 배경 그리기",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "설정 검색...",
       "prompt": "설정을 검색하려면 입력하세요...",
-      "no_results": "설정을 찾을 수 없습니다"
+      "no_results": "설정을 찾을 수 없습니다",
+      "results": "검색 결과"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "방해 금지 시간",
         "desc": "이 시간에는 긴급하지 않은 알림을 보류합니다. 심각한 정부 경보, 뇌우, 결빙 알림은 계속 전달됩니다",
+        "range": {
+          "title": "방해 금지 시간",
+          "desc": "손잡이를 끌어 알림을 보류할 시간을 정하세요"
+        },
         "start": {
           "title": "방해 금지 시작",
           "desc": "현지 시각, 0부터 23까지"
@@ -1196,6 +1402,56 @@
           "desc": "대기질이 나쁠 것으로 예보되어 있습니다"
         }
       }
+    },
+    "autostart": {
+      "add_button": "프로그램 추가",
+      "browse_file": "파일 찾기",
+      "condition_ac_only": "전원 연결 시에만",
+      "condition_always": "항상",
+      "condition_battery_only": "배터리에서만",
+      "condition_label": "실행 조건",
+      "condition_multi_monitor": "모니터가 여러 개일 때만",
+      "count_desc": "시작할 때 실행할 개수",
+      "count_label": "실행 횟수",
+      "delay_desc": "실행 전 대기 시간(초)",
+      "delay_label": "시작 지연",
+      "delay_unit": "초",
+      "delete": "삭제",
+      "desc": "로그인할 때 실행되는 프로그램, 바이너리, 스크립트 관리",
+      "empty_desc": "'프로그램 추가'를 눌러 명령, 파일, 지연, 반복을 지정하세요.",
+      "empty_title": "시작 프로그램 없음",
+      "exec_label": "실행할 명령",
+      "exec_placeholder": "바이너리 경로 또는 옵션을 포함한 이름 (예: discord --start-minimized)",
+      "master_switch": {
+        "desc": "로그인할 때 시작 프로그램 목록 실행",
+        "title": "자동 시작 켜기"
+      },
+      "name_label": "이름",
+      "name_placeholder": "예: Discord, Telegram, 스크립트",
+      "no_log": "로그가 비어 있습니다",
+      "repeat_delay_desc": "반복 사이 지연",
+      "repeat_delay_label": "반복 간격",
+      "restart_crash_desc": "실패하면 서비스를 자동으로 다시 시작",
+      "restart_crash_label": "비정상 종료 시 다시 시작",
+      "run_now": "지금 실행",
+      "silent_desc": "포커스를 뺏지 않고 뒤에서 창 열기",
+      "silent_label": "조용히 시작",
+      "status_failed": "실패",
+      "status_idle": "비활성",
+      "status_running": "실행 중",
+      "status_success": "완료",
+      "title": "자동 시작",
+      "toggle": "켜기 / 끄기",
+      "view_log": "로그",
+      "workspace_default": "기본값",
+      "workspace_label": "작업 공간"
+    },
+    "reset": {
+      "button": "이 페이지 초기화",
+      "done": "페이지를 초기화했습니다",
+      "undo": "실행 취소",
+      "already": "이미 기본값입니다",
+      "failed": "기본 설정을 읽지 못했습니다"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "배터리 잔량이 {pct}%입니다. 충전기를 연결해 주세요.",
       "critical_title": "배터리 위험",
       "critical_body": "배터리 잔량이 {pct}%입니다. 지금 바로 충전기를 연결하세요."
+    },
+    "network": {
+      "gone_title": "인터넷이 끊겼습니다",
+      "gone_body": "네트워크에는 연결됐지만 인터넷이 안 됩니다. 돌아오면 알려 드릴게요.",
+      "back_title": "인터넷이 돌아왔습니다",
+      "back_min": "{n}분 동안 끊겼습니다.",
+      "back_sec": "{n}초 동안 끊겼습니다."
+    },
+    "device_battery": {
+      "unnamed": "내 장치",
+      "low_title": "{name}: 배터리 부족 ({pct} %)",
+      "low_body": "도중에 꺼지지 않도록 곧 충전하세요."
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "현재 버전: v{local}. 클릭하면 변경 사항을 보고 업데이트할 수 있습니다."
     }
   },
+  "vista": {
+    "search": "입력하여 창 찾기",
+    "empty": "열린 창이 없습니다",
+    "no_match": "일치하는 창이 없습니다"
+  },
   "polkit": {
     "title": "인증 필요",
     "default_message": "한 애플리케이션이 관리자 권한을 요청하고 있습니다.",
     "default_description": "이 작업을 관리자 권한으로 실행하려면 인증이 필요합니다.",
     "password_placeholder": "비밀번호",
-    "error_failed": "인증에 실패했습니다. 다시 시도해 주세요."
+    "error_failed": "인증에 실패했습니다. 다시 시도해 주세요.",
+    "enter_password": "계속하려면 비밀번호를 입력하세요.",
+    "task": {
+      "time": "자동 시간 켜기",
+      "bluetooth": "Bluetooth 켜기",
+      "boot": "시작을 느리게 하는 서비스 제거",
+      "updates_lock": "업데이트 막힘 풀기",
+      "disk": "디스크 공간 확보",
+      "android": "게임용 Android 준비",
+      "install": "프로그램 설치 또는 업데이트",
+      "remove": "프로그램 제거",
+      "firewall": "앱을 방화벽에서 허용",
+      "vortex": "Vortexine's OS 설정 변경",
+      "generic": "시스템 변경"
+    }
   },
   "applauncher": {
     "search": "검색",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "파일 검색 또는 경로 입력...",
     "tab_emojis": "이모지",
     "placeholder_emojis": "이모지 검색 또는 키워드 입력...",
+    "nothing_found": "여기에는 없습니다. Tab으로 다른 탭을 검색하세요",
     "search_run": "{provider}에서 검색",
-    "search_hint": "입력하여 {provider}에서 검색"
+    "search_hint": "입력하여 {provider}에서 검색",
+    "calc_result": "계산 결과 (Enter로 복사)",
+    "command_hint": "실행할 명령을 입력하세요",
+    "command_run": "명령 실행: {cmd}",
+    "no_emojis_found": "이모지를 찾을 수 없습니다",
+    "calc_currency": "오늘 환율 (Enter로 복사)",
+    "calc_currency_loading": "환율 확인 중…",
+    "calc_currency_offline": "환율 없음: 인터넷 연결을 확인하세요",
+    "close_verbs": "닫기, 닫아, 종료",
+    "setting_open": "Ctrl+Enter: 열기",
+    "close_app": "{app} 닫기",
+    "close_one": "완전히 종료합니다 · {titulos}",
+    "close_many": "창 {n}개까지 완전히 종료합니다: {titulos}",
+    "close_none": "“{nombre}”(이)라는 이름으로 열린 것이 없습니다"
+  },
+  "atajos": {
+    "titulo": "키보드 단축키",
+    "subtitulo": "Super는 Windows 키입니다. 이 목록은 Super + F1로 엽니다.",
+    "buscar": "검색: 캡처, 창, Wi-Fi…",
+    "ninguno": "'{q}'가 포함된 단축키가 없습니다",
+    "tecla": {
+      "espacio": "Space",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "왼쪽 클릭",
+      "clic_der": "오른쪽 클릭",
+      "rueda": "휠"
+    },
+    "basico": "기본",
+    "abrir_apps": "앱 열기 (Super 누르기)",
+    "cerrar_ventana": "창 닫기",
+    "terminal": "터미널",
+    "archivos": "파일",
+    "navegador": "브라우저 (Vortex Web)",
+    "tienda": "Vortexine's Shop: 앱 설치",
+    "ajustes": "설정",
+    "hoja": "이 단축키 목록",
+    "ventanas": "창",
+    "cambiar_ventana": "창 전환",
+    "vista": "모든 창과 데스크톱 보기",
+    "ventana_lado": "옆 창으로 이동",
+    "maximizar": "마우스 아래 창 최대화 (다시: 복원)",
+    "pantalla_completa": "전체 화면",
+    "flotante": "떠 있는 창 또는 타일 창",
+    "mover_raton": "마우스로 창 이동",
+    "tamano_raton": "마우스로 크기 조절",
+    "tamano_teclado": "키보드로 크기 조절",
+    "fijar": "모든 데스크톱에 창 고정",
+    "reabrir": "마지막으로 닫은 앱 다시 열기",
+    "escritorios": "데스크톱",
+    "ir_escritorio": "데스크톱 1~10으로 이동",
+    "mandar_escritorio": "창을 해당 데스크톱으로 보내기",
+    "escritorio_vecino": "이전 또는 다음 데스크톱",
+    "escritorio_rueda": "휠로 데스크톱 전환",
+    "escritorio_rapido": "빠른 데스크톱 (표시/숨김)",
+    "paneles": "패널",
+    "internet": "인터넷과 Wi-Fi",
+    "volumen": "볼륨과 스피커",
+    "notificaciones": "알림",
+    "calendario": "달력, 시계, 날씨",
+    "portapapeles": "클립보드 (복사한 내용)",
+    "emojis": "이모지",
+    "fondos": "배경화면",
+    "musica": "음악",
+    "juegos": "내 게임 (Steam, Heroic 등)",
+    "apagar": "종료, 다시 시작, 잠금, 로그아웃",
+    "capturas": "스크린샷",
+    "capturar_zona": "영역 캡처 (복사하고 사진 폴더에 저장)",
+    "capturar_pantalla": "화면 캡처",
+    "capturar_ventana": "창 캡처",
+    "capturar_editar": "캡처 후 편집",
+    "copiar_texto": "화면 일부의 글자 복사",
+    "traducir": "선택 영역 번역 (로컬 AI)",
+    "dictar": "받아쓰기: 말하면 글자가 입력됩니다 (다시: 중지)",
+    "grabar": "화면 녹화 (다시: 중지)",
+    "tomar_color": "화면에서 색상 추출",
+    "vortexine": "Vortexine's",
+    "modo_juego": "게임 모드",
+    "monitor": "시스템 모니터 (작업 관리자처럼)",
+    "miku": "음성 도우미 Miku",
+    "claude": "Claude",
+    "bloquear": "잠금",
+    "dormir": "절전",
+    "barra": "바 숨기기/표시",
+    "reiniciar_shell": "멈추면 셸 다시 시작",
+    "cambiar_bocinas": "스피커와 헤드폰 전환",
+    "captura_larga": "긴 캡처: 페이지를 자동으로 스크롤 (Esc 또는 클릭으로 중지)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "비행기 모드",
+    "on": "켜짐",
+    "off": "꺼짐"
+  },
+  "bar": {
+    "on": "켬",
+    "off": "끔",
+    "headphones": "헤드폰"
   },
   "calendar": {
     "loading": "불러오는 중...",
@@ -1254,6 +1640,13 @@
       "fr": "금",
       "sa": "토",
       "su": "일"
+    },
+    "performance": {
+      "title": "성능 패널",
+      "cpu": "프로세서",
+      "ram": "메모리",
+      "temp": "온도",
+      "disk": "디스크"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "지우기",
     "empty": "결과가 없습니다",
     "recent": "최근",
-    "pinned": "고정됨"
+    "pinned": "고정됨",
+    "undo_hint": "삭제됨 · Ctrl+Z로 되돌리기"
   },
   "lock": {
     "status": {
       "locked": "잠김",
       "access_denied": "접근이 거부되었습니다",
       "authenticating": "인증 중...",
-      "enter_pin": "PIN 입력"
+      "enter_pin": "PIN 입력",
+      "too_many_attempts": "시도 횟수가 너무 많습니다",
+      "no_answer": "시스템이 응답하지 않았습니다. Enter를 눌러 다시 시도하세요.",
+      "pam_error": "비밀번호를 확인할 수 없습니다. 다시 시도하세요.",
+      "caps_lock": "Caps Lock이 켜져 있습니다"
+    },
+    "error": {
+      "title": "화면을 잠글 수 없습니다",
+      "body": "세션이 아직 열려 있습니다. 다시 시도하거나 로그아웃하세요."
     },
     "fingerprint": {
       "ready": "센서를 터치하세요",
       "not_recognized": "지문을 인식하지 못했습니다",
-      "recognized": "지문이 인식되었습니다"
+      "recognized": "지문이 인식되었습니다",
+      "blocked": "지문 꺼짐"
     },
     "power": {
       "suspend": "절전",
@@ -1335,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "재생 중인 항목 없음",
+    "nothing_playing": "재생 없음",
     "loading": "불러오는 중...",
     "by_artist": "{artist}",
     "unknown_artist": "알 수 없는 아티스트",
+    "unknown_track": "알 수 없는 곡",
     "speaker": "스피커",
     "via_source": "{source} 경유",
     "offline": "오프라인",
@@ -1347,7 +1751,10 @@
       "apply": "적용",
       "saved": "저장됨",
       "dynamic": "다이내믹",
-      "dynamic_active": "사운드에 맞춰 조정하는 중"
+      "dynamic_active": "사운드에 맞춰 조정하는 중",
+      "freq_hint": "클릭: 주파수 입력 · 휠: 조절 · 오른쪽 클릭: 밴드 삭제",
+      "add_band": "밴드 추가 (최대 16)",
+      "remove_band": "이 밴드 삭제"
     },
     "audio": {
       "title": "오디오",
@@ -1383,7 +1790,8 @@
     "searching_lyrics": "가사 검색 중...",
     "no_lyrics": "가사를 찾을 수 없음",
     "select_local_file": "로컬 파일 선택",
-    "lyrics": "가사"
+    "lyrics": "가사",
+    "open_player": "▶ Vortex Player 열기"
   },
   "network": {
     "tabs": {
@@ -1392,10 +1800,14 @@
       "bluetooth": "블루투스"
     },
     "status": {
+      "wrong_password": "잘못된 비밀번호",
+      "enterprise": "이 네트워크는 사용자 이름과 비밀번호가 필요합니다. 터미널에서 'nmtui'로 한 번 설정한 뒤 여기서 연결하세요.",
       "no_ip": "IP 없음",
       "unknown": "알 수 없음",
       "calculating": "계산 중...",
       "open": "개방형",
+      "secure": "보안",
+      "enterprise_type": "기업용",
       "current_device": "현재 장치",
       "powering_on": "켜는 중...",
       "powering_off": "끄는 중...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "페어링 해제",
+      "share_qr": "공유 (QR)",
       "scan": "검색",
-      "sign_in": "로그인"
+      "sign_in": "로그인",
+      "forget": "저장 안 함",
+      "forget_confirm": "지울까요?",
+      "forget_connected": "연결을 끊을까요?"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "시스템",
         "action": "동작"
       },
+      "update": {
+        "fallback_summary": "업데이트가 있습니다",
+        "fallback_body": "Serpantinum 새 버전이 있습니다."
+      },
       "weather": {
         "fallback_summary": "날씨 정보",
         "fallback_body": "상세 데이터가 없습니다.",
@@ -1429,8 +1849,27 @@
         "badge": "스크린샷",
         "fallback_summary": "화면 캡처됨",
         "click_to_open": "클릭하면 스크린샷 폴더가 열립니다"
+      },
+      "battery": {
+        "title": "배터리"
       }
-    }
+    },
+    "urgent": "긴급",
+    "focus": {
+      "one": "집중하는 동안 알림 1개가 도착했습니다",
+      "many": "집중하는 동안 알림 %1개가 도착했습니다",
+      "where": "알림 패널에 있습니다."
+    },
+    "sharing": {
+      "one": "화면 공유 중 알림 1개가 도착했습니다",
+      "many": "화면 공유 중 알림 %1개가 도착했습니다"
+    },
+    "game": {
+      "one": "게임하는 동안 알림 1개가 왔습니다",
+      "many": "게임하는 동안 알림 %1개가 왔습니다",
+      "open": "눌러서 확인하세요."
+    },
+    "reply": "답장…"
   },
   "quickactions": {
     "systemusage": {
@@ -1476,14 +1915,17 @@
       }
     },
     "draw": {
+      "hex": "Hex",
       "notification": {
         "app_name": "DrawAction",
-        "saved_title": "Drawing saved",
-        "copied_title": "Drawing copied",
-        "copied_body": "Drawing copied to clipboard",
-        "failed_title": "Export failed",
-        "failed_body": "Could not save drawing"
-      }
+        "saved_title": "그림을 저장했습니다",
+        "copied_title": "그림을 복사했습니다",
+        "copied_body": "그림을 클립보드에 복사했습니다",
+        "failed_title": "내보내기 실패",
+        "failed_body": "그림을 저장할 수 없습니다"
+      },
+      "palette": "팔레트",
+      "palette_default": "기본"
     },
     "notes": {
       "title": "메모",
@@ -1582,6 +2024,16 @@
       "ocr_uncertain_title": "텍스트를 복사했지만 부정확할 수 있습니다",
       "ocr_language_hint": "텍스트가 설치되지 않은 언어일 수 있습니다. 스크린샷 설정에서 언어를 추가하세요.",
       "ocr_open_settings": "설정 열기"
+    },
+    "long": {
+      "title": "긴 스크린샷",
+      "done": "복사했습니다. 사진/Capturas에도 저장했습니다.",
+      "not_scrolled": "스크롤할 내용이 없어 보이는 부분을 저장했습니다.",
+      "stopped": "직접 중지했습니다. 거기까지 저장했습니다.",
+      "limit": "최대 높이에 도달했습니다. 거기까지 저장했습니다.",
+      "cut": "더 이어 붙일 수 없어 잘 된 부분을 저장했습니다.",
+      "not_saved": "복사했지만 디스크에 저장하지 못했습니다.",
+      "failed": "긴 스크린샷을 찍지 못했습니다."
     }
   },
   "start": {
@@ -1623,6 +2075,15 @@
       "system_name": "시스템",
       "hibernate_error_title": "최대 절전 모드를 사용할 수 없음",
       "hibernate_error_body": "이 시스템에서는 최대 절전 모드를 사용할 수 없습니다. 스왑 설정을 확인해 주세요."
+    },
+    "tiles": {
+      "night_light": "야간 조명",
+      "caffeine": "카페인",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "비행기 모드",
+      "on": "켜짐",
+      "off": "꺼짐"
     }
   },
   "volumepopup": {
@@ -1631,10 +2092,22 @@
     "master_output_volume": "마스터 출력 볼륨",
     "no_active_streams": "활성 스트림 없음",
     "active_default": "현재 기본 장치",
+    "unknown_device": "알 수 없는 기기",
+    "unknown_app": "알 수 없는 앱",
+    "audio_stream": "오디오 스트림",
     "tabs": {
       "outputs": "출력",
       "inputs": "입력",
       "streams": "스트림"
+    },
+    "salida": {
+      "bocinas": "스피커",
+      "audifonos": "헤드폰",
+      "pantalla": "화면",
+      "unica": "오디오 출력이 이것뿐입니다",
+      "ninguna": "오디오 출력이 없습니다",
+      "fallo": "오디오 출력을 바꿀 수 없습니다",
+      "sin_sonido": "사운드 시스템이 응답하지 않습니다"
     }
   },
   "wallpaper": {
@@ -1661,7 +2134,8 @@
       "blue": "파랑",
       "purple": "보라",
       "pink": "분홍",
-      "monochrome": "흑백"
+      "monochrome": "흑백",
+      "history": "기록"
     }
   },
   "weather": {
@@ -1770,7 +2244,8 @@
       "github": "Github",
       "time": "시간",
       "notes": "메모",
-      "text": "텍스트"
+      "text": "텍스트",
+      "html": "HTML"
     },
     "variants": {
       "digital": "디지털",
@@ -1787,10 +2262,11 @@
       "material": "머티리얼",
       "materialAnalog": "머티리얼 아날로그",
       "lockscreen": "잠금 화면",
-      "stretched": "Stretched",
+      "stretched": "늘이기",
       "lumen": "루멘",
       "lyrics": "가사",
-      "simpleLyrics": "단순 가사"
+      "simpleLyrics": "단순 가사",
+      "circle": "원"
     },
     "presets": {
       "minimal": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "줄 수",
       "lyricsAlignment": "정렬",
+      "usageStyle": "스타일",
+      "lineThickness": "두께",
+      "visualizerStyle": "비주얼라이저 스타일",
+      "hideText": "텍스트 숨기기",
       "textContent": "텍스트"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "가운데",
       "right": "오른쪽"
     },
+    "style": {
+      "wave": "파동",
+      "circle": "원"
+    },
     "notes": {
       "empty": "아직 메모가 없습니다"
     },
     "text": {
       "placeholder": "텍스트 입력"
+    },
+    "user": {
+      "lock": "잠금"
+    },
+    "battery": {
+      "none": "배터리 없음",
+      "ac": "전원 연결됨"
+    },
+    "keybinds": {
+      "name": "키보드 단축키",
+      "desc": "Vortexine's OS의 모든 단축키 (Super+F1)"
+    },
+    "juegos": {
+      "name": "내 게임",
+      "desc": "Steam, Heroic 등 게임을 표지와 함께 (Super+Shift+G)",
+      "short": "게임 라이브러리"
+    },
+    "htmlwidgets": {
+      "name": "HTML 위젯",
+      "desc": "간단한 HTML로 나만의 데스크톱 위젯을 만들고 실시간 미리보기"
+    },
+    "minecraft": {
+      "name": "Minecraft 모드",
+      "desc": "Modrinth와 CurseForge 모드를 Prism, TLauncher 또는 아무 Minecraft 폴더에 설치"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "복원 지점: 문제가 생기면 이전 Hyprland, 테마, 바, 위젯으로 되돌리기"
+    },
+    "novedades": {
+      "name": "새 소식",
+      "desc": "Vortexine's OS 최신 버전의 새로운 점"
+    },
+    "arreglar": {
+      "name": "뭔가 작동하지 않음",
+      "desc": "소리, 인터넷, Wi-Fi, Bluetooth, 디스크, 시간을 점검하고 고칩니다"
+    },
+    "onedrive": {
+      "desc": "OneDrive 파일을 폴더로 (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "메트로놈과 조율기",
+      "desc": "템포, 박자, 탭. 목소리나 악기 조율 (계이름, 기타)",
+      "short": "메트로놈"
+    },
+    "apps_abiertas": {
+      "title": "열린 앱",
+      "empty": "없음",
+      "close": "닫기",
+      "go": "이동"
+    },
+    "estudio": {
+      "name": "공부 타이머",
+      "desc": "뽀모도로: 휴식이 있는 공부 블록, 공부 중에는 알림 없음",
+      "short": "공부"
+    },
+    "buscaminas": {
+      "name": "하드코어 지뢰찾기",
+      "desc": "기록, 3BV/s, 고난도 모드가 있는 지뢰찾기: 안개, 시간 제한, 깃발 없음"
+    },
+    "notas": {
+      "save_failed": "저장 안 됨: 디스크가 가득 찼나요?",
+      "name": "빠른 메모",
+      "desc": "바로 적어 두세요. 자동 저장됩니다 (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "할 일",
+      "desc": "Obsidian에서 가져온 날짜 있는 과제와 할 일. 하루 전에 알려 줍니다",
+      "short": "할 일"
+    },
+    "broken": {
+      "title": "이 패널을 열 수 없습니다",
+      "body": "파일 중 하나가 손상되었습니다. 터미널에서 «vortex actualizar»를 실행해 복구하세요."
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "데몬이 이미 실행 중입니다. 종료합니다...",
     "shutting_down": "serpantinum 데몬을 종료하는 중...",
     "launching": "serpantinum 데몬을 시작하는 중...",
+    "crashed": "Vortexine's 데스크톱이 연속으로 여러 번 중단되었습니다. 다시 열려면 Ctrl+Super+Alt+R을 누르세요.",
     "cli": {
       "usage": "사용법: serpantinumd <명령> [옵션...]",
       "description": "serpantinum 데스크톱 셸의 백그라운드 서비스 데몬입니다.",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "시스템 패키지를 동기화하고 업데이트하는 중 (pacman -syyu)...",
+      "enabling_copr": "COPR 저장소 {repo} 활성화 중...",
+      "enabling_terra": "Terra 저장소 활성화 중...",
+      "enabling_repo": "{repo} 저장소 활성화 중...",
       "all_installed": "-> 모든 패키지가 이미 설치되어 있습니다! 패키지 다운로드 단계를 건너뜁니다.",
       "missing_count": "-> 설치할 패키지 {count}개를 찾았습니다.",
       "installing_title": "시스템 패키지와 의존성을 설치하는 중...",
       "installing_pkg": "{pkg} 설치 중...",
       "install_ok": "{pkg} 설치 완료",
-      "install_failed": "{pkg} 설치 실패"
+      "install_failed": "{pkg} 설치 실패",
+      "quickshell_outdated": "Quickshell {version}이 너무 오래됐습니다. {minimum} 이상이 필요합니다. 업데이트 중...",
+      "quickshell_still_old": "Quickshell이 아직 {minimum}보다 오래됐습니다. 직접 업데이트하지 않으면 설정이 열리지 않습니다."
+    },
+    "ski": {
+      "installing": "Ski 파일 관리자 설치 중...",
+      "up_to_date": "-> Ski {version}은 이미 설치되어 있습니다.",
+      "installed": "Ski {version} 설치 완료",
+      "install_failed": "Ski 설치 실패",
+      "download_failed": "Ski를 내려받을 수 없어 건너뜁니다. 나중에 github.com/ilyamiro/Ski에서 설치할 수 있습니다.",
+      "checksum_failed": "Ski 체크섬이 맞지 않아 건너뜁니다.",
+      "unsupported_arch": "Ski 미리 빌드된 패키지는 x86_64용만 있어 건너뜁니다."
+    },
+    "audio": {
+      "installing": "Serpantinum 오디오 엔진 설치 중...",
+      "up_to_date": "-> Serpantinum 오디오 엔진 {version}은 이미 설치되어 있습니다.",
+      "installed": "Serpantinum 오디오 엔진 {version} 설치 완료",
+      "building": "이 시스템용 엔진이 없어 소스에서 빌드합니다...",
+      "install_failed": "Serpantinum 오디오 엔진 설치 실패. github.com/ilyamiro/serpantinum-audio에서 설치해야 이퀄라이저가 작동합니다.",
+      "download_failed": "오디오 엔진을 내려받을 수 없어 건너뜁니다. 나중에 github.com/ilyamiro/serpantinum-audio에서 설치할 수 있습니다.",
+      "checksum_failed": "오디오 엔진 체크섬이 맞지 않아 건너뜁니다."
     },
     "deploy": {
       "configuring_sddm": "SDDM 디스플레이 관리자를 설정하는 중...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "Xorg를 찾을 수 없어 SDDM에 {compositor}을(를) 사용합니다.",
       "sddm_no_backend": "/usr/local/bin, /usr/bin, /bin에서 Xorg와 로그인 화면용으로 지원되는 Wayland 컴포지터(kwin_wayland/weston)를 모두 찾을 수 없습니다.",
       "sddm_skipped": "SDDM 설정을 건너뜁니다. 사용 가능한 디스플레이 서버 또는 로그인 컴포지터를 찾을 수 없습니다. 현재 디스플레이 매니저는 변경되지 않습니다."
+    },
+    "gamma": {
+      "installing": "Serpantinum 블루라이트 필터 설치 중...",
+      "up_to_date": "-> Serpantinum 블루라이트 필터 {version}은 이미 설치되어 있습니다.",
+      "installed": "Serpantinum 블루라이트 필터 {version} 설치 완료",
+      "install_failed": "블루라이트 필터 설치 실패. github.com/ilyamiro/serpantinum-gamma에서 설치해야 작동합니다.",
+      "download_failed": "블루라이트 필터를 내려받을 수 없어 건너뜁니다. 나중에 github.com/ilyamiro/serpantinum-gamma에서 설치할 수 있습니다.",
+      "checksum_failed": "블루라이트 필터 체크섬이 맞지 않아 건너뜁니다.",
+      "unsupported_arch": "필터 미리 빌드된 패키지는 x86_64용만 있어 건너뜁니다."
+    },
+    "core": {
+      "installing": "Serpantinum 핵심 서비스 설치 중...",
+      "up_to_date": "-> Serpantinum 핵심 서비스 {version}은 이미 설치되어 있습니다.",
+      "installed": "Serpantinum 핵심 서비스 {version} 설치 완료",
+      "install_failed": "핵심 서비스 설치 실패. github.com/ilyamiro/serpantinum-core에서 설치해야 시스템 사용량, 잠금 키 표시, 클립보드가 작동합니다.",
+      "download_failed": "핵심 서비스를 내려받을 수 없어 건너뜁니다. 나중에 github.com/ilyamiro/serpantinum-core에서 설치할 수 있습니다.",
+      "checksum_failed": "핵심 서비스 체크섬이 맞지 않아 건너뜁니다.",
+      "unsupported_arch": "핵심 서비스 미리 빌드된 패키지는 x86_64용만 있어 건너뜁니다."
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "끄면 붙여넣기 후 원래 클립보드 내용이 복원됩니다"
   },
   "datetime": {
-    "full_date": "MMMM d일 dddd"
+    "full_date": "MMMM d일 dddd",
+    "just_now": "방금",
+    "minutes_ago": "{mins}분 전",
+    "yesterday": "어제 {time}"
+  },
+  "common": {
+    "select": "선택..."
+  },
+  "config": {
+    "save_failed_title": "설정이 저장되지 않았습니다",
+    "save_failed_body": "디스크에 공간이 있는지 확인하세요. 이전 설정은 그대로 저장되어 있습니다.",
+    "damaged_title": "설정이 손상되어 있었습니다",
+    "damaged_restored": "지난 로그인의 설정을 복구했습니다.",
+    "damaged_default": "사본이 없어 초기 설정으로 돌아갔습니다. 손상된 파일은 settings.json.danado에 있습니다."
+  },
+  "errors": {
+    "missing_vortex": "vortex 명령이 없습니다.",
+    "missing_otaku": "vortex-otaku 명령이 없습니다. Vortex 폴더에서: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "도우미가 없습니다 (vortex-miku 패키지). Vortex 폴더에서: cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2186,5 +2803,373 @@
       "today": "오늘은 안개. 최고 {max}, 최저 {min}.",
       "tomorrow": "내일은 안개. 최고 {max}, 최저 {min}."
     }
+  },
+  "juegos": {
+    "title": "내 게임",
+    "count": "게임 {n}개",
+    "count_one": "게임 1개",
+    "loading": "게임을 찾는 중…",
+    "search": "게임 검색…",
+    "empty": "아직 게임이 없습니다. Steam이나 Heroic(또는 스토어의 Flatpak)으로 설치하면 여기에 나타납니다.",
+    "no_match": "일치하는 게임이 없습니다.",
+    "minutes": "{n}분",
+    "hours": "{n}시간",
+    "hours_minutes": "{h}시간 {m}분",
+    "this_week": "이번 주 {t}",
+    "all_this_week": "이번 주 전체",
+    "week_total": "이번 주에 {t} 플레이했습니다",
+    "history": "플레이 시간",
+    "last_today": "오늘 플레이함",
+    "last_yesterday": "어제 플레이함",
+    "last_days": "{n}일 전 플레이함",
+    "last_date": "{d}에 플레이함",
+    "unnamed": "이름 없는 게임"
+  },
+  "htmlwidgets": {
+    "title": "HTML 위젯",
+    "intro": "간단한 HTML로 데스크톱 위젯을 만드세요. 저장하면 알아서 갱신됩니다.",
+    "saved": "저장됨: 바탕화면의 위젯이 이미 갱신되었습니다.",
+    "created": "새 위젯입니다. 편집한 뒤 '바탕화면에 놓기'를 누르세요.",
+    "placed": "완료: 화면 가운데에 있습니다. '위젯 편집'에서 옮기거나 크기를 바꾸세요.",
+    "new": "새 위젯",
+    "none": "아직 없음: '새 위젯'을 누르세요.",
+    "preview": "미리보기",
+    "save": "저장",
+    "place": "바탕화면에 놓기",
+    "file": "파일: {f}",
+    "empty_widget": "런처 → 'HTML 위젯'에서 만드세요",
+    "cheatsheet": "<b>사용 가능한 것</b><br>&lt;h1&gt;…&lt;h6&gt; 제목<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/경로/이미지.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; 링크<br><br><b>자동으로 채워짐</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>JavaScript 없음: 메모리를 거의 쓰지 않습니다. Ctrl+S로 저장합니다."
+  },
+  "minecraft": {
+    "title": "Minecraft 모드",
+    "intro": "먼저 Minecraft를 고르세요. 런처마다 폴더가 다릅니다.",
+    "install_to": "설치 위치:",
+    "other_folder": "다른 폴더…",
+    "no_instances": "Minecraft를 찾을 수 없습니다. 런처를 한 번 열거나 '다른 폴더…'로 추가하세요.",
+    "search_placeholder": "Modrinth 검색: sodium, create, jei…",
+    "version": "버전",
+    "any_loader": "모든 로더",
+    "mods": "모드",
+    "resourcepacks": "리소스 팩",
+    "shaders": "셰이더",
+    "no_results": "이 버전에는 없습니다. 다른 단어나 버전으로 해 보세요.",
+    "offline": "Modrinth에 연결할 수 없습니다. 인터넷에 연결돼 있나요?",
+    "by": "제작:",
+    "install": "설치",
+    "installing": "설치 중…",
+    "installed": "설치됨",
+    "installed_in": "설치 위치",
+    "error": "실패했습니다.",
+    "cf_title": "1. CurseForge에서 모드 다운로드",
+    "cf_help": "CurseForge는 다른 앱의 설치를 허용하지 않아 브라우저에서 열립니다. 내 버전의 파일을 고르세요. 다운로드 폴더에 들어오면 아래에 나타납니다.",
+    "cf_open": "CurseForge 열기",
+    "cf_downloads": "2. 받은 파일 옮기기:",
+    "cf_empty": "최근 .jar나 .zip이 없습니다. 하나 받으면 여기에 나타납니다.",
+    "move": "거기로 옮기기",
+    "group": {
+      "categories": "카테고리",
+      "features": "기능",
+      "resolutions": "해상도",
+      "performance_impact": "성능 영향"
+    },
+    "no_filters": "필터 없음 (인터넷에 연결돼 있나요?)",
+    "clear_filters": "필터 지우기",
+    "cat": {
+      "adventure": "모험",
+      "cursed": "저주받은",
+      "decoration": "장식",
+      "economy": "경제",
+      "equipment": "장비",
+      "food": "음식",
+      "game-mechanics": "게임 메커니즘",
+      "library": "라이브러리",
+      "magic": "마법",
+      "management": "관리",
+      "minigame": "미니게임",
+      "mobs": "몹",
+      "optimization": "최적화",
+      "social": "소셜",
+      "storage": "저장",
+      "technology": "기술",
+      "transportation": "운송",
+      "utility": "유틸리티",
+      "worldgen": "월드 생성",
+      "combat": "전투",
+      "modded": "모드 적용",
+      "realistic": "사실적",
+      "simplistic": "단순",
+      "themed": "테마",
+      "tweaks": "간단한 수정",
+      "vanilla-like": "바닐라 스타일",
+      "audio": "오디오",
+      "blocks": "블록",
+      "core-shaders": "코어 셰이더",
+      "entities": "개체",
+      "environment": "환경",
+      "fonts": "글꼴",
+      "gui": "GUI",
+      "items": "아이템",
+      "locale": "언어",
+      "models": "모델",
+      "cartoon": "만화풍",
+      "fantasy": "판타지",
+      "semi-realistic": "반사실적",
+      "atmosphere": "대기",
+      "bloom": "블룸",
+      "colored-lighting": "색 있는 조명",
+      "foliage": "나뭇잎",
+      "path-tracing": "패스 트레이싱",
+      "pbr": "PBR",
+      "reflections": "반사",
+      "shadows": "그림자",
+      "high": "높음",
+      "low": "낮음",
+      "medium": "중간",
+      "potato": "저사양 PC",
+      "screenshot": "스크린샷용"
+    }
+  },
+  "restore": {
+    "intro": "데스크톱 복원 지점: 문제가 생기면 이전 상태로 전부 또는 일부를 되돌립니다.",
+    "manual_note": "수동 지점",
+    "created": "지점을 저장했습니다.",
+    "restored": "완료: 해당 지점으로 돌아갔습니다.",
+    "error": "되지 않았습니다.",
+    "note_placeholder": "메모(선택), 예: '바 바꾸기 전'",
+    "create": "지점 만들기",
+    "empty": "아직 지점이 없습니다. 첫 지점을 만드세요. 이제부터는 변경할 때마다 자동으로도 저장됩니다.",
+    "today": "오늘",
+    "yesterday": "어제",
+    "latest": "· 최신",
+    "changed": "변경됨:",
+    "cancel": "취소",
+    "go_back": "되돌리기",
+    "what": "무엇을 이 지점 상태로 되돌릴까요? 현재 상태를 먼저 저장하므로 취소할 수 있습니다.",
+    "hint": "데스크톱이 시작되지 않으면 Ctrl+Alt+F3으로 로그인한 뒤 'vortex emergencia'를 입력하세요.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "바와 테마",
+      "widgets": "위젯",
+      "terminal": "터미널",
+      "apariencia": "앱 모양",
+      "vortex": "Vortexine's",
+      "todo": "전체"
+    },
+    "types": {
+      "manual": "내가 만든 것",
+      "auto": "자동",
+      "inicio": "로그인 시",
+      "actualizar": "업데이트 전",
+      "antes": "되돌리기 전",
+      "volver": "되돌림"
+    }
+  },
+  "novedades": {
+    "title": "새 소식",
+    "empty": "이 버전에는 메모가 없습니다."
+  },
+  "arreglar": {
+    "open_log": "로그와 함께 열기",
+    "report": "보고서 만들기",
+    "report_making": "만드는 중…",
+    "title": "뭔가 안 되나요?",
+    "checking": "컴퓨터 점검 중…",
+    "all_good": "모두 정상으로 보입니다.",
+    "all_good_notes": "모두 작동합니다. 몇 가지 참고 사항이 있습니다.",
+    "one_problem": "문제 1개를 찾았습니다.",
+    "problems": "문제 {n}개를 찾았습니다.",
+    "fix": "고치기",
+    "fixing": "고치는 중…",
+    "close_app": "닫기",
+    "speed_up": "가속",
+    "open": "열기",
+    "again": "다시 점검",
+    "hint": "계속 안 되면 컴퓨터를 다시 시작하면 대부분 해결됩니다."
+  },
+  "onedrive": {
+    "connecting": "연결 중…",
+    "not_connected": "연결 안 됨",
+    "not_mounted": "연결됐지만 폴더를 쓸 수 없습니다",
+    "connected_personal": "연결됨 · 개인 계정",
+    "connected_work": "연결됨 · 회사 또는 학교",
+    "connected": "연결됨",
+    "browser": "브라우저가 열렸습니다. Microsoft 계정으로 로그인하고 '수락'을 누르세요. 개인, 회사, 학교 계정 모두 됩니다.",
+    "browser_install": "먼저 비밀번호를 묻는다면 OneDrive에 필요한 것을 설치하기 위해서입니다(처음 한 번만).",
+    "intro": "OneDrive 파일을 홈 폴더의 일반 폴더 'OneDrive'로 사용합니다. 열고 편집하고 저장하면 알아서 업로드됩니다. 열기 전에는 내려받지 않습니다.",
+    "connect": "OneDrive 연결",
+    "space": "{t} 중 {u} 사용",
+    "open_folder": "폴더 열기",
+    "retry": "다시 시도",
+    "open_web": "웹에서 열기",
+    "shared_title": "누가 뭔가 공유했나요?",
+    "shared_desc": "공유 항목은 폴더에 자동으로 나타나지 않습니다. 웹의 '공유'에서 오른쪽 클릭 후 '내 파일에 바로 가기 추가'를 누르면 OneDrive 폴더에 나타납니다.",
+    "disconnect": "이 컴퓨터에서 OneDrive 연결 해제"
+  },
+  "musica": {
+    "title": "메트로놈과 조율기",
+    "metronome": "메트로놈",
+    "tuner": "조율기",
+    "la440": "라 = 440 Hz",
+    "bpm": "BPM",
+    "stop": "정지",
+    "start": "시작",
+    "tap": "탭",
+    "keeps_playing": "닫아도 계속 울립니다(Esc 또는 ✕). Space로 정지.",
+    "keys": "Space 시작/정지 · ↑↓ ←→ 템포 · T: 박자 탭 · F: 다음 음표",
+    "note_names": "도,도♯,레,레♯,미,파,파♯,솔,솔♯,라,라♯,시",
+    "flat": "낮음",
+    "sharp": "높음",
+    "in_tune": "정확함",
+    "go_up": "조금 올리세요",
+    "go_down": "조금 내리세요",
+    "no_mic": "마이크 소리가 안 들립니다. 볼륨 패널에서 확인하세요.",
+    "sing": "마이크 가까이에서 음을 부르거나 연주하세요.",
+    "fig_quarter": "4분음표",
+    "fig_eighth": "8분음표",
+    "fig_triplet": "셋잇단음표",
+    "fig_sixteenth": "16분음표",
+    "fig_syncopation": "당김음"
+  },
+  "estudio": {
+    "title": "공부 타이머",
+    "subtitle": "휴식을 넣어 블록 단위로 공부하세요. 시간은 바에서 계속 흐릅니다.",
+    "ready": "준비됨",
+    "paused": "일시정지됨",
+    "studying": "공부 중",
+    "resting": "휴식",
+    "start": "시작",
+    "resume": "계속",
+    "pause": "일시정지",
+    "skip_to_break": "지금 휴식",
+    "skip_to_study": "지금 공부",
+    "option": "분 공부 / 휴식",
+    "dnd": "공부 중 알림 끄기",
+    "today_none": "오늘은 아직 공부 블록이 없습니다",
+    "today_one": "오늘: 공부 블록 1개",
+    "today": "오늘: 공부 블록 {n}개",
+    "app": "공부 타이머",
+    "break_title": "쉴 시간입니다",
+    "break_body": "{m}분 쉬세요. 오늘 공부 블록 {n}개.",
+    "long_break_body": "오늘 공부 블록 {n}개. {m}분 쉬세요: 일어나서 물을 마시세요.",
+    "study_title": "다시 공부할 시간",
+    "study_body": "{m}분. 끝나면 바나 패널에서 멈추세요."
+  },
+  "buscaminas": {
+    "title": "하드코어 지뢰찾기",
+    "intro": "첫 클릭은 항상 안전합니다. 그다음은 실력.",
+    "diff": {
+      "facil": "쉬움",
+      "medio": "보통",
+      "experto": "전문가",
+      "tryhard": "하드코어"
+    },
+    "mines_word": "지뢰",
+    "modifiers": "조건:",
+    "mod": {
+      "sin_banderas": "깃발 없음",
+      "contrarreloj": "시간 제한",
+      "niebla": "안개",
+      "muerte_subita": "서든 데스"
+    },
+    "mod_desc": {
+      "sin_banderas": "지뢰를 하나도 표시하지 않고 모두 열기",
+      "contrarreloj": "3BV 클릭당 1초(쉬움·보통은 1.5초): 다 쓰면 패배",
+      "niebla": "숫자는 열고 2.5초 뒤 흐려집니다. 외우세요",
+      "muerte_subita": "지뢰가 없는 곳에 깃발을 꽂으면 바로 패배"
+    },
+    "again": "새 게임 (R)",
+    "stat": {
+      "mines": "지뢰",
+      "time": "시간",
+      "left": "남은 시간",
+      "clicks": "클릭",
+      "efficiency": "효율",
+      "best": "기록",
+      "won": "승리"
+    },
+    "no_flags_hint": "이 모드는 깃발 없음: 나머지를 모두 여세요",
+    "new_record": "신기록!",
+    "won": "%1초 만에 승리",
+    "timeout": "시간 초과. R로 다시",
+    "lost": "펑. R로 다시",
+    "ready": "아무 곳이나 클릭해 시작",
+    "controls": "왼쪽: 열기 · 오른쪽: 깃발 · 숫자 클릭/가운데: 주변 열기 · Space: 깃발/주변 열기 · R: 새 게임 · 1-4: 난이도"
+  },
+  "recordatorios": {
+    "app": "리마인더",
+    "default_title": "리마인더",
+    "body": "런처에서 만든 리마인더",
+    "missed": "{hora} 예정이었습니다. PC가 꺼져 있었습니다.",
+    "snooze": "5분 더",
+    "launcher_desc": "{falta} 알려 드립니다 · Enter로 저장",
+    "none": "리마인더 없음",
+    "none_hint": "'remind me in 20 min to …'를 입력해 만드세요",
+    "list_desc": "{falta} · Enter로 삭제",
+    "saved": "알겠습니다, 알려 드릴게요",
+    "months_short": "1월,2월,3월,4월,5월,6월,7월,8월,9월,10월,11월,12월",
+    "today_at": "오늘 {hora}",
+    "tomorrow_at": "내일 {hora}",
+    "day_after_at": "모레 {hora}",
+    "date_at": "{mes} {dia}일 {hora}",
+    "in_less": "1분 안에",
+    "in_min": "{m}분 후에",
+    "in_h": "{h}시간 후에",
+    "in_h_min": "{h}시간 {m}분 후에",
+    "in_days": "{d}일 후에"
+  },
+  "notas": {
+    "title": "빠른 메모",
+    "file": "빠른 메모",
+    "saving": "저장 중…",
+    "saved": "저장됨",
+    "save_failed": "저장 안 됨: 디스크가 가득 찼나요?",
+    "placeholder": "아무거나 쓰세요. 자동 저장됩니다.",
+    "where": "문서 폴더에 저장됩니다",
+    "copy": "모두 복사",
+    "open": "편집기에서 열기",
+    "to_obsidian": "Obsidian으로",
+    "moved": "Obsidian으로 옮겼습니다",
+    "vault_folder": "빠른 메모"
+  },
+  "tareas": {
+    "title": "할 일",
+    "subtitle": "오늘과 내일 것은 바에 표시되고 하루 전에 알려 드립니다.",
+    "new": "새 할 일… (Enter로 추가)",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "day_after": "모레",
+    "next_week": "일주일 후",
+    "no_date": "날짜 없음",
+    "yesterday": "어제",
+    "overdue": "지남",
+    "bar_one": "할 일 1개",
+    "bar": "할 일 {n}개",
+    "empty": "남은 할 일이 없습니다. 위에 적거나 메모의 할 일에 📅 2026-11-03을 붙이세요.",
+    "saved_obsidian": "Obsidian에 저장됨 (Tareas.md)",
+    "saved_file": "문서/Tareas.md에 저장됨",
+    "save_failed": "저장할 수 없습니다",
+    "open": "열기"
+  },
+  "bienvenida": {
+    "morning": "좋은 아침입니다",
+    "afternoon": "좋은 오후입니다",
+    "evening": "좋은 저녁입니다",
+    "music": "듣던 음악을 이어 들을까요?"
+  },
+  "cuentas": {
+    "in_days": "{nombre}까지 {n}일",
+    "tomorrow": "내일 {nombre}",
+    "today": "오늘 {nombre}",
+    "offer_desc": "{fecha} · Enter를 눌러 바에 카운트다운",
+    "list_desc": "{fecha} · Enter를 눌러 삭제",
+    "none": "카운트다운이 없습니다",
+    "none_hint": "“시험 15일”을 입력해 만드세요",
+    "remove": "삭제할까요?",
+    "date_format": "M월 d일 dddd",
+    "words_today": "오늘",
+    "words_tomorrow": "내일",
+    "words_on": "",
+    "words_next": "다음",
+    "words_list": "카운트다운"
   }
 }

@@ -278,7 +278,7 @@ echo "== Falta vortex-miku (el paquete no está instalado)"
 correr falta
 probar "la descripción dice que falta el asistente" "grep -q 'T tick avatarOn=true available=false busy=false .* desc=guide.general.assistant.missing' '$T/falta/salida.log'"
 probar "un clic avisa con una notificación y el interruptor vuelve a como estaba" \
-  "grep -q 'notify-send: -a Vortex OS Miku Falta el asistente (paquete vortex-miku)' '$T/falta/cmd.log' && grep -q 'T fin avatarOn=true available=false busy=false checked=true enabled=true' '$T/falta/salida.log'"
+  "grep -q 'notify-send: -a Vortex OS Miku errors.missing_miku' '$T/falta/cmd.log' && grep -q 'T fin avatarOn=true available=false busy=false checked=true enabled=true' '$T/falta/salida.log'"
 
 echo "== vortex-miku existe pero estado falla"
 correr roto

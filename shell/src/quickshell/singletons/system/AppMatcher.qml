@@ -76,6 +76,17 @@ Item {
         return Internal.setCached(key, out);
     }
 
+    // La imagen de un ícono (el nombre de un tema, un archivo o una dirección), o "" si no existe. Sin revisarlo,
+    // Quickshell pinta un tablero morado y negro que cuenta como imagen cargada, y el dibujo de repuesto no salía.
+    function icono(nombre) {
+        let ic = String(nombre || "");
+        if (ic === "") return "";
+        if (ic.startsWith("/")) return "file://" + ic;
+        if (ic.startsWith("image://icon/") && ic.indexOf("?") === -1) ic = ic.substring(13);
+        else if (ic.indexOf("://") !== -1) return ic;
+        return Quickshell.iconPath(ic, true) || Quickshell.iconPath(ic.replace(/\.(png|svg|xpm|ico)$/i, ""), true) || "";
+    }
+
     function entry(id) {
         if (Internal.isDirty()) rebuild();
         let cid = canonicalId(id);

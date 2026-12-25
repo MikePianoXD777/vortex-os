@@ -24,12 +24,12 @@ SettingsBlob {
         stateProc.running = true;
     }
 
-    readonly property string runScript: 'command -v vortex >/dev/null || { notify-send -a "Vortexine\'s OS" "Claude" "Falta el comando vortex." 2>/dev/null; exit 127; }; '
+    readonly property string runScript: 'command -v vortex >/dev/null || { notify-send -a "Vortexine\'s OS" "$1" "$2" 2>/dev/null; exit 127; }; shift 2; '
         + 'setsid -w vortex claude "$1" </dev/null >/dev/null 2>&1 & wait $!'
 
     function setClaude(on) {
         if (toggleProc.running) return;
-        toggleProc.command = ["bash", "-c", section.runScript, "vortex", on ? "activar" : "desactivar"];
+        toggleProc.command = ["bash", "-c", section.runScript, "vortex", "Claude", I18n.t("errors.missing_vortex"), on ? "activar" : "desactivar"];
         toggleProc.running = true;
         recheckTimer.restart();
     }

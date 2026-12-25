@@ -84,9 +84,7 @@ Rectangle {
 
                 source: {
                     let ic = pickerDelegate.resolvedItem.icon || "";
-                    if (!ic) return "";
-                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                    return AppMatcher.icono(ic);
                 }
 
                 onStatusChanged: {
@@ -96,7 +94,7 @@ Rectangle {
 
             Text {
                 anchors.centerIn: parent
-                visible: pIcon.source === "" || pIcon.failedLoad || pIcon.status === Image.Error
+                visible: String(pIcon.source) === "" || pIcon.failedLoad || pIcon.status === Image.Error
                 text: pickerDelegate.resolvedItem.name ? pickerDelegate.resolvedItem.name.charAt(0).toUpperCase() : "?"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(12)

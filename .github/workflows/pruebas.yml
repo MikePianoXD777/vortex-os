@@ -24,7 +24,7 @@ jobs:
       - name: Claves de idioma (es y en)
         run: python3 -I pruebas/idioma.py
       - name: Buscador de Ajustes y del lanzador
-        run: node pruebas/busqueda-ajustes.js && bash pruebas/lanzador-busqueda.sh
+        run: bash pruebas/iconos.sh && node pruebas/contraste.js && node pruebas/busqueda-ajustes.js && bash pruebas/lanzador-busqueda.sh && node pruebas/ajustes-lanzador/prueba.js && node pruebas/vista/logica.js shell/src/quickshell/vista/Vista.js
       # El contenedor corre como root, y Hyprland (y Qt) no arrancan como root: lo que sigue va con un
       # usuario normal, como en una PC.
       - name: Usuario de pruebas

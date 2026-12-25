@@ -451,7 +451,7 @@ Item {
                         : ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
-                    color: window.mensaje !== "" ? ThemeBackend.green : ThemeBackend.overlay1
+                    color: window.mensaje !== "" ? ThemeBackend.green : ThemeBackend.tenue
                 }
                 Boton {
                     texto: "󰆓  " + window.t("save", "Save")

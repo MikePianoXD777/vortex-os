@@ -56,7 +56,7 @@ BarFaceBase {
     readonly property bool isDesktop: !SystemInfo.hasBatSupply
     property string btStatus: isPreview ? "On" : "Off"
     property string btIcon: isPreview ? "🎧" : "󰂲"
-    property string btDevice: isPreview ? "Headphones" : "Off"
+    property string btDevice: isPreview ? I18n.t("bar.headphones", "Headphones") : I18n.t("bar.off", "Off")
     property bool isBtOn: isPreview ? true : (btStatus.toLowerCase() === "enabled" || btStatus.toLowerCase() === "on")
     property bool showLayout: (!barWindow || isPreview) ? true : ((!module || module.moduleActive) && barWindow.isStartupReady && barWindow.isDataReady)
     readonly property var btPill: pillLoader.item
@@ -95,7 +95,7 @@ BarFaceBase {
         if (!enabled) {
             btStatus = "Off";
             btIcon = "󰂲";
-            btDevice = "Off";
+            btDevice = I18n.t("bar.off", "Off");
             isConnected = false;
             return;
         }
@@ -132,7 +132,7 @@ BarFaceBase {
             isConnected = true;
         } else {
             btIcon = "󰂯";
-            btDevice = "On";
+            btDevice = I18n.t("bar.on", "On");
             isConnected = false;
         }
     }

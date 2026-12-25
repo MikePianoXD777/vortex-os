@@ -47,7 +47,7 @@ end
 local bind_original = hl.bind
 hl.bind = function(teclas, accion, opciones)
     if reemplazados[teclas] or atajos.reemplaza(teclas) then return end
-    return bind_original(teclas, accion, opciones)
+    return bind_original(teclas, atajos.envolver and atajos.envolver(teclas, accion) or accion, opciones)
 end
 
 -- Comando que arranca el shell. Avisos del shell que no son errores: Qt avisa que la app ya
@@ -57,7 +57,8 @@ end
 -- entrada de texto de una superficie cuando el foco ya pasó a otra («disableSurface
 -- … is focused»); es ruido del protocolo text-input-v3, la escritura funciona igual.
 local function comando_shell()
-    local reglas = "qt.qpa.services.warning=false;qt.qpa.wayland.textinput.warning=false"
+    -- io.socket: Hyprland contesta y cuelga, y Quickshell lo anota como error cada vez que se abre la vista.
+    local reglas = "qt.qpa.services.warning=false;qt.qpa.wayland.textinput.warning=false;quickshell.io.socket.warning=false"
     local bt = io.open("/sys/class/bluetooth/hci0/address")
     if bt then bt:close() else reglas = reglas .. ";quickshell.dbus.objectmanager.warning=false" end
     -- Vortex 1.7.5: quickshell usa jemalloc, que guardaba la memoria que el shell soltaba (al cerrar un
@@ -157,6 +158,10 @@ hl.config({
 })
 require("config/keybinds")
 hl.bind = bind_original
+
+-- Cada app abre en el monitor (y flotando, con el tamaño) en que la cerraste; el módulo viene con el shell.
+-- Va antes de cualquier otra regla de ventana: la última manda, así las de Vortex y las tuyas ganan.
+pcall(function() require("recordar_ventanas").iniciar() end)
 
 -- Iconos de las apps Qt del shell sin forzar un tema Qt a todo el sistema.
 hl.env("QS_ICON_THEME", "Adwaita")
@@ -325,6 +330,10 @@ hl.window_rule({
     opacity = "1.0 override",
     move = "monitor_w-window_w-20 monitor_h-window_h-20",
 })
+
+-- La vista de ventanas (Alt+Tab y Super+Tab) trae su propia animación: cada ventana sale de su lugar real. Con
+-- la de Hyprland encima (medio segundo apareciendo) se veían dos veces.
+hl.layer_rule({ name = "vortex-vista", match = { namespace = "^qs-vista$" }, no_anim = true })
 
 -- Gestor de ventanas (1.7.5, Ajustes → Pantalla o «vortex ventanas mosaico|kde»). De fábrica, mosaico
 -- (como qtile). En «kde», para quien viene de KDE o Windows: cada ventana se abre flotante y encimada, se

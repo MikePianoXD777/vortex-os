@@ -50,7 +50,8 @@ Item {
     function horaVista() {
         var p = cam.moverHora(fecha, hora, 0)
         var base = new Date(p[0] + "T" + p[1] + ":00")
-        return Qt.formatDateTime(new Date(base.getTime() + player.position), "dddd d 'de' MMMM, HH:mm:ss")
+        // Qt.formatDateTime con formato propio siempre sale en inglés.
+        return new Date(base.getTime() + player.position).toLocaleString(Qt.locale("es_MX"), "dddd d 'de' MMMM, HH:mm:ss")
     }
     onActivaChanged: if (!activa) player.stop()
     Component.onCompleted: if (!camId && cam.camaras.length) camId = cam.camaras[0].id

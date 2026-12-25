@@ -677,13 +677,14 @@ impl Gestor {
         // este gestor antes de reiniciarse (modo_propio recuperado).
         if !self.modo_juego_activo() {
             let vortex = self.r.vortex.clone();
-            if self.l.ejecutar(
+            let listo = self.l.ejecutar(
                 &vortex,
                 &["modo-juego".into(), "on".into()],
                 Some(Duration::from_secs(20)),
-            ) {
-                self.modo_propio = true;
-            }
+            );
+            // Si se pasó del plazo quedó a medias, pero la marca ya está: también lo quita el gestor al final. Antes
+            // nadie lo quitaba, y te quedabas sin efectos y con la energía al máximo.
+            self.modo_propio = listo || self.modo_juego_activo();
         }
         // Con el juego delante el fondo no se ve: pausarlo no cambia nada de lo que se ve.
         if self.fondo("pause") {

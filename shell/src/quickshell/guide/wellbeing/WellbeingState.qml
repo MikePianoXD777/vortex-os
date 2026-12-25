@@ -232,12 +232,23 @@ GuideTab {
         return h12 + ' ' + ampm;
     }
 
+    // serpantinum-core manda «Dec 7 - Dec 13» y «Mon» en inglés: aquí salen en el idioma del shell.
+    function traducirRango(r) {
+        const meses = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return r.replace(/[A-Z][a-z]{2}/g, m => meses.indexOf(m) < 0 ? m : tabRoot.monthNames[meses.indexOf(m)].substring(0, 3));
+    }
+
+    function diaCorto(d) {
+        const claves = { Mon: "monday", Tue: "tuesday", Wed: "wednesday", Thu: "thursday", Fri: "friday", Sat: "saturday", Sun: "sunday" };
+        return claves[d] ? I18n.t("guide.wellbeing.days." + claves[d]).substring(0, 3) : d;
+    }
+
     function updateFromData(data) {
         tabRoot.selectedDateStr = data.selected_date;
         tabRoot.totalSeconds = data.total || 0;
         tabRoot.averageSeconds = data.average || 0;
         tabRoot.yesterdaySeconds = data.yesterday || 0;
-        tabRoot.weekRangeStr = data.week_range || "";
+        tabRoot.weekRangeStr = traducirRango(data.week_range || "");
         tabRoot.liveActiveApp = data.current || I18n.t("guide.about.unknown");
 
         if (tabRoot.isFirstLoad) firstLoadTimer.start();
@@ -483,11 +494,11 @@ GuideTab {
             let w = tabRoot.weekData[i];
             if (i < weekListModel.count) {
                 weekListModel.setProperty(i, "dateStr", w.date);
-                weekListModel.setProperty(i, "dayName", w.day);
+                weekListModel.setProperty(i, "dayName", diaCorto(w.day));
                 weekListModel.setProperty(i, "total", w.total);
                 weekListModel.setProperty(i, "isTarget", w.is_target);
             } else {
-                weekListModel.append({ dateStr: w.date, dayName: w.day, total: w.total, isTarget: w.is_target });
+                weekListModel.append({ dateStr: w.date, dayName: diaCorto(w.day), total: w.total, isTarget: w.is_target });
             }
         }
         while (weekListModel.count > tabRoot.weekData.length) weekListModel.remove(weekListModel.count - 1);
@@ -591,9 +602,7 @@ GuideTab {
     }
 
     function iconSource(ic) {
-        if (!ic) return "";
-        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-        return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+        return AppMatcher.icono(ic);
     }
 
     function appInfo(appClass) {

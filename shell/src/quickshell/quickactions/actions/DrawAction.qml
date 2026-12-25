@@ -114,7 +114,6 @@ Item {
         id: palettesFile
         printErrors: false // Vortex: archivo opcional, que falte no es un error
         path: Caching.getStateDir("quickactions") + "/palettes.json"
-        printErrors: false
         onLoaded: {
             try {
                 let parsed = JSON.parse(text());

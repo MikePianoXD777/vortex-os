@@ -500,7 +500,7 @@ Item {
                         ClickButton {
                             id: logoutBtn
                             Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                            Layout.preferredWidth: root.s(92)
+                            Layout.preferredWidth: Math.max(root.s(92), Math.min(implicitWidth, root.s(150)))
                             Layout.preferredHeight: root.s(34)
                             horizontalPadding: root.s(10)
                             cornerRadius: root.s(12)

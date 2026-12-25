@@ -18,6 +18,15 @@ QtObject {
         return I18n.t("recordatorios." + clave, porDefecto);
     }
 
+    // Las frases con las que Recordatorios.js dice cuándo suena cada uno
+    function frases() {
+        let f = {};
+        for (let clave of ["months_short", "today_at", "tomorrow_at", "day_after_at", "date_at",
+                           "in_less", "in_min", "in_h", "in_h_min", "in_days"])
+            f[clave] = I18n.t("recordatorios." + clave);
+        return f;
+    }
+
     function iniciar() {
         // Solo con nombrarlo se crea el singleton y se lee el archivo
         return cargado;

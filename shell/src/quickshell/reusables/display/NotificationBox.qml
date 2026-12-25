@@ -189,7 +189,7 @@ Item {
 
             ClickButton {
                 id: clearBtn
-                Layout.preferredWidth: root.s(80)
+                Layout.preferredWidth: Math.max(root.s(80), Math.min(implicitWidth, root.s(120)))
                 Layout.preferredHeight: root.s(32)
                 horizontalPadding: root.s(10)
                 cornerRadius: root.s(10)
@@ -209,7 +209,7 @@ Item {
 
             ClickButton {
                 id: dndBtn
-                Layout.preferredWidth: root.s(86)
+                Layout.preferredWidth: Math.max(root.s(86), Math.min(implicitWidth, root.s(120)))
                 Layout.preferredHeight: root.s(32)
                 horizontalPadding: root.s(10)
                 cornerRadius: root.s(10)
@@ -760,9 +760,7 @@ Item {
                                                                 ic = first.appIcon || first.icon || first.iconPath || "";
                                                             }
                                                         }
-                                                        if (!ic) return "";
-                                                        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                                        return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                                                        return AppMatcher.icono(ic);
                                                     }
                                                     sourceSize: Qt.size(48, 48)
                                                     fillMode: Image.PreserveAspectFit
@@ -816,7 +814,7 @@ Item {
                                                     function updateTimeText() {
                                                         let timestamp = latestTimestamp || Date.now();
                                                         let diff = Math.floor((Date.now() - timestamp) / 1000);
-                                                        if (diff < 60) timeText = "now";
+                                                        if (diff < 60) timeText = I18n.t("datetime.just_now");
                                                         else if (diff < 3600) { let m = Math.floor(diff / 60); timeText = m + "m"; }
                                                         else if (diff < 86400) { let h = Math.floor(diff / 3600); timeText = h + "h"; }
                                                         else { let d = Math.floor(diff / 86400); timeText = d + "d"; }

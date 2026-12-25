@@ -188,7 +188,14 @@ GuideTab {
         }
     }
 
-    Component.onCompleted: syncSettings()
+    Component.onCompleted: {
+        syncSettings();
+        // Si se carga ya a la vista no hay «visibleChanged»: sin esto se quedaba en «Cargando idiomas…».
+        if (visible) {
+            scanScreenshotDirs();
+            loadLanguages();
+        }
+    }
 
     Connections {
         target: typeof Config !== "undefined" ? Config : null
@@ -240,7 +247,7 @@ GuideTab {
                     buttonIcon: "󰉋"
                     iconFontSize: rootObj.s(14)
                     accentColor: ThemeBackend.surface0
-                    textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                    textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                     onClicked: {
                         if (screenshotTabRoot.currentScreenshotDir !== "") {
                             let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
@@ -418,7 +425,7 @@ GuideTab {
                             enabled: screenshotTabRoot.busyCode === ""
                             Layout.alignment: Qt.AlignVCenter
                             implicitHeight: rootObj.s(30)
-                            implicitWidth: rootObj.s(120)
+                            implicitWidth: Math.max(rootObj.s(120), desiredWidth)
                             cornerRadius: ThemeBackend.borderRadius
                             textFontSize: rootObj.s(11)
                             iconFontSize: rootObj.s(13)

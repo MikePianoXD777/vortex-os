@@ -67,11 +67,11 @@ Row {
             let pct = Math.round(d.percentage * 100);
             if (pct <= 15 && !cargando(d) && !avisados[clave]) {
                 avisados[clave] = true;
-                let nombre = d.model || "Tu dispositivo";
+                let nombre = d.model || I18n.t("sysnotif.device_battery.unnamed", "Your device");
                 Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", "battery-caution",
                     "-u", "critical",
-                    nombre + ": batería baja (" + pct + " %)",
-                    "Ponlo a cargar pronto para que no se apague a la mitad."]);
+                    I18n.t("sysnotif.device_battery.low_title", { name: nombre, pct: pct }),
+                    I18n.t("sysnotif.device_battery.low_body")]);
             } else if (pct > 20 && avisados[clave]) {
                 delete avisados[clave];
             }

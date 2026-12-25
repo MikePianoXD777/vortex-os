@@ -1,0 +1,6 @@
+# Vortexine's OS: guarda todo en el disco y lo suelta, sin el límite de 10 segundos de Calamares (ver main.py).
+---
+type:       "job"
+name:       "vortex-desmontar"
+interface:  "python"
+script:     "main.py"

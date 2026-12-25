@@ -3,8 +3,8 @@
 
 Si falta en los dos, el shell enseña la clave cruda (o el texto en inglés de respaldo); si solo falta en
 es.json, sale en inglés con el sistema en español. Las claves que se arman en vivo («guide.tabs.» + id)
-no se pueden revisar así y se saltan. También revisa que las variables ({cmd}, {n}…) de cada texto en
-español sean las mismas que en inglés.
+no se pueden revisar así y se saltan. También revisa que los 23 idiomas tengan todas las claves de en.json
+(la que falte sale en inglés) y que las variables ({cmd}, {n}…) de cada texto sean las mismas que en inglés.
 
   python3 -I pruebas/idioma.py
 """
@@ -46,13 +46,24 @@ def main() -> int:
         for k in faltan:
             print(f"        {k}   ({usadas[k]})")
         fallos += bool(faltan)
-    distintas = sorted(k for k, v in idiomas["es"].items() if isinstance(v, str) and isinstance(idiomas["en"].get(k), str)
-                       and set(VARIABLE.findall(v)) != set(VARIABLE.findall(idiomas["en"][k])))
-    print(f"  {'ok ' if not distintas else 'MAL'} las variables {{…}} de es.json son las de en.json"
-          + (f": {len(distintas)} distintas" if distintas else ""))
-    for k in distintas:
-        print(f"        {k}: es={idiomas['es'][k]!r} en={idiomas['en'][k]!r}")
-    fallos += bool(distintas)
+    ingles = idiomas["en"]
+    # La hoja de atajos (Super+F1) arma sus claves en vivo: «atajos.<id>» de assets/atajos.json
+    hoja = json.loads((RAIZ / "assets/atajos.json").read_text(encoding="utf-8"))
+    sin = [x["id"] for s in hoja for x in [s, *s["atajos"]] if f"atajos.{x['id']}" not in ingles]
+    print(f"  {'ok ' if not sin else 'MAL'} cada renglón de la hoja de atajos tiene su texto" + (f": faltan {sin}" if sin else ""))
+    fallos += bool(sin)
+    for archivo in sorted((RAIZ / "assets/languages").glob("*.json")):
+        textos = plano(json.loads(archivo.read_text(encoding="utf-8")))
+        faltan = sorted(k for k in ingles if k not in textos)
+        distintas = sorted(k for k, v in textos.items() if isinstance(v, str) and isinstance(ingles.get(k), str)
+                           and set(VARIABLE.findall(v)) != set(VARIABLE.findall(ingles[k])))
+        print(f"  {'ok ' if not faltan and not distintas else 'MAL'} {archivo.name}: completo y con las mismas variables {{…}}"
+              + (f": faltan {len(faltan)}" if faltan else "") + (f", {len(distintas)} con otras variables" if distintas else ""))
+        for k in faltan[:10]:
+            print(f"        falta {k}")
+        for k in distintas:
+            print(f"        {k}: {textos[k]!r} en={ingles[k]!r}")
+        fallos += bool(faltan or distintas)
     print("\nTodo bien" if not fallos else "\nHay fallos")
     return 1 if fallos else 0
 

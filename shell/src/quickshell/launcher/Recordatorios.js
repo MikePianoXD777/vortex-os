@@ -98,35 +98,26 @@ function interpretar(frase, ahora) {
     return { cuando: cuando, texto: texto };
 }
 
-// «hoy a las 18:42», «mañana a las 9:00», «el 3 de nov a las 7:00»; en, si es inglés
-function cuandoTexto(cuando, ahora, ingles) {
+// «hoy a las 18:42», «mañana a las 9:00», «el 3 de nov a las 7:00», con las frases del idioma
+// («recordatorios.*»: today_at, tomorrow_at, day_after_at, date_at y months_short)
+function cuandoTexto(cuando, ahora, frases) {
     var c = new Date(cuando), a = new Date(ahora);
     var hh = String(c.getHours()).padStart(2, "0") + ":" + String(c.getMinutes()).padStart(2, "0");
     var hoy = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime();
     var diaC = new Date(c.getFullYear(), c.getMonth(), c.getDate()).getTime();
     var dif = Math.round((diaC - hoy) / 86400000);
-    if (ingles) {
-        var meses = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        if (dif === 0) return "today at " + hh;
-        if (dif === 1) return "tomorrow at " + hh;
-        return meses[c.getMonth()] + " " + c.getDate() + " at " + hh;
-    }
-    var meses2 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    if (dif === 0) return "hoy a las " + hh;
-    if (dif === 1) return "mañana a las " + hh;
-    if (dif === 2) return "pasado mañana a las " + hh;
-    return "el " + c.getDate() + " de " + meses2[c.getMonth()] + " a las " + hh;
+    var frase = dif === 0 ? frases.today_at : dif === 1 ? frases.tomorrow_at : dif === 2 ? frases.day_after_at : frases.date_at;
+    return frase.replace("{hora}", hh).replace("{dia}", c.getDate()).replace("{mes}", frases.months_short.split(",")[c.getMonth()]);
 }
 
 // «en 20 min», «en 1 h 30 min», «in 2 h»
-function faltaTexto(cuando, ahora, ingles) {
+function faltaTexto(cuando, ahora, frases) {
     var min = Math.max(0, Math.round((cuando - ahora) / 60000));
-    var pre = ingles ? "in " : "en ";
-    if (min < 1) return ingles ? "in less than a minute" : "en menos de un minuto";
-    if (min < 60) return pre + min + " min";
+    if (min < 1) return frases.in_less;
+    if (min < 60) return frases.in_min.replace("{m}", min);
     var h = Math.floor(min / 60), m = min % 60;
-    if (h < 48) return pre + h + " h" + (m ? " " + m + " min" : "");
-    return pre + Math.round(h / 24) + (ingles ? " days" : " días");
+    if (h < 48) return (m ? frases.in_h_min.replace("{m}", m) : frases.in_h).replace("{h}", h);
+    return frases.in_days.replace("{d}", Math.round(h / 24));
 }
 
 // La frase para pedir la lista: «recordatorios», «mis recordatorios», «reminders»

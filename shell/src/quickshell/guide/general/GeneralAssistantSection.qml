@@ -51,7 +51,7 @@ SettingsBlob {
     // en su propia sesión (setsid) y sin pegarse a las tuberías del Process (no lo mata un
     // SIGPIPE): sigue solo hasta el final, y al volver a abrir Ajustes se lee el estado. Si el
     // comando no está (un sistema donde no se instaló el paquete) avisa en vez de callar.
-    readonly property string runScript: 'command -v vortex-miku >/dev/null || { notify-send -a "Vortex OS" "Miku" "Falta el asistente (paquete vortex-miku). En la carpeta de Vortex: cd packaging/vortex-miku && makepkg -sif" 2>/dev/null; exit 127; }; ' + 'setsid -w vortex-miku "$@" </dev/null >/dev/null 2>&1 & wait $!'
+    readonly property string runScript: 'command -v vortex-miku >/dev/null || { notify-send -a "Vortex OS" "$1" "$2" 2>/dev/null; exit 127; }; shift 2; ' + 'setsid -w vortex-miku "$@" </dev/null >/dev/null 2>&1 & wait $!'
 
     // El estado se lee con una sola salida: las líneas de «vortex-miku estado», «rc=N» con su
     // código (127 si falta el comando, 124 si no contestó en 5 s) y «claude=si|no|?» (si Claude
@@ -80,7 +80,7 @@ SettingsBlob {
     function setCompanera(on) {
         if (toggleProc.running)
             return;
-        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku", "companera", on ? "on" : "off"].concat(on ? ["--ventana"] : []);
+        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku", "Miku", I18n.t("errors.missing_miku"), "companera", on ? "on" : "off"].concat(on ? ["--ventana"] : []);
         toggleProc.running = true;
         recheckTimer.restart();
     }
@@ -89,7 +89,7 @@ SettingsBlob {
     function runArgs(args) {
         if (toggleProc.running)
             return;
-        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku"].concat(args);
+        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku", "Miku", I18n.t("errors.missing_miku")].concat(args);
         toggleProc.running = true;
         recheckTimer.restart();
     }
@@ -108,7 +108,7 @@ SettingsBlob {
     function run(option, on) {
         if (toggleProc.running)
             return;
-        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku", option, on ? "on" : "off"];
+        toggleProc.command = ["bash", "-c", section.runScript, "vortex-miku", "Miku", I18n.t("errors.missing_miku"), option, on ? "on" : "off"];
         toggleProc.running = true;
         // Si el comando no pudo ni arrancar, no hay "terminó": se vuelve a leer el estado real.
         recheckTimer.restart();

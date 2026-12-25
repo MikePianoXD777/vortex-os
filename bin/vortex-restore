@@ -29,7 +29,7 @@ PARTES=(
   "widgets|Widgets del escritorio|.local/state/serpantinum/widgets .config/vortex/widgets-html"
   "terminal|Terminal|.config/kitty"
   "apariencia|Apariencia de las apps (GTK y Qt)|.config/gtk-3.0/settings.ini .config/gtk-3.0/gtk.css .config/gtk-4.0/settings.ini .config/gtk-4.0/gtk.css .config/qt5ct .config/qt6ct"
-  "vortex|Ajustes de Vortexine's (avisos, Miku)|.config/vortex/actualizaciones.conf .config/vortex/miku.json .config/vortex/ventanas"
+  "vortex|Ajustes de Vortexine's (avisos, Miku)|.config/vortex/actualizaciones.conf .config/vortex/miku.json .config/vortex/ventanas .config/vortex/alt-tab"
 )
 
 aviso() { printf 'vortex restore: %s\n' "$*" >&2; }

@@ -12,8 +12,12 @@ import "../reusables"
 import "../WindowRegistry.js" as WindowRegistry
 import "Calculadora.js" as Calculadora
 import "Buscar.js" as Buscar
+import "Cerrar.js" as CerrarJs
 import "Recordatorios.js" as RecordatoriosJs
 import "./SearchProviders.js" as SearchProviders
+import "Cuentas.js" as CuentasJs
+import "Ajustes.js" as AjustesJs
+import "../guide/Busqueda.js" as Busqueda
 
 PanelWindow {
     id: launcherWindow
@@ -151,7 +155,8 @@ PanelWindow {
     Connections {
         target: (typeof Config !== "undefined") ? Config : null
         function onSettingsLoaded() {
-            LauncherController.hide();
+            // Un ajuste prendido desde aquí no cierra el lanzador (si mueve la barra o a él mismo, sí: ver abajo)
+            if (!launcherWindow.cambioAqui) LauncherController.hide();
             launcherWindow.configRevision++;
         }
     }
@@ -607,6 +612,10 @@ PanelWindow {
             fileDebounceTimer.stop();
             emojiDebounceTimer.stop();
             launcherWindow.enterPendiente = false;
+            launcherWindow.modoCerrar = false;
+            launcherWindow.ventanas = null;
+            launcherWindow.ajustes = null;
+            launcherWindow.cambioAqui = false;
             focusTimer.stop();
             focusRetryTimer.stop();
             focusFinalTimer.stop();
@@ -691,6 +700,118 @@ PanelWindow {
             return null;
         }
         return null;
+    }
+
+    // «cerrar firefox» (Cerrar.js): las ventanas abiertas se le piden a Hyprland al escribir el verbo,
+    // no antes, y se olvidan al cerrar el lanzador. null = todavía no contesta.
+    property bool modoCerrar: false
+    property var ventanas: null
+
+    Process {
+        id: ventanasProc
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    let v = JSON.parse(this.text);
+                    if (Array.isArray(v)) launcherWindow.ventanas = v;
+                } catch (e) {}
+                if (launcherWindow.modoCerrar && launcherWindow.currentTabIndex === 0) launcherWindow.executeFilter(searchInput.text);
+            }
+        }
+    }
+
+    // Los Ajustes, desde aquí (Ajustes.js): la lista se lee con la primera búsqueda y se suelta al cerrar.
+    property var ajustes: null
+    property bool cambioAqui: false
+
+    FileView {
+        id: ajustesFile
+        path: ""
+        blockLoading: true
+        printErrors: false
+    }
+
+    Connections {
+        target: I18n
+        function onLanguageChanged() { launcherWindow.ajustes = null; }
+    }
+
+    function filasAjustes(escrito) {
+        if (Busqueda.normalizar(escrito).length < 3) return [];
+        if (ajustes === null) {
+            let lista = [];
+            ajustesFile.path = Qt.resolvedUrl("ajustes.json").toString().replace(/^file:\/\//, "");
+            try { lista = JSON.parse(ajustesFile.text()); } catch (e) { console.warn("lanzador: no se pudo leer ajustes.json:", e); }
+            ajustesFile.path = "";
+            ajustes = AjustesJs.preparar(lista, clave => I18n.t(clave), Busqueda.normalizar);
+        }
+        return AjustesJs.buscar(ajustes, escrito, Busqueda, 5).map((h, i) => filaDeAjuste(h.fila, AjustesJs.puntaje(h.lugar, i)));
+    }
+
+    function filaDeAjuste(f, puntos) {
+        let on = f.ajuste.c === "@luz" ? Gamma.isAnyEnabled() : AjustesJs.encendido(f.ajuste, Config.rawSettings);
+        return {
+            name: f.nombre,
+            description: f.lugar + (f.seccion !== "" ? " › " + f.seccion : "") + (f.desc !== "" ? " · " + f.desc : ""),
+            desktop_id: "", icon: "", fontIcon: f.ajuste.i || "󰒓", score: puntos, isCommand: false, command: "",
+            isCalc: true, isSearch: false, searchUrl: "",
+            calcResult: "\u0001ajuste\t" + JSON.stringify({
+                en: f.ajuste.tab + ":" + f.ajuste.sub + ":" + AjustesJs.identificador(f.ajuste, f.nombre), c: f.ajuste.c || "", inv: f.ajuste.inv === true, on: on }),
+            isWidget: false, widgetTarget: "", isFile: false, filePath: "", isDir: false
+        };
+    }
+
+    // Los de prender y apagar cambian aquí mismo, sin cerrar el lanzador; los demás (o con «abrir») llevan
+    // a su lugar en Ajustes.
+    function activarAjuste(indice, abrir) {
+        let fila = appModel.get(indice);
+        let a = JSON.parse(fila.calcResult.slice(8));
+        if (a.on !== null && !abrir) {
+            a.on = !a.on;
+            cambioAqui = true;
+            if (a.c === "@luz") Gamma.setAll(a.on);
+            else Config.setSetting(a.c, AjustesJs.valorPara(a, a.on));
+            appModel.setProperty(indice, "calcResult", "\u0001ajuste\t" + JSON.stringify(a));
+            return;
+        }
+        Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "open", "settings", a.en]);
+        closeLauncher();
+    }
+
+    // Ctrl+Enter: el ajuste elegido, en su página
+    function abrirAjuste() {
+        ponerAlDia();
+        let fila = currentTabIndex === 0 && appList.currentIndex >= 0 ? appModel.get(appList.currentIndex) : null;
+        if (fila && fila.isCalc && fila.calcResult.startsWith("\u0001ajuste\t")) activarAjuste(appList.currentIndex, true);
+        else aceptar();
+    }
+
+    function datosDeApp(clase) {
+        let id = AppMatcher.resolve(clase);
+        let e = id !== "" ? AppMatcher.entry(id) : null;
+        if (!e) return null;
+        return { id: id, nombre: e.name, icono: e.icon || "", categorias: e.categories,
+                 extra: [e.genericName || ""].concat(e.keywords || []).join(" ") };
+    }
+
+    function filasParaCerrar(nombre) {
+        let grupos = CerrarJs.coinciden(nombre, CerrarJs.agrupar(ventanas, datosDeApp), Buscar.indice, Buscar.escalon);
+        return grupos.map(function (g, i) {
+            let titulos = CerrarJs.titulos(g);
+            let desc = (g.ventanas === 1 ? I18n.t("applauncher.close_one", "Quits it completely · {titulos}")
+                                         : I18n.t("applauncher.close_many", "Quits it completely, with its {n} windows: {titulos}"))
+                .replace("{n}", g.ventanas).replace("{titulos}", () => titulos);
+            if (titulos === "") desc = desc.replace(/\s*[·:：.]\s*$/, "");
+            return {
+                name: I18n.t("applauncher.close_app", "Close {app}").replace("{app}", () => g.nombre),
+                description: desc,
+                desktop_id: "", icon: g.icono, fontIcon: g.icono ? "" : "󰅙", score: 9500000 - i, isCommand: false,
+                command: "", isCalc: true, isSearch: false, searchUrl: "",
+                calcResult: "\u0001cerrar\t" + JSON.stringify(CerrarJs.orden(g)),
+                isWidget: false, widgetTarget: "", isFile: false, filePath: "", isDir: false
+            };
+        });
     }
 
     function loadApps() {
@@ -986,6 +1107,49 @@ PanelWindow {
         }
     }
 
+    // Los meses y días como los escribe el idioma del escritorio (los pone Qt) y sus palabras («mañana», «el»…)
+    function vocabularioFechas() {
+        let loc = Qt.locale(I18n.qtLocaleName);
+        let lista = clave => I18n.t("cuentas." + clave, "").split(",");
+        let meses = [], dias = [];
+        for (let i = 0; i < 12; i++)
+            meses.push([loc.monthName(i, Locale.LongFormat), loc.standaloneMonthName(i, Locale.LongFormat),
+                        loc.monthName(i, Locale.ShortFormat)]);
+        for (let i = 0; i < 7; i++) dias.push([loc.dayName(i, Locale.LongFormat), loc.standaloneDayName(i, Locale.LongFormat)]);
+        return { meses: meses, dias: dias, hoy: lista("words_today"), manana: lista("words_tomorrow"),
+                 el: lista("words_on"), proximo: lista("words_next"), mesPrimero: Qt.locale().name === "en_US" };
+    }
+
+    // Lo que ofrece el lanzador de cuentas regresivas. Con puntaje -1 queda debajo de cualquier app que
+    // coincida: no le quita el Enter a una búsqueda normal.
+    function filasCuentas(frase) {
+        let fila = (nombre, desc, accion, puntaje) => ({
+            name: nombre, description: desc, desktop_id: "", icon: "", fontIcon: "󰃭", score: puntaje,
+            isCommand: false, command: "", isCalc: true, isSearch: false, searchUrl: "", calcResult: accion,
+            isWidget: false, widgetTarget: "", isFile: false, filePath: "", isDir: false
+        });
+        let palabras = I18n.t("cuentas.words_list", "").split(",");
+        if (CuentasJs.esLista(frase, palabras)) {
+            if (Cuentas.lista.length === 0)
+                return [fila(Cuentas.t("none", "You have no countdowns"), Cuentas.t("none_hint", "Type «exam on the 15th» to make one"), "", -1)];
+            return Cuentas.lista.map((c, i) => fila(Cuentas.texto(c.nombre, c.fecha),
+                Cuentas.t("list_desc", "{fecha} · Enter to remove it").replace("{fecha}", fechaLarga(c.fecha)),
+                "\u0001sincuenta\t" + c.id, 9500000 - i));
+        }
+        let c = CuentasJs.interpretar(frase, Date.now(), vocabularioFechas());
+        if (c === null) return [];
+        let ya = Cuentas.lista.find(x => x.nombre === c.nombre && x.fecha === c.fecha);
+        let desc = ya ? Cuentas.t("list_desc", "{fecha} · Enter to remove it") : Cuentas.t("offer_desc", "{fecha} · Enter to count down in the bar");
+        return [fila(Cuentas.texto(c.nombre, c.fecha), desc.replace("{fecha}", fechaLarga(c.fecha)),
+                     ya ? "\u0001sincuenta\t" + ya.id : "\u0001cuenta\t" + JSON.stringify(c), -1)];
+    }
+
+    function fechaLarga(iso) {
+        let p = iso.split("-");
+        return new Date(+p[0], p[1] - 1, +p[2], 12).toLocaleDateString(Qt.locale(I18n.qtLocaleName),
+            Cuentas.t("date_format", "dddd, MMMM d"));
+    }
+
     function executeFilter(query) {
         launcherWindow.isKeyboardNav = false;
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
@@ -1067,18 +1231,33 @@ PanelWindow {
             return;
         }
 
+        // «cerrar firefox»: las apps abiertas que coinciden, y nada más; Enter las cierra por completo
+        let aCerrar = rawTrimmed.startsWith(">") ? null
+            : CerrarJs.interpretar(rawTrimmed, I18n.t("applauncher.close_verbs", ""), Buscar.normalizar);
+        if (aCerrar !== null && !launcherWindow.modoCerrar) {
+            launcherWindow.ventanas = null;
+            ventanasProc.running = true;
+        }
+        launcherWindow.modoCerrar = aCerrar !== null;
+        if (aCerrar !== null && launcherWindow.ventanas !== null) {
+            let filas = filasParaCerrar(aCerrar);
+            if (filas.length > 0) {
+                applyModelItems(filas);
+                return;
+            }
+        }
+
         // Vortex 1.10: recordatorios («recuérdame en 20 min sacar la pizza»; Recordatorios.js y el
         // singleton Recordar, que los hace sonar). «recordatorios» lista los pendientes. Van como un
         // resultado de calculadora cuyo calcResult empieza con «\u0001recordar» o «\u0001quitar».
-        let ingles = typeof I18n !== "undefined" && String(I18n.t("recordatorios.lang", "en")) === "en";
         let recordatorio = RecordatoriosJs.interpretar(rawTrimmed, Date.now());
         if (recordatorio !== null) {
             let ahora = Date.now();
             filtered.push({
                 name: (recordatorio.texto !== "" ? "«" + recordatorio.texto + "» · " : "")
-                    + RecordatoriosJs.cuandoTexto(recordatorio.cuando, ahora, ingles),
+                    + RecordatoriosJs.cuandoTexto(recordatorio.cuando, ahora, Recordar.frases()),
                 description: I18n.t("recordatorios.launcher_desc", "Remind you {falta} · Enter to save it")
-                    .replace("{falta}", RecordatoriosJs.faltaTexto(recordatorio.cuando, ahora, ingles)),
+                    .replace("{falta}", RecordatoriosJs.faltaTexto(recordatorio.cuando, ahora, Recordar.frases())),
                 desktop_id: "",
                 icon: "",
                 fontIcon: "󰀠",
@@ -1107,9 +1286,9 @@ PanelWindow {
             for (let k = 0; k < pendientes.length; k++) {
                 let r = pendientes[k];
                 filtered.push({
-                    name: (r.texto !== "" ? "«" + r.texto + "» · " : "") + RecordatoriosJs.cuandoTexto(r.cuando, ahora, ingles),
+                    name: (r.texto !== "" ? "«" + r.texto + "» · " : "") + RecordatoriosJs.cuandoTexto(r.cuando, ahora, Recordar.frases()),
                     description: I18n.t("recordatorios.list_desc", "{falta} · Enter to remove it")
-                        .replace("{falta}", RecordatoriosJs.faltaTexto(r.cuando, ahora, ingles)),
+                        .replace("{falta}", RecordatoriosJs.faltaTexto(r.cuando, ahora, Recordar.frases())),
                     desktop_id: "", icon: "", fontIcon: "󰀠", score: 9500000 - k, isCommand: false, command: "",
                     isCalc: true, calcResult: "\u0001quitar\t" + r.id,
                     isWidget: false, widgetTarget: "", isFile: false, filePath: "", isDir: false
@@ -1171,6 +1350,11 @@ PanelWindow {
             }
         }
 
+        // Cuenta regresiva («examen el 15»; Cuentas.js y el singleton Cuentas): no si es un recordatorio
+        // o una cuenta de la calculadora.
+        if (!filtered.some(f => f.isCalc) && !RecordatoriosJs.INICIO.test(RecordatoriosJs.sinAcentos(rawTrimmed)))
+            filtered = filtered.concat(filasCuentas(rawTrimmed));
+
         let buscado = Buscar.normalizar(rawTrimmed);
         for (let i = 0; i < allApps.length; i++) {
             let app = allApps[i];
@@ -1203,6 +1387,18 @@ PanelWindow {
                     isDir: false
                 });
             }
+        }
+
+        if (!rawTrimmed.startsWith(">") && aCerrar === null && !filtered.some(f => f.isCalc))
+            filtered = filtered.concat(filasAjustes(rawTrimmed));
+
+        if (aCerrar !== null && launcherWindow.ventanas !== null && filtered.length === 0) {
+            filtered.push({
+                name: I18n.t("applauncher.close_none", "Nothing open is called “{nombre}”").replace("{nombre}", () => aCerrar),
+                description: "", desktop_id: "", icon: "", fontIcon: "󰅙", score: 9500000, isCommand: false, command: "",
+                isCalc: true, isSearch: false, searchUrl: "", calcResult: "", isWidget: false, widgetTarget: "",
+                isFile: false, filePath: "", isDir: false
+            });
         }
 
         if (q.length > 0) {
@@ -1270,15 +1466,35 @@ PanelWindow {
             if (item.calcResult.startsWith("\u0001recordar\t")) {
                 let r = JSON.parse(item.calcResult.slice(10));
                 Recordar.agregar(r.cuando, r.texto);
-                let ingles = String(I18n.t("recordatorios.lang", "en")) === "en";
                 Quickshell.execDetached(["notify-send", "-a", I18n.t("recordatorios.app", "Reminder"), "-i", "alarm-symbolic",
                     I18n.t("recordatorios.saved", "Done, I'll remind you"),
-                    (r.texto !== "" ? "«" + r.texto + "» · " : "") + RecordatoriosJs.cuandoTexto(r.cuando, Date.now(), ingles)]);
+                    (r.texto !== "" ? "«" + r.texto + "» · " : "") + RecordatoriosJs.cuandoTexto(r.cuando, Date.now(), Recordar.frases())]);
+                closeLauncher();
+                return;
+            }
+            if (item.calcResult.startsWith("\u0001ajuste\t")) {
+                activarAjuste(index, false);
+                return;
+            }
+            if (item.calcResult.startsWith("\u0001cerrar\t")) {
+                Quickshell.execDetached(JSON.parse(item.calcResult.slice(8)));
                 closeLauncher();
                 return;
             }
             if (item.calcResult.startsWith("\u0001quitar\t")) {
                 Recordar.quitar(item.calcResult.slice(8));
+                closeLauncher();
+                return;
+            }
+            // Cuenta regresiva: guardarla o quitarla (filasCuentas)
+            if (item.calcResult.startsWith("\u0001cuenta\t")) {
+                let c = JSON.parse(item.calcResult.slice(8));
+                Cuentas.agregar(c.nombre, c.fecha);
+                closeLauncher();
+                return;
+            }
+            if (item.calcResult.startsWith("\u0001sincuenta\t")) {
+                Cuentas.quitar(item.calcResult.slice(11));
                 closeLauncher();
                 return;
             }
@@ -1604,11 +1820,13 @@ PanelWindow {
                         }
                     }
                     Keys.onReturnPressed: function(event) {
-                        launcherWindow.aceptar();
+                        if (event.modifiers & Qt.ControlModifier) launcherWindow.abrirAjuste();
+                        else launcherWindow.aceptar();
                         event.accepted = true;
                     }
                     Keys.onEnterPressed: function(event) {
-                        launcherWindow.aceptar();
+                        if (event.modifiers & Qt.ControlModifier) launcherWindow.abrirAjuste();
+                        else launcherWindow.aceptar();
                         event.accepted = true;
                     }
                     Keys.onEscapePressed: function(event) {
@@ -1895,6 +2113,8 @@ PanelWindow {
 
                             property bool isSelected: index === appList.currentIndex
                             readonly property bool pressed: ma.pressed
+                            readonly property var ajuste: model.isCalc && String(model.calcResult).startsWith("\u0001ajuste\t")
+                                ? JSON.parse(model.calcResult.slice(8)) : null
                             Component.onDestruction: {
                                 if (appList.hoverItem === delegateRoot) appList.hoverItem = null;
                             }
@@ -1998,19 +2218,7 @@ PanelWindow {
                                                 source: {
                                                     if (model.fontIcon && model.fontIcon !== "") return "";
                                                     let ic = model.icon || "";
-                                                    if (!ic) return "";
-                                                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                                    if (ic.startsWith("/")) return "file://" + ic;
-
-                                                    let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-                                                    if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-                                                        let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-                                                        if (resolved && resolved.length > 0) {
-                                                            return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-                                                        }
-                                                    }
-
-                                                    return "image://icon/" + baseName;
+                                                    return AppMatcher.icono(ic);
                                                 }
 
                                                 sourceSize: Qt.size(64, 64)
@@ -2084,6 +2292,42 @@ PanelWindow {
                                             Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                         }
                                     }
+
+                                    Text {
+                                        visible: delegateRoot.isSelected && delegateRoot.ajuste !== null && delegateRoot.ajuste.on !== null
+                                        text: I18n.t("applauncher.setting_open", "Ctrl+Enter: open it")
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: launcherWindow.s(launcherWindow.grande ? 11 : 10)
+                                        color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust
+                                        opacity: 0.7
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    // El interruptor del ajuste: solo lo dibuja, el clic es el de la fila
+                                    Rectangle {
+                                        readonly property bool on: delegateRoot.ajuste !== null && delegateRoot.ajuste.on === true
+                                        readonly property color tinta: delegateRoot.isSelected && !ThemeBackend.liquidGlass ? ThemeBackend.crust : ThemeBackend.text
+                                        visible: delegateRoot.ajuste !== null && delegateRoot.ajuste.on !== null
+                                        Layout.preferredWidth: launcherWindow.s(38)
+                                        Layout.preferredHeight: launcherWindow.s(22)
+                                        Layout.alignment: Qt.AlignVCenter
+                                        radius: height / 2
+                                        color: on ? tinta : "transparent"
+                                        border.width: Math.max(1, launcherWindow.s(1.5))
+                                        border.color: tinta
+                                        Behavior on color { ColorAnimation { duration: 160 } }
+
+                                        Rectangle {
+                                            width: launcherWindow.s(14)
+                                            height: width
+                                            radius: width / 2
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            x: (parent.on !== I18n.rtl) ? parent.width - width - launcherWindow.s(4) : launcherWindow.s(4)
+                                            color: !parent.on ? parent.tinta
+                                                : (delegateRoot.isSelected && !ThemeBackend.liquidGlass ? ThemeBackend.mauve : ThemeBackend.crust)
+                                            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                        }
+                                    }
                                 }
 
                                 MouseArea {
@@ -2091,10 +2335,12 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: mouse => {
                                         launcherWindow.isKeyboardNav = false;
                                         appList.currentIndex = index;
-                                        activateIndex(index);
+                                        if (mouse.button === Qt.LeftButton) activateIndex(index);
+                                        else if (delegateRoot.ajuste !== null) activarAjuste(index, true);
                                     }
                                 }
                             }

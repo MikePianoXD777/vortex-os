@@ -6,9 +6,9 @@ import "../"
 import "../reusables"
 
 // Vortex (1.7.7): hoja de atajos de teclado (Super+F1, o «Atajos de teclado» en el lanzador), para
-// quien llega a Linux por primera vez. La lista está en assets/atajos.json, por secciones, con el
-// texto en español e inglés; pruebas/atajos.lua comprueba que cada atajo exista de verdad. Se
-// escribe para buscar (en la descripción o en las teclas).
+// quien llega a Linux por primera vez. La lista está en assets/atajos.json, por secciones; el texto de
+// cada renglón es la clave «atajos.<id>» de los idiomas. pruebas/atajos.lua comprueba que cada atajo
+// exista de verdad. Se escribe para buscar (en la descripción o en las teclas).
 Item {
     id: window
     visible: false
@@ -20,28 +20,20 @@ Item {
 
     property var secciones: []
     property string filtro: ""
-    readonly property bool espanol: (typeof I18n === "undefined") || I18n.currentLang !== "en"
-
     function texto(obj) {
-        if (!obj) return "";
-        return (espanol ? obj.es : obj.en) || obj.es || "";
+        return obj ? I18n.t("atajos." + obj.id, obj.id) : "";
     }
 
     // Nombre de cada tecla tal como se ve en el teclado.
-    readonly property var nombresEs: ({
-        "SUPER": "Super", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift", "TAB": "Tab",
-        "Space": "Espacio", "Print": "Impr", "Escape": "Esc", "Delete": "Supr", "Period": ".",
-        "mouse:272": "clic izquierdo", "mouse:273": "clic derecho", "mouse_wheel": "rueda"
-    })
-    readonly property var nombresEn: ({
-        "SUPER": "Super", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift", "TAB": "Tab",
-        "Space": "Space", "Print": "Print Screen", "Escape": "Esc", "Delete": "Del", "Period": ".",
-        "mouse:272": "left click", "mouse:273": "right click", "mouse_wheel": "wheel"
+    readonly property var nombres: ({
+        "SUPER": "Super", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift", "TAB": "Tab", "Escape": "Esc", "Period": ".",
+        "Space": I18n.t("atajos.tecla.espacio", "Space"), "Print": I18n.t("atajos.tecla.impr", "Print Screen"),
+        "Delete": I18n.t("atajos.tecla.supr", "Del"), "mouse:272": I18n.t("atajos.tecla.clic_izq", "left click"),
+        "mouse:273": I18n.t("atajos.tecla.clic_der", "right click"), "mouse_wheel": I18n.t("atajos.tecla.rueda", "wheel")
     })
 
     function teclasDe(atajo) {
         let combo = atajo.ver || (atajo.teclas && atajo.teclas[0]) || "";
-        let nombres = espanol ? nombresEs : nombresEn;
         return combo.split("+").map(t => t.trim()).filter(t => t !== "").map(t => nombres[t] || t);
     }
 
@@ -176,15 +168,14 @@ Item {
                 ColumnLayout {
                     spacing: window.s(2)
                     Text {
-                        text: window.espanol ? "Atajos de teclado" : "Keyboard shortcuts"
+                        text: I18n.t("atajos.titulo", "Keyboard shortcuts")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
                         font.weight: ThemeBackend.pesoTitulo(Font.Bold)
                         color: ThemeBackend.text
                     }
                     Text {
-                        text: window.espanol ? "Super es la tecla de Windows. Esta hoja se abre con Super + F1."
-                                             : "Super is the Windows key. Open this sheet with Super + F1."
+                        text: I18n.t("atajos.subtitulo", "Super is the Windows key. Open this sheet with Super + F1.")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(13)
                         color: ThemeBackend.subtext0
@@ -231,9 +222,9 @@ Item {
                         Text {
                             anchors.fill: parent
                             visible: busqueda.text === ""
-                            text: window.espanol ? "Buscar: captura, ventana, wifi…" : "Search: screenshot, window, Wi-Fi…"
+                            text: I18n.t("atajos.buscar", "Search: screenshot, window, Wi-Fi…")
                             font: busqueda.font
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                             elide: Text.ElideRight
                         }
                     }
@@ -359,7 +350,7 @@ Item {
                 Layout.fillWidth: true
                 visible: window.secciones.length > 0 && window.secciones.every(sec => window.cuantos(sec) === 0)
                 horizontalAlignment: Text.AlignHCenter
-                text: window.espanol ? "Ningún atajo con «" + window.filtro + "»" : "No shortcut matches “" + window.filtro + "”"
+                text: I18n.t("atajos.ninguno", { q: window.filtro })
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: window.s(14)
                 color: ThemeBackend.subtext0

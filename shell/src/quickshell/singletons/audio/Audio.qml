@@ -166,20 +166,20 @@ Singleton {
 
     function getNodeName(node) {
         if (!node) return "";
-        return node.properties?.["device.description"] || node.description || node.name || "Unknown Device";
+        return node.properties?.["device.description"] || node.description || node.name || I18n.t("volumepopup.unknown_device");
     }
 
     function getNodeSubDesc(node) {
         if (!node) return "";
         if (node.isStream) {
-            return node.properties?.["media.name"] || node.properties?.["window.title"] || node.properties?.["media.role"] || "Audio Stream";
+            return node.properties?.["media.name"] || node.properties?.["window.title"] || node.properties?.["media.role"] || I18n.t("volumepopup.audio_stream");
         }
-        return node.name || "Unknown";
+        return node.name || I18n.t("volumepopup.unknown_device");
     }
 
     function getNodeAppName(node) {
         if (!node) return "";
-        return node.properties?.["application.name"] || node.properties?.["application.process.binary"] || node.description || "Unknown App";
+        return node.properties?.["application.name"] || node.properties?.["application.process.binary"] || node.description || I18n.t("volumepopup.unknown_app");
     }
 
     // ================================================================== el audio te sigue (4.4)

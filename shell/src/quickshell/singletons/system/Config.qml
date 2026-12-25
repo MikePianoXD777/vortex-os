@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../"
 
 Item {
     id: config
@@ -188,8 +189,8 @@ Item {
                 config.avisoDeFallo = false;
             } else if (!config.avisoDeFallo) {
                 config.avisoDeFallo = true;
-                Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Vortexine's OS", "No se pudieron guardar tus ajustes",
-                    "Revisa que haya espacio en el disco. Los de antes siguen guardados."]);
+                Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Vortexine's OS", I18n.t("config.save_failed_title", "Your settings couldn't be saved"),
+                    I18n.t("config.save_failed_body", "Check that there is space on the disk. The previous ones are still saved.")]);
             }
             if (config.pendingPayload !== null) {
                 let next = config.pendingPayload;
@@ -268,8 +269,9 @@ Item {
         property var sana: null
         command: ["cp", "-f", "--", config.settingsJsonPath, config.settingsJsonPath + ".danado"]
         onExited: {
-            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "Tus ajustes estaban dañados",
-                sana ? "Recuperé los de la última vez que entraste." : "No había copia: quedaron los de fábrica. El archivo dañado está en settings.json.danado."]);
+            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", I18n.t("config.damaged_title", "Your settings were damaged"),
+                sana ? I18n.t("config.damaged_restored", "I recovered the ones from the last time you signed in.")
+                     : I18n.t("config.damaged_default", "There was no copy: the factory settings are back. The damaged file is in settings.json.danado.")]);
             config.empezarCon(sana || {}, true);
         }
     }

@@ -47,7 +47,7 @@ SettingsBlob {
             buttonIcon: "󰉋"
             iconFontSize: rootObj.s(14)
             accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
             onClicked: {
                 let userSoundsPath = Caching.stateDir ? (Caching.stateDir + "/sounds/notifications") : (Caching.home + "/.local/state/serpantinum/sounds/notifications");
                 let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
@@ -63,7 +63,7 @@ SettingsBlob {
             buttonIcon: "󰐕"
             iconFontSize: rootObj.s(14)
             accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
             onClicked: section.tab.soundPickerPopup.openPicker()
         }
 
@@ -234,7 +234,7 @@ SettingsBlob {
                 buttonIcon: "󰐊"
                 iconFontSize: rootObj.s(14)
                 accentColor: ThemeBackend.surface0
-                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
                 onClicked: if (typeof Sounds !== "undefined" && typeof Sounds.play === "function") Sounds.play(modelData.path)
             }
 
@@ -258,7 +258,7 @@ SettingsBlob {
                 buttonIcon: "󰆴"
                 iconFontSize: rootObj.s(14)
                 accentColor: ThemeBackend.surface0
-                textColor: isHoveredOrHighlighted ? ThemeBackend.red : ThemeBackend.overlay2
+                textColor: isHoveredOrHighlighted ? ThemeBackend.red : ThemeBackend.medio
                 onClicked: section.removeSound(modelData.path)
             }
         }

@@ -109,6 +109,12 @@ ShellRoot {
         abierto: ClipboardController.isVisible
         fuente: Qt.resolvedUrl("clipboard/Clipboard.qml")
     }
+    // Vista: todas las ventanas en vivo (Alt+Tab y Super+Tab). Cerrada no hay nada cargado.
+    BajoDemanda {
+        abierto: VistaController.isVisible
+        fuente: Qt.resolvedUrl("vista/Vista.qml")
+        soltarTras: 10000
+    }
     Dashboard {}
 
     Polkit {}

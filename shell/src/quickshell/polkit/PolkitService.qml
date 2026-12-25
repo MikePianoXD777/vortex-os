@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Polkit
 import "."
+import "../"
 
 Item {
     id: root
@@ -42,7 +43,7 @@ Item {
         [/vortex/, "vortex", "Hacer un ajuste de Vortexine's OS"]
     ]
     function tr(clave, porDefecto) {
-        let v = typeof I18n !== "undefined" ? I18n.t(clave, porDefecto) : porDefecto;
+        let v = I18n.t(clave, porDefecto);
         return (v && v !== clave) ? v : porDefecto;
     }
     readonly property string titulo: {
@@ -89,7 +90,7 @@ Item {
             if (agent.flow && agent.flow.supplementaryMessage) {
                 root.errorMessage = agent.flow.supplementaryMessage;
             } else {
-                root.errorMessage = typeof I18n !== "undefined" ? I18n.t("polkit.error_failed") : "Authentication failed. Please try again.";
+                root.errorMessage = I18n.t("polkit.error_failed", "Authentication failed. Please try again.");
             }
             root.authenticationFailed();
         }

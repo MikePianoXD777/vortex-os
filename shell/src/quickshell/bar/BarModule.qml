@@ -18,6 +18,8 @@ Rectangle {
     property bool isSolid: false
     property bool distinctPills: barWindow ? (barWindow.distinctPills !== undefined ? barWindow.distinctPills : false) : false
     property bool moduleActive: true
+    // Vortex: falso si en esta pantalla no hay lugar. Se sigue midiendo, para regresar en cuanto quepa.
+    property bool cabe: true
     property bool isGrouped: false
     property bool isCompact: isGrouped || (isSolid && distinctPills)
     property bool layoutAnimationsEnabled: true
@@ -116,7 +118,7 @@ Rectangle {
     }
 
     readonly property bool isFaceVisible: faceLoader.item ? (faceLoader.item.isFaceVisible !== undefined ? faceLoader.item.isFaceVisible : true) : true
-    readonly property bool effectiveVisible: moduleActive && isFaceVisible && (isVertical ? targetHeight : targetWidth) > 0
+    readonly property bool effectiveVisible: moduleActive && cabe && isFaceVisible && (isVertical ? targetHeight : targetWidth) > 0
 
     opacity: effectiveVisible ? 1.0 : 0.0
     visible: false
@@ -127,7 +129,7 @@ Rectangle {
     onTargetWidthChanged: updateVisible()
     onTargetHeightChanged: updateVisible()
     onIsVerticalChanged: updateVisible()
-    enabled: moduleActive
+    enabled: moduleActive && cabe
 
     Behavior on opacity {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }

@@ -22,15 +22,17 @@ SettingsBlob {
     function refreshState() {
         stateProc.running = false;
         stateProc.running = true;
+        altTabProc.running = false;
+        altTabProc.running = true;
     }
 
-    readonly property string runScript: 'command -v vortex >/dev/null || { notify-send -a "Vortexine\'s OS" "Gestor de ventanas" "Falta el comando vortex." 2>/dev/null; exit 127; }; '
+    readonly property string runScript: 'command -v vortex >/dev/null || { notify-send -a "Vortexine\'s OS" "$1" "$2" 2>/dev/null; exit 127; }; shift 2; '
         + 'setsid -w vortex ventanas "$1" </dev/null >/dev/null 2>&1 & wait $!'
 
     function setMode(newMode) {
         if (switchProc.running || newMode === section.mode) return;
         section.mode = newMode;
-        switchProc.command = ["bash", "-c", section.runScript, "vortex", newMode];
+        switchProc.command = ["bash", "-c", section.runScript, "vortex", I18n.t("guide.display.window_manager.title"), I18n.t("errors.missing_vortex"), newMode];
         switchProc.running = true;
     }
 
@@ -49,6 +51,16 @@ SettingsBlob {
         id: switchProc
         onRunningChanged: {
             if (!running) section.refreshState();
+        }
+    }
+
+    // Alt+Tab: con la vista de ventanas o como antes («vortex alt-tab», al instante).
+    property bool conVista: true
+    Process {
+        id: altTabProc
+        command: ["bash", "-c", "vortex alt-tab estado 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: section.conVista = text.trim() !== "clasico"
         }
     }
 
@@ -85,6 +97,29 @@ SettingsBlob {
             fontPixelSize: rootObj.s(11)
             onToggled: function(index) {
                 section.setMode(index === 1 ? "kde" : "mosaico");
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
+        settingId: "alt_tab"
+        icon: "󰓩"
+        wrapText: true
+        title: I18n.t("guide.display.alt_tab.title")
+        description: I18n.t("guide.display.alt_tab.desc")
+        searchKeywords: "alt tab cambiar ventana vista miniaturas en vivo exposé switch window overview thumbnails"
+
+        Toggle {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            checked: section.conVista
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            handleColor: ThemeBackend.crust
+            handleOffColor: ThemeBackend.text
+            onToggled: function(on) {
+                section.conVista = on;
+                Quickshell.execDetached(["vortex", "alt-tab", on ? "vista" : "clasico"]);
             }
         }
     }

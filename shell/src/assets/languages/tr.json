@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "Yükleniyor...",
       "unknown": "Bilinmiyor",
+      "update_available": "Yeni sürüm: v{version}",
+      "changelog": "Yenilikler",
+      "update": "Güncelle",
       "version_by": "v{version} • {author} tarafından",
       "hardware": {
         "device_name": "Cihaz adı",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "Duvar kâğıtları",
       "general_main": "Genel",
       "general_presets": "Ön ayarlar",
-      "general_weather": "Hava durumu"
+      "general_weather": "Hava durumu",
+      "autostart": "Otomatik başlatma"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "Bildirimi sağ tıklayarak kapat"
       },
       "test": "Test bildirimi",
-      "test_desc": "Bu bir test bildirimidir"
+      "test_desc": "Bu bir test bildirimidir",
+      "sound_link": {
+        "title": "Bağlantıdan ekle",
+        "desc": "myinstants.com düğmesi ya da mp3, wav veya ogg bağlantısı",
+        "add": "Ekle",
+        "busy": "İndiriliyor…",
+        "added": "“%1” eklendi",
+        "failed": "Ses eklenemedi"
+      },
+      "sound_mine": {
+        "desc": "Sizinkiler",
+        "in_use": "Kullanımda",
+        "use": "Kullan"
+      },
+      "focus": {
+        "title": "Odaklanırken sessiz",
+        "desc": "Düzenleyici, PDF veya video tam ekrandayken bildirimler panelde bekler"
+      },
+      "sharing": {
+        "title": "Ekran paylaşırken sessiz",
+        "desc": "Yayın yaparken veya ekran paylaşırken bildirimler kimse görmesin diye panelde bekler"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "Hızlı işlemler",
         "desc": "Kayan hızlı işlemler katmanını etkinleştirin"
       },
+      "toggle_failed": "Değiştirilemedi",
       "location": {
         "title": "Konum",
         "desc": "Otomatik güneş takvimi ve hava durumu için konumu yapılandırın",
         "popup_title": "Konum ayrıntıları",
         "autodetect": "Otomatik algıla",
         "latitude": "Enlem",
+        "invalid": "Geçersiz koordinat: enlem -90 ile 90, boylam -180 ile 180 arasındadır (ör. 19.43 ve -99.13)",
         "longitude": "Boylam",
         "apply": "Uygula"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "Ayarları kopyala",
+        "done": "Ayarlar panoya kopyalandı",
         "desc": "Yapılandırma JSON'ını panoya kopyalayın",
         "button": "Ayarları kopyala"
       },
@@ -267,7 +295,53 @@
           "dont_show": "Bunu bir daha gösterme",
           "apply": "Uygula",
           "cancel": "İptal"
+        },
+        "import": {
+          "title": "Ön ayarı içe aktar",
+          "desc": "JSON dosyasından ön ayar ekle",
+          "button": "İçe aktar",
+          "picker": "Ön ayar dosyası seç",
+          "failed": "Bu dosya bir ön ayar değil"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "Varsayılan olarak kapalı. Super+A ile Claude kullanmak için açın (mikrofonla konuşursunuz; ekranı yalnızca isterseniz görür). İnternet ve Claude hesabınız gerekir: ilk seferde giriş yapmanızı ister",
+        "working": "Çalışıyor…"
+      },
+      "assistant": {
+        "title": "3B Miku",
+        "desc": "Super + O, sesli asistanınız Miku'yu açar ve kapatır. Açık: 3B modeli ekranın kenarında görünür; kapalı: yalnızca ses kalır, daha az RAM. Claude ile (üstteki bölüm) ya da hesabınız yoksa bilgisayardaki yerel yapay zekâ ile düşünür: “vortex-miku ia” ile seçin",
+        "working": "Değiştiriliyor…",
+        "missing": "Asistan yüklü değil (vortex-miku paketi)",
+        "claude_off": "Claude kapalı: yukarıdan açın ya da Miku penceresinde “Usar IA local”e dokunun; hesapsız, bilgisayarınızda düşünsün",
+        "internet_title": "Miku internette",
+        "internet_desc": "Web'de arama yapıp sayfa okuyabilir; her seferinde izin ister",
+        "platicadora_title": "Oyun oynarken Miku sohbet eder",
+        "platicadora_desc": "Oyun sırasında ara sıra seslenir (mikrofonu açmadan), bitince de nasıl geçtiğini sorar. Sizi ne kadar severse o kadar sık",
+        "camera_title": "Miku kamerayı kullanabilir",
+        "camera_desc": "İstediğinizde (“Miku, odama bak”) TEK fotoğraf çeker. Fotoğraf kullandığınız yapay zekâya gider (internetteki Claude veya yerel), kaydedilmez ve asla video çekilmez. Her seferinde uyarı görürsünüz",
+        "companion_title": "Yoldaş modu",
+        "companion_desc": "Ara sıra (en çok 45 dakikada bir ve günde 6 kez, 23-09 arası ve oyunda asla) Miku uğrar: konuşur, 5 saniye sayar ve hayır demezseniz TEK fotoğraf çeker. “Hayır” deyin veya Esc'e basın. Açarken önce anlatır",
+        "companion_nocount_title": "Miku haber vermeden baksın",
+        "companion_nocount_desc": "Yalnızca 18 yaş üstü. Yoldaş modunda Miku odayı geri sayım olmadan her an çekebilir. Her fotoğrafta gösterge ve bildirim görürsünüz, kayda geçer",
+        "companion_tone_title": "Miku'nun tonu",
+        "companion_tone_desc": "Sevecen: sizi gördüğüne sevinen, oyuncu. Yumuşak: sakin ve kısa",
+        "tone_affectionate": "Sevecen",
+        "tone_gentle": "Yumuşak"
+      },
+      "fps": {
+        "title": "Oyunlarda FPS sayacı",
+        "desc": "Oyunların köşesinde FPS, GPU ve CPU (MangoHud). Sağ Shift + F12 gizler. Değiştirince Steam'i yeniden açın"
+      },
+      "mascota": {
+        "title": "Masaüstü arkadaşı",
+        "desc": "Ekranda yürüyen, pencerelere tırmanan piksel karakter. Tık: sesli konuşur, çift tık: Miku ile mini sohbet, sağ tık: gider. Oyun oynarken saklanır",
+        "missing": "Henüz yüklü değil: “vortex actualizar” çalıştırın"
+      },
+      "bienvenida": {
+        "title": "Girişte karşılama",
+        "desc": "Hava durumu, bugünkü görevleriniz ve müziğiniz olan bir kart"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "Duvar kâğıdını izler",
           "none": "Arka plan seçilmedi"
         }
+      },
+      "colorblind": {
+        "title": "Renk körlüğü",
+        "no": "Yok",
+        "protanopia": "Kırmızı",
+        "deuteranopia": "Yeşil",
+        "tritanopia": "Mavi",
+        "grises": "Gri",
+        "no_desc": "Bir rengi ayırt etmek zorsa seçin, tüm ekran düzeltsin: masaüstü, uygulamalar ve oyunlar",
+        "protanopia_desc": "Protanopi: kırmızıyı iyi ayıramayanlar için renkleri düzeltir",
+        "deuteranopia_desc": "Döteranopi: yeşili iyi ayıramayanlar için renkleri düzeltir (en yaygını)",
+        "tritanopia_desc": "Tritanopi: mavi ve sarıyı iyi ayıramayanlar için renkleri düzeltir",
+        "grises_desc": "Tüm ekran gri tonlarında"
+      },
+      "performance": {
+        "title": "Performans",
+        "ultra": "Ultra",
+        "alto": "Yüksek",
+        "medio": "Orta",
+        "bajo": "Düşük",
+        "ultra_desc": "Her şey açık: efektler, animasyonlar ve video duvar kâğıdı.",
+        "alto_desc": "Bulanıklık yok. Gerisi aynı.",
+        "medio_desc": "Bulanıklık ve pencere animasyonu yok.",
+        "bajo_desc": "En az: ayrıca sabit duvar kâğıdı, hızlı eylem ve oyun klibi yok, kabuk 60 Hz."
+      },
+      "window_manager": {
+        "title": "Pencere yöneticisi",
+        "desc": "Döşemeli (qtile gibi): her pencere üst üste binmeden yerini alır. KDE: KDE veya Windows gibi başlık çubuklu yüzen pencereler. Değiştirince kabuk yeniden başlar",
+        "tiling": "Döşemeli",
+        "floating": "KDE",
+        "working": "Değiştiriliyor…"
+      },
+      "alt_tab": {
+        "title": "Pencere görünümlü Alt+Tab",
+        "desc": "Tüm pencerelerinizi canlı görmek için Alt'ı basılı tutup Tab'a basın; hızlı bir dokunuş öncekine gider. Kapalı: eskisi gibi yandaki pencereye geçer"
+      },
+      "laptop": {
+        "title": "Dizüstü modu",
+        "desc": "Fişsiz: güç tasarrufu, animasyon yok, loş ekran ve 60 Hz. Takınca hepsi geri gelir"
+      },
+      "desktop": {
+        "title": "Masaüstü",
+        "desc": "Vortex Shell, Mac, Windows 11 veya KDE Plasma. Geçişte uygulamalarınız kaydedilip kendiliğinden açılır, parola tekrar sorulmaz",
+        "working": "Uygulamalar kaydediliyor, masaüstü değiştiriliyor…",
+        "in_use": "Kullanımda",
+        "ram": "RAM",
+        "now": "şimdi",
+        "unmeasured": "RAM ölçülmedi",
+        "switch": "Şuna geç:",
+        "install": "Yükle",
+        "confirm_note": "Uygulamalarınız kapanır (kaydedilmemiş bir şey varsa hiçbir şey değişmez) ve diğer masaüstünde açılır."
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "Haplar",
               "numbers": "Sayılar",
               "pacman": "Pacman"
-            }
+            },
+            "numbers": "Numaralı",
+            "pacman": "Atari tarzı hareketli noktalar",
+            "pills": "Sade hap göstergeleri"
           },
           "name": "Çalışma alanları"
         },
@@ -381,11 +509,17 @@
               "classic": "Klasik",
               "material": "Material",
               "badge": "Nokta Matrisi"
-            }
+            },
+            "badge": "Bölmeli kapsül kartlar",
+            "classic": "Saat ve tarih alt alta, sade",
+            "material": "Vurgulu, çapraz büyük rakamlar"
           }
         },
         "info": "Kayıt/zamanlayıcı",
-        "weather": "Hava Durumu"
+        "weather": "Hava Durumu",
+        "notifications": "Bildirimler",
+        "usage": "Sistem kullanımı",
+        "clock": "Saat"
       },
       "position": {
         "title": "Çubuk konumu",
@@ -412,9 +546,21 @@
           "title": "Boş çalışma alanlarını gizle",
           "desc": "Yalnızca dolu olan çalışma alanlarını ve etkin olanı gösterin"
         },
+        "per_monitor": {
+          "title": "Monitöre göre numaralama",
+          "desc": "Yalnızca Hyprland. Her monitörde alanları 1'den numaralar ve monitör başına sayıyı belirler",
+          "unavailable": "Yalnızca Hyprland'de kullanılabilir"
+        },
+        "monitor_count": {
+          "desc": "Bu monitörün çalışma alanları"
+        },
         "style": {
           "title": "Stil",
           "desc": "Çalışma alanı göstergeleri için görsel stili seçin"
+        },
+        "app_icons": {
+          "title": "Uygulama simgeleri",
+          "desc": "Her çalışma alanında açık uygulamaların simgelerini göster (hap stili)"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "Klasik",
             "minimal": "Minimal",
-            "text": "Metin"
+            "text": "Metin",
+            "button": "Düğme"
           },
           "classic": "Degrade dalga dolgulu hap",
           "minimal": "Kapaklı iOS/Android kapsülü",
-          "text": "Arka plan olmadan sade metin ve simge"
+          "text": "Arka plan olmadan sade metin ve simge",
+          "button": "Arka planlı etkileşimli hap düğmesi"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "İkincil bilgi",
+          "desc": "Parça süresi mi sanatçı mı gösterilsin, seçin",
+          "duration": "Süre",
+          "author": "Sanatçı"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Genişlik",
+          "desc": "Başlık alanının genişliği"
         },
         "show_icon": {
           "title": "Simgeyi göster",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "Şarkı adı",
-          "author": "Song author"
+          "author": "Parçanın sanatçısı"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "Arka planlı etkileşimli simge düğmeleri",
           "icon": "Arka plansız sade simgeler"
         }
+      },
+      "height": {
+        "title": "Çubuk yüksekliği",
+        "desc": "Çubuk yüksekliğini yüzde olarak ayarla"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "Açık",
         "dark": "Koyu",
         "fixed": "Seçilen renk teması tarafından belirlenir. Modu değiştirmek için Matugen'i seçin"
+      },
+      "animated": {
+        "title": "Canlı duvar kâğıtları",
+        "desc": "Video duvar kâğıtlarını oynat (mp4, webm…). Kapalıyken tek karede durur",
+        "covered": {
+          "title": "Pencere arkasında duraklat",
+          "desc": "O monitörün çalışma alanında açık pencere varken dururlar"
+        },
+        "battery": {
+          "title": "Pildeyken duraklat",
+          "desc": "Dizüstünde fişe takılı değilken dururlar"
+        },
+        "optimize": {
+          "title": "Videoları iyileştir",
+          "desc": "Ekran boyutunda hafif bir kopya (en çok 30 fps, sessiz) oluşturup onu oynatır"
+        }
+      },
+      "otaku": {
+        "title": "Otaku modu",
+        "desc": "Miku Nakano duvar kâğıdı, başka yazı tipi ve daha yumuşak köşeler. Açınca indirilir; kapatınca her şey eski haline döner",
+        "working": "Çalışıyor…"
+      },
+      "auto_wallpaper": {
+        "title": "Kendiliğinden değişen duvar kâğıtları",
+        "desc": "Ara sıra duvar kâğıdı klasörünüzden rastgele bir resim",
+        "off": "Kapalı",
+        "m15": "15 dakikada bir",
+        "m30": "30 dakikada bir",
+        "h1": "Saatte bir",
+        "h3": "3 saatte bir"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "Pembe",
         "flamingo": "Flamingo",
         "rosewater": "Gül Suyu"
-      }
+      },
+      "edit_title": "Özel temayı düzenle"
     },
     "wellbeing": {
       "desktop": "Masaüstü",
@@ -903,6 +1086,7 @@
         "excluded_apps": "Hariç tutulan uygulamalar",
         "excluded_apps_desc": "Bundan sonra uygulamaları genel takipten hariç tutun",
         "overall_limit_desc": "Toplam ekran süresi bu değere ulaştığında bildir",
+        "add_app": "Uygulama ekle",
         "no_limits": "Uygulama sınırı ayarlanmadı",
         "no_excluded": "Hariç tutulan uygulama yok",
         "picker_search": "Uygulama ara...",
@@ -910,6 +1094,18 @@
         "picker_apply": "Uygula",
         "picker_cancel": "İptal"
       },
+      "day": "Gün",
+      "week": "Hafta",
+      "screen_time": "Ekran süresi",
+      "less_than_prev": "Önceki güne göre {time} daha az",
+      "more_than_prev": "Önceki güne göre {time} daha fazla",
+      "same_as_prev": "Önceki günle aynı",
+      "limit_progress": "Günlük {limit} sınırının {used} kadarı",
+      "limit_reached": "Günlük {limit} sınırına ulaşıldı",
+      "peak_hour": "En yoğun saat",
+      "week_total": "Hafta toplamı",
+      "less": "Az",
+      "more": "Çok",
       "notify": {
         "title": "Dijital refah",
         "overall_reached": "Genel günlük sınırınıza ulaşıldı",
@@ -1004,7 +1200,8 @@
         "shuffle": "Uygulamaları Karıştır",
         "empty": "Dock için yapılandırılmış uygulama yok",
         "enter_edit": "Düzenle",
-        "exit_edit": "Düzenleme modundan çık"
+        "exit_edit": "Düzenleme modundan çık",
+        "desc": "Dock'ta görünen uygulamaları ayarlayın ve sıralayın"
       },
       "picker": {
         "search": "Uygulamalarda ara...",
@@ -1064,7 +1261,11 @@
         "workspace": "Yalnızca etkin çalışma alanı"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "Yeni pencere",
+        "pin": "Dock'a sabitle",
+        "unpin": "Dock'tan kaldır",
+        "untitled": "Untitled",
+        "quit_fully": "Tamamen kapat"
       },
       "background": {
         "title": "Uygulamaların arkasına arka plan çiz",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "Ayarlarda ara...",
       "prompt": "Ayarlarda aramak için yazın...",
-      "no_results": "Ayar bulunamadı"
+      "no_results": "Ayar bulunamadı",
+      "results": "Arama sonuçları"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "Sessiz saatler",
         "desc": "Bu saatlerde acil olmayan uyarıları beklet. Şiddetli resmi uyarılar, fırtınalar ve buzlanma yine de iletilir",
+        "range": {
+          "title": "Sessiz saatler",
+          "desc": "Uyarıların ne zaman bekletileceğini seçmek için tutamaçları sürükleyin"
+        },
         "start": {
           "title": "Sessiz saatlerin başlangıcı",
           "desc": "Yerel saat, 0 ile 23 arası"
@@ -1196,6 +1402,56 @@
           "desc": "Kötü hava kalitesi tahmin ediliyor"
         }
       }
+    },
+    "autostart": {
+      "add_button": "Uygulama ekle",
+      "browse_file": "Dosyalara göz at",
+      "condition_ac_only": "Yalnızca fişteyken",
+      "condition_always": "Her zaman",
+      "condition_battery_only": "Yalnızca pildeyken",
+      "condition_label": "Başlatma koşulu",
+      "condition_multi_monitor": "Yalnızca birden çok monitörde",
+      "count_desc": "Açılışta çalıştırılacak örnek sayısı",
+      "count_label": "Çalıştırma sayısı",
+      "delay_desc": "Başlatmadan önce beklenecek saniye",
+      "delay_label": "Başlatma gecikmesi",
+      "delay_unit": "sn",
+      "delete": "Sil",
+      "desc": "Girişte başlayan programları, ikili dosyaları ve betikleri yönetin",
+      "empty_desc": "Komut, dosya, gecikme ve tekrar belirtmek için “uygulama ekle”ye tıklayın.",
+      "empty_title": "Başlangıç uygulaması yok",
+      "exec_label": "Çalıştırılacak komut",
+      "exec_placeholder": "İkili dosya yolu veya seçenekli ad (ör. discord --start-minimized)",
+      "master_switch": {
+        "desc": "Girişte başlangıç listesini çalıştır",
+        "title": "Otomatik başlatmayı aç"
+      },
+      "name_label": "Ad",
+      "name_placeholder": "ör. Discord, Telegram, betik",
+      "no_log": "Günlük boş",
+      "repeat_delay_desc": "Tekrarlar arası gecikme",
+      "repeat_delay_label": "Tekrar aralığı",
+      "restart_crash_desc": "Hata olursa hizmeti otomatik yeniden başlat",
+      "restart_crash_label": "Çökünce yeniden başlat",
+      "run_now": "Şimdi çalıştır",
+      "silent_desc": "Pencereyi odağı almadan arka planda aç",
+      "silent_label": "Sessiz başlatma",
+      "status_failed": "Başarısız",
+      "status_idle": "Etkin değil",
+      "status_running": "Çalışıyor",
+      "status_success": "Tamamlandı",
+      "title": "Otomatik başlatma",
+      "toggle": "Aç / kapat",
+      "view_log": "Günlük",
+      "workspace_default": "Varsayılan",
+      "workspace_label": "Çalışma alanı"
+    },
+    "reset": {
+      "button": "Bu sayfayı sıfırla",
+      "done": "Sayfa sıfırlandı",
+      "undo": "Geri al",
+      "already": "Zaten ilk halinde",
+      "failed": "Fabrika ayarları okunamadı"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "Pil seviyesi %{pct}. Lütfen şarj cihazınızı bağlayın.",
       "critical_title": "Pil kritik seviyede",
       "critical_body": "Pil seviyesi %{pct}. Şarj cihazınızı hemen bağlayın."
+    },
+    "network": {
+      "gone_title": "İnternet yok",
+      "gone_body": "Ağa bağlısınız ama internet gelmiyor. Geri gelince haber veririm.",
+      "back_title": "İnternet geri geldi",
+      "back_min": "{n} dk kesildi.",
+      "back_sec": "{n} sn kesildi."
+    },
+    "device_battery": {
+      "unnamed": "Aygıtınız",
+      "low_title": "{name}: pil zayıf (%{pct})",
+      "low_body": "İşin ortasında kapanmaması için yakında şarja takın."
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "Mevcut sürüm: v{local}. Değişiklik günlüğünü görüntülemek ve güncellemek için tıklayın."
     }
   },
+  "vista": {
+    "search": "Pencere bulmak için yazın",
+    "empty": "Açık pencere yok",
+    "no_match": "Eşleşen pencere yok"
+  },
   "polkit": {
     "title": "Kimlik doğrulaması gerekiyor",
     "default_message": "Bir uygulama yönetici yetkileri istiyor.",
     "default_description": "Bu eylemi yetkili kullanıcı olarak çalıştırmak için kimlik doğrulaması gereklidir.",
     "password_placeholder": "Parola",
-    "error_failed": "Kimlik doğrulama başarısız oldu. Lütfen tekrar deneyin."
+    "error_failed": "Kimlik doğrulama başarısız oldu. Lütfen tekrar deneyin.",
+    "enter_password": "Devam etmek için parolanızı girin.",
+    "task": {
+      "time": "Otomatik saati aç",
+      "bluetooth": "Bluetooth'u aç",
+      "boot": "Açılışı yavaşlatan bir hizmeti kaldır",
+      "updates_lock": "Güncellemelerin önünü aç",
+      "disk": "Disk alanı boşalt",
+      "android": "Android'i oyunlar için hazırla",
+      "install": "Program yükle veya güncelle",
+      "remove": "Program kaldır",
+      "firewall": "Bir uygulamaya güvenlik duvarında izin ver",
+      "vortex": "Bir Vortexine's OS ayarını değiştir",
+      "generic": "Sistemde değişiklik yap"
+    }
   },
   "applauncher": {
     "search": "Ara",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "Dosyaları arayın veya yol girin...",
     "tab_emojis": "Emojiler",
     "placeholder_emojis": "Emojileri ada veya anahtar kelimeye göre arayın...",
+    "nothing_found": "Burada bir şey yok. Diğer sekmelerde aramak için Tab'a basın",
     "search_run": "{provider} ile ara",
-    "search_hint": "{provider} ile aramak için yazın"
+    "search_hint": "{provider} ile aramak için yazın",
+    "calc_result": "Hesap sonucu (kopyalamak için Enter)",
+    "command_hint": "Çalıştırılacak komutu yazın",
+    "command_run": "Komutu çalıştır: {cmd}",
+    "no_emojis_found": "Emoji bulunamadı",
+    "calc_currency": "Bugünün kuru (kopyalamak için Enter)",
+    "calc_currency_loading": "Kur aranıyor…",
+    "calc_currency_offline": "Kur yok: internet bağlantınızı kontrol edin",
+    "close_verbs": "kapat",
+    "setting_open": "Ctrl+Enter: aç",
+    "close_app": "{app} kapat",
+    "close_one": "Tamamen kapatılır · {titulos}",
+    "close_many": "{n} penceresiyle birlikte tamamen kapatılır: {titulos}",
+    "close_none": "“{nombre}” adında açık bir şey yok"
+  },
+  "atajos": {
+    "titulo": "Klavye kısayolları",
+    "subtitulo": "Super, Windows tuşudur. Bu sayfa Super + F1 ile açılır.",
+    "buscar": "Ara: ekran resmi, pencere, Wi-Fi…",
+    "ninguno": "“{q}” içeren kısayol yok",
+    "tecla": {
+      "espacio": "Boşluk",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "sol tık",
+      "clic_der": "sağ tık",
+      "rueda": "tekerlek"
+    },
+    "basico": "Temeller",
+    "abrir_apps": "Uygulamaları aç (Super'e basın)",
+    "cerrar_ventana": "Pencereyi kapat",
+    "terminal": "Uçbirim",
+    "archivos": "Dosyalar",
+    "navegador": "Tarayıcı (Vortex Web)",
+    "tienda": "Vortexine's Shop: uygulama yükle",
+    "ajustes": "Ayarlar",
+    "hoja": "Bu kısayol sayfası",
+    "ventanas": "Pencereler",
+    "cambiar_ventana": "Pencere değiştir",
+    "vista": "Tüm pencereleri ve masaüstlerini gör",
+    "ventana_lado": "Yandaki pencereye geç",
+    "maximizar": "Fare altındaki pencereyi büyüt (tekrar: eski haline)",
+    "pantalla_completa": "Tam ekran",
+    "flotante": "Yüzen veya döşeli pencere",
+    "mover_raton": "Pencereyi fareyle taşı",
+    "tamano_raton": "Fareyle boyutlandır",
+    "tamano_teclado": "Klavyeyle boyutlandır",
+    "fijar": "Pencereyi tüm masaüstlerine sabitle",
+    "reabrir": "Son kapatılan uygulamayı aç",
+    "escritorios": "Masaüstleri",
+    "ir_escritorio": "1-10 numaralı masaüstüne git",
+    "mandar_escritorio": "Pencereyi o masaüstüne gönder",
+    "escritorio_vecino": "Önceki veya sonraki masaüstü",
+    "escritorio_rueda": "Tekerlekle masaüstü değiştir",
+    "escritorio_rapido": "Hızlı masaüstü (göster/gizle)",
+    "paneles": "Paneller",
+    "internet": "İnternet ve Wi-Fi",
+    "volumen": "Ses ve hoparlörler",
+    "notificaciones": "Bildirimler",
+    "calendario": "Takvim, saat ve hava durumu",
+    "portapapeles": "Pano (kopyaladıklarınız)",
+    "emojis": "Emojiler",
+    "fondos": "Duvar kâğıtları",
+    "musica": "Müzik",
+    "juegos": "Oyunlarınız (Steam, Heroic ve diğerleri)",
+    "apagar": "Kapat, yeniden başlat, kilitle veya çık",
+    "capturas": "Ekran görüntüleri",
+    "capturar_zona": "Alan yakala (kopyalanır ve Resimler'e kaydedilir)",
+    "capturar_pantalla": "Ekranı yakala",
+    "capturar_ventana": "Pencereyi yakala",
+    "capturar_editar": "Yakala ve düzenle",
+    "copiar_texto": "Ekranın bir bölümündeki metni kopyala",
+    "traducir": "Seçimi çevir (yerel yapay zekâ ile)",
+    "dictar": "Yazdırma: konuşun, yazılsın (tekrar: dur)",
+    "grabar": "Ekranı kaydet (tekrar: dur)",
+    "tomar_color": "Ekrandan renk al",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Oyun modu",
+    "monitor": "Sistem izleyici (Görev Yöneticisi gibi)",
+    "miku": "Sesli asistan Miku",
+    "claude": "Claude",
+    "bloquear": "Kilitle",
+    "dormir": "Uyku",
+    "barra": "Çubuğu gizle veya göster",
+    "reiniciar_shell": "Bir şey takılırsa kabuğu yeniden başlat",
+    "cambiar_bocinas": "Hoparlör ve kulaklık arasında geçiş yap",
+    "captura_larga": "Uzun ekran görüntüsü: sayfayı kendisi kaydırır (durdurmak için Esc veya tıklama)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "Uçak modu",
+    "on": "AÇIK",
+    "off": "KAPALI"
+  },
+  "bar": {
+    "on": "Açık",
+    "off": "Kapalı",
+    "headphones": "Kulaklık"
   },
   "calendar": {
     "loading": "Yükleniyor...",
@@ -1254,6 +1640,13 @@
       "fr": "Cu",
       "sa": "Ct",
       "su": "Pz"
+    },
+    "performance": {
+      "title": "Performans paneli",
+      "cpu": "İşlemci",
+      "ram": "Bellek",
+      "temp": "Sıcaklık",
+      "disk": "Disk"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "Temizle",
     "empty": "Hiçbir şey bulunamadı",
     "recent": "Son kullanılanlar",
-    "pinned": "Sabitlenenler"
+    "pinned": "Sabitlenenler",
+    "undo_hint": "Silindi · geri almak için Ctrl+Z"
   },
   "lock": {
     "status": {
       "locked": "Kilitli",
       "access_denied": "Erişim reddedildi",
       "authenticating": "Kimlik doğrulanıyor...",
-      "enter_pin": "PIN girin"
+      "enter_pin": "PIN girin",
+      "too_many_attempts": "Çok fazla deneme",
+      "no_answer": "Sistem yanıt vermedi. Tekrar denemek için Enter'a basın.",
+      "pam_error": "Parola denetlenemedi. Tekrar deneyin.",
+      "caps_lock": "Caps Lock açık"
+    },
+    "error": {
+      "title": "Ekran kilitlenemedi",
+      "body": "Oturumunuz hâlâ açık. Tekrar deneyin veya çıkış yapın."
     },
     "fingerprint": {
       "ready": "Sensöre dokunun",
       "not_recognized": "Parmak izi tanınmadı",
-      "recognized": "Parmak izi tanındı"
+      "recognized": "Parmak izi tanındı",
+      "blocked": "Parmak izi kapalı"
     },
     "power": {
       "suspend": "Askıya al",
@@ -1335,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "Hiçbir şey çalmıyor",
+    "nothing_playing": "Çalan yok",
     "loading": "Yükleniyor...",
     "by_artist": "{artist} tarafından",
     "unknown_artist": "Bilinmeyen sanatçı",
+    "unknown_track": "Bilinmeyen parça",
     "speaker": "Hoparlör",
     "via_source": "{source} aracılığıyla",
     "offline": "Çevrimdışı",
@@ -1347,7 +1751,10 @@
       "apply": "Uygula",
       "saved": "Kaydedildi",
       "dynamic": "Dinamik",
-      "dynamic_active": "Sesinize uyum sağlıyor"
+      "dynamic_active": "Sesinize uyum sağlıyor",
+      "freq_hint": "Tık: frekans yaz · tekerlek: ayarla · sağ tık: bandı sil",
+      "add_band": "Bant ekle (en çok 16)",
+      "remove_band": "Bu bandı sil"
     },
     "presets": {
       "flat": "Düz",
@@ -1364,6 +1771,7 @@
     "no_lyrics": "Şarkı sözü bulunamadı",
     "select_local_file": "Yerel bir dosya seçin",
     "lyrics": "Şarkı Sözleri",
+    "open_player": "▶ Vortex Player'ı aç",
     "audio": {
       "title": "Ses",
       "balance": "Kanal dengesi",
@@ -1375,7 +1783,7 @@
       "right_only": "Yalnızca sağ kanal",
       "left_favored": "Sola ağırlıklı",
       "right_favored": "Sağa ağırlıklı",
-      "test": "Test",
+      "test": "Dene",
       "stop_test": "Durdur",
       "mono": "Mono ses",
       "swap": "Sol/sağ değiştir",
@@ -1392,10 +1800,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Yanlış parola",
+      "enterprise": "Bu ağ kullanıcı adı ve parola istiyor. Uçbirimde “nmtui” ile bir kez ayarlayın, sonra buradan bağlanın.",
       "no_ip": "IP yok",
       "unknown": "Bilinmiyor",
       "calculating": "Hesaplanıyor...",
       "open": "Açık",
+      "secure": "Güvenli",
+      "enterprise_type": "Kurumsal",
       "current_device": "Mevcut cihaz",
       "powering_on": "Açılıyor...",
       "powering_off": "Kapanıyor...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "Eşleşmeyi kaldır",
+      "share_qr": "Paylaş (QR)",
       "scan": "Tara",
-      "sign_in": "Oturum aç"
+      "sign_in": "Oturum aç",
+      "forget": "Unut",
+      "forget_confirm": "Unutulsun mu?",
+      "forget_connected": "Bağlantı kesilsin mi?"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "Sistem",
         "action": "Eylem"
       },
+      "update": {
+        "fallback_summary": "Güncelleme var",
+        "fallback_body": "Serpantinum'un yeni bir sürümü var."
+      },
       "weather": {
         "fallback_summary": "Hava durumu raporu",
         "fallback_body": "Ayrıntılı veri sağlanmadı.",
@@ -1429,8 +1849,27 @@
         "badge": "Ekran görüntüsü",
         "fallback_summary": "Yakalanan ekran",
         "click_to_open": "Ekran görüntüsü klasörünü açmak için tıklayın"
+      },
+      "battery": {
+        "title": "Pil"
       }
-    }
+    },
+    "urgent": "Acil",
+    "focus": {
+      "one": "Siz odaklanırken 1 bildirim geldi",
+      "many": "Siz odaklanırken %1 bildirim geldi",
+      "where": "Bildirim panelinde bekliyorlar."
+    },
+    "sharing": {
+      "one": "Ekran paylaşırken 1 bildirim geldi",
+      "many": "Ekran paylaşırken %1 bildirim geldi"
+    },
+    "game": {
+      "one": "Sen oynarken 1 bildirim geldi",
+      "many": "Sen oynarken %1 bildirim geldi",
+      "open": "Görmek için dokun."
+    },
+    "reply": "Yanıtla…"
   },
   "quickactions": {
     "systemusage": {
@@ -1585,6 +2024,16 @@
       "ocr_uncertain_title": "Metin kopyalandı ancak hatalı olabilir",
       "ocr_language_hint": "Metin yüklü olmayan bir dilde olabilir. Ekran görüntüsü ayarlarından dil ekleyin.",
       "ocr_open_settings": "Ayarları aç"
+    },
+    "long": {
+      "title": "Uzun ekran görüntüsü",
+      "done": "Kopyalandı. Resimler/Capturas içine de kaydedildi.",
+      "not_scrolled": "Orada kaydırılacak bir şey yoktu: görünen kısım kaydedildi.",
+      "stopped": "Siz durdurdunuz: geldiği yere kadar kaydedildi.",
+      "limit": "En fazla yüksekliğe ulaşıldı: oraya kadar kaydedildi.",
+      "cut": "Birleştirmeye devam edilemedi: düzgün olan kısım kaydedildi.",
+      "not_saved": "Kopyalandı ama diske kaydedilemedi.",
+      "failed": "Uzun ekran görüntüsü alınamadı."
     }
   },
   "start": {
@@ -1626,6 +2075,15 @@
       "system_name": "Sistem",
       "hibernate_error_title": "Hazırda bekletme kullanılamıyor",
       "hibernate_error_body": "Hazırda bekletme bu sistemde kullanılamıyor. Lütfen takas (swap) alanı yapılandırmanızı kontrol edin."
+    },
+    "tiles": {
+      "night_light": "Gece ışığı",
+      "caffeine": "Kafein",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "Uçak modu",
+      "on": "Açık",
+      "off": "Kapalı"
     }
   },
   "volumepopup": {
@@ -1634,10 +2092,22 @@
     "master_output_volume": "Ana çıkış ses seviyesi",
     "no_active_streams": "Etkin akış yok",
     "active_default": "Etkin varsayılan",
+    "unknown_device": "Bilinmeyen aygıt",
+    "unknown_app": "Bilinmeyen uygulama",
+    "audio_stream": "Ses akışı",
     "tabs": {
       "outputs": "Çıkışlar",
       "inputs": "Girişler",
       "streams": "Akışlar"
+    },
+    "salida": {
+      "bocinas": "Hoparlörler",
+      "audifonos": "Kulaklık",
+      "pantalla": "Ekran",
+      "unica": "Tek ses çıkışı bu",
+      "ninguna": "Ses çıkışı yok",
+      "fallo": "Ses çıkışı değiştirilemedi",
+      "sin_sonido": "Ses sistemi yanıt vermiyor"
     }
   },
   "wallpaper": {
@@ -1664,7 +2134,8 @@
       "blue": "Mavi",
       "purple": "Mor",
       "pink": "Pembe",
-      "monochrome": "Tek Renk"
+      "monochrome": "Tek Renk",
+      "history": "Geçmiş"
     }
   },
   "weather": {
@@ -1773,7 +2244,8 @@
       "github": "Github",
       "time": "Saat",
       "notes": "Notlar",
-      "text": "Metin"
+      "text": "Metin",
+      "html": "HTML"
     },
     "variants": {
       "digital": "Dijital",
@@ -1788,22 +2260,26 @@
       "continuous": "Sürekli",
       "default": "Varsayılan",
       "material": "Material",
-      "materialAnalog": "Material Analog",
+      "materialAnalog": "Material analog",
       "lockscreen": "Kilit ekranı",
-      "stretched": "Stretched",
+      "stretched": "Uzatılmış",
       "lumen": "Lumen",
       "lyrics": "Şarkı Sözleri",
-      "simpleLyrics": "Basit Şarkı Sözleri"
+      "simpleLyrics": "Basit Şarkı Sözleri",
+      "circle": "Daire"
     },
     "presets": {
       "minimal": {
-        "name": "Minimal"
+        "name": "Minimal",
+        "desc": "Sade dijital saat ve küçük hava durumuyla temiz, sakin düzen."
       },
       "media_station": {
-        "name": "Medya istasyonu"
+        "name": "Medya istasyonu",
+        "desc": "Ortada görselleştirici ve dairesel müzik denetimiyle medya düzeni."
       },
       "dashboard": {
-        "name": "Kontrol paneli"
+        "name": "Kontrol paneli",
+        "desc": "Dijital saat, donanım kullanımı ve pil durumuyla tam izleme."
       }
     },
     "github": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "Satırlar",
       "lyricsAlignment": "Hizalama",
+      "usageStyle": "Stil",
+      "lineThickness": "Kalınlık",
+      "visualizerStyle": "Görselleştirici stili",
+      "hideText": "Metni gizle",
       "textContent": "Metin"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "Orta",
       "right": "Sağ"
     },
+    "style": {
+      "wave": "Dalga",
+      "circle": "Daire"
+    },
     "notes": {
       "empty": "Henüz not yok"
     },
     "text": {
       "placeholder": "Metin girin"
+    },
+    "user": {
+      "lock": "Kilitle"
+    },
+    "battery": {
+      "none": "Pil yok",
+      "ac": "Fişe takılı"
+    },
+    "keybinds": {
+      "name": "Klavye kısayolları",
+      "desc": "Vortexine's OS'un tüm kısayolları (Super+F1)"
+    },
+    "juegos": {
+      "name": "Oyunlarınız",
+      "desc": "Steam, Heroic ve diğer oyunlarınız, kapaklarıyla (Super+Shift+G)",
+      "short": "Oyun kitaplığı"
+    },
+    "htmlwidgets": {
+      "name": "HTML widget'ları",
+      "desc": "Kendi masaüstü widget'larınızı düz HTML ile, canlı önizlemeyle yazın"
+    },
+    "minecraft": {
+      "name": "Minecraft modları",
+      "desc": "Modrinth ve CurseForge modlarını Prism, TLauncher veya herhangi bir Minecraft klasörüne kurun"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "Geri yükleme noktaları: bir şey bozulursa önceki Hyprland, tema, çubuk ve widget'lara dönün"
+    },
+    "novedades": {
+      "name": "Yenilikler",
+      "desc": "Vortexine's OS'un son sürümü ne getiriyor"
+    },
+    "arreglar": {
+      "name": "Bir şey çalışmıyor",
+      "desc": "Ses, internet, Wi-Fi, Bluetooth, disk ve saati denetleyip onarır"
+    },
+    "onedrive": {
+      "desc": "OneDrive dosyalarınız klasör olarak (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "Metronom ve akort aleti",
+      "desc": "Tempo, ölçü ve vuruş; sesinizi veya çalgınızı akort edin (solfej, gitar)",
+      "short": "Metronom"
+    },
+    "apps_abiertas": {
+      "title": "Açık uygulamalar",
+      "empty": "Yok",
+      "close": "Kapat",
+      "go": "Git"
+    },
+    "estudio": {
+      "name": "Ders zamanlayıcı",
+      "desc": "Pomodoro: molalı ders blokları, ders sırasında bildirim yok",
+      "short": "Ders"
+    },
+    "buscaminas": {
+      "name": "Zorlu Mayın Tarlası",
+      "desc": "Rekorlu, 3BV/s'li ve çile modlu mayın tarlası: sis, zamana karşı, bayraksız"
+    },
+    "notas": {
+      "save_failed": "Kaydedilmedi: disk dolu mu?",
+      "name": "Hızlı not",
+      "desc": "Aklınıza geleni yazın; kendiliğinden kaydedilir (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "Görevler",
+      "desc": "Obsidian'daki tarihli ödev ve işleriniz; bir gün önce hatırlatır",
+      "short": "Görevler"
+    },
+    "broken": {
+      "title": "Bu panel açılamadı",
+      "body": "Dosyalarından biri bozuk. Onarmak için terminalde «vortex actualizar» çalıştır."
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "Arka plan programı zaten çalışıyor. Çıkılıyor...",
     "shutting_down": "Serpantinum arka plan programı kapatılıyor...",
     "launching": "Serpantinum arka plan programı başlatılıyor...",
+    "crashed": "Vortexine's masaüstü art arda birkaç kez çöktü. Yeniden açmak için Ctrl+Super+Alt+R tuşlarına basın.",
     "cli": {
       "usage": "Kullanım: serpantinumd <komut> [seçenekler...]",
       "description": "Serpantinum masaüstü kabuğu için arka plan hizmet programı.",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "Sistem paketleri senkronize ediliyor ve güncelleniyor (pacman -syyu)...",
+      "enabling_copr": "COPR deposu {repo} etkinleştiriliyor...",
+      "enabling_terra": "Terra deposu etkinleştiriliyor...",
+      "enabling_repo": "{repo} deposu etkinleştiriliyor...",
       "all_installed": "-> Tüm paketler zaten yüklü! Paket indirme aşaması atlanıyor.",
       "missing_count": "-> Yüklenecek {count} eksik paket bulundu.",
       "installing_title": "Sistem paketleri ve bağımlılıklar yükleniyor...",
       "installing_pkg": "{pkg} yükleniyor...",
       "install_ok": "{pkg} başarıyla yüklendi",
-      "install_failed": "{pkg} yüklenemedi"
+      "install_failed": "{pkg} yüklenemedi",
+      "quickshell_outdated": "Quickshell {version} çok eski, {minimum} veya yenisi gerekli. Güncelleniyor...",
+      "quickshell_still_old": "Quickshell hâlâ {minimum} sürümünden eski. Elle güncelleyin, yoksa ayarlar açılmaz."
+    },
+    "ski": {
+      "installing": "Ski dosya yöneticisi yükleniyor...",
+      "up_to_date": "-> Ski {version} zaten yüklü.",
+      "installed": "Ski {version} yüklendi",
+      "install_failed": "Ski yüklenemedi",
+      "download_failed": "Ski indirilemedi, atlanıyor. Sonra github.com/ilyamiro/Ski adresinden yüklenebilir.",
+      "checksum_failed": "Ski indirmesinin sağlama toplamı tutmadı, atlanıyor.",
+      "unsupported_arch": "Hazır Ski paketleri yalnızca x86_64 için var, atlanıyor."
+    },
+    "audio": {
+      "installing": "Serpantinum ses motoru yükleniyor...",
+      "up_to_date": "-> Serpantinum ses motoru {version} zaten yüklü.",
+      "installed": "Serpantinum ses motoru {version} yüklendi",
+      "building": "Bu sistem için hazır ses motoru yok, kaynaktan derleniyor...",
+      "install_failed": "Serpantinum ses motoru yüklenemedi. github.com/ilyamiro/serpantinum-audio adresinden yüklenene kadar ekolayzer çalışmaz.",
+      "download_failed": "Ses motoru indirilemedi, atlanıyor. Sonra github.com/ilyamiro/serpantinum-audio adresinden yüklenebilir.",
+      "checksum_failed": "Ses motorunun sağlama toplamı tutmadı, atlanıyor."
     },
     "deploy": {
       "configuring_sddm": "SDDM giriş yöneticisi yapılandırılıyor...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "Xorg bulunamadı, SDDM için {compositor} kullanılıyor.",
       "sddm_no_backend": "/usr/local/bin, /usr/bin veya /bin içinde ne Xorg ne de giriş ekranı için desteklenen bir Wayland kompozitörü (kwin_wayland/weston) bulundu.",
       "sddm_skipped": "SDDM kurulumu atlandı: kullanılabilir bir ekran sunucusu veya giriş kompozitörü bulunamadı. Mevcut ekran yöneticisi değiştirilmedi."
+    },
+    "gamma": {
+      "installing": "Serpantinum mavi ışık filtresi yükleniyor...",
+      "up_to_date": "-> Serpantinum mavi ışık filtresi {version} zaten yüklü.",
+      "installed": "Serpantinum mavi ışık filtresi {version} yüklendi",
+      "install_failed": "Mavi ışık filtresi yüklenemedi. github.com/ilyamiro/serpantinum-gamma adresinden yüklenene kadar çalışmaz.",
+      "download_failed": "Mavi ışık filtresi indirilemedi, atlanıyor. Sonra github.com/ilyamiro/serpantinum-gamma adresinden yüklenebilir.",
+      "checksum_failed": "Mavi ışık filtresinin sağlama toplamı tutmadı, atlanıyor.",
+      "unsupported_arch": "Hazır filtre paketleri yalnızca x86_64 için var, atlanıyor."
+    },
+    "core": {
+      "installing": "Serpantinum temel hizmetleri yükleniyor...",
+      "up_to_date": "-> Serpantinum temel hizmetleri {version} zaten yüklü.",
+      "installed": "Serpantinum temel hizmetleri {version} yüklendi",
+      "install_failed": "Temel hizmetler yüklenemedi. github.com/ilyamiro/serpantinum-core adresinden yüklenene kadar sistem kullanımı, tuş göstergeleri ve pano çalışmaz.",
+      "download_failed": "Temel hizmetler indirilemedi, atlanıyor. Sonra github.com/ilyamiro/serpantinum-core adresinden yüklenebilir.",
+      "checksum_failed": "Temel hizmetlerin sağlama toplamı tutmadı, atlanıyor.",
+      "unsupported_arch": "Hazır hizmet paketleri yalnızca x86_64 için var, atlanıyor."
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "Devre dışı bırakılırsa — yapıştırmadan sonra orijinal pano içeriği geri yüklenir"
   },
   "datetime": {
-    "full_date": "dddd, MMMM dd"
+    "full_date": "d MMMM dddd",
+    "just_now": "Az önce",
+    "minutes_ago": "{mins} dk önce",
+    "yesterday": "Dün {time}"
+  },
+  "common": {
+    "select": "Seç..."
+  },
+  "config": {
+    "save_failed_title": "Ayarlar kaydedilmedi",
+    "save_failed_body": "Diskte yer olduğunu kontrol edin. Öncekiler hâlâ kayıtlı.",
+    "damaged_title": "Ayarlarınız bozulmuştu",
+    "damaged_restored": "Son girişinizdeki ayarları geri yükledim.",
+    "damaged_default": "Kopya yoktu: fabrika ayarlarına dönüldü. Bozuk dosya settings.json.danado içinde."
+  },
+  "errors": {
+    "missing_vortex": "vortex komutu yok.",
+    "missing_otaku": "vortex-otaku komutu yok. Vortex klasöründe: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "Asistan yok (vortex-miku paketi). Vortex klasöründe: cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2186,5 +2803,373 @@
       "today": "Bugün sis. En yüksek {max}, en düşük {min}.",
       "tomorrow": "Yarın sis. En yüksek {max}, en düşük {min}."
     }
+  },
+  "juegos": {
+    "title": "Oyunlarınız",
+    "count": "{n} oyun",
+    "count_one": "1 oyun",
+    "loading": "Oyunlarınız aranıyor…",
+    "search": "Oyun ara…",
+    "empty": "Henüz oyun yok. Steam veya Heroic ile (ya da mağazadan bir Flatpak) yükleyin, burada görünsün.",
+    "no_match": "Eşleşen oyun yok.",
+    "minutes": "{n} dk",
+    "hours": "{n} sa",
+    "hours_minutes": "{h} sa {m} dk",
+    "this_week": "bu hafta {t}",
+    "all_this_week": "bu hafta toplam",
+    "week_total": "Bu hafta {t} oynadınız",
+    "history": "Oynanan süre",
+    "last_today": "Bugün oynandı",
+    "last_yesterday": "Dün oynandı",
+    "last_days": "{n} gün önce oynandı",
+    "last_date": "Oynanma: {d}",
+    "unnamed": "Adsız oyun"
+  },
+  "htmlwidgets": {
+    "title": "HTML widget'ları",
+    "intro": "Masaüstü widget'larınızı düz HTML ile yazın. Kaydedin, kendiliğinden güncellensin.",
+    "saved": "Kaydedildi: masaüstündeki widget güncellendi.",
+    "created": "Yeni widget. Düzenleyip “Masaüstüne koy”a tıklayın.",
+    "placed": "Tamam: ekranın ortasında. “Widget'ları düzenle”den taşıyın veya boyutlandırın.",
+    "new": "Yeni widget",
+    "none": "Henüz yok: “Yeni widget”a tıklayın.",
+    "preview": "Önizleme",
+    "save": "Kaydet",
+    "place": "Masaüstüne koy",
+    "file": "Dosya: {f}",
+    "empty_widget": "Başlatıcıda oluşturun → “HTML widget'ları”",
+    "cheatsheet": "<b>Çalışanlar</b><br>&lt;h1&gt;…&lt;h6&gt; başlıklar<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/yol/resim.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; bağlantı<br><br><b>Kendiliğinden dolar</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>JavaScript yok: neredeyse hiç bellek kullanmaz. Ctrl+S kaydeder."
+  },
+  "minecraft": {
+    "title": "Minecraft modları",
+    "intro": "Önce Minecraft'ınızı seçin: her başlatıcının kendi klasörü var.",
+    "install_to": "Kurulacak yer:",
+    "other_folder": "Başka klasör…",
+    "no_instances": "Minecraft bulunamadı. Başlatıcıyı bir kez açın veya klasörünü “Başka klasör…” ile ekleyin.",
+    "search_placeholder": "Modrinth'te ara: sodium, create, jei…",
+    "version": "Sürüm",
+    "any_loader": "Tüm yükleyiciler",
+    "mods": "Modlar",
+    "resourcepacks": "Kaynak paketleri",
+    "shaders": "Gölgelendiriciler",
+    "no_results": "Bu sürüm için bir şey yok. Başka bir sözcük veya sürüm deneyin.",
+    "offline": "Modrinth'e ulaşılamıyor. Çevrimiçi misiniz?",
+    "by": "yapan:",
+    "install": "Yükle",
+    "installing": "Kuruluyor…",
+    "installed": "Kurulu",
+    "installed_in": "Kurulduğu yer",
+    "error": "Olmadı.",
+    "cf_title": "1. Modu CurseForge'dan indirin",
+    "cf_help": "CurseForge başka uygulamaların kurmasına izin vermiyor, bu yüzden tarayıcıda açılır. Sürümünüzün dosyasını seçin; İndirilenler'e gelince aşağıda görünür.",
+    "cf_open": "CurseForge'u aç",
+    "cf_downloads": "2. İndirileni şuraya taşı:",
+    "cf_empty": "Yakın zamanda indirilmiş .jar veya .zip yok. Birini indirin, burada görünsün.",
+    "move": "Oraya taşı",
+    "group": {
+      "categories": "Kategoriler",
+      "features": "Özellikler",
+      "resolutions": "Çözünürlük",
+      "performance_impact": "Performans etkisi"
+    },
+    "no_filters": "Filtre yok (çevrimiçi misiniz?)",
+    "clear_filters": "Filtreleri temizle",
+    "cat": {
+      "adventure": "Macera",
+      "cursed": "Lanetli",
+      "decoration": "Dekorasyon",
+      "economy": "Ekonomi",
+      "equipment": "Ekipman",
+      "food": "Yiyecek",
+      "game-mechanics": "Oyun mekanikleri",
+      "library": "Kütüphaneler",
+      "magic": "Büyü",
+      "management": "Yönetim",
+      "minigame": "Mini oyun",
+      "mobs": "Yaratıklar",
+      "optimization": "Optimizasyon",
+      "social": "Sosyal",
+      "storage": "Depolama",
+      "technology": "Teknoloji",
+      "transportation": "Ulaşım",
+      "utility": "Araçlar",
+      "worldgen": "Dünya oluşumu",
+      "combat": "Dövüş",
+      "modded": "Modlu",
+      "realistic": "Gerçekçi",
+      "simplistic": "Basit",
+      "themed": "Temalı",
+      "tweaks": "İnce ayarlar",
+      "vanilla-like": "Vanilla tarzı",
+      "audio": "Ses",
+      "blocks": "Bloklar",
+      "core-shaders": "Çekirdek gölgelendiriciler",
+      "entities": "Varlıklar",
+      "environment": "Çevre",
+      "fonts": "Yazı tipleri",
+      "gui": "Arayüz",
+      "items": "Eşyalar",
+      "locale": "Dil",
+      "models": "Modeller",
+      "cartoon": "Çizgi film",
+      "fantasy": "Fantastik",
+      "semi-realistic": "Yarı gerçekçi",
+      "atmosphere": "Atmosfer",
+      "bloom": "Parıltı",
+      "colored-lighting": "Renkli ışıklar",
+      "foliage": "Bitki örtüsü",
+      "path-tracing": "Yol izleme",
+      "pbr": "PBR",
+      "reflections": "Yansımalar",
+      "shadows": "Gölgeler",
+      "high": "Yüksek",
+      "low": "Düşük",
+      "medium": "Orta",
+      "potato": "Zayıf PC",
+      "screenshot": "Ekran görüntüsü için"
+    }
+  },
+  "restore": {
+    "intro": "Masaüstü geri yükleme noktaları: bir şey bozulursa öncekine tamamen veya kısmen dönün.",
+    "manual_note": "Elle nokta",
+    "created": "Nokta kaydedildi.",
+    "restored": "Tamam: o noktaya dönüldü.",
+    "error": "Olmadı.",
+    "note_placeholder": "Not (isteğe bağlı), ör. “çubuğu değiştirmeden önce”",
+    "create": "Nokta oluştur",
+    "empty": "Henüz nokta yok. İlkini oluşturun; bundan sonra her değişiklikte kendiliğinden de kaydedilir.",
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "latest": "· en yeni",
+    "changed": "Değişen:",
+    "cancel": "İptal",
+    "go_back": "Geri dön",
+    "what": "Ne bu noktadaki haline dönsün? Önce şimdiki durum kaydedilir, yani geri alınabilir.",
+    "hint": "Masaüstü açılmazsa: Ctrl+Alt+F3, giriş yapıp “vortex emergencia” yazın.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "Çubuk ve tema",
+      "widgets": "Widget'lar",
+      "terminal": "Uçbirim",
+      "apariencia": "Uygulama görünümü",
+      "vortex": "Vortexine's",
+      "todo": "Tümü"
+    },
+    "types": {
+      "manual": "Sizin",
+      "auto": "Otomatik",
+      "inicio": "Giriş",
+      "actualizar": "Güncellemeden önce",
+      "antes": "Dönmeden önce",
+      "volver": "Geri dönüldü"
+    }
+  },
+  "novedades": {
+    "title": "Yenilikler",
+    "empty": "Bu sürümün notu yok."
+  },
+  "arreglar": {
+    "open_log": "Günlükle aç",
+    "report": "Rapor oluştur",
+    "report_making": "Oluşturuluyor…",
+    "title": "Bir şey mi çalışmıyor?",
+    "checking": "Bilgisayar denetleniyor…",
+    "all_good": "Her şey yolunda görünüyor.",
+    "all_good_notes": "Her şey çalışıyor; birkaç not var.",
+    "one_problem": "1 sorun bulundu.",
+    "problems": "{n} sorun bulundu.",
+    "fix": "Onar",
+    "fixing": "Onarılıyor…",
+    "close_app": "Kapat",
+    "speed_up": "Hızlandır",
+    "open": "Aç",
+    "again": "Yeniden denetle",
+    "hint": "Sorun sürerse bilgisayarı yeniden başlatmak çoğunu çözer."
+  },
+  "onedrive": {
+    "connecting": "Bağlanıyor…",
+    "not_connected": "Bağlı değil",
+    "not_mounted": "Bağlı ama klasör kullanılamıyor",
+    "connected_personal": "Bağlı · kişisel hesap",
+    "connected_work": "Bağlı · iş veya okul hesabı",
+    "connected": "Bağlı",
+    "browser": "Tarayıcı açıldı: Microsoft hesabınızla girip “Kabul et”e tıklayın. Kişisel, iş ve okul hesapları olur.",
+    "browser_install": "Önce parolanızı isterse OneDrive için gerekenleri yüklemek içindir (yalnızca ilk sefer).",
+    "intro": "OneDrive dosyalarınız ev klasörünüzde normal bir “OneDrive” klasörü: açın, düzenleyin, kaydedin; kendiliğinden yüklenir. Açmadan hiçbir şey indirilmez.",
+    "connect": "OneDrive'ı bağla",
+    "space": "{t} içinden {u} kullanıldı",
+    "open_folder": "Klasörü aç",
+    "retry": "Yeniden dene",
+    "open_web": "Web'de aç",
+    "shared_title": "Sizinle bir şey mi paylaşıldı?",
+    "shared_desc": "Paylaşılanlar klasörde kendiliğinden görünmez. Web'de “Paylaşılan”a gidin, sağ tıklayıp “Dosyalarıma kısayol ekle” deyin: OneDrive klasörüne gelir.",
+    "disconnect": "OneDrive'ın bu bilgisayarla bağlantısını kes"
+  },
+  "musica": {
+    "title": "Metronom ve akort aleti",
+    "metronome": "Metronom",
+    "tuner": "Akort aleti",
+    "la440": "La = 440 Hz",
+    "bpm": "dakikada vuruş",
+    "stop": "Durdur",
+    "start": "Başlat",
+    "tap": "Vur",
+    "keeps_playing": "Kapatsanız da çalar (Esc veya ✕). Boşluk durdurur.",
+    "keys": "Boşluk başlat/durdur · ↑↓ ←→ tempo · T: ritme vur · F: sonraki şekil",
+    "note_names": "Do,Do♯,Re,Re♯,Mi,Fa,Fa♯,Sol,Sol♯,La,La♯,Si",
+    "flat": "pes",
+    "sharp": "tiz",
+    "in_tune": "Akortlu",
+    "go_up": "Biraz yukarı",
+    "go_down": "Biraz aşağı",
+    "no_mic": "Mikrofon duyulmuyor. Ses panelinden kontrol edin.",
+    "sing": "Mikrofona yakın bir nota söyleyin veya çalın.",
+    "fig_quarter": "Dörtlük",
+    "fig_eighth": "Sekizlik",
+    "fig_triplet": "Üçleme",
+    "fig_sixteenth": "On altılık",
+    "fig_syncopation": "Senkop"
+  },
+  "estudio": {
+    "title": "Ders zamanlayıcı",
+    "subtitle": "Molalı bloklarla çalışın. Sayım çubukta sürer.",
+    "ready": "Hazır",
+    "paused": "Duraklatıldı",
+    "studying": "Çalışma",
+    "resting": "Mola",
+    "start": "Başlat",
+    "resume": "Sürdür",
+    "pause": "Duraklat",
+    "skip_to_break": "Şimdi mola",
+    "skip_to_study": "Şimdi çalış",
+    "option": "dakika ders / mola",
+    "dnd": "Ders sırasında bildirimleri sustur",
+    "today_none": "Bugün henüz ders bloğu yok",
+    "today_one": "Bugün: 1 ders bloğu",
+    "today": "Bugün: {n} ders bloğu",
+    "app": "Ders zamanlayıcı",
+    "break_title": "Mola zamanı",
+    "break_body": "{m} dakika dinlenin. Bugün {n} ders bloğu.",
+    "long_break_body": "Bugün {n} ders bloğu. {m} dakika dinlenin: kalkıp su için.",
+    "study_title": "Derse dönüş",
+    "study_body": "{m} dakika. Bitirince çubuktan veya panelden durdurun."
+  },
+  "buscaminas": {
+    "title": "Zorlu Mayın Tarlası",
+    "intro": "İlk tık her zaman güvenli. Sonrası size kalmış.",
+    "diff": {
+      "facil": "Kolay",
+      "medio": "Orta",
+      "experto": "Uzman",
+      "tryhard": "Zorlu"
+    },
+    "mines_word": "mayın",
+    "modifiers": "Değiştiriciler:",
+    "mod": {
+      "sin_banderas": "Bayraksız",
+      "contrarreloj": "Zamana karşı",
+      "niebla": "Sis",
+      "muerte_subita": "Ani ölüm"
+    },
+    "mod_desc": {
+      "sin_banderas": "Tek mayın işaretlemeden hepsini açın",
+      "contrarreloj": "3BV tıkı başına 1 saniye (Kolay ve Orta'da 1,5): biterse kaybedersiniz",
+      "niebla": "Sayılar açıldıktan 2,5 sn sonra silinir: aklınızda tutun",
+      "muerte_subita": "Mayın olmayan yere bayrak koyarsanız anında kaybedersiniz"
+    },
+    "again": "Yeni (R)",
+    "stat": {
+      "mines": "Mayınlar",
+      "time": "Süre",
+      "left": "Kalan süre",
+      "clicks": "Tıklar",
+      "efficiency": "Verimlilik",
+      "best": "Rekor",
+      "won": "Kazanılan"
+    },
+    "no_flags_hint": "Bu modda bayrak yok: kalan her yeri açın",
+    "new_record": "Yeni rekor!",
+    "won": "%1 sn'de kazandınız",
+    "timeout": "Süre doldu. Tekrar için R",
+    "lost": "Bum. Tekrar için R",
+    "ready": "Başlamak için herhangi bir yere tıklayın",
+    "controls": "Sol: aç · Sağ: bayrak · Sayıya tık veya orta: akor · Boşluk: bayrak/akor · R: yeni · 1-4: seviye"
+  },
+  "recordatorios": {
+    "app": "Hatırlatma",
+    "default_title": "Hatırlatma",
+    "body": "Başlatıcıdan kurduğunuz hatırlatma",
+    "missed": "{hora} içindi: bilgisayar kapalıydı.",
+    "snooze": "5 dk daha",
+    "launcher_desc": "{falta} hatırlatacağım · Kaydetmek için Enter",
+    "none": "Hatırlatma yok",
+    "none_hint": "Oluşturmak için “remind me in 20 min to …” yazın",
+    "list_desc": "{falta} · Kaldırmak için Enter",
+    "saved": "Tamam, hatırlatacağım",
+    "months_short": "Oca,Şub,Mar,Nis,May,Haz,Tem,Ağu,Eyl,Eki,Kas,Ara",
+    "today_at": "bugün {hora}",
+    "tomorrow_at": "yarın {hora}",
+    "day_after_at": "öbür gün {hora}",
+    "date_at": "{dia} {mes} {hora}",
+    "in_less": "bir dakikadan kısa sürede",
+    "in_min": "{m} dk sonra",
+    "in_h": "{h} sa sonra",
+    "in_h_min": "{h} sa {m} dk sonra",
+    "in_days": "{d} gün sonra"
+  },
+  "notas": {
+    "title": "Hızlı not",
+    "file": "Hızlı not",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "save_failed": "Kaydedilmedi: disk dolu mu?",
+    "placeholder": "İstediğinizi yazın: kendiliğinden kaydedilir.",
+    "where": "Belgeler'e kaydedilir",
+    "copy": "Tümünü kopyala",
+    "open": "Düzenleyicide aç",
+    "to_obsidian": "Obsidian'a taşı",
+    "moved": "Obsidian'a taşındı",
+    "vault_folder": "Hızlı notlar"
+  },
+  "tareas": {
+    "title": "Görevler",
+    "subtitle": "Bugünkü ve yarınki işler çubukta görünür, bir gün önce hatırlatırım.",
+    "new": "Yeni görev… (eklemek için Enter)",
+    "today": "Bugün",
+    "tomorrow": "Yarın",
+    "day_after": "Öbür gün",
+    "next_week": "Bir hafta sonra",
+    "no_date": "Tarihsiz",
+    "yesterday": "Dün",
+    "overdue": "Gecikmiş",
+    "bar_one": "1 görev",
+    "bar": "{n} görev",
+    "empty": "Bekleyen yok. Yukarıya yazın ya da notlarınızdaki bir göreve 📅 2026-11-03 ekleyin.",
+    "saved_obsidian": "Obsidian'ınıza kaydedilir (Tareas.md)",
+    "saved_file": "Belgeler/Tareas.md dosyasına kaydedilir",
+    "save_failed": "Kaydedilemedi",
+    "open": "Aç"
+  },
+  "bienvenida": {
+    "morning": "Günaydın",
+    "afternoon": "İyi günler",
+    "evening": "İyi akşamlar",
+    "music": "Müziğinize devam edilsin mi?"
+  },
+  "cuentas": {
+    "in_days": "{nombre}: {n} gün sonra",
+    "tomorrow": "{nombre} yarın",
+    "today": "{nombre} bugün",
+    "offer_desc": "{fecha} · Çubukta geri sayım için Enter",
+    "list_desc": "{fecha} · Kaldırmak için Enter",
+    "none": "Geri sayım yok",
+    "none_hint": "Oluşturmak için «sınav 15 ocak» yazın",
+    "remove": "Kaldırılsın mı?",
+    "date_format": "d MMMM dddd",
+    "words_today": "bugün",
+    "words_tomorrow": "yarın",
+    "words_on": "",
+    "words_next": "gelecek",
+    "words_list": "geri sayım"
   }
 }

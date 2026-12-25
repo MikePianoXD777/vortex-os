@@ -8,6 +8,18 @@
       "low_body": "バッテリー残量が{pct}%です。充電器を接続してください。",
       "critical_title": "バッテリー残量警告",
       "critical_body": "バッテリー残量が{pct}%です。直ちに充電器を接続してください。"
+    },
+    "network": {
+      "gone_title": "インターネットに接続できません",
+      "gone_body": "ネットワークには接続していますが、インターネットに届きません。復旧したらお知らせします。",
+      "back_title": "インターネットが復旧しました",
+      "back_min": "{n} 分間切れていました。",
+      "back_sec": "{n} 秒間切れていました。"
+    },
+    "device_battery": {
+      "unnamed": "お使いのデバイス",
+      "low_title": "{name}: バッテリー残量が少なくなっています ({pct} %)",
+      "low_body": "途中で切れないよう、早めに充電してください。"
     }
   },
   "updater": {
@@ -18,12 +30,31 @@
       "update_available_body": "現在のバージョン: v{local}。クリックして更新履歴の確認とアップデートを行います。"
     }
   },
+  "vista": {
+    "search": "入力してウィンドウを検索",
+    "empty": "開いているウィンドウはありません",
+    "no_match": "一致するウィンドウはありません"
+  },
   "polkit": {
     "title": "認証が必要です",
     "default_message": "アプリケーションが管理者権限を要求しています。",
     "default_description": "この操作を管理者権限 (root) で実行するには認証が必要です。",
     "password_placeholder": "パスワード",
-    "error_failed": "認証に失敗しました。もう一度お試しください。"
+    "error_failed": "認証に失敗しました。もう一度お試しください。",
+    "enter_password": "続けるにはパスワードを入力してください。",
+    "task": {
+      "time": "時刻の自動設定をオンにする",
+      "bluetooth": "Bluetooth をオンにする",
+      "boot": "起動を遅くするサービスを削除する",
+      "updates_lock": "アップデートの詰まりを解消する",
+      "disk": "ディスクの空きを増やす",
+      "android": "ゲーム用に Android を準備する",
+      "install": "プログラムをインストール・更新する",
+      "remove": "プログラムを削除する",
+      "firewall": "アプリをファイアウォールで許可する",
+      "vortex": "Vortexine's OS の設定を変更する",
+      "generic": "システムに変更を加える"
+    }
   },
   "applauncher": {
     "search": "検索",
@@ -33,8 +64,107 @@
     "placeholder_files": "ファイルを検索またはパスを入力...",
     "tab_emojis": "絵文字",
     "placeholder_emojis": "名前やキーワードで絵文字を検索...",
+    "nothing_found": "ここには何もありません。Tab で他のタブを検索できます",
     "search_run": "{provider} で検索",
-    "search_hint": "入力して {provider} で検索"
+    "search_hint": "入力して {provider} で検索",
+    "calc_result": "計算結果 (Enter でコピー)",
+    "command_hint": "実行するコマンドを入力",
+    "command_run": "コマンドを実行: {cmd}",
+    "no_emojis_found": "絵文字が見つかりません",
+    "calc_currency": "今日の為替レート (Enter でコピー)",
+    "calc_currency_loading": "為替レートを確認中…",
+    "calc_currency_offline": "レートを取得できません: インターネット接続を確認してください",
+    "close_verbs": "閉じる, 閉じて, 終了",
+    "setting_open": "Ctrl+Enter：開く",
+    "close_app": "{app} を閉じる",
+    "close_one": "完全に終了します · {titulos}",
+    "close_many": "{n} 個のウィンドウごと完全に終了します: {titulos}",
+    "close_none": "「{nombre}」という名前のものは開いていません"
+  },
+  "atajos": {
+    "titulo": "キーボードショートカット",
+    "subtitulo": "Super は Windows キーです。この一覧は Super + F1 で開きます。",
+    "buscar": "検索: スクショ、ウィンドウ、Wi-Fi…",
+    "ninguno": "「{q}」を含むショートカットはありません",
+    "tecla": {
+      "espacio": "Space",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "左クリック",
+      "clic_der": "右クリック",
+      "rueda": "ホイール"
+    },
+    "basico": "基本",
+    "abrir_apps": "アプリを開く (Super を押す)",
+    "cerrar_ventana": "ウィンドウを閉じる",
+    "terminal": "ターミナル",
+    "archivos": "ファイル",
+    "navegador": "ブラウザー (Vortex Web)",
+    "tienda": "Vortexine's Shop: アプリをインストール",
+    "ajustes": "設定",
+    "hoja": "このショートカット一覧",
+    "ventanas": "ウィンドウ",
+    "cambiar_ventana": "ウィンドウを切り替える",
+    "vista": "すべてのウィンドウとデスクトップを表示",
+    "ventana_lado": "隣のウィンドウへ移動",
+    "maximizar": "マウス下のウィンドウを最大化 (もう一度で戻す)",
+    "pantalla_completa": "全画面",
+    "flotante": "フローティングとタイルの切り替え",
+    "mover_raton": "マウスでウィンドウを移動",
+    "tamano_raton": "マウスでサイズ変更",
+    "tamano_teclado": "キーボードでサイズ変更",
+    "fijar": "ウィンドウを全デスクトップに固定",
+    "reabrir": "最後に閉じたアプリを開き直す",
+    "escritorios": "デスクトップ",
+    "ir_escritorio": "デスクトップ 1〜10 へ移動",
+    "mandar_escritorio": "ウィンドウをそのデスクトップへ送る",
+    "escritorio_vecino": "前後のデスクトップ",
+    "escritorio_rueda": "ホイールでデスクトップ切り替え",
+    "escritorio_rapido": "クイックデスクトップ (表示/非表示)",
+    "paneles": "パネル",
+    "internet": "インターネットと Wi-Fi",
+    "volumen": "音量とスピーカー",
+    "notificaciones": "通知",
+    "calendario": "カレンダー、時計、天気",
+    "portapapeles": "クリップボード (コピーした内容)",
+    "emojis": "絵文字",
+    "fondos": "壁紙",
+    "musica": "音楽",
+    "juegos": "ゲーム (Steam、Heroic ほか)",
+    "apagar": "電源オフ、再起動、ロック、ログアウト",
+    "capturas": "スクリーンショット",
+    "capturar_zona": "範囲を撮影 (コピーして「画像」に保存)",
+    "capturar_pantalla": "画面を撮影",
+    "capturar_ventana": "ウィンドウを撮影",
+    "capturar_editar": "撮影して編集",
+    "copiar_texto": "画面の一部から文字をコピー",
+    "traducir": "選択範囲を翻訳 (ローカル AI)",
+    "dictar": "音声入力: 話すと文字になります (もう一度で停止)",
+    "grabar": "画面を録画 (もう一度で停止)",
+    "tomar_color": "画面の色を取得",
+    "vortexine": "Vortexine's",
+    "modo_juego": "ゲームモード",
+    "monitor": "システムモニター (タスクマネージャー風)",
+    "miku": "音声アシスタントの Miku",
+    "claude": "Claude",
+    "bloquear": "ロック",
+    "dormir": "サスペンド",
+    "barra": "バーの表示/非表示",
+    "reiniciar_shell": "固まったらシェルを再起動",
+    "cambiar_bocinas": "スピーカーとヘッドホンを切り替える",
+    "captura_larga": "ロングスクリーンショット：ページを自動でスクロール（Esc かクリックで停止）"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "機内モード",
+    "on": "オン",
+    "off": "オフ"
+  },
+  "bar": {
+    "on": "オン",
+    "off": "オフ",
+    "headphones": "ヘッドホン"
   },
   "calendar": {
     "loading": "読み込み中...",
@@ -55,6 +185,13 @@
       "fr": "金",
       "sa": "土",
       "su": "日"
+    },
+    "performance": {
+      "title": "パフォーマンスパネル",
+      "cpu": "プロセッサー",
+      "ram": "メモリー",
+      "temp": "温度",
+      "disk": "ディスク"
     }
   },
   "clipboard": {
@@ -63,19 +200,29 @@
     "clear": "消去",
     "empty": "見つかりませんでした",
     "recent": "履歴",
-    "pinned": "固定済み"
+    "pinned": "固定済み",
+    "undo_hint": "削除しました · Ctrl+Z で元に戻す"
   },
   "lock": {
     "status": {
       "locked": "ロック中",
       "access_denied": "アクセスが拒否されました",
       "authenticating": "認証中...",
-      "enter_pin": "PINを入力"
+      "enter_pin": "PINを入力",
+      "too_many_attempts": "試行回数が多すぎます",
+      "no_answer": "システムから応答がありません。Enter でもう一度試してください。",
+      "pam_error": "パスワードを確認できませんでした。もう一度試してください。",
+      "caps_lock": "Caps Lock がオンです"
+    },
+    "error": {
+      "title": "画面をロックできませんでした",
+      "body": "セッションは開いたままです。もう一度試すか、ログアウトしてください。"
     },
     "fingerprint": {
       "ready": "センサーに触れてください",
       "not_recognized": "指紋を認識できませんでした",
-      "recognized": "指紋を認識しました"
+      "recognized": "指紋を認識しました",
+      "blocked": "指紋認証オフ"
     },
     "power": {
       "suspend": "サスペンド",
@@ -136,10 +283,11 @@
     }
   },
   "music": {
-    "nothing_playing": "再生中の曲はありません",
+    "nothing_playing": "再生なし",
     "loading": "読み込み中...",
     "by_artist": "{artist}",
     "unknown_artist": "不明なアーティスト",
+    "unknown_track": "不明な曲",
     "speaker": "スピーカー",
     "via_source": "{source} 経由",
     "offline": "オフライン",
@@ -148,7 +296,10 @@
       "apply": "適用",
       "saved": "保存済み",
       "dynamic": "ダイナミック",
-      "dynamic_active": "サウンドに合わせて調整中"
+      "dynamic_active": "サウンドに合わせて調整中",
+      "freq_hint": "クリック: 周波数を入力 · ホイール: 調整 · 右クリック: バンド削除",
+      "add_band": "バンドを追加 (最大 16)",
+      "remove_band": "このバンドを削除"
     },
     "presets": {
       "flat": "フラット",
@@ -165,6 +316,7 @@
     "no_lyrics": "歌詞が見つかりません",
     "select_local_file": "ローカルファイルを選択",
     "lyrics": "歌詞",
+    "open_player": "▶ Vortex Player を開く",
     "audio": {
       "title": "オーディオ",
       "balance": "チャンネルバランス",
@@ -193,10 +345,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "パスワードが違います",
+      "enterprise": "このネットワークにはユーザー名とパスワードが必要です。ターミナルの「nmtui」で一度設定してから、ここで接続してください。",
       "no_ip": "IPなし",
       "unknown": "不明",
       "calculating": "計算中...",
       "open": "オープン",
+      "secure": "保護あり",
+      "enterprise_type": "企業向け",
       "current_device": "現在のデバイス",
       "powering_on": "起動中...",
       "powering_off": "停止中...",
@@ -207,8 +363,12 @@
     },
     "actions": {
       "unpair": "ペアリング解除",
+      "share_qr": "共有 (QR)",
       "scan": "スキャン",
-      "sign_in": "サインイン"
+      "sign_in": "サインイン",
+      "forget": "削除",
+      "forget_confirm": "削除しますか？",
+      "forget_connected": "切断しますか？"
     }
   },
   "notifications": {
@@ -221,6 +381,10 @@
         "system": "システム",
         "action": "アクション"
       },
+      "update": {
+        "fallback_summary": "アップデートがあります",
+        "fallback_body": "Serpantinum の新しいバージョンがあります。"
+      },
       "weather": {
         "fallback_summary": "天気予報",
         "fallback_body": "詳細データがありません。",
@@ -230,8 +394,27 @@
         "badge": "スクリーンショット",
         "fallback_summary": "画面キャプチャ",
         "click_to_open": "クリックしてスクリーンショットフォルダを開く"
+      },
+      "battery": {
+        "title": "バッテリー"
       }
-    }
+    },
+    "urgent": "緊急",
+    "focus": {
+      "one": "集中している間に通知が 1 件届きました",
+      "many": "集中している間に通知が %1 件届きました",
+      "where": "通知パネルにあります。"
+    },
+    "sharing": {
+      "one": "画面共有中に通知が 1 件届きました",
+      "many": "画面共有中に通知が %1 件届きました"
+    },
+    "game": {
+      "one": "ゲーム中に通知が1件届きました",
+      "many": "ゲーム中に通知が%1件届きました",
+      "open": "タップして表示します。"
+    },
+    "reply": "返信…"
   },
   "quickactions": {
     "systemusage": {
@@ -386,6 +569,16 @@
       "ocr_uncertain_title": "テキストをコピーしましたが、不正確な可能性があります",
       "ocr_language_hint": "テキストがインストールされていない言語である可能性があります。スクリーンショット設定で言語を追加してください。",
       "ocr_open_settings": "設定を開く"
+    },
+    "long": {
+      "title": "長いスクリーンショット",
+      "done": "コピーしました。ピクチャ/Capturas にも保存しました。",
+      "not_scrolled": "スクロールするものがありませんでした。見えていた部分を保存しました。",
+      "stopped": "停止されました。そこまでの分を保存しました。",
+      "limit": "高さの上限に達しました。そこまでを保存しました。",
+      "cut": "これ以上つなげられませんでした。うまくできた部分を保存しました。",
+      "not_saved": "コピーしましたが、ディスクに保存できませんでした。",
+      "failed": "長いスクリーンショットを撮れませんでした。"
     }
   },
   "start": {
@@ -427,6 +620,15 @@
       "system_name": "システム",
       "hibernate_error_title": "ハイバネーション利用不可",
       "hibernate_error_body": "このシステムではハイバネーションを利用できません。スワップの設定を確認してください。"
+    },
+    "tiles": {
+      "night_light": "夜間モード",
+      "caffeine": "カフェイン",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "機内モード",
+      "on": "オン",
+      "off": "オフ"
     }
   },
   "volumepopup": {
@@ -435,10 +637,22 @@
     "master_output_volume": "マスター出力音量",
     "no_active_streams": "アクティブなストリームはありません",
     "active_default": "デフォルト設定中",
+    "unknown_device": "不明なデバイス",
+    "unknown_app": "不明なアプリ",
+    "audio_stream": "音声ストリーム",
     "tabs": {
       "outputs": "出力",
       "inputs": "入力",
       "streams": "ストリーム"
+    },
+    "salida": {
+      "bocinas": "スピーカー",
+      "audifonos": "ヘッドホン",
+      "pantalla": "画面",
+      "unica": "音声出力はこれだけです",
+      "ninguna": "音声出力がありません",
+      "fallo": "音声出力を切り替えられませんでした",
+      "sin_sonido": "サウンドシステムが応答しません"
     }
   },
   "wallpaper": {
@@ -465,7 +679,8 @@
       "blue": "青",
       "purple": "紫",
       "pink": "ピンク",
-      "monochrome": "モノクロ"
+      "monochrome": "モノクロ",
+      "history": "履歴"
     }
   },
   "weather": {
@@ -574,7 +789,8 @@
       "github": "GitHub",
       "time": "時刻",
       "notes": "メモ",
-      "text": "テキスト"
+      "text": "テキスト",
+      "html": "HTML"
     },
     "variants": {
       "digital": "デジタル",
@@ -591,20 +807,24 @@
       "material": "マテリアル",
       "materialAnalog": "マテリアルアナログ",
       "lockscreen": "ロック画面",
-      "stretched": "Stretched",
+      "stretched": "引き伸ばし",
       "lumen": "ルーメン",
       "lyrics": "歌詞",
-      "simpleLyrics": "シンプル歌詞"
+      "simpleLyrics": "シンプル歌詞",
+      "circle": "円"
     },
     "presets": {
       "minimal": {
-        "name": "ミニマル"
+        "name": "ミニマル",
+        "desc": "シンプルなデジタル時計と小さな天気の、すっきり控えめなレイアウト。"
       },
       "media_station": {
-        "name": "メディアステーション"
+        "name": "メディアステーション",
+        "desc": "中央のビジュアライザーと円形の音楽コントローラーを備えたメディア構成。"
       },
       "dashboard": {
-        "name": "ダッシュボード"
+        "name": "ダッシュボード",
+        "desc": "デジタル時計、ハードウェア使用状況、バッテリー状態のフルモニター。"
       }
     },
     "github": {
@@ -621,6 +841,10 @@
     "settings": {
       "lyricsLines": "行数",
       "lyricsAlignment": "配置",
+      "usageStyle": "スタイル",
+      "lineThickness": "太さ",
+      "visualizerStyle": "ビジュアライザーのスタイル",
+      "hideText": "テキストを隠す",
       "textContent": "テキスト"
     },
     "align": {
@@ -628,11 +852,88 @@
       "center": "中央揃え",
       "right": "右揃え"
     },
+    "style": {
+      "wave": "波",
+      "circle": "円"
+    },
     "notes": {
       "empty": "メモはまだありません"
     },
     "text": {
       "placeholder": "テキストを入力"
+    },
+    "user": {
+      "lock": "ロック"
+    },
+    "battery": {
+      "none": "バッテリーなし",
+      "ac": "電源接続中"
+    },
+    "keybinds": {
+      "name": "キーボードショートカット",
+      "desc": "Vortexine's OS の全ショートカット (Super+F1)"
+    },
+    "juegos": {
+      "name": "ゲーム",
+      "desc": "Steam、Heroic などのゲームをジャケット付きで (Super+Shift+G)",
+      "short": "ゲームライブラリ"
+    },
+    "htmlwidgets": {
+      "name": "HTML ウィジェット",
+      "desc": "素の HTML でデスクトップウィジェットを自作、ライブプレビュー付き"
+    },
+    "minecraft": {
+      "name": "Minecraft の Mod",
+      "desc": "Modrinth と CurseForge の Mod を Prism、TLauncher、任意の Minecraft フォルダーに導入"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "復元ポイント: 何か壊れたら以前の Hyprland、テーマ、バー、ウィジェットに戻せます"
+    },
+    "novedades": {
+      "name": "新着情報",
+      "desc": "Vortexine's OS 最新版の内容"
+    },
+    "arreglar": {
+      "name": "うまく動かない",
+      "desc": "音、インターネット、Wi-Fi、Bluetooth、ディスク、時刻を点検して修復"
+    },
+    "onedrive": {
+      "desc": "OneDrive のファイルをフォルダーとして (Microsoft、Office)"
+    },
+    "musica": {
+      "name": "メトロノームとチューナー",
+      "desc": "テンポ、拍子、タップ。声や楽器を調律 (ソルフェージュ、ギター)",
+      "short": "メトロノーム"
+    },
+    "apps_abiertas": {
+      "title": "開いているアプリ",
+      "empty": "なし",
+      "close": "閉じる",
+      "go": "移動"
+    },
+    "estudio": {
+      "name": "勉強タイマー",
+      "desc": "ポモドーロ: 休憩を挟む勉強ブロック。勉強中は通知なし",
+      "short": "勉強"
+    },
+    "buscaminas": {
+      "name": "本気のマインスイーパー",
+      "desc": "記録、3BV/s、苦行モード付きマインスイーパー: 霧、時間制限、旗なし"
+    },
+    "notas": {
+      "save_failed": "保存できません: ディスクがいっぱい？",
+      "name": "クイックメモ",
+      "desc": "さっとメモ。自動で保存されます (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "タスク",
+      "desc": "Obsidian にある宿題や期限付きの用事。前日にお知らせします",
+      "short": "タスク"
+    },
+    "broken": {
+      "title": "このパネルを開けませんでした",
+      "body": "ファイルの一つが壊れています。端末で «vortex actualizar» を実行すると修復できます。"
     }
   },
   "cli": {
@@ -717,6 +1018,7 @@
     "already_running": "デーモンは既に実行中です。終了します...",
     "shutting_down": "serpantinum デーモンをシャットダウン中...",
     "launching": "serpantinum デーモンを起動中...",
+    "crashed": "Vortexine's のデスクトップが続けて何度も停止しました。Ctrl+Super+Alt+R を押すと開き直せます。",
     "cli": {
       "usage": "使用法: serpantinumd <コマンド> [オプション...]",
       "description": "serpantinum デスクトップシェルのバックグラウンドサービスデーモン。",
@@ -813,12 +1115,35 @@
     },
     "deps": {
       "syncing": "システムパッケージを同期および更新中 (pacman -Syyu)...",
+      "enabling_copr": "COPR リポジトリ {repo} を有効化中...",
+      "enabling_terra": "Terra リポジトリを有効化中...",
+      "enabling_repo": "{repo} リポジトリを有効化中...",
       "all_installed": "-> すべてのパッケージが既にインストールされています！パッケージのダウンロードをスキップします。",
       "missing_count": "-> インストールが必要なパッケージが {count} 個見つかりました。",
       "installing_title": "システムパッケージと依存関係をインストール中...",
       "installing_pkg": "{pkg} をインストール中...",
       "install_ok": "{pkg} のインストールに成功しました",
-      "install_failed": "{pkg} のインストールに失敗しました"
+      "install_failed": "{pkg} のインストールに失敗しました",
+      "quickshell_outdated": "Quickshell {version} は古すぎます。{minimum} 以降が必要です。更新中...",
+      "quickshell_still_old": "Quickshell はまだ {minimum} より古いままです。手動で更新しないと設定画面が開きません。"
+    },
+    "ski": {
+      "installing": "ファイルマネージャー Ski をインストール中...",
+      "up_to_date": "-> Ski {version} はインストール済みです。",
+      "installed": "Ski {version} をインストールしました",
+      "install_failed": "Ski のインストールに失敗しました",
+      "download_failed": "Ski をダウンロードできないためスキップします。後で github.com/ilyamiro/Ski から導入できます。",
+      "checksum_failed": "Ski のチェックサムが一致しないためスキップします。",
+      "unsupported_arch": "Ski のビルド済みパッケージは x86_64 のみのためスキップします。"
+    },
+    "audio": {
+      "installing": "Serpantinum オーディオエンジンをインストール中...",
+      "up_to_date": "-> Serpantinum オーディオエンジン {version} はインストール済みです。",
+      "installed": "Serpantinum オーディオエンジン {version} をインストールしました",
+      "building": "このシステム向けのビルド済みエンジンがないため、ソースからビルドします...",
+      "install_failed": "Serpantinum オーディオエンジンのインストールに失敗しました。github.com/ilyamiro/serpantinum-audio から導入するまでイコライザーは使えません。",
+      "download_failed": "オーディオエンジンをダウンロードできないためスキップします。後で github.com/ilyamiro/serpantinum-audio から導入できます。",
+      "checksum_failed": "オーディオエンジンのチェックサムが一致しないためスキップします。"
     },
     "deploy": {
       "configuring_sddm": "SDDM ディスプレイマネージャーを設定中...",
@@ -828,6 +1153,24 @@
       "sddm_no_xorg": "Xorg が見つからないため、SDDM には {compositor} を使用します。",
       "sddm_no_backend": "/usr/local/bin、/usr/bin、/bin のいずれにも Xorg と、ログイン画面用に対応する Wayland コンポジター（kwin_wayland/weston）が見つかりませんでした。",
       "sddm_skipped": "SDDM のセットアップをスキップしました。使用可能なディスプレイサーバーまたはログイン用コンポジターが見つかりません。現在のディスプレイマネージャーは変更されません。"
+    },
+    "gamma": {
+      "installing": "Serpantinum ブルーライトフィルターをインストール中...",
+      "up_to_date": "-> Serpantinum ブルーライトフィルター {version} はインストール済みです。",
+      "installed": "Serpantinum ブルーライトフィルター {version} をインストールしました",
+      "install_failed": "ブルーライトフィルターのインストールに失敗しました。github.com/ilyamiro/serpantinum-gamma から導入するまで動作しません。",
+      "download_failed": "ブルーライトフィルターをダウンロードできないためスキップします。後で github.com/ilyamiro/serpantinum-gamma から導入できます。",
+      "checksum_failed": "ブルーライトフィルターのチェックサムが一致しないためスキップします。",
+      "unsupported_arch": "フィルターのビルド済みパッケージは x86_64 のみのためスキップします。"
+    },
+    "core": {
+      "installing": "Serpantinum コアサービスをインストール中...",
+      "up_to_date": "-> Serpantinum コアサービス {version} はインストール済みです。",
+      "installed": "Serpantinum コアサービス {version} をインストールしました",
+      "install_failed": "コアサービスのインストールに失敗しました。github.com/ilyamiro/serpantinum-core から導入するまで、使用状況、ロックキー表示、クリップボードは使えません。",
+      "download_failed": "コアサービスをダウンロードできないためスキップします。後で github.com/ilyamiro/serpantinum-core から導入できます。",
+      "checksum_failed": "コアサービスのチェックサムが一致しないためスキップします。",
+      "unsupported_arch": "コアサービスのビルド済みパッケージは x86_64 のみのためスキップします。"
     }
   },
   "translator": {
@@ -851,13 +1194,34 @@
     "keep_clipboard_sub": "無効にすると、貼り付け後に元のクリップボードの内容が復元されます"
   },
   "datetime": {
-    "full_date": "MMMM d日 dddd"
+    "full_date": "MMMM d日 dddd",
+    "just_now": "たった今",
+    "minutes_ago": "{mins} 分前",
+    "yesterday": "昨日 {time}"
+  },
+  "common": {
+    "select": "選択..."
+  },
+  "config": {
+    "save_failed_title": "設定を保存できませんでした",
+    "save_failed_body": "ディスクの空きを確認してください。前の設定は残っています。",
+    "damaged_title": "設定が壊れていました",
+    "damaged_restored": "前回ログイン時の設定を復元しました。",
+    "damaged_default": "コピーがないため初期設定に戻しました。壊れたファイルは settings.json.danado にあります。"
+  },
+  "errors": {
+    "missing_vortex": "vortex コマンドがありません。",
+    "missing_otaku": "vortex-otaku コマンドがありません。Vortex のフォルダーで: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "アシスタントがありません (vortex-miku パッケージ)。Vortex のフォルダーで: cd packaging/vortex-miku && makepkg -sif"
   },
   "guide": {
     "about": {
       "title": "Vortex Shell",
       "loading": "読み込み中...",
       "unknown": "不明",
+      "update_available": "新しいバージョン: v{version}",
+      "changelog": "新機能",
+      "update": "更新",
       "version_by": "v{version} • by {author}",
       "hardware": {
         "device_name": "デバイス名",
@@ -904,7 +1268,8 @@
       "theme_wallpapers": "壁紙",
       "general_main": "一般",
       "general_presets": "プリセット",
-      "general_weather": "天気"
+      "general_weather": "天気",
+      "autostart": "自動起動"
     },
     "launcher": {
       "position": {
@@ -972,7 +1337,28 @@
         "desc": "右クリックで通知を閉じます"
       },
       "test": "テスト通知",
-      "test_desc": "これはテスト通知です"
+      "test_desc": "これはテスト通知です",
+      "sound_link": {
+        "title": "リンクから追加",
+        "desc": "myinstants.com のボタン、または mp3・wav・ogg へのリンク",
+        "add": "追加",
+        "busy": "ダウンロード中…",
+        "added": "「%1」を追加しました",
+        "failed": "サウンドを追加できませんでした"
+      },
+      "sound_mine": {
+        "desc": "自分の音",
+        "in_use": "使用中",
+        "use": "使う"
+      },
+      "focus": {
+        "title": "集中中は消音",
+        "desc": "エディター、PDF、動画を全画面にしている間、通知はパネルで待機します"
+      },
+      "sharing": {
+        "title": "画面共有中は消音",
+        "desc": "配信や画面共有の間、通知は誰にも見られないようパネルで待機します"
+      }
     },
     "idle": {
       "enabled": {
@@ -1079,12 +1465,14 @@
         "title": "クイックアクション",
         "desc": "フローティングクイックアクションオーバーレイを有効にします"
       },
+      "toggle_failed": "変更できませんでした",
       "location": {
         "title": "位置情報",
         "desc": "日の出・日の入りの自動スケジュールと天気のための位置情報を設定します",
         "popup_title": "位置情報の詳細",
         "autodetect": "自動検出",
         "latitude": "緯度",
+        "invalid": "座標が無効です: 緯度は -90〜90、経度は -180〜180 (例: 19.43 と -99.13)",
         "longitude": "経度",
         "apply": "適用"
       },
@@ -1101,6 +1489,7 @@
       },
       "copysettings": {
         "title": "設定をコピー",
+        "done": "設定をクリップボードにコピーしました",
         "desc": "設定 JSON をクリップボードにコピーします",
         "button": "設定をコピー"
       },
@@ -1121,7 +1510,53 @@
           "dont_show": "今後表示しない",
           "apply": "適用",
           "cancel": "キャンセル"
+        },
+        "import": {
+          "title": "プリセットを読み込む",
+          "desc": "JSON ファイルからプリセットを追加",
+          "button": "読み込む",
+          "picker": "プリセットファイルを選択",
+          "failed": "このファイルはプリセットではありません"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "初期状態はオフです。オンにすると Super+A で Claude を使えます (マイクで話しかけます。画面は頼んだ時だけ見ます)。インターネットと Claude アカウントが必要で、初回はログインを求められます",
+        "working": "処理中…"
+      },
+      "assistant": {
+        "title": "3D の Miku",
+        "desc": "Super + O で音声アシスタントの Miku を開閉します。オン: 画面の端に 3D モデルが表示されます。オフ: 声だけになり RAM を節約します。考えるのは Claude (上の項目)、アカウントがなければ PC 内のローカル AI です。「vortex-miku ia」で選んでください",
+        "working": "変更中…",
+        "missing": "アシスタントがインストールされていません (vortex-miku パッケージ)",
+        "claude_off": "Claude はオフです。上でオンにするか、Miku のウィンドウで「Usar IA local」を押すと、アカウントなしで PC 内で考えます",
+        "internet_title": "Miku のインターネット利用",
+        "internet_desc": "ウェブ検索やページの閲覧ができます。毎回許可を求めます",
+        "platicadora_title": "ゲーム中の Miku のおしゃべり",
+        "platicadora_desc": "ゲーム中にときどき話しかけてきて (マイクは開きません)、終わると感想を聞いてきます。好感度が高いほど頻繁になります",
+        "camera_title": "Miku にカメラを許可",
+        "camera_desc": "頼むと (「Miku、部屋を見て」) 写真を 1 枚だけ撮ります。写真は使用中の AI (ネット経由の Claude かローカル AI) に送られ、保存されず、動画は撮りません。毎回お知らせが出ます",
+        "companion_title": "コンパニオンモード",
+        "companion_desc": "ときどき (45 分に 1 回まで、1 日 6 回まで。23 時〜9 時とゲーム中はなし) Miku が顔を出し、話しかけて 5 秒数え、断らなければ写真を 1 枚撮ります。「いいえ」と言うか Esc で止められます。オンにするとまず説明します",
+        "companion_nocount_title": "予告なしで顔を出す",
+        "companion_nocount_desc": "18 歳以上限定。コンパニオンモードの Miku は、カウントダウンなしでいつでも部屋を撮影できます。撮影のたびに表示と通知が出て、記録も残ります",
+        "companion_tone_title": "Miku の口調",
+        "companion_tone_desc": "甘えん坊: 会えて嬉しそうで茶目っ気たっぷり。おだやか: 落ち着いて手短",
+        "tone_affectionate": "甘えん坊",
+        "tone_gentle": "おだやか"
+      },
+      "fps": {
+        "title": "ゲームの FPS 表示",
+        "desc": "ゲームの隅に FPS、GPU、CPU を表示します (MangoHud)。右 Shift + F12 で非表示。変更後は Steam を開き直してください"
+      },
+      "mascota": {
+        "title": "デスクトップの相棒",
+        "desc": "ドット絵のキャラが画面を歩き、ウィンドウに登ります。クリック: 声で話す、ダブルクリック: Miku とミニチャット、右クリック: 帰る。ゲーム中は隠れます",
+        "missing": "未インストールです: 「vortex actualizar」を実行してください"
+      },
+      "bienvenida": {
+        "title": "ログイン時のあいさつ",
+        "desc": "天気、今日のタスク、音楽をまとめたカード"
       }
     },
     "display": {
@@ -1203,6 +1638,57 @@
           "follows_hint": "壁紙に従います",
           "none": "背景が選択されていません"
         }
+      },
+      "colorblind": {
+        "title": "色覚サポート",
+        "no": "なし",
+        "protanopia": "赤",
+        "deuteranopia": "緑",
+        "tritanopia": "青",
+        "grises": "グレー",
+        "no_desc": "見分けにくい色を選ぶと、デスクトップ、アプリ、ゲームを含む画面全体を補正します",
+        "protanopia_desc": "1 型 (P 型): 赤が見分けにくい人向けの補正",
+        "deuteranopia_desc": "2 型 (D 型): 緑が見分けにくい人向けの補正 (最も多い)",
+        "tritanopia_desc": "3 型 (T 型): 青と黄が見分けにくい人向けの補正",
+        "grises_desc": "画面全体をグレースケール"
+      },
+      "performance": {
+        "title": "パフォーマンス",
+        "ultra": "ウルトラ",
+        "alto": "高",
+        "medio": "中",
+        "bajo": "低",
+        "ultra_desc": "すべてオン: エフェクト、アニメーション、動画の壁紙。",
+        "alto_desc": "ぼかしなし。他はそのまま。",
+        "medio_desc": "ぼかしとウィンドウのアニメーションなし。",
+        "bajo_desc": "最小限: さらに壁紙は静止、クイックアクションとゲームクリップなし、シェルは 60 Hz。"
+      },
+      "window_manager": {
+        "title": "ウィンドウマネージャー",
+        "desc": "タイル型 (qtile 風): 各ウィンドウが重ならずに並びます。KDE: KDE や Windows のようなタイトルバー付きのフローティング。変更するとシェルが再起動します",
+        "tiling": "タイル型",
+        "floating": "KDE",
+        "working": "変更中…"
+      },
+      "alt_tab": {
+        "title": "ウィンドウ一覧つきの Alt+Tab",
+        "desc": "Alt を押したまま Tab を押すと、すべてのウィンドウをライブ表示します。すばやく押すと直前のウィンドウに移動します。オフ: 以前のように隣のウィンドウへ移動します"
+      },
+      "laptop": {
+        "title": "ノート PC モード",
+        "desc": "電源なし: 省電力、アニメーションなし、画面を暗くして 60 Hz。接続すると元に戻ります"
+      },
+      "desktop": {
+        "title": "デスクトップ",
+        "desc": "Vortex Shell、Mac、Windows 11、KDE Plasma。切り替え時にアプリは保存され自動で開き直します。パスワードの再入力は不要です",
+        "working": "アプリを保存してデスクトップを切り替え中…",
+        "in_use": "使用中",
+        "ram": "の RAM",
+        "now": "現在",
+        "unmeasured": "RAM 未計測",
+        "switch": "切り替え先",
+        "install": "インストール",
+        "confirm_note": "アプリを閉じて (未保存があれば何も変わりません)、切り替え先で開き直します。"
       }
     },
     "bar": {
@@ -1215,7 +1701,10 @@
               "pills": "ピル",
               "numbers": "数字",
               "pacman": "パックマン"
-            }
+            },
+            "numbers": "番号付き",
+            "pacman": "アーケード風の動くドット",
+            "pills": "シンプルなピル型インジケーター"
           },
           "name": "ワークスペース"
         },
@@ -1235,11 +1724,17 @@
               "classic": "クラシック",
               "material": "マテリアル",
               "badge": "ドットマトリクス"
-            }
+            },
+            "badge": "分割カプセルカード",
+            "classic": "時刻と日付を縦に並べたすっきり表示",
+            "material": "斜めの大きな数字とアクセント"
           }
         },
         "info": "録画/タイマー",
-        "weather": "天気"
+        "weather": "天気",
+        "notifications": "通知",
+        "usage": "システム使用状況",
+        "clock": "時計"
       },
       "position": {
         "title": "バーの位置",
@@ -1266,9 +1761,21 @@
           "title": "空のワークスペースを非表示",
           "desc": "使用中のワークスペースとアクティブなもののみを表示します"
         },
+        "per_monitor": {
+          "title": "モニターごとの番号",
+          "desc": "Hyprland のみ。各モニターで 1 から番号を振り、モニターごとの数を指定します",
+          "unavailable": "Hyprland でのみ利用できます"
+        },
+        "monitor_count": {
+          "desc": "このモニターのワークスペース"
+        },
         "style": {
           "title": "スタイル",
           "desc": "ワークスペースインジケーターの視覚スタイルを選択します"
+        },
+        "app_icons": {
+          "title": "アプリアイコン",
+          "desc": "各ワークスペースに開いているアプリのアイコンを表示 (ピル型)"
         }
       },
       "style": {
@@ -1370,11 +1877,13 @@
           "name": {
             "classic": "クラシック",
             "minimal": "ミニマル",
-            "text": "テキスト"
+            "text": "テキスト",
+            "button": "ボタン"
           },
           "classic": "グラデーション波形塗りのピル型",
           "minimal": "iOS/Android風カプセル型",
-          "text": "背景なしのシンプルなテキストとアイコン"
+          "text": "背景なしのシンプルなテキストとアイコン",
+          "button": "背景付きの操作できるピルボタン"
         }
       },
       "wifi": {
@@ -1455,14 +1964,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "補足情報",
+          "desc": "曲の長さかアーティストを表示するか選びます",
+          "duration": "長さ",
+          "author": "アーティスト"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "幅",
+          "desc": "タイトル欄の幅"
         },
         "show_icon": {
           "title": "アイコンを表示",
@@ -1478,7 +1987,7 @@
         },
         "preview": {
           "title": "曲のタイトル",
-          "author": "Song author"
+          "author": "曲のアーティスト"
         }
       },
       "thickness": {
@@ -1505,6 +2014,10 @@
           "button": "背景付きのインタラクティブなアイコンボタン",
           "icon": "背景なしのすっきりしたアイコン"
         }
+      },
+      "height": {
+        "title": "バーの高さ",
+        "desc": "バーの高さをパーセントで指定"
       }
     },
     "theme": {
@@ -1641,6 +2154,36 @@
         "light": "ライト",
         "dark": "ダーク",
         "fixed": "選択中のカラーテーマで固定されています。モードを切り替えるには Matugen を選択してください"
+      },
+      "animated": {
+        "title": "動く壁紙",
+        "desc": "動画の壁紙 (mp4、webm…) を再生します。オフなら 1 コマで静止します",
+        "covered": {
+          "title": "ウィンドウの裏では停止",
+          "desc": "そのモニターのワークスペースでウィンドウが開いている間は停止します"
+        },
+        "battery": {
+          "title": "バッテリー時は停止",
+          "desc": "ノート PC では電源につながっていない間は停止します"
+        },
+        "optimize": {
+          "title": "動画を最適化",
+          "desc": "画面サイズの軽いコピー (最大 30 fps、音声なし) を作って再生します"
+        }
+      },
+      "otaku": {
+        "title": "オタクモード",
+        "desc": "中野三玖の壁紙、別のフォント、丸みのある角。オンにするとダウンロードし、オフで元に戻ります",
+        "working": "処理中…"
+      },
+      "auto_wallpaper": {
+        "title": "壁紙の自動切り替え",
+        "desc": "ときどき壁紙フォルダーからランダムに選びます",
+        "off": "オフ",
+        "m15": "15 分ごと",
+        "m30": "30 分ごと",
+        "h1": "1 時間ごと",
+        "h3": "3 時間ごと"
       }
     },
     "file_picker": {
@@ -1709,7 +2252,8 @@
         "pink": "ピンク",
         "flamingo": "フラミンゴ",
         "rosewater": "ローズウォーター"
-      }
+      },
+      "edit_title": "カスタムテーマを編集"
     },
     "wellbeing": {
       "desktop": "デスクトップ",
@@ -1757,6 +2301,7 @@
         "excluded_apps": "除外アプリ",
         "excluded_apps_desc": "今後の全体トラッキングからアプリを除外します",
         "overall_limit_desc": "合計の画面使用時間がこの値に達したら通知する",
+        "add_app": "アプリを追加",
         "no_limits": "アプリの制限は設定されていません",
         "no_excluded": "除外されたアプリはありません",
         "picker_search": "アプリを検索...",
@@ -1764,6 +2309,18 @@
         "picker_apply": "適用",
         "picker_cancel": "キャンセル"
       },
+      "day": "日",
+      "week": "週",
+      "screen_time": "スクリーンタイム",
+      "less_than_prev": "前日より {time} 少ない",
+      "more_than_prev": "前日より {time} 多い",
+      "same_as_prev": "前日と同じ",
+      "limit_progress": "1 日の上限 {limit} のうち {used}",
+      "limit_reached": "1 日の上限 {limit} に達しました",
+      "peak_hour": "ピーク時間",
+      "week_total": "週の合計",
+      "less": "少",
+      "more": "多",
       "notify": {
         "title": "デジタルウェルビーイング",
         "overall_reached": "1日の合計使用制限に達しました",
@@ -1858,7 +2415,8 @@
         "shuffle": "アプリをシャッフル",
         "empty": "ドックに設定されたアプリケーションがありません",
         "enter_edit": "編集",
-        "exit_edit": "編集モードを終了"
+        "exit_edit": "編集モードを終了",
+        "desc": "ドックに表示するアプリの設定と並べ替え"
       },
       "picker": {
         "search": "アプリを検索...",
@@ -1918,7 +2476,11 @@
         "workspace": "アクティブなワークスペースのみ"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "新しいウィンドウ",
+        "pin": "ドックに固定",
+        "unpin": "ドックから外す",
+        "untitled": "Untitled",
+        "quit_fully": "完全に終了"
       },
       "background": {
         "title": "アプリの背面に背景を描画",
@@ -1933,7 +2495,8 @@
     "search": {
       "placeholder": "設定を検索...",
       "prompt": "入力して設定を検索...",
-      "no_results": "設定が見つかりませんでした"
+      "no_results": "設定が見つかりませんでした",
+      "results": "検索結果"
     },
     "screenshot": {
       "ocr": {
@@ -1983,6 +2546,10 @@
       "quiet": {
         "title": "おやすみ時間",
         "desc": "この時間帯は緊急性の低いアラートを保留します。重大な政府の警報、雷雨、凍結は引き続き届きます",
+        "range": {
+          "title": "おやすみ時間",
+          "desc": "つまみをドラッグして通知を保留する時間を選びます"
+        },
         "start": {
           "title": "おやすみ時間の開始",
           "desc": "現地時刻（0〜23時）"
@@ -2050,6 +2617,56 @@
           "desc": "空気質の悪化が予想されます"
         }
       }
+    },
+    "autostart": {
+      "add_button": "アプリを追加",
+      "browse_file": "ファイルを参照",
+      "condition_ac_only": "電源接続時のみ",
+      "condition_always": "常に",
+      "condition_battery_only": "バッテリー時のみ",
+      "condition_label": "起動条件",
+      "condition_multi_monitor": "複数モニター時のみ",
+      "count_desc": "起動時に立ち上げる数",
+      "count_label": "起動回数",
+      "delay_desc": "起動前に待つ秒数",
+      "delay_label": "起動の遅延",
+      "delay_unit": "秒",
+      "delete": "削除",
+      "desc": "ログイン時に起動するプログラム、バイナリ、スクリプトを管理",
+      "empty_desc": "「アプリを追加」を押して、コマンド、ファイル、遅延、繰り返しを指定します。",
+      "empty_title": "自動起動アプリはありません",
+      "exec_label": "実行するコマンド",
+      "exec_placeholder": "バイナリのパス、またはオプション付きの名前 (例: discord --start-minimized)",
+      "master_switch": {
+        "desc": "ログイン時に自動起動リストを実行",
+        "title": "自動起動を有効化"
+      },
+      "name_label": "名前",
+      "name_placeholder": "例: Discord、Telegram、スクリプト",
+      "no_log": "ログは空です",
+      "repeat_delay_desc": "繰り返しの間隔時間",
+      "repeat_delay_label": "繰り返し間隔",
+      "restart_crash_desc": "失敗したらサービスを自動で再起動",
+      "restart_crash_label": "異常終了時に再起動",
+      "run_now": "今すぐ実行",
+      "silent_desc": "フォーカスを奪わずに裏でウィンドウを開く",
+      "silent_label": "静かに起動",
+      "status_failed": "失敗",
+      "status_idle": "停止中",
+      "status_running": "実行中",
+      "status_success": "完了",
+      "title": "自動起動",
+      "toggle": "オン / オフ",
+      "view_log": "ログ",
+      "workspace_default": "デフォルト",
+      "workspace_label": "ワークスペース"
+    },
+    "reset": {
+      "button": "このページを初期設定に戻す",
+      "done": "初期設定に戻しました",
+      "undo": "元に戻す",
+      "already": "すでに初期設定です",
+      "failed": "初期設定を読み込めませんでした"
     }
   },
   "gov_alerts": {
@@ -2186,5 +2803,373 @@
       "today": "今日は霧です。最高{max}、最低{min}。",
       "tomorrow": "明日は霧です。最高{max}、最低{min}。"
     }
+  },
+  "juegos": {
+    "title": "ゲーム",
+    "count": "ゲーム {n} 本",
+    "count_one": "ゲーム 1 本",
+    "loading": "ゲームを探しています…",
+    "search": "ゲームを検索…",
+    "empty": "ゲームはまだありません。Steam か Heroic (またはストアの Flatpak) で入れるとここに表示されます。",
+    "no_match": "一致するゲームはありません。",
+    "minutes": "{n} 分",
+    "hours": "{n} 時間",
+    "hours_minutes": "{h} 時間 {m} 分",
+    "this_week": "今週 {t}",
+    "all_this_week": "今週の合計",
+    "week_total": "今週は {t} プレイしました",
+    "history": "プレイ時間",
+    "last_today": "今日プレイ",
+    "last_yesterday": "昨日プレイ",
+    "last_days": "{n}日前にプレイ",
+    "last_date": "{d}にプレイ",
+    "unnamed": "名前のないゲーム"
+  },
+  "htmlwidgets": {
+    "title": "HTML ウィジェット",
+    "intro": "素の HTML でデスクトップウィジェットを作れます。保存すると自動で反映されます。",
+    "saved": "保存しました: デスクトップのウィジェットは更新済みです。",
+    "created": "新しいウィジェットです。編集して「デスクトップに置く」を押してください。",
+    "placed": "完了: 画面の中央にあります。「ウィジェットを編集」で移動やサイズ変更ができます。",
+    "new": "新規ウィジェット",
+    "none": "まだありません: 「新規ウィジェット」を押してください。",
+    "preview": "プレビュー",
+    "save": "保存",
+    "place": "デスクトップに置く",
+    "file": "ファイル: {f}",
+    "empty_widget": "ランチャー →「HTML ウィジェット」で作成",
+    "cheatsheet": "<b>使えるもの</b><br>&lt;h1&gt;…&lt;h6&gt; タイトル<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/パス/画像.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; リンク<br><br><b>自動で入ります</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>JavaScript なし: メモリーはほぼ使いません。Ctrl+S で保存。"
+  },
+  "minecraft": {
+    "title": "Minecraft の Mod",
+    "intro": "まず Minecraft を選んでください。ランチャーごとにフォルダーが違います。",
+    "install_to": "インストール先:",
+    "other_folder": "別のフォルダー…",
+    "no_instances": "Minecraft が見つかりません。ランチャーを一度開くか、「別のフォルダー…」で追加してください。",
+    "search_placeholder": "Modrinth で検索: sodium, create, jei…",
+    "version": "バージョン",
+    "any_loader": "すべてのローダー",
+    "mods": "Mod",
+    "resourcepacks": "リソースパック",
+    "shaders": "シェーダー",
+    "no_results": "このバージョン向けはありません。別の語かバージョンを試してください。",
+    "offline": "Modrinth に接続できません。オンラインですか？",
+    "by": "作者:",
+    "install": "インストール",
+    "installing": "インストール中…",
+    "installed": "インストール済み",
+    "installed_in": "インストール先",
+    "error": "うまくいきませんでした。",
+    "cf_title": "1. CurseForge から Mod をダウンロード",
+    "cf_help": "CurseForge は他のアプリからのインストールを許可していないため、ブラウザーで開きます。自分のバージョンのファイルを選んでください。ダウンロードに保存されると下に表示されます。",
+    "cf_open": "CurseForge を開く",
+    "cf_downloads": "2. ダウンロードしたものを移動",
+    "cf_empty": "最近の .jar や .zip はありません。ダウンロードするとここに表示されます。",
+    "move": "そこへ移動",
+    "group": {
+      "categories": "カテゴリ",
+      "features": "特徴",
+      "resolutions": "解像度",
+      "performance_impact": "パフォーマンスへの影響"
+    },
+    "no_filters": "フィルターがありません (オンラインですか？)",
+    "clear_filters": "フィルターを解除",
+    "cat": {
+      "adventure": "冒険",
+      "cursed": "呪われた",
+      "decoration": "装飾",
+      "economy": "経済",
+      "equipment": "装備",
+      "food": "食料",
+      "game-mechanics": "ゲームメカニクス",
+      "library": "ライブラリ",
+      "magic": "魔法",
+      "management": "管理",
+      "minigame": "ミニゲーム",
+      "mobs": "モブ",
+      "optimization": "最適化",
+      "social": "交流",
+      "storage": "ストレージ",
+      "technology": "技術",
+      "transportation": "輸送",
+      "utility": "ユーティリティ",
+      "worldgen": "ワールド生成",
+      "combat": "戦闘",
+      "modded": "Mod 対応",
+      "realistic": "リアル",
+      "simplistic": "シンプル",
+      "themed": "テーマ系",
+      "tweaks": "微調整",
+      "vanilla-like": "バニラ風",
+      "audio": "サウンド",
+      "blocks": "ブロック",
+      "core-shaders": "コアシェーダー",
+      "entities": "エンティティ",
+      "environment": "環境",
+      "fonts": "フォント",
+      "gui": "GUI",
+      "items": "アイテム",
+      "locale": "言語",
+      "models": "モデル",
+      "cartoon": "カートゥーン",
+      "fantasy": "ファンタジー",
+      "semi-realistic": "セミリアル",
+      "atmosphere": "大気",
+      "bloom": "ブルーム",
+      "colored-lighting": "色付き光源",
+      "foliage": "植物",
+      "path-tracing": "パストレーシング",
+      "pbr": "PBR",
+      "reflections": "反射",
+      "shadows": "影",
+      "high": "高",
+      "low": "低",
+      "medium": "中",
+      "potato": "低スペック PC",
+      "screenshot": "スクショ向け"
+    }
+  },
+  "restore": {
+    "intro": "デスクトップの復元ポイント: 何か壊れたら、以前の状態に全部または一部を戻せます。",
+    "manual_note": "手動ポイント",
+    "created": "ポイントを保存しました。",
+    "restored": "完了: そのポイントに戻りました。",
+    "error": "できませんでした。",
+    "note_placeholder": "メモ (任意)、例:「バーを変える前」",
+    "create": "ポイントを作成",
+    "empty": "まだポイントがありません。最初の 1 つを作ってください。今後は変更のたびに自動でも保存されます。",
+    "today": "今日",
+    "yesterday": "昨日",
+    "latest": "· 最新",
+    "changed": "変更点:",
+    "cancel": "キャンセル",
+    "go_back": "元に戻す",
+    "what": "何をこのポイントの状態に戻しますか？現在の状態は先に保存されるので、取り消せます。",
+    "hint": "デスクトップが起動しない時は Ctrl+Alt+F3 でログインし「vortex emergencia」と入力します。",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "バーとテーマ",
+      "widgets": "ウィジェット",
+      "terminal": "ターミナル",
+      "apariencia": "アプリの見た目",
+      "vortex": "Vortexine's",
+      "todo": "すべて"
+    },
+    "types": {
+      "manual": "自作",
+      "auto": "自動",
+      "inicio": "ログイン時",
+      "actualizar": "更新前",
+      "antes": "復元前",
+      "volver": "復元しました"
+    }
+  },
+  "novedades": {
+    "title": "新着情報",
+    "empty": "このバージョンのメモはありません。"
+  },
+  "arreglar": {
+    "open_log": "ログ付きで開く",
+    "report": "レポートを作成",
+    "report_making": "作成中…",
+    "title": "何か動きませんか？",
+    "checking": "パソコンを点検中…",
+    "all_good": "問題はなさそうです。",
+    "all_good_notes": "すべて動作しています。いくつか注意点があります。",
+    "one_problem": "問題が 1 件見つかりました。",
+    "problems": "問題が {n} 件見つかりました。",
+    "fix": "修復",
+    "fixing": "修復中…",
+    "close_app": "閉じる",
+    "speed_up": "高速化",
+    "open": "開く",
+    "again": "再点検",
+    "hint": "直らない場合は、パソコンの再起動でほとんど解決します。"
+  },
+  "onedrive": {
+    "connecting": "接続中…",
+    "not_connected": "未接続",
+    "not_mounted": "接続済みですがフォルダーが使えません",
+    "connected_personal": "接続済み · 個人アカウント",
+    "connected_work": "接続済み · 職場または学校",
+    "connected": "接続済み",
+    "browser": "ブラウザーが開きました。Microsoft アカウントでログインして「承諾」を押してください。個人、職場、学校のアカウントが使えます。",
+    "browser_install": "先にパスワードを求められたら、OneDrive に必要なものを入れるためです (初回のみ)。",
+    "intro": "OneDrive のファイルを、ホームの普通のフォルダー「OneDrive」として使えます。開いて編集し保存すれば自動でアップロードされます。開くまでは何もダウンロードしません。",
+    "connect": "OneDrive を接続",
+    "space": "{t} 中 {u} 使用",
+    "open_folder": "フォルダーを開く",
+    "retry": "再試行",
+    "open_web": "ウェブで開く",
+    "shared_title": "何か共有されましたか？",
+    "shared_desc": "共有されたものはフォルダーに自動では出ません。ウェブの「共有」で右クリックし「マイ ファイルへのショートカットを追加」を選ぶと、OneDrive フォルダーに現れます。",
+    "disconnect": "このパソコンから OneDrive を解除"
+  },
+  "musica": {
+    "title": "メトロノームとチューナー",
+    "metronome": "メトロノーム",
+    "tuner": "チューナー",
+    "la440": "ラ = 440 Hz",
+    "bpm": "拍/分",
+    "stop": "停止",
+    "start": "開始",
+    "tap": "タップ",
+    "keeps_playing": "閉じても鳴り続けます (Esc か ✕)。Space で停止。",
+    "keys": "Space で開始/停止 · ↑↓ ←→ テンポ · T: タップ · F: 次の音符",
+    "note_names": "ド,ド♯,レ,レ♯,ミ,ファ,ファ♯,ソ,ソ♯,ラ,ラ♯,シ",
+    "flat": "低い",
+    "sharp": "高い",
+    "in_tune": "ぴったり",
+    "go_up": "少し上げて",
+    "go_down": "少し下げて",
+    "no_mic": "マイクの音が聞こえません。音量パネルで確認してください。",
+    "sing": "マイクの近くで音を歌うか弾いてください。",
+    "fig_quarter": "4 分音符",
+    "fig_eighth": "8 分音符",
+    "fig_triplet": "3 連符",
+    "fig_sixteenth": "16 分音符",
+    "fig_syncopation": "シンコペーション"
+  },
+  "estudio": {
+    "title": "勉強タイマー",
+    "subtitle": "休憩を挟んでブロックで勉強しましょう。カウントはバーで続きます。",
+    "ready": "準備完了",
+    "paused": "一時停止中",
+    "studying": "勉強中",
+    "resting": "休憩",
+    "start": "開始",
+    "resume": "再開",
+    "pause": "一時停止",
+    "skip_to_break": "今すぐ休憩",
+    "skip_to_study": "今すぐ勉強",
+    "option": "分の勉強 / 休憩",
+    "dnd": "勉強中は通知を消音",
+    "today_none": "今日の勉強ブロックはまだありません",
+    "today_one": "今日: 勉強ブロック 1 回",
+    "today": "今日: 勉強ブロック {n} 回",
+    "app": "勉強タイマー",
+    "break_title": "休憩の時間です",
+    "break_body": "{m} 分休みましょう。今日の勉強ブロックは {n} 回です。",
+    "long_break_body": "今日の勉強ブロックは {n} 回です。{m} 分休みましょう: 立って水を飲んでください。",
+    "study_title": "勉強に戻りましょう",
+    "study_body": "{m} 分。終わったらバーかパネルから止めてください。"
+  },
+  "buscaminas": {
+    "title": "本気のマインスイーパー",
+    "intro": "最初のクリックは必ず安全です。あとは腕次第。",
+    "diff": {
+      "facil": "初級",
+      "medio": "中級",
+      "experto": "上級",
+      "tryhard": "超本気"
+    },
+    "mines_word": "地雷",
+    "modifiers": "条件:",
+    "mod": {
+      "sin_banderas": "旗なし",
+      "contrarreloj": "時間制限",
+      "niebla": "霧",
+      "muerte_subita": "サドンデス"
+    },
+    "mod_desc": {
+      "sin_banderas": "地雷に一度も旗を立てずに全部開く",
+      "contrarreloj": "3BV 1 クリックにつき 1 秒 (初級と中級は 1.5 秒)。0 で負け",
+      "niebla": "数字は開いて 2.5 秒で消えます。覚えてください",
+      "muerte_subita": "地雷のない所に旗を立てると即負け"
+    },
+    "again": "新規 (R)",
+    "stat": {
+      "mines": "地雷",
+      "time": "時間",
+      "left": "残り時間",
+      "clicks": "クリック",
+      "efficiency": "効率",
+      "best": "記録",
+      "won": "勝利"
+    },
+    "no_flags_hint": "このモードは旗なし: 残りをすべて開いてください",
+    "new_record": "新記録！",
+    "won": "%1 秒で勝利",
+    "timeout": "時間切れ。R でもう一度",
+    "lost": "ドカン。R でもう一度",
+    "ready": "どこかをクリックして開始",
+    "controls": "左: 開く · 右: 旗 · 数字クリック/中ボタン: 周囲を開く · Space: 旗/周囲を開く · R: 新規 · 1-4: 難易度"
+  },
+  "recordatorios": {
+    "app": "リマインダー",
+    "default_title": "リマインダー",
+    "body": "ランチャーで設定したリマインダー",
+    "missed": "{hora} の予定でした。PC の電源が切れていました。",
+    "snooze": "あと 5 分",
+    "launcher_desc": "{falta}にお知らせします · Enter で保存",
+    "none": "リマインダーはありません",
+    "none_hint": "「remind me in 20 min to …」と入力して作成",
+    "list_desc": "{falta} · Enter で削除",
+    "saved": "了解、お知らせします",
+    "months_short": "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
+    "today_at": "今日の {hora}",
+    "tomorrow_at": "明日の {hora}",
+    "day_after_at": "明後日の {hora}",
+    "date_at": "{mes}{dia}日の {hora}",
+    "in_less": "1 分以内",
+    "in_min": "{m} 分後",
+    "in_h": "{h} 時間後",
+    "in_h_min": "{h} 時間 {m} 分後",
+    "in_days": "{d} 日後"
+  },
+  "notas": {
+    "title": "クイックメモ",
+    "file": "クイックメモ",
+    "saving": "保存中…",
+    "saved": "保存しました",
+    "save_failed": "保存できません: ディスクがいっぱい？",
+    "placeholder": "自由に書いてください。自動で保存されます。",
+    "where": "ドキュメントに保存されます",
+    "copy": "すべてコピー",
+    "open": "エディターで開く",
+    "to_obsidian": "Obsidian へ",
+    "moved": "Obsidian に移動しました",
+    "vault_folder": "クイックメモ"
+  },
+  "tareas": {
+    "title": "タスク",
+    "subtitle": "今日と明日の分はバーに表示し、前日にお知らせします。",
+    "new": "新しいタスク… (Enter で追加)",
+    "today": "今日",
+    "tomorrow": "明日",
+    "day_after": "明後日",
+    "next_week": "1 週間後",
+    "no_date": "日付なし",
+    "yesterday": "昨日",
+    "overdue": "期限切れ",
+    "bar_one": "タスク 1 件",
+    "bar": "タスク {n} 件",
+    "empty": "残っているタスクはありません。上に書くか、メモのタスクに 📅 2026-11-03 を付けてください。",
+    "saved_obsidian": "Obsidian に保存 (Tareas.md)",
+    "saved_file": "ドキュメント/Tareas.md に保存",
+    "save_failed": "保存できませんでした",
+    "open": "開く"
+  },
+  "bienvenida": {
+    "morning": "おはようございます",
+    "afternoon": "こんにちは",
+    "evening": "こんばんは",
+    "music": "音楽の続きを再生しますか？"
+  },
+  "cuentas": {
+    "in_days": "{nombre}まであと{n}日",
+    "tomorrow": "明日は{nombre}",
+    "today": "今日は{nombre}",
+    "offer_desc": "{fecha} · Enterでバーにカウントダウン",
+    "list_desc": "{fecha} · Enterで削除",
+    "none": "カウントダウンはありません",
+    "none_hint": "「テスト15日」と入力すると作れます",
+    "remove": "削除？",
+    "date_format": "M月d日 dddd",
+    "words_today": "今日,きょう",
+    "words_tomorrow": "明日,あした",
+    "words_on": "",
+    "words_next": "来週の",
+    "words_list": "カウントダウン"
   }
 }

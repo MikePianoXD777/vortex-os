@@ -150,9 +150,7 @@ Item {
 
                 source: {
                     let ic = model.icon || "";
-                    if (!ic) return "";
-                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                    return AppMatcher.icono(ic);
                 }
                 onStatusChanged: {
                     if (status === Image.Error) failedLoad = true;
@@ -161,7 +159,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent
-                visible: runningAppIcon.source === "" || runningAppIcon.failedLoad || runningAppIcon.status === Image.Error
+                visible: String(runningAppIcon.source) === "" || runningAppIcon.failedLoad || runningAppIcon.status === Image.Error
                 text: model.name ? model.name.charAt(0).toUpperCase() : "?"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.42))

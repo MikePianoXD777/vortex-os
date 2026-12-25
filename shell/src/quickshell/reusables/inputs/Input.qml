@@ -85,6 +85,12 @@ FocusScope {
 
     property real focusPop: 1.0
 
+    // Supr sin nada que borrar delante del cursor, y Ctrl+Z si «pedirDeshacer»: el TextInput se quedaba
+    // con las dos teclas y nunca llegaban a quien usa el campo (el portapapeles).
+    property bool pedirDeshacer: false
+    signal suprSinTexto()
+    signal deshacerPedido()
+
     signal textEdited(string newText)
     signal accepted(string finalText)
     signal cleared()
@@ -536,6 +542,12 @@ FocusScope {
                             root.copyToClipboard(innerInput.selectedText);
                             event.accepted = true;
                         }
+                    } else if (root.pedirDeshacer && event.matches(StandardKey.Undo)) {
+                        root.deshacerPedido();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Delete && innerInput.selectedText === "" && innerInput.cursorPosition === innerInput.length) {
+                        root.suprSinTexto();
+                        event.accepted = true;
                     }
                 }
 

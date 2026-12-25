@@ -68,13 +68,13 @@ PanelWindow {
     }
 
     readonly property string toggleTitle: {
-        if (kind === "capslock") return "Caps Lock";
-        if (kind === "numlock") return "Num Lock";
-        if (kind === "airplane") return "Airplane Mode";
+        if (kind === "capslock") return I18n.t("osd.caps_lock", "Caps Lock");
+        if (kind === "numlock") return I18n.t("osd.num_lock", "Num Lock");
+        if (kind === "airplane") return I18n.t("osd.airplane_mode", "Airplane mode");
         return "";
     }
 
-    readonly property string toggleStatus: isToggleActive ? "ON" : "OFF"
+    readonly property string toggleStatus: isToggleActive ? I18n.t("osd.on", "ON") : I18n.t("osd.off", "OFF")
 
     readonly property PwNode activeSink: Audio.defaultSink || (Audio.outputs && Audio.outputs.length > 0 ? Audio.outputs[0] : null)
     readonly property int volVal: activeSink && activeSink.audio ? Math.round(activeSink.audio.volume * 100) : 0
@@ -465,7 +465,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.s(10)
                         font.bold: true
-                        color: osdWindow.isToggleActive ? osdWindow.toggleActiveColor : ThemeBackend.overlay0
+                        color: osdWindow.isToggleActive ? osdWindow.toggleActiveColor : ThemeBackend.tenue
                     }
                 }
 
@@ -543,7 +543,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.s(13)
                         font.bold: true
-                        color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
+                        color: osdWindow.isMutedState ? ThemeBackend.tenue : ThemeBackend.text
                     }
                 }
             }
@@ -749,7 +749,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.s(13)
                         font.bold: true
-                        color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
+                        color: osdWindow.isMutedState ? ThemeBackend.tenue : ThemeBackend.text
                     }
                 }
             }

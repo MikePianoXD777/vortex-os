@@ -226,31 +226,57 @@ intel_sin_ihd() {
     echo no
 }
 
-# 4.2: si quickshell muere con la pantalla bloqueada (queda la marca «locked»), se vuelve a abrir para que
-# retome el bloqueo (Lock.qml lo hace al arrancar) en vez de dejar la pantalla roja de Hyprland
-# («lockscreen app died»). Hasta 5 veces en 2 minutos, para no quedarse en un ciclo si truena al arrancar.
-# «serpantinum kill» mata primero a este daemon, así que un reinicio a propósito no se duplica.
-# (pruebas/bloqueo-reinicio.sh)
+# ¿Sigue vivo el escritorio? Al cerrar sesión el shell también se cae, y ahí no hay que volver a abrirlo.
+hay_compositor() {
+    [ -S "${XDG_RUNTIME_DIR:-/tmp}/${WAYLAND_DISPLAY:-wayland-1}" ] || return 1
+    [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ] || timeout 2 hyprctl version >/dev/null 2>&1
+}
+
+# Si quickshell se cae solo, se vuelve a abrir (antes te quedabas sin barra ni avisos hasta volver a entrar):
+#   - con la pantalla bloqueada (queda la marca «locked»), siempre, para que retome el bloqueo (Lock.qml lo hace al
+#     arrancar) en vez de dejar la pantalla roja de Hyprland («lockscreen app died»). Hasta 5 veces en 2 minutos;
+#   - sin bloqueo, si se cortó su conexión con el escritorio por un error (sale con 255) o tronó (134, 135, 136, 139).
+#     A la tercera en un minuto se deja de insistir y Hyprland lo avisa.
+# Salir normal o que lo maten no lo reabre, y «serpantinum kill» (vortex actualizar, Ctrl+Super+Alt+R…) mata primero a
+# este daemon: un reinicio a propósito no se duplica. No vigila: solo espera a su proceso. (pruebas/bloqueo-reinicio.sh)
 lanzar_quickshell() {
     local mark="${QS_RUN_DIR:-${XDG_RUNTIME_DIR:-/tmp}/serpantinum}/lock/locked"
     local -a veces=() recientes=()
-    local ahora t0
+    local ahora t0 rc bloqueada plazo tope
     while :; do
-        setsid quickshell -p "$MAIN_QML" 9>&- &
+        # Quickshell también se reabre solo cuando truena, con su propia ventana de error (en inglés): serían dos barras.
+        # Y sin volcar su memoria al disco: mientras la guarda, la barra muerta sigue ahí, congelada.
+        (ulimit -c 0; QS_DISABLE_CRASH_HANDLER=1 exec setsid quickshell -p "$MAIN_QML") 9>&- &
         QS_PID=$!
 
+        rc=0
         while kill -0 "$QS_PID" 2>/dev/null; do
             wait "$QS_PID" 2>/dev/null
+            rc=$?
         done
+        # Si terminó entre medio, «wait» todavía sabe con qué salió.
+        wait "$QS_PID" 2>/dev/null
+        t0=$?
+        [ "$t0" = 127 ] || rc=$t0
 
-        [ -f "$mark" ] || return 0
+        bloqueada=no plazo=60 tope=2
+        [ -f "$mark" ] && bloqueada=si plazo=120 tope=5
+        if [ "$bloqueada" = no ]; then
+            case "$rc" in 255 | 134 | 135 | 136 | 139) ;; *) return 0 ;; esac
+        fi
+        sleep "${SERPANTINUM_RESPAWN_PAUSA:-0.3}"
+        [ "$bloqueada" = si ] || hay_compositor || return 0
+
         ahora=$(date +%s)
         recientes=()
-        for t0 in "${veces[@]}"; do (( ahora - t0 < 120 )) && recientes+=("$t0"); done
+        for t0 in "${veces[@]}"; do (( ahora - t0 < plazo )) && recientes+=("$t0"); done
         veces=("${recientes[@]}" "$ahora")
-        (( ${#veces[@]} > 5 )) && return 1
-        echo "serpantinumd: quickshell se cerró con la pantalla bloqueada; lo vuelvo a abrir" >&2
-        sleep "${SERPANTINUM_RESPAWN_PAUSA:-0.3}"
+        if (( ${#veces[@]} > tope )); then
+            echo "serpantinumd: quickshell se cayó ${#veces[@]} veces seguidas; ya no lo abro" >&2
+            [ "$bloqueada" = si ] || hyprctl notify 3 30000 "rgb(ffffff)" "$(t "daemon.crashed")" >/dev/null 2>&1
+            return 1
+        fi
+        echo "serpantinumd: quickshell se cerró solo ($rc); lo vuelvo a abrir" >&2
     done
 }
 

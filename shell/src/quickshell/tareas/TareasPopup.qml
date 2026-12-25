@@ -249,7 +249,7 @@ Item {
                             text: window.t("new", "New task… (Enter to add)")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(14)
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                         }
                     }
                     Boton {

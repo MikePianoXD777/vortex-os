@@ -267,7 +267,29 @@ Item {
     property real hInfo: (isModuleActive("info") && infoWidget) ? (infoWidget.targetHeight !== undefined ? infoWidget.targetHeight : infoWidget.height) : 0
     property real hWeather: (isModuleActive("weather") && weatherWidget) ? (weatherWidget.targetHeight !== undefined ? weatherWidget.targetHeight : weatherWidget.height) : 0
 
+    // Vortex: lo mismo que en TopBar. En una pantalla bajita no cabe todo y el reloj quedaba encimado con la música y los
+    // escritorios. Lo que no cabe se guarda, en este orden; si al guardar uno grande ya cabe otro, ese regresa.
+    readonly property var guardables: ["vis", "weather", "media", "focus", "sysmon", "kb"]
+    readonly property var guardados: {
+        const lugar = contentWrapper.height - 2 * ((barWindow ? barWindow.s(1) : 0) + distinctEdgePadding);
+        if (lugar <= 0) return [];
+        const cabe = f => {
+            const t = [topArr, centerArr, bottomArr].map(a => calcTargetHeight(a, f)).filter(h => h > 0);
+            return t.reduce((a, b) => a + b, gap8 * (t.length - 1)) <= lugar;
+        };
+        let f = [];
+        for (let i = 0; i < guardables.length && !cabe(f); i++) if (medida(guardables[i]) > 0) f.push(guardables[i]);
+        for (let i = f.length - 2; i >= 0; i--) {
+            const sin = f.filter((x, j) => j !== i);
+            if (cabe(sin)) f = sin;
+        }
+        return f;
+    }
     function getH(moduleId) {
+        return guardados.indexOf(BarModuleRegistry.normalizeId(moduleId)) !== -1 ? 0 : medida(moduleId);
+    }
+    // Lo que mide, quepa o no.
+    function medida(moduleId) {
         let norm = BarModuleRegistry.normalizeId(moduleId);
         if (norm === "left" || norm === "top") return hLeft;
         if (norm === "workspaces") return hWorkspaces;
@@ -293,7 +315,9 @@ Item {
     property real gap8: barWindow ? barWindow.s(10) : 10
     property real groupPad: (!isSolid || distinctPills) ? (barWindow ? barWindow.s(4) : 4) : 0
 
-    function calcTargetHeight(arr) {
+    // «fuera»: qué módulos no contar; sin él, los guardados.
+    function calcTargetHeight(arr, fuera) {
+        const mide = id => fuera ? (fuera.indexOf(BarModuleRegistry.normalizeId(id)) !== -1 ? 0 : medida(id)) : getH(id);
         let total = 0;
         let groupCount = 0;
         for (let i = 0; i < arr.length; i++) {
@@ -301,7 +325,7 @@ Item {
                 let gh = 0;
                 let gItems = 0;
                 for (let j = 0; j < arr[i].length; j++) {
-                    let h = getH(arr[i][j]);
+                    let h = mide(arr[i][j]);
                     if (h > 0) {
                         if (gItems > 0) gh += groupGap;
                         gh += h;
@@ -313,7 +337,7 @@ Item {
                     groupCount++;
                 }
             } else {
-                let h = getH(arr[i]);
+                let h = mide(arr[i]);
                 if (h > 0) { total += h; groupCount++; }
             }
         }
@@ -354,7 +378,7 @@ Item {
         if (absMinC <= absMaxC) {
             return Math.max(absMinC, Math.min(absMaxC, rawCNaturalY));
         }
-        return Math.max(screenMinTop, Math.min(screenMaxBottom - cHeightTarget, rawCNaturalY));
+        return absMinC;
     }
 
     property real cFinalY: cResolvedY
@@ -575,7 +599,7 @@ Item {
                 for (let i = 0; i < groupIds.length; i++) {
                     let id = groupIds[i];
                     let widget = contentWrapper.getPositionedWidget(id);
-                    if (!widget || !widget.visible) continue;
+                    if (!widget || !widget.visible || !widget.cabe) continue;
 
                     let targetH = (widget.targetHeight !== undefined) ? widget.targetHeight : widget.height;
                     if (targetH <= 0) continue;
@@ -669,6 +693,7 @@ Item {
             isSolid: contentWrapper.isSolid || contentWrapper.isFill
             distinctPills: contentWrapper.distinctPills
             moduleActive: contentWrapper.isModuleActive(modelData)
+            cabe: contentWrapper.guardados.indexOf(modelData) === -1
             isGrouped: contentWrapper.isModuleGrouped(modelData)
             providedBackdrop: { void groupBgRepeater.count; void contentWrapper.groupRev; return contentWrapper ? contentWrapper.backdropFor(modelData) : null; }
             targetY: contentWrapper.getModuleY(modelData, contentWrapper.layoutState)

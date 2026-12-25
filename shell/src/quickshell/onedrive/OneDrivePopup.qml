@@ -383,7 +383,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(12)
                     font.underline: zonaDesc.containsMouse
-                    color: ThemeBackend.overlay1
+                    color: ThemeBackend.tenue
                     MouseArea {
                         id: zonaDesc
                         anchors.fill: parent

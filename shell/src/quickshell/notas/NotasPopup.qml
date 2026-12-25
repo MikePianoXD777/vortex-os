@@ -292,7 +292,7 @@ Item {
                             visible: editor.text === ""
                             text: window.t("placeholder", "Write whatever: it saves itself.")
                             font: editor.font
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                         }
                     }
                 }
@@ -308,7 +308,7 @@ Item {
                     text: window.t("where", "Saved in Documents") + " · " + window.ruta.replace(Quickshell.env("HOME"), "~")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(10)
-                    color: ThemeBackend.overlay1
+                    color: ThemeBackend.tenue
                 }
                 Boton {
                     texto: window.t("copy", "Copy all")

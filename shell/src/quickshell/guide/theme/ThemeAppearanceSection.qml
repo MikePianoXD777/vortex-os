@@ -68,7 +68,7 @@ SettingsBlob {
             buttonIcon: "󰉋"
             iconFontSize: rootObj.s(14)
             accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
             onClicked: {
                 let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/serpantinum/fonts");
                 let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
@@ -84,7 +84,7 @@ SettingsBlob {
             buttonIcon: "󰐕"
             iconFontSize: rootObj.s(14)
             accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
             onClicked: section.tab.openFontPicker()
         }
 

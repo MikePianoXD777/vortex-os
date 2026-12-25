@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "Đang tải...",
       "unknown": "Không rõ",
+      "update_available": "Phiên bản mới: v{version}",
+      "changelog": "Có gì mới",
+      "update": "Cập nhật",
       "version_by": "v{version} • bởi {author}",
       "hardware": {
         "device_name": "Tên thiết bị",
@@ -50,7 +53,8 @@
       "theme_wallpapers": "Hình nền",
       "general_main": "Chung",
       "general_presets": "Cấu hình sẵn",
-      "general_weather": "Thời tiết"
+      "general_weather": "Thời tiết",
+      "autostart": "Tự khởi động"
     },
     "launcher": {
       "position": {
@@ -118,7 +122,28 @@
         "desc": "Đóng thông báo bằng cách nhấp chuột phải"
       },
       "test": "Thử nghiệm thông báo",
-      "test_desc": "Đây là thông báo thử nghiệm"
+      "test_desc": "Đây là thông báo thử nghiệm",
+      "sound_link": {
+        "title": "Thêm từ liên kết",
+        "desc": "Nút của myinstants.com hoặc liên kết tới mp3, wav hay ogg",
+        "add": "Thêm",
+        "busy": "Đang tải…",
+        "added": "Đã thêm “%1”",
+        "failed": "Không thêm được âm thanh"
+      },
+      "sound_mine": {
+        "desc": "Của bạn",
+        "in_use": "Đang dùng",
+        "use": "Dùng"
+      },
+      "focus": {
+        "title": "Im lặng khi tập trung",
+        "desc": "Khi trình soạn thảo, PDF hay video toàn màn hình, thông báo chờ trong bảng"
+      },
+      "sharing": {
+        "title": "Im lặng khi chia sẻ màn hình",
+        "desc": "Khi phát trực tiếp hay chia sẻ màn hình, thông báo chờ trong bảng để không ai thấy"
+      }
     },
     "idle": {
       "enabled": {
@@ -225,12 +250,14 @@
         "title": "Thao tác nhanh",
         "desc": "Bật lớp phủ thao tác nhanh nổi"
       },
+      "toggle_failed": "Không đổi được",
       "location": {
         "title": "Vị trí",
         "desc": "Cấu hình vị trí cho lịch trình mặt trời tự động và thời tiết",
         "popup_title": "Chi tiết vị trí",
         "autodetect": "Tự động phát hiện",
         "latitude": "Vĩ độ",
+        "invalid": "Tọa độ không hợp lệ: vĩ độ từ -90 đến 90, kinh độ từ -180 đến 180 (vd. 19.43 và -99.13)",
         "longitude": "Kinh độ",
         "apply": "Áp dụng"
       },
@@ -247,6 +274,7 @@
       },
       "copysettings": {
         "title": "Sao chép cài đặt",
+        "done": "Đã sao chép cài đặt vào bộ nhớ tạm",
         "desc": "Sao chép JSON cấu hình vào bộ nhớ tạm",
         "button": "Sao chép cài đặt"
       },
@@ -267,7 +295,53 @@
           "dont_show": "Không hiển thị lại",
           "apply": "Áp dụng",
           "cancel": "Hủy"
+        },
+        "import": {
+          "title": "Nhập mẫu cài sẵn",
+          "desc": "Thêm mẫu cài sẵn từ tệp JSON",
+          "button": "Nhập",
+          "picker": "Chọn tệp mẫu",
+          "failed": "Tệp này không phải mẫu cài sẵn"
         }
+      },
+      "claude": {
+        "title": "Claude",
+        "desc": "Mặc định tắt. Bật để dùng Claude bằng Super+A (nói qua micro; nó chỉ xem màn hình khi bạn yêu cầu). Cần internet và tài khoản Claude: lần đầu sẽ yêu cầu đăng nhập",
+        "working": "Đang xử lý…"
+      },
+      "assistant": {
+        "title": "Miku 3D",
+        "desc": "Super + O mở và đóng Miku, trợ lý giọng nói của bạn. Bật: mô hình 3D của cô ấy hiện ở cạnh màn hình; tắt: chỉ còn giọng nói, tốn ít RAM hơn. Cô ấy suy nghĩ bằng Claude (mục trên) hoặc, không cần tài khoản, bằng AI cục bộ trên máy: chọn bằng “vortex-miku ia”",
+        "working": "Đang đổi…",
+        "missing": "Chưa cài trợ lý (gói vortex-miku)",
+        "claude_off": "Claude đang tắt: bật ở trên, hoặc nhấn “Usar IA local” trong cửa sổ Miku để cô ấy suy nghĩ trên máy bạn mà không cần tài khoản",
+        "internet_title": "Miku có internet",
+        "internet_desc": "Có thể tìm trên web và đọc trang; lần nào cũng xin phép",
+        "platicadora_title": "Miku trò chuyện khi bạn chơi",
+        "platicadora_desc": "Thỉnh thoảng cô ấy bắt chuyện trong lúc bạn chơi (không mở micro), và khi xong thì hỏi chơi thế nào. Càng quý bạn càng hay hỏi",
+        "camera_title": "Miku được dùng máy ảnh",
+        "camera_desc": "Khi bạn bảo (“Miku, nhìn phòng mình này”), cô ấy chụp ĐÚNG một ảnh. Ảnh gửi tới AI bạn đang dùng (Claude qua internet hoặc AI cục bộ), không được lưu và không bao giờ quay video. Lần nào cũng có thông báo",
+        "companion_title": "Chế độ bạn đồng hành",
+        "companion_desc": "Thỉnh thoảng (tối đa 45 phút một lần và 6 lần mỗi ngày, không từ 23h đến 9h hay khi chơi game) Miku ghé qua: nói chuyện, đếm 5 giây và, nếu bạn không từ chối, chụp MỘT ảnh. Nói “không” hoặc nhấn Esc để dừng. Khi bật, cô ấy giải thích trước",
+        "companion_nocount_title": "Cho Miku ghé nhìn không báo trước",
+        "companion_nocount_desc": "Chỉ từ 18 tuổi. Ở chế độ đồng hành, Miku có thể chụp căn phòng bất cứ lúc nào, không đếm ngược. Mỗi ảnh đều có chỉ báo và thông báo, và được ghi lại",
+        "companion_tone_title": "Giọng điệu của Miku",
+        "companion_tone_desc": "Quấn quýt: vui khi gặp bạn và hay đùa. Dịu dàng: điềm tĩnh, ngắn gọn",
+        "tone_affectionate": "Quấn quýt",
+        "tone_gentle": "Dịu dàng"
+      },
+      "fps": {
+        "title": "Bộ đếm FPS trong game",
+        "desc": "FPS, GPU và CPU ở góc game (MangoHud). Shift phải + F12 để ẩn. Đổi xong hãy mở lại Steam"
+      },
+      "mascota": {
+        "title": "Bạn đồng hành trên màn hình",
+        "desc": "Nhân vật pixel art đi trên màn hình và trèo lên cửa sổ. Nhấp: nói thành tiếng, nhấp đúp: trò chuyện nhỏ với Miku, chuột phải: tiễn đi. Tự trốn khi bạn chơi",
+        "missing": "Chưa cài: chạy “vortex actualizar”"
+      },
+      "bienvenida": {
+        "title": "Lời chào khi đăng nhập",
+        "desc": "Thẻ gồm thời tiết, việc hôm nay và nhạc của bạn"
       }
     },
     "display": {
@@ -349,6 +423,57 @@
           "follows_hint": "Đang theo hình nền",
           "none": "Chưa chọn nền"
         }
+      },
+      "colorblind": {
+        "title": "Mù màu",
+        "no": "Không",
+        "protanopia": "Đỏ",
+        "deuteranopia": "Lục",
+        "tritanopia": "Lam",
+        "grises": "Xám",
+        "no_desc": "Nếu khó phân biệt một màu, hãy chọn nó và toàn màn hình sẽ hiệu chỉnh: màn hình nền, ứng dụng và game",
+        "protanopia_desc": "Protanopia: hiệu chỉnh cho người khó thấy màu đỏ",
+        "deuteranopia_desc": "Deuteranopia: hiệu chỉnh cho người khó thấy màu lục (phổ biến nhất)",
+        "tritanopia_desc": "Tritanopia: hiệu chỉnh cho người khó thấy màu lam và vàng",
+        "grises_desc": "Toàn màn hình thang xám"
+      },
+      "performance": {
+        "title": "Hiệu năng",
+        "ultra": "Cực cao",
+        "alto": "Cao",
+        "medio": "Vừa",
+        "bajo": "Thấp",
+        "ultra_desc": "Bật tất cả: hiệu ứng, chuyển động và hình nền video.",
+        "alto_desc": "Không làm mờ. Còn lại giữ nguyên.",
+        "medio_desc": "Không làm mờ và không chuyển động cửa sổ.",
+        "bajo_desc": "Tối thiểu: thêm hình nền tĩnh, không thao tác nhanh hay đoạn ghi game, và shell ở 60 Hz."
+      },
+      "window_manager": {
+        "title": "Trình quản lý cửa sổ",
+        "desc": "Xếp ô (như qtile): mỗi cửa sổ một chỗ, không chồng nhau. KDE: cửa sổ nổi có thanh tiêu đề như KDE hay Windows. Đổi thì shell khởi động lại",
+        "tiling": "Xếp ô",
+        "floating": "KDE",
+        "working": "Đang đổi…"
+      },
+      "alt_tab": {
+        "title": "Alt+Tab với chế độ xem cửa sổ",
+        "desc": "Giữ Alt và nhấn Tab để xem trực tiếp mọi cửa sổ; nhấn nhanh để về cửa sổ trước đó. Tắt: chuyển sang cửa sổ bên cạnh như trước"
+      },
+      "laptop": {
+        "title": "Chế độ laptop",
+        "desc": "Không cắm sạc: tiết kiệm pin, không chuyển động, màn hình tối hơn và 60 Hz. Cắm vào là trở lại"
+      },
+      "desktop": {
+        "title": "Màn hình nền",
+        "desc": "Vortex Shell, Mac, Windows 11 hoặc KDE Plasma. Khi đổi, ứng dụng được lưu và tự mở lại, không cần nhập lại mật khẩu",
+        "working": "Đang lưu ứng dụng và đổi desktop…",
+        "in_use": "Đang dùng",
+        "ram": "RAM",
+        "now": "bây giờ",
+        "unmeasured": "Chưa đo RAM",
+        "switch": "Chuyển sang",
+        "install": "Cài đặt",
+        "confirm_note": "Ứng dụng sẽ đóng (nếu có gì chưa lưu thì không đổi gì) rồi mở lại ở desktop kia."
       }
     },
     "bar": {
@@ -361,7 +486,10 @@
               "pills": "Dạng viên",
               "numbers": "Số",
               "pacman": "Pacman"
-            }
+            },
+            "numbers": "Đánh số",
+            "pacman": "Chấm động kiểu arcade",
+            "pills": "Chỉ báo viên thuốc tối giản"
           },
           "name": "Không gian làm việc"
         },
@@ -381,11 +509,17 @@
               "classic": "Cổ điển",
               "material": "Material",
               "badge": "Ma trận điểm"
-            }
+            },
+            "badge": "Thẻ con nhộng chia đoạn",
+            "classic": "Giờ và ngày xếp chồng, gọn",
+            "material": "Số lớn chéo có màu nhấn"
           }
         },
         "info": "Ghi hình/Hẹn giờ",
-        "weather": "Thời tiết"
+        "weather": "Thời tiết",
+        "notifications": "Thông báo",
+        "usage": "Mức dùng hệ thống",
+        "clock": "Đồng hồ"
       },
       "position": {
         "title": "Vị trí thanh tác vụ",
@@ -412,9 +546,21 @@
           "title": "Ẩn không gian làm việc trống",
           "desc": "Chỉ hiển thị không gian đang dùng và không gian hiện tại"
         },
+        "per_monitor": {
+          "title": "Đánh số theo màn hình",
+          "desc": "Chỉ Hyprland. Đánh số từ 1 trên mỗi màn hình và đặt số lượng cho từng màn hình",
+          "unavailable": "Chỉ có trên Hyprland"
+        },
+        "monitor_count": {
+          "desc": "Không gian làm việc của màn hình này"
+        },
         "style": {
           "title": "Kiểu",
           "desc": "Chọn kiểu hiển thị cho các chỉ báo không gian làm việc"
+        },
+        "app_icons": {
+          "title": "Biểu tượng ứng dụng",
+          "desc": "Hiện biểu tượng ứng dụng đang mở trong mỗi không gian (kiểu viên thuốc)"
         }
       },
       "style": {
@@ -516,11 +662,13 @@
           "name": {
             "classic": "Cổ điển",
             "minimal": "Tối giản",
-            "text": "Văn bản"
+            "text": "Văn bản",
+            "button": "Nút"
           },
           "classic": "Dạng viên thuốc với sóng chuyển màu",
           "minimal": "Dạng thỏi iOS/Android có nắp",
-          "text": "Biểu tượng và văn bản không có nền"
+          "text": "Biểu tượng và văn bản không có nền",
+          "button": "Nút viên thuốc tương tác có nền"
         }
       },
       "wifi": {
@@ -601,14 +749,14 @@
       },
       "media": {
         "info_mode": {
-          "title": "Secondary info",
-          "desc": "Choose whether to show the song duration or its author",
-          "duration": "Duration",
-          "author": "Author"
+          "title": "Thông tin phụ",
+          "desc": "Chọn hiện thời lượng bài hay nghệ sĩ",
+          "duration": "Thời lượng",
+          "author": "Nghệ sĩ"
         },
         "width": {
-          "title": "Width",
-          "desc": "Width of the song title area"
+          "title": "Độ rộng",
+          "desc": "Độ rộng vùng tiêu đề"
         },
         "show_icon": {
           "title": "Hiển thị biểu tượng",
@@ -624,7 +772,7 @@
         },
         "preview": {
           "title": "Tên bài hát",
-          "author": "Song author"
+          "author": "Nghệ sĩ bài hát"
         }
       },
       "thickness": {
@@ -651,6 +799,10 @@
           "button": "Nút biểu tượng tương tác có nền",
           "icon": "Biểu tượng gọn gàng không có nền"
         }
+      },
+      "height": {
+        "title": "Chiều cao thanh",
+        "desc": "Đặt chiều cao thanh theo phần trăm"
       }
     },
     "theme": {
@@ -787,6 +939,36 @@
         "light": "Sáng",
         "dark": "Tối",
         "fixed": "Được cố định bởi chủ đề màu đã chọn. Hãy chọn Matugen để đổi chế độ"
+      },
+      "animated": {
+        "title": "Hình nền động",
+        "desc": "Phát hình nền video (mp4, webm…). Tắt thì đứng ở một khung hình",
+        "covered": {
+          "title": "Tạm dừng sau cửa sổ",
+          "desc": "Dừng khi không gian của màn hình đó có cửa sổ mở"
+        },
+        "battery": {
+          "title": "Tạm dừng khi dùng pin",
+          "desc": "Trên laptop, dừng khi không cắm sạc"
+        },
+        "optimize": {
+          "title": "Tối ưu video",
+          "desc": "Tạo bản nhẹ cỡ màn hình (tối đa 30 fps, không tiếng) và phát bản đó"
+        }
+      },
+      "otaku": {
+        "title": "Chế độ otaku",
+        "desc": "Hình nền Miku Nakano, phông khác và góc mềm hơn. Tải về khi bật; tắt là trở lại như cũ",
+        "working": "Đang xử lý…"
+      },
+      "auto_wallpaper": {
+        "title": "Hình nền tự đổi",
+        "desc": "Thỉnh thoảng chọn ngẫu nhiên một ảnh trong thư mục hình nền",
+        "off": "Tắt",
+        "m15": "Mỗi 15 phút",
+        "m30": "Mỗi 30 phút",
+        "h1": "Mỗi giờ",
+        "h3": "Mỗi 3 giờ"
       }
     },
     "file_picker": {
@@ -855,7 +1037,8 @@
         "pink": "Hồng",
         "flamingo": "Hồng hạc",
         "rosewater": "Hồng phấn"
-      }
+      },
+      "edit_title": "Sửa giao diện tùy chỉnh"
     },
     "wellbeing": {
       "desktop": "Máy tính để bàn",
@@ -903,6 +1086,7 @@
         "excluded_apps": "Ứng dụng bị loại trừ",
         "excluded_apps_desc": "Loại trừ ứng dụng khỏi việc theo dõi tổng thể từ bây giờ",
         "overall_limit_desc": "Thông báo khi tổng thời gian sử dụng màn hình đạt mức này",
+        "add_app": "Thêm ứng dụng",
         "no_limits": "Chưa đặt giới hạn ứng dụng",
         "no_excluded": "Không có ứng dụng bị loại trừ",
         "picker_search": "Tìm ứng dụng...",
@@ -910,6 +1094,18 @@
         "picker_apply": "Áp dụng",
         "picker_cancel": "Hủy"
       },
+      "day": "Ngày",
+      "week": "Tuần",
+      "screen_time": "Thời gian dùng màn hình",
+      "less_than_prev": "Ít hơn hôm trước {time}",
+      "more_than_prev": "Nhiều hơn hôm trước {time}",
+      "same_as_prev": "Bằng hôm trước",
+      "limit_progress": "{used} trên giới hạn {limit} mỗi ngày",
+      "limit_reached": "Đã chạm giới hạn {limit} mỗi ngày",
+      "peak_hour": "Giờ cao điểm",
+      "week_total": "Tổng tuần",
+      "less": "Ít",
+      "more": "Nhiều",
       "notify": {
         "title": "Sức khỏe kỹ thuật số",
         "overall_reached": "Bạn đã đạt giới hạn hằng ngày tổng thể",
@@ -1004,7 +1200,8 @@
         "shuffle": "Xáo trộn ứng dụng",
         "empty": "Không có ứng dụng nào được cấu hình cho dock",
         "enter_edit": "Chế độ chỉnh sửa",
-        "exit_edit": "Thoát chỉnh sửa"
+        "exit_edit": "Thoát chỉnh sửa",
+        "desc": "Thiết lập và sắp xếp ứng dụng trên dock"
       },
       "picker": {
         "search": "Tìm kiếm ứng dụng...",
@@ -1064,7 +1261,11 @@
         "workspace": "Chỉ không gian làm việc đang hoạt động"
       },
       "window_menu": {
-        "untitled": "Untitled"
+        "new_window": "Cửa sổ mới",
+        "pin": "Ghim vào dock",
+        "unpin": "Bỏ khỏi dock",
+        "untitled": "Untitled",
+        "quit_fully": "Thoát hẳn"
       },
       "background": {
         "title": "Vẽ nền phía sau ứng dụng",
@@ -1079,7 +1280,8 @@
     "search": {
       "placeholder": "Tìm kiếm cài đặt...",
       "prompt": "Nhập để tìm kiếm cài đặt...",
-      "no_results": "Không tìm thấy cài đặt"
+      "no_results": "Không tìm thấy cài đặt",
+      "results": "Kết quả tìm kiếm"
     },
     "screenshot": {
       "ocr": {
@@ -1129,6 +1331,10 @@
       "quiet": {
         "title": "Giờ yên tĩnh",
         "desc": "Tạm giữ các cảnh báo không khẩn cấp trong khoảng thời gian này. Cảnh báo chính thức nghiêm trọng, giông bão và băng giá vẫn sẽ được gửi",
+        "range": {
+          "title": "Giờ yên lặng",
+          "desc": "Kéo tay nắm để chọn lúc giữ lại cảnh báo"
+        },
         "start": {
           "title": "Bắt đầu giờ yên tĩnh",
           "desc": "Giờ địa phương, từ 0 đến 23"
@@ -1196,6 +1402,56 @@
           "desc": "Dự báo chất lượng không khí kém"
         }
       }
+    },
+    "autostart": {
+      "add_button": "Thêm ứng dụng",
+      "browse_file": "Duyệt tệp",
+      "condition_ac_only": "Chỉ khi cắm sạc",
+      "condition_always": "Luôn luôn",
+      "condition_battery_only": "Chỉ khi dùng pin",
+      "condition_label": "Điều kiện chạy",
+      "condition_multi_monitor": "Chỉ khi có nhiều màn hình",
+      "count_desc": "Số bản chạy khi khởi động",
+      "count_label": "Số lần chạy",
+      "delay_desc": "Số giây chờ trước khi chạy",
+      "delay_label": "Trễ khởi động",
+      "delay_unit": "giây",
+      "delete": "Xóa",
+      "desc": "Quản lý chương trình, tệp chạy và tập lệnh khởi động khi đăng nhập",
+      "empty_desc": "Nhấp “thêm ứng dụng” để đặt lệnh, tệp, độ trễ và số lần lặp.",
+      "empty_title": "Chưa có ứng dụng khởi động",
+      "exec_label": "Lệnh cần chạy",
+      "exec_placeholder": "Đường dẫn tệp chạy hoặc tên kèm tùy chọn (vd. discord --start-minimized)",
+      "master_switch": {
+        "desc": "Chạy danh sách khởi động khi đăng nhập",
+        "title": "Bật tự khởi động"
+      },
+      "name_label": "Tên",
+      "name_placeholder": "vd. Discord, Telegram, tập lệnh",
+      "no_log": "Nhật ký trống",
+      "repeat_delay_desc": "Độ trễ giữa các lần lặp",
+      "repeat_delay_label": "Khoảng lặp",
+      "restart_crash_desc": "Tự khởi động lại dịch vụ khi lỗi",
+      "restart_crash_label": "Chạy lại khi sập",
+      "run_now": "Chạy ngay",
+      "silent_desc": "Mở cửa sổ ở nền, không chiếm tiêu điểm",
+      "silent_label": "Khởi động im lặng",
+      "status_failed": "Thất bại",
+      "status_idle": "Không hoạt động",
+      "status_running": "Đang chạy",
+      "status_success": "Hoàn tất",
+      "title": "Tự khởi động",
+      "toggle": "Bật / tắt",
+      "view_log": "Nhật ký",
+      "workspace_default": "Mặc định",
+      "workspace_label": "Không gian làm việc"
+    },
+    "reset": {
+      "button": "Đặt lại trang này",
+      "done": "Đã đặt lại trang",
+      "undo": "Hoàn tác",
+      "already": "Đã đúng như mặc định",
+      "failed": "Không đọc được cài đặt gốc"
     }
   },
   "sysnotif": {
@@ -1207,6 +1463,18 @@
       "low_body": "Mức pin còn {pct}%. Vui lòng kết nối bộ sạc.",
       "critical_title": "Pin cạn kiệt",
       "critical_body": "Mức pin còn {pct}%. Hãy cắm sạc ngay lập tức."
+    },
+    "network": {
+      "gone_title": "Mất internet",
+      "gone_body": "Bạn đã kết nối mạng nhưng internet không vào. Mình sẽ báo khi có lại.",
+      "back_title": "Đã có internet lại",
+      "back_min": "Mất trong {n} phút.",
+      "back_sec": "Mất trong {n} giây."
+    },
+    "device_battery": {
+      "unnamed": "Thiết bị của bạn",
+      "low_title": "{name}: pin yếu ({pct} %)",
+      "low_body": "Sạc sớm để không tắt giữa chừng."
     }
   },
   "updater": {
@@ -1217,12 +1485,31 @@
       "update_available_body": "Phiên bản hiện tại: v{local}. Nhấp để xem thay đổi và cập nhật."
     }
   },
+  "vista": {
+    "search": "Gõ để tìm cửa sổ",
+    "empty": "Không có cửa sổ nào đang mở",
+    "no_match": "Không có cửa sổ phù hợp"
+  },
   "polkit": {
     "title": "Yêu cầu xác thực",
     "default_message": "Một ứng dụng đang yêu cầu quyền quản trị.",
     "default_description": "Cần xác thực để chạy tác vụ này với quyền siêu người dùng.",
     "password_placeholder": "Mật khẩu",
-    "error_failed": "Xác thực thất bại. Vui lòng thử lại."
+    "error_failed": "Xác thực thất bại. Vui lòng thử lại.",
+    "enter_password": "Nhập mật khẩu để tiếp tục.",
+    "task": {
+      "time": "Bật giờ tự động",
+      "bluetooth": "Bật Bluetooth",
+      "boot": "Gỡ dịch vụ làm chậm khởi động",
+      "updates_lock": "Gỡ kẹt cập nhật",
+      "disk": "Giải phóng dung lượng đĩa",
+      "android": "Chuẩn bị Android để chơi game",
+      "install": "Cài hoặc cập nhật chương trình",
+      "remove": "Gỡ chương trình",
+      "firewall": "Cho ứng dụng qua tường lửa",
+      "vortex": "Đổi một cài đặt của Vortexine's OS",
+      "generic": "Thay đổi hệ thống"
+    }
   },
   "applauncher": {
     "search": "Tìm kiếm",
@@ -1232,8 +1519,107 @@
     "placeholder_files": "Tìm kiếm tệp hoặc nhập đường dẫn...",
     "tab_emojis": "Biểu tượng cảm xúc",
     "placeholder_emojis": "Tìm kiếm biểu tượng cảm xúc hoặc nhập từ khóa...",
+    "nothing_found": "Không có gì ở đây. Nhấn Tab để tìm ở thẻ khác",
     "search_run": "Tìm kiếm với {provider}",
-    "search_hint": "Nhập để tìm kiếm với {provider}"
+    "search_hint": "Nhập để tìm kiếm với {provider}",
+    "calc_result": "Kết quả phép tính (Enter để chép)",
+    "command_hint": "Nhập lệnh cần chạy",
+    "command_run": "Chạy lệnh: {cmd}",
+    "no_emojis_found": "Không tìm thấy emoji",
+    "calc_currency": "Tỷ giá hôm nay (Enter để chép)",
+    "calc_currency_loading": "Đang tra tỷ giá…",
+    "calc_currency_offline": "Không có tỷ giá: kiểm tra kết nối internet",
+    "close_verbs": "đóng, tắt",
+    "setting_open": "Ctrl+Enter: mở",
+    "close_app": "Đóng {app}",
+    "close_one": "Đóng hoàn toàn · {titulos}",
+    "close_many": "Đóng hoàn toàn cùng {n} cửa sổ: {titulos}",
+    "close_none": "Không có gì đang mở tên là “{nombre}”"
+  },
+  "atajos": {
+    "titulo": "Phím tắt",
+    "subtitulo": "Super là phím Windows. Bảng này mở bằng Super + F1.",
+    "buscar": "Tìm: chụp ảnh, cửa sổ, Wi-Fi…",
+    "ninguno": "Không có phím tắt nào có “{q}”",
+    "tecla": {
+      "espacio": "Dấu cách",
+      "impr": "PrtSc",
+      "supr": "Del",
+      "clic_izq": "nhấp trái",
+      "clic_der": "nhấp phải",
+      "rueda": "con lăn"
+    },
+    "basico": "Cơ bản",
+    "abrir_apps": "Mở ứng dụng (nhấn Super)",
+    "cerrar_ventana": "Đóng cửa sổ",
+    "terminal": "Dòng lệnh",
+    "archivos": "Tệp",
+    "navegador": "Trình duyệt (Vortex Web)",
+    "tienda": "Vortexine's Shop: cài ứng dụng",
+    "ajustes": "Cài đặt",
+    "hoja": "Bảng phím tắt này",
+    "ventanas": "Cửa sổ",
+    "cambiar_ventana": "Chuyển cửa sổ",
+    "vista": "Xem mọi cửa sổ và màn hình làm việc",
+    "ventana_lado": "Sang cửa sổ bên cạnh",
+    "maximizar": "Phóng to cửa sổ dưới chuột (lần nữa: khôi phục)",
+    "pantalla_completa": "Toàn màn hình",
+    "flotante": "Cửa sổ nổi hoặc xếp ô",
+    "mover_raton": "Di chuyển cửa sổ bằng chuột",
+    "tamano_raton": "Đổi cỡ bằng chuột",
+    "tamano_teclado": "Đổi cỡ bằng bàn phím",
+    "fijar": "Ghim cửa sổ trên mọi desktop",
+    "reabrir": "Mở lại ứng dụng vừa đóng",
+    "escritorios": "Desktop",
+    "ir_escritorio": "Đến desktop 1 đến 10",
+    "mandar_escritorio": "Gửi cửa sổ sang desktop đó",
+    "escritorio_vecino": "Desktop trước hoặc sau",
+    "escritorio_rueda": "Đổi desktop bằng con lăn",
+    "escritorio_rapido": "Desktop nhanh (hiện/ẩn)",
+    "paneles": "Bảng điều khiển",
+    "internet": "Internet và Wi-Fi",
+    "volumen": "Âm lượng và loa",
+    "notificaciones": "Thông báo",
+    "calendario": "Lịch, đồng hồ và thời tiết",
+    "portapapeles": "Bộ nhớ tạm (những gì đã chép)",
+    "emojis": "Emoji",
+    "fondos": "Hình nền",
+    "musica": "Âm nhạc",
+    "juegos": "Game của bạn (Steam, Heroic và còn lại)",
+    "apagar": "Tắt, khởi động lại, khóa hoặc đăng xuất",
+    "capturas": "Chụp màn hình",
+    "capturar_zona": "Chụp một vùng (chép và lưu vào Ảnh)",
+    "capturar_pantalla": "Chụp toàn màn hình",
+    "capturar_ventana": "Chụp cửa sổ",
+    "capturar_editar": "Chụp và chỉnh sửa",
+    "copiar_texto": "Chép chữ từ một phần màn hình",
+    "traducir": "Dịch phần chọn (bằng AI cục bộ)",
+    "dictar": "Đọc chính tả: nói là chữ hiện ra (lần nữa: dừng)",
+    "grabar": "Quay màn hình (lần nữa: dừng)",
+    "tomar_color": "Lấy màu trên màn hình",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Chế độ game",
+    "monitor": "Giám sát hệ thống (như Task Manager)",
+    "miku": "Miku, trợ lý giọng nói",
+    "claude": "Claude",
+    "bloquear": "Khóa",
+    "dormir": "Ngủ",
+    "barra": "Ẩn hoặc hiện thanh",
+    "reiniciar_shell": "Khởi động lại shell nếu bị kẹt",
+    "cambiar_bocinas": "Chuyển giữa loa và tai nghe",
+    "captura_larga": "Chụp dài: tự cuộn trang (Esc hoặc nhấp để dừng)"
+  },
+  "osd": {
+    "caps_lock": "Caps Lock",
+    "num_lock": "Num Lock",
+    "airplane_mode": "Chế độ máy bay",
+    "on": "BẬT",
+    "off": "TẮT"
+  },
+  "bar": {
+    "on": "Bật",
+    "off": "Tắt",
+    "headphones": "Tai nghe"
   },
   "calendar": {
     "loading": "Đang tải...",
@@ -1254,6 +1640,13 @@
       "fr": "T6",
       "sa": "T7",
       "su": "CN"
+    },
+    "performance": {
+      "title": "Bảng hiệu năng",
+      "cpu": "Bộ xử lý",
+      "ram": "Bộ nhớ",
+      "temp": "Nhiệt độ",
+      "disk": "Đĩa"
     }
   },
   "clipboard": {
@@ -1262,19 +1655,29 @@
     "clear": "Xóa",
     "empty": "Không tìm thấy gì",
     "recent": "Gần đây",
-    "pinned": "Đã ghim"
+    "pinned": "Đã ghim",
+    "undo_hint": "Đã xóa · Ctrl+Z để hoàn tác"
   },
   "lock": {
     "status": {
       "locked": "Đã khóa",
       "access_denied": "Truy cập bị từ chối",
       "authenticating": "Đang xác thực...",
-      "enter_pin": "Nhập mã PIN"
+      "enter_pin": "Nhập mã PIN",
+      "too_many_attempts": "Thử quá nhiều lần",
+      "no_answer": "Hệ thống không phản hồi. Nhấn Enter để thử lại.",
+      "pam_error": "Không kiểm tra được mật khẩu. Hãy thử lại.",
+      "caps_lock": "Caps Lock đang bật"
+    },
+    "error": {
+      "title": "Không khóa được màn hình",
+      "body": "Phiên của bạn vẫn mở. Thử lại hoặc đăng xuất."
     },
     "fingerprint": {
       "ready": "Chạm vào cảm biến",
       "not_recognized": "Không nhận diện được vân tay",
-      "recognized": "Đã nhận diện vân tay"
+      "recognized": "Đã nhận diện vân tay",
+      "blocked": "Vân tay đã tắt"
     },
     "power": {
       "suspend": "Ngủ",
@@ -1335,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "Không có nhạc đang phát",
+    "nothing_playing": "Không phát gì",
     "loading": "Đang tải...",
     "by_artist": "Bởi {artist}",
     "unknown_artist": "Nghệ sĩ không rõ",
+    "unknown_track": "Bài hát không rõ",
     "speaker": "Loa",
     "via_source": "Qua {source}",
     "offline": "Ngoại tuyến",
@@ -1347,7 +1751,10 @@
       "apply": "Áp dụng",
       "saved": "Đã lưu",
       "dynamic": "Động",
-      "dynamic_active": "Đang thích ứng với âm thanh của bạn"
+      "dynamic_active": "Đang thích ứng với âm thanh của bạn",
+      "freq_hint": "Nhấp: nhập tần số · con lăn: chỉnh · chuột phải: xóa dải",
+      "add_band": "Thêm dải (tối đa 16)",
+      "remove_band": "Xóa dải này"
     },
     "audio": {
       "title": "Âm thanh",
@@ -1383,7 +1790,8 @@
     "searching_lyrics": "Đang tìm lời bài hát...",
     "no_lyrics": "Không tìm thấy lời bài hát",
     "select_local_file": "Chọn tệp cục bộ",
-    "lyrics": "Lời bài hát"
+    "lyrics": "Lời bài hát",
+    "open_player": "▶ Mở Vortex Player"
   },
   "network": {
     "tabs": {
@@ -1392,10 +1800,14 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "wrong_password": "Sai mật khẩu",
+      "enterprise": "Mạng này cần tên người dùng và mật khẩu. Thiết lập một lần bằng “nmtui” trong dòng lệnh rồi kết nối ở đây.",
       "no_ip": "Không có IP",
       "unknown": "Không rõ",
       "calculating": "Đang tính toán...",
       "open": "Mở",
+      "secure": "Bảo mật",
+      "enterprise_type": "Doanh nghiệp",
       "current_device": "Thiết bị hiện tại",
       "powering_on": "Đang bật nguồn...",
       "powering_off": "Đang tắt nguồn...",
@@ -1406,8 +1818,12 @@
     },
     "actions": {
       "unpair": "Hủy ghép nối",
+      "share_qr": "Chia sẻ (QR)",
       "scan": "Quét",
-      "sign_in": "Đăng nhập"
+      "sign_in": "Đăng nhập",
+      "forget": "Quên",
+      "forget_confirm": "Quên?",
+      "forget_connected": "Ngắt kết nối?"
     }
   },
   "notifications": {
@@ -1420,6 +1836,10 @@
         "system": "Hệ thống",
         "action": "Tác vụ"
       },
+      "update": {
+        "fallback_summary": "Có bản cập nhật",
+        "fallback_body": "Đã có phiên bản Serpantinum mới."
+      },
       "weather": {
         "fallback_summary": "Bản tin thời tiết",
         "fallback_body": "Không có dữ liệu chi tiết.",
@@ -1429,8 +1849,27 @@
         "badge": "Ảnh chụp màn hình",
         "fallback_summary": "Đã chụp màn hình",
         "click_to_open": "Nhấp để mở thư mục ảnh chụp màn hình"
+      },
+      "battery": {
+        "title": "Pin"
       }
-    }
+    },
+    "urgent": "Khẩn cấp",
+    "focus": {
+      "one": "Có 1 thông báo đến trong lúc bạn tập trung",
+      "many": "Có %1 thông báo đến trong lúc bạn tập trung",
+      "where": "Chúng đang chờ trong bảng thông báo."
+    },
+    "sharing": {
+      "one": "Có 1 thông báo đến khi bạn chia sẻ màn hình",
+      "many": "Có %1 thông báo đến khi bạn chia sẻ màn hình"
+    },
+    "game": {
+      "one": "Có 1 thông báo đến khi bạn đang chơi",
+      "many": "Có %1 thông báo đến khi bạn đang chơi",
+      "open": "Chạm để xem."
+    },
+    "reply": "Trả lời…"
   },
   "quickactions": {
     "systemusage": {
@@ -1476,14 +1915,17 @@
       }
     },
     "draw": {
+      "hex": "Hex",
       "notification": {
         "app_name": "DrawAction",
-        "saved_title": "Drawing saved",
-        "copied_title": "Drawing copied",
-        "copied_body": "Drawing copied to clipboard",
-        "failed_title": "Export failed",
-        "failed_body": "Could not save drawing"
-      }
+        "saved_title": "Đã lưu bản vẽ",
+        "copied_title": "Đã chép bản vẽ",
+        "copied_body": "Đã chép bản vẽ vào bộ nhớ tạm",
+        "failed_title": "Xuất không thành công",
+        "failed_body": "Không lưu được bản vẽ"
+      },
+      "palette": "Bảng màu",
+      "palette_default": "Mặc định"
     },
     "notes": {
       "title": "Ghi chú",
@@ -1550,7 +1992,7 @@
       "timer": "Hẹn giờ",
       "notes": "Ghi chú",
       "calculator": "Máy tính",
-      "tab": "Tab"
+      "tab": "Thẻ"
     }
   },
   "screenshot": {
@@ -1582,6 +2024,16 @@
       "ocr_uncertain_title": "Đã sao chép văn bản, nhưng có thể không chính xác",
       "ocr_language_hint": "Văn bản có thể thuộc ngôn ngữ chưa được cài đặt. Hãy thêm ngôn ngữ trong cài đặt ảnh chụp màn hình.",
       "ocr_open_settings": "Mở cài đặt"
+    },
+    "long": {
+      "title": "Ảnh chụp màn hình dài",
+      "done": "Đã sao chép. Cũng đã lưu trong Ảnh/Capturas.",
+      "not_scrolled": "Ở đó không có gì để cuộn: đã lưu phần đang hiển thị.",
+      "stopped": "Bạn đã dừng: đã lưu đến chỗ đã chụp được.",
+      "limit": "Đã đạt chiều cao tối đa: đã lưu đến đó.",
+      "cut": "Không thể ghép tiếp: đã lưu phần ghép đúng.",
+      "not_saved": "Đã sao chép nhưng không lưu được vào ổ đĩa.",
+      "failed": "Không chụp được ảnh màn hình dài."
     }
   },
   "start": {
@@ -1623,6 +2075,15 @@
       "system_name": "Hệ thống",
       "hibernate_error_title": "Không khả dụng chế độ ngủ đông",
       "hibernate_error_body": "Chế độ ngủ đông không khả dụng trên hệ thống này. Vui lòng kiểm tra cấu hình phân vùng swap của bạn."
+    },
+    "tiles": {
+      "night_light": "Ánh sáng đêm",
+      "caffeine": "Caffeine",
+      "wifi": "Wi-Fi",
+      "bluetooth": "Bluetooth",
+      "airplane": "Chế độ máy bay",
+      "on": "Đang bật",
+      "off": "Đang tắt"
     }
   },
   "volumepopup": {
@@ -1631,10 +2092,22 @@
     "master_output_volume": "Âm lượng đầu ra chính",
     "no_active_streams": "Không có luồng âm thanh hoạt động",
     "active_default": "Mặc định đang hoạt động",
+    "unknown_device": "Thiết bị không rõ",
+    "unknown_app": "Ứng dụng không rõ",
+    "audio_stream": "Luồng âm thanh",
     "tabs": {
       "outputs": "Đầu ra",
       "inputs": "Đầu vào",
       "streams": "Luồng"
+    },
+    "salida": {
+      "bocinas": "Loa",
+      "audifonos": "Tai nghe",
+      "pantalla": "Màn hình",
+      "unica": "Đây là đầu ra âm thanh duy nhất",
+      "ninguna": "Không có đầu ra âm thanh",
+      "fallo": "Không đổi được đầu ra âm thanh",
+      "sin_sonido": "Hệ thống âm thanh không phản hồi"
     }
   },
   "wallpaper": {
@@ -1661,7 +2134,8 @@
       "blue": "Xanh dương",
       "purple": "Tím",
       "pink": "Hồng",
-      "monochrome": "Đơn sắc"
+      "monochrome": "Đơn sắc",
+      "history": "Lịch sử"
     }
   },
   "weather": {
@@ -1770,7 +2244,8 @@
       "github": "Github",
       "time": "Thời gian",
       "notes": "Ghi chú",
-      "text": "Văn bản"
+      "text": "Văn bản",
+      "html": "HTML"
     },
     "variants": {
       "digital": "Điện tử",
@@ -1786,11 +2261,12 @@
       "default": "Mặc định",
       "material": "Material",
       "materialAnalog": "Material kim",
-      "lockscreen": "Lockscreen",
-      "stretched": "Stretched",
+      "lockscreen": "Màn hình khóa",
+      "stretched": "Kéo giãn",
       "lumen": "Lumen",
       "lyrics": "Lời bài hát",
-      "simpleLyrics": "Lời bài hát đơn giản"
+      "simpleLyrics": "Lời bài hát đơn giản",
+      "circle": "Hình tròn"
     },
     "presets": {
       "minimal": {
@@ -1820,6 +2296,10 @@
     "settings": {
       "lyricsLines": "Dòng",
       "lyricsAlignment": "Căn chỉnh",
+      "usageStyle": "Kiểu",
+      "lineThickness": "Độ dày",
+      "visualizerStyle": "Kiểu hiển thị âm thanh",
+      "hideText": "Ẩn chữ",
       "textContent": "Văn bản"
     },
     "align": {
@@ -1827,11 +2307,88 @@
       "center": "Giữa",
       "right": "Phải"
     },
+    "style": {
+      "wave": "Sóng",
+      "circle": "Hình tròn"
+    },
     "notes": {
       "empty": "Chưa có ghi chú"
     },
     "text": {
       "placeholder": "Nhập văn bản"
+    },
+    "user": {
+      "lock": "Khóa"
+    },
+    "battery": {
+      "none": "Không có pin",
+      "ac": "Đang cắm sạc"
+    },
+    "keybinds": {
+      "name": "Phím tắt",
+      "desc": "Tất cả phím tắt của Vortexine's OS (Super+F1)"
+    },
+    "juegos": {
+      "name": "Game của bạn",
+      "desc": "Steam, Heroic và các game khác, kèm ảnh bìa (Super+Shift+G)",
+      "short": "Thư viện game"
+    },
+    "htmlwidgets": {
+      "name": "Tiện ích HTML",
+      "desc": "Tự lập trình tiện ích màn hình bằng HTML đơn giản, xem trước trực tiếp"
+    },
+    "minecraft": {
+      "name": "Mod Minecraft",
+      "desc": "Cài mod Modrinth và CurseForge vào Prism, TLauncher hoặc bất kỳ thư mục Minecraft"
+    },
+    "restore": {
+      "name": "Vortexine Restore",
+      "desc": "Điểm khôi phục: quay về Hyprland, giao diện, thanh và tiện ích trước đó nếu có gì hỏng"
+    },
+    "novedades": {
+      "name": "Tin mới",
+      "desc": "Phiên bản mới nhất của Vortexine's OS có gì"
+    },
+    "arreglar": {
+      "name": "Có thứ không chạy",
+      "desc": "Kiểm tra và sửa âm thanh, internet, Wi-Fi, Bluetooth, đĩa và giờ"
+    },
+    "onedrive": {
+      "desc": "Tệp OneDrive dưới dạng thư mục (Microsoft, Office)"
+    },
+    "musica": {
+      "name": "Máy đếm nhịp và chỉnh dây",
+      "desc": "Nhịp độ, số nhịp và gõ nhịp; chỉnh giọng hoặc nhạc cụ (xướng âm, ghi-ta)",
+      "short": "Máy đếm nhịp"
+    },
+    "apps_abiertas": {
+      "title": "Ứng dụng đang mở",
+      "empty": "Không có",
+      "close": "Đóng",
+      "go": "Đến"
+    },
+    "estudio": {
+      "name": "Hẹn giờ học",
+      "desc": "Pomodoro: các phiên học có nghỉ, không thông báo khi học",
+      "short": "Học tập"
+    },
+    "buscaminas": {
+      "name": "Dò mìn khó nhằn",
+      "desc": "Dò mìn có kỷ lục, 3BV/s và chế độ hành xác: sương mù, tính giờ, không cờ"
+    },
+    "notas": {
+      "save_failed": "Chưa lưu: đầy đĩa?",
+      "name": "Ghi chú nhanh",
+      "desc": "Ghi vội điều gì đó; tự lưu (Super+Alt+N)"
+    },
+    "tareas": {
+      "name": "Việc cần làm",
+      "desc": "Bài tập và việc có ngày hạn từ Obsidian của bạn; nhắc trước một ngày",
+      "short": "Việc cần làm"
+    },
+    "broken": {
+      "title": "Không mở được bảng này",
+      "body": "Một tệp của bảng bị hỏng. Chạy «vortex actualizar» trong terminal để sửa."
     }
   },
   "cli": {
@@ -1916,6 +2473,7 @@
     "already_running": "Daemon đang chạy rồi. Đang thoát...",
     "shutting_down": "Đang tắt daemon serpantinum...",
     "launching": "Đang khởi chạy daemon serpantinum...",
+    "crashed": "Màn hình Vortexine's đã gặp sự cố nhiều lần liên tiếp. Nhấn Ctrl+Super+Alt+R để mở lại.",
     "cli": {
       "usage": "Cách dùng: serpantinumd <lệnh> [tùy chọn...]",
       "description": "Daemon dịch vụ nền cho desktop shell serpantinum.",
@@ -2012,12 +2570,35 @@
     },
     "deps": {
       "syncing": "Đang đồng bộ hóa và cập nhật các gói hệ thống (pacman -syyu)...",
+      "enabling_copr": "Đang bật kho COPR {repo}...",
+      "enabling_terra": "Đang bật kho Terra...",
+      "enabling_repo": "Đang bật kho {repo}...",
       "all_installed": "-> Tất cả các gói đã được cài đặt sẵn! Bỏ qua giai đoạn tải xuống gói.",
       "missing_count": "-> Tìm thấy {count} gói còn thiếu cần cài đặt.",
       "installing_title": "Đang cài đặt các gói hệ thống và phần phụ thuộc...",
       "installing_pkg": "Đang cài đặt {pkg}...",
       "install_ok": "Đã cài đặt thành công {pkg}",
-      "install_failed": "Cài đặt thất bại {pkg}"
+      "install_failed": "Cài đặt thất bại {pkg}",
+      "quickshell_outdated": "Quickshell {version} quá cũ, cần {minimum} trở lên. Đang cập nhật...",
+      "quickshell_still_old": "Quickshell vẫn cũ hơn {minimum}. Hãy cập nhật thủ công, nếu không phần cài đặt sẽ không mở."
+    },
+    "ski": {
+      "installing": "Đang cài trình quản lý tệp Ski...",
+      "up_to_date": "-> Ski {version} đã được cài.",
+      "installed": "Đã cài Ski {version}",
+      "install_failed": "Cài Ski thất bại",
+      "download_failed": "Không tải được Ski, bỏ qua. Cài sau từ github.com/ilyamiro/Ski.",
+      "checksum_failed": "Mã kiểm tra của Ski không khớp, bỏ qua.",
+      "unsupported_arch": "Gói dựng sẵn của Ski chỉ có cho x86_64, bỏ qua."
+    },
+    "audio": {
+      "installing": "Đang cài bộ máy âm thanh Serpantinum...",
+      "up_to_date": "-> Bộ máy âm thanh Serpantinum {version} đã được cài.",
+      "installed": "Đã cài bộ máy âm thanh Serpantinum {version}",
+      "building": "Không có bộ máy âm thanh dựng sẵn cho hệ này, đang dựng từ mã nguồn...",
+      "install_failed": "Cài bộ máy âm thanh Serpantinum thất bại. Bộ chỉnh âm chỉ chạy sau khi cài từ github.com/ilyamiro/serpantinum-audio.",
+      "download_failed": "Không tải được bộ máy âm thanh, bỏ qua. Cài sau từ github.com/ilyamiro/serpantinum-audio.",
+      "checksum_failed": "Mã kiểm tra bộ máy âm thanh không khớp, bỏ qua."
     },
     "deploy": {
       "configuring_sddm": "Đang cấu hình trình quản lý hiển thị SDDM...",
@@ -2027,6 +2608,24 @@
       "sddm_no_xorg": "Không tìm thấy Xorg, SDDM dùng {compositor}.",
       "sddm_no_backend": "Không tìm thấy Xorg hay compositor Wayland được hỗ trợ cho màn hình đăng nhập (kwin_wayland/weston) trong /usr/local/bin, /usr/bin hoặc /bin.",
       "sddm_skipped": "Bỏ qua thiết lập SDDM: không tìm thấy máy chủ hiển thị hoặc compositor đăng nhập khả dụng. Trình quản lý đăng nhập hiện tại được giữ nguyên."
+    },
+    "gamma": {
+      "installing": "Đang cài bộ lọc ánh sáng xanh Serpantinum...",
+      "up_to_date": "-> Bộ lọc ánh sáng xanh Serpantinum {version} đã được cài.",
+      "installed": "Đã cài bộ lọc ánh sáng xanh Serpantinum {version}",
+      "install_failed": "Cài bộ lọc ánh sáng xanh thất bại. Chỉ chạy sau khi cài từ github.com/ilyamiro/serpantinum-gamma.",
+      "download_failed": "Không tải được bộ lọc ánh sáng xanh, bỏ qua. Cài sau từ github.com/ilyamiro/serpantinum-gamma.",
+      "checksum_failed": "Mã kiểm tra bộ lọc không khớp, bỏ qua.",
+      "unsupported_arch": "Gói dựng sẵn của bộ lọc chỉ có cho x86_64, bỏ qua."
+    },
+    "core": {
+      "installing": "Đang cài dịch vụ lõi Serpantinum...",
+      "up_to_date": "-> Dịch vụ lõi Serpantinum {version} đã được cài.",
+      "installed": "Đã cài dịch vụ lõi Serpantinum {version}",
+      "install_failed": "Cài dịch vụ lõi thất bại. Mức dùng hệ thống, chỉ báo phím khóa và bộ nhớ tạm chỉ chạy sau khi cài từ github.com/ilyamiro/serpantinum-core.",
+      "download_failed": "Không tải được dịch vụ lõi, bỏ qua. Cài sau từ github.com/ilyamiro/serpantinum-core.",
+      "checksum_failed": "Mã kiểm tra dịch vụ lõi không khớp, bỏ qua.",
+      "unsupported_arch": "Gói dựng sẵn của dịch vụ lõi chỉ có cho x86_64, bỏ qua."
     }
   },
   "translator": {
@@ -2050,7 +2649,25 @@
     "keep_clipboard_sub": "Nếu tắt — nội dung bộ nhớ tạm ban đầu sẽ được khôi phục sau khi dán"
   },
   "datetime": {
-    "full_date": "dddd, d MMMM"
+    "full_date": "dddd, d MMMM",
+    "just_now": "Vừa xong",
+    "minutes_ago": "{mins} phút trước",
+    "yesterday": "Hôm qua {time}"
+  },
+  "common": {
+    "select": "Chọn..."
+  },
+  "config": {
+    "save_failed_title": "Chưa lưu cài đặt",
+    "save_failed_body": "Kiểm tra đĩa còn chỗ không. Cài đặt trước đó vẫn được giữ.",
+    "damaged_title": "Cài đặt của bạn đã bị hỏng",
+    "damaged_restored": "Đã khôi phục cài đặt từ lần đăng nhập trước.",
+    "damaged_default": "Không có bản sao: đã về mặc định gốc. Tệp hỏng ở settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "Thiếu lệnh vortex.",
+    "missing_otaku": "Thiếu lệnh vortex-otaku. Trong thư mục Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "Thiếu trợ lý (gói vortex-miku). Trong thư mục Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "gov_alerts": {
     "status": {
@@ -2186,5 +2803,373 @@
       "today": "Hôm nay có sương mù. Cao nhất {max}, thấp nhất {min}.",
       "tomorrow": "Ngày mai có sương mù. Cao nhất {max}, thấp nhất {min}."
     }
+  },
+  "juegos": {
+    "title": "Game của bạn",
+    "count": "{n} game",
+    "count_one": "1 game",
+    "loading": "Đang tìm game của bạn…",
+    "search": "Tìm game…",
+    "empty": "Chưa có game. Cài bằng Steam hoặc Heroic (hay Flatpak từ cửa hàng), chúng sẽ hiện ở đây.",
+    "no_match": "Không có game khớp.",
+    "minutes": "{n} phút",
+    "hours": "{n} giờ",
+    "hours_minutes": "{h} giờ {m} phút",
+    "this_week": "{t} tuần này",
+    "all_this_week": "tổng tuần này",
+    "week_total": "Tuần này bạn đã chơi {t}",
+    "history": "Giờ đã chơi",
+    "last_today": "Chơi hôm nay",
+    "last_yesterday": "Chơi hôm qua",
+    "last_days": "Chơi {n} ngày trước",
+    "last_date": "Chơi ngày {d}",
+    "unnamed": "Trò chơi không tên"
+  },
+  "htmlwidgets": {
+    "title": "Tiện ích HTML",
+    "intro": "Lập trình tiện ích bằng HTML đơn giản. Lưu là tự cập nhật.",
+    "saved": "Đã lưu: tiện ích trên màn hình đã cập nhật.",
+    "created": "Tiện ích mới. Sửa rồi nhấn “Đặt lên màn hình”.",
+    "placed": "Xong: nó ở giữa màn hình. Di chuyển hoặc đổi cỡ trong “Sửa tiện ích”.",
+    "new": "Tiện ích mới",
+    "none": "Chưa có: nhấn “Tiện ích mới”.",
+    "preview": "Xem trước",
+    "save": "Lưu",
+    "place": "Đặt lên màn hình",
+    "file": "Tệp: {f}",
+    "empty_widget": "Tạo trong trình khởi chạy → “Tiện ích HTML”",
+    "cheatsheet": "<b>Những gì dùng được</b><br>&lt;h1&gt;…&lt;h6&gt; tiêu đề<br>&lt;p&gt; &lt;br&gt; &lt;hr&gt;<br>&lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;s&gt;<br>&lt;font color=\"#f38ba8\" size=\"5\"&gt;<br>&lt;span style=\"color: red; font-size: 20px\"&gt;<br>&lt;div align=\"center\"&gt;<br>&lt;ul&gt; &lt;ol&gt; &lt;li&gt;<br>&lt;table&gt; &lt;tr&gt; &lt;td&gt;<br>&lt;img src=\"/đường-dẫn/ảnh.png\" width=\"80\"&gt;<br>&lt;a href=\"https://…\"&gt; liên kết<br><br><b>Tự điền</b><br>{hora} {hora12} {segundos}<br>{fecha} {fechaLarga}<br>{dia} {mes} {año}<br>{usuario} {equipo}<br><br>Không JavaScript: gần như không tốn bộ nhớ. Ctrl+S để lưu."
+  },
+  "minecraft": {
+    "title": "Mod Minecraft",
+    "intro": "Chọn Minecraft trước: mỗi launcher có thư mục riêng.",
+    "install_to": "Cài vào:",
+    "other_folder": "Thư mục khác…",
+    "no_instances": "Không tìm thấy Minecraft. Mở launcher một lần, hoặc thêm thư mục bằng “Thư mục khác…”.",
+    "search_placeholder": "Tìm trên Modrinth: sodium, create, jei…",
+    "version": "Phiên bản",
+    "any_loader": "Mọi loader",
+    "mods": "Mod",
+    "resourcepacks": "Gói tài nguyên",
+    "shaders": "Shader",
+    "no_results": "Không có gì cho phiên bản đó. Thử từ khác hoặc phiên bản khác.",
+    "offline": "Không kết nối được Modrinth. Bạn có mạng không?",
+    "by": "bởi",
+    "install": "Cài đặt",
+    "installing": "Đang cài…",
+    "installed": "Đã cài",
+    "installed_in": "Đã cài vào",
+    "error": "Không thành công.",
+    "cf_title": "1. Tải mod từ CurseForge",
+    "cf_help": "CurseForge không cho ứng dụng khác cài, nên mở trong trình duyệt. Chọn tệp đúng phiên bản; khi vào thư mục Tải về, nó sẽ hiện bên dưới.",
+    "cf_open": "Mở CurseForge",
+    "cf_downloads": "2. Chuyển tệp đã tải vào",
+    "cf_empty": "Không có .jar hay .zip mới. Tải một tệp và nó sẽ hiện ở đây.",
+    "move": "Chuyển vào đó",
+    "group": {
+      "categories": "Danh mục",
+      "features": "Tính năng",
+      "resolutions": "Độ phân giải",
+      "performance_impact": "Ảnh hưởng hiệu năng"
+    },
+    "no_filters": "Không có bộ lọc (bạn có mạng không?)",
+    "clear_filters": "Xóa bộ lọc",
+    "cat": {
+      "adventure": "Phiêu lưu",
+      "cursed": "Bị nguyền",
+      "decoration": "Trang trí",
+      "economy": "Kinh tế",
+      "equipment": "Trang bị",
+      "food": "Thức ăn",
+      "game-mechanics": "Cơ chế game",
+      "library": "Thư viện",
+      "magic": "Phép thuật",
+      "management": "Quản lý",
+      "minigame": "Trò chơi nhỏ",
+      "mobs": "Sinh vật",
+      "optimization": "Tối ưu hóa",
+      "social": "Xã hội",
+      "storage": "Lưu trữ",
+      "technology": "Công nghệ",
+      "transportation": "Vận chuyển",
+      "utility": "Tiện ích",
+      "worldgen": "Tạo thế giới",
+      "combat": "Chiến đấu",
+      "modded": "Có mod",
+      "realistic": "Chân thực",
+      "simplistic": "Đơn giản",
+      "themed": "Theo chủ đề",
+      "tweaks": "Tinh chỉnh",
+      "vanilla-like": "Kiểu vanilla",
+      "audio": "Âm thanh",
+      "blocks": "Khối",
+      "core-shaders": "Core shader",
+      "entities": "Thực thể",
+      "environment": "Môi trường",
+      "fonts": "Phông chữ",
+      "gui": "Giao diện",
+      "items": "Vật phẩm",
+      "locale": "Ngôn ngữ",
+      "models": "Mô hình",
+      "cartoon": "Hoạt hình",
+      "fantasy": "Kỳ ảo",
+      "semi-realistic": "Bán chân thực",
+      "atmosphere": "Khí quyển",
+      "bloom": "Tỏa sáng",
+      "colored-lighting": "Đèn màu",
+      "foliage": "Tán lá",
+      "path-tracing": "Dò đường tia",
+      "pbr": "PBR",
+      "reflections": "Phản chiếu",
+      "shadows": "Bóng đổ",
+      "high": "Cao",
+      "low": "Thấp",
+      "medium": "Vừa",
+      "potato": "Máy yếu",
+      "screenshot": "Để chụp ảnh"
+    }
+  },
+  "restore": {
+    "intro": "Điểm khôi phục màn hình: nếu hỏng, quay về điểm trước, toàn bộ hoặc một phần.",
+    "manual_note": "Điểm thủ công",
+    "created": "Đã lưu điểm.",
+    "restored": "Xong: đã về điểm đó.",
+    "error": "Không được.",
+    "note_placeholder": "Ghi chú (tùy chọn), vd. “trước khi đổi thanh”",
+    "create": "Tạo điểm",
+    "empty": "Chưa có điểm nào. Tạo điểm đầu tiên; từ nay mỗi lần thay đổi cũng tự lưu.",
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "latest": "· mới nhất",
+    "changed": "Đã đổi:",
+    "cancel": "Hủy",
+    "go_back": "Quay về",
+    "what": "Phần nào trở về như điểm này? Trạng thái hiện tại được lưu trước, nên có thể hoàn tác.",
+    "hint": "Nếu desktop không khởi động: Ctrl+Alt+F3, đăng nhập và gõ “vortex emergencia”.",
+    "parts": {
+      "hyprland": "Hyprland",
+      "tema": "Thanh và giao diện",
+      "widgets": "Tiện ích",
+      "terminal": "Dòng lệnh",
+      "apariencia": "Diện mạo ứng dụng",
+      "vortex": "Vortexine's",
+      "todo": "Tất cả"
+    },
+    "types": {
+      "manual": "Của bạn",
+      "auto": "Tự động",
+      "inicio": "Đăng nhập",
+      "actualizar": "Trước khi cập nhật",
+      "antes": "Trước khi quay về",
+      "volver": "Đã quay về"
+    }
+  },
+  "novedades": {
+    "title": "Tin mới",
+    "empty": "Phiên bản này không có ghi chú."
+  },
+  "arreglar": {
+    "open_log": "Mở kèm nhật ký",
+    "report": "Tạo báo cáo",
+    "report_making": "Đang tạo…",
+    "title": "Có gì không chạy?",
+    "checking": "Đang kiểm tra máy…",
+    "all_good": "Mọi thứ có vẻ ổn.",
+    "all_good_notes": "Mọi thứ đều chạy; có vài lưu ý.",
+    "one_problem": "Tìm thấy 1 vấn đề.",
+    "problems": "Tìm thấy {n} vấn đề.",
+    "fix": "Sửa",
+    "fixing": "Đang sửa…",
+    "close_app": "Đóng",
+    "speed_up": "Tăng tốc",
+    "open": "Mở",
+    "again": "Kiểm tra lại",
+    "hint": "Nếu vẫn lỗi, khởi động lại máy thường giải quyết được."
+  },
+  "onedrive": {
+    "connecting": "Đang kết nối…",
+    "not_connected": "Chưa kết nối",
+    "not_mounted": "Đã kết nối nhưng thư mục không dùng được",
+    "connected_personal": "Đã kết nối · tài khoản cá nhân",
+    "connected_work": "Đã kết nối · cơ quan hoặc trường",
+    "connected": "Đã kết nối",
+    "browser": "Trình duyệt đã mở: đăng nhập tài khoản Microsoft và nhấn “Chấp nhận”. Dùng được tài khoản cá nhân, cơ quan và trường học.",
+    "browser_install": "Nếu trước đó hỏi mật khẩu của bạn, là để cài những thứ OneDrive cần (chỉ lần đầu).",
+    "intro": "Tệp OneDrive là một thư mục thường tên “OneDrive” trong thư mục cá nhân: mở, sửa, lưu; tự tải lên. Chưa mở thì chưa tải về.",
+    "connect": "Kết nối OneDrive",
+    "space": "Đã dùng {u} trên {t}",
+    "open_folder": "Mở thư mục",
+    "retry": "Thử lại",
+    "open_web": "Mở trên web",
+    "shared_title": "Có ai chia sẻ gì cho bạn?",
+    "shared_desc": "Mục được chia sẻ không tự hiện trong thư mục. Trên web, vào “Được chia sẻ”, chuột phải chọn “Thêm lối tắt vào Tệp của tôi”: khi đó nó nằm trong thư mục OneDrive.",
+    "disconnect": "Ngắt OneDrive khỏi máy này"
+  },
+  "musica": {
+    "title": "Máy đếm nhịp và chỉnh dây",
+    "metronome": "Máy đếm nhịp",
+    "tuner": "Chỉnh dây",
+    "la440": "La = 440 Hz",
+    "bpm": "nhịp mỗi phút",
+    "stop": "Dừng",
+    "start": "Bắt đầu",
+    "tap": "Gõ",
+    "keeps_playing": "Vẫn kêu khi đóng (Esc hoặc ✕). Dấu cách để dừng.",
+    "keys": "Dấu cách chạy/dừng · ↑↓ ←→ nhịp độ · T: gõ nhịp · F: hình nhịp tiếp",
+    "note_names": "Đô,Đô♯,Rê,Rê♯,Mi,Fa,Fa♯,Sol,Sol♯,La,La♯,Si",
+    "flat": "thấp",
+    "sharp": "cao",
+    "in_tune": "Chuẩn",
+    "go_up": "Lên một chút",
+    "go_down": "Xuống một chút",
+    "no_mic": "Không nghe thấy micro. Kiểm tra trong bảng âm lượng.",
+    "sing": "Hát hoặc chơi một nốt gần micro.",
+    "fig_quarter": "Nốt đen",
+    "fig_eighth": "Móc đơn",
+    "fig_triplet": "Liên ba",
+    "fig_sixteenth": "Móc kép",
+    "fig_syncopation": "Đảo phách"
+  },
+  "estudio": {
+    "title": "Hẹn giờ học",
+    "subtitle": "Học theo phiên, có nghỉ. Đồng hồ vẫn chạy trên thanh.",
+    "ready": "Sẵn sàng",
+    "paused": "Đã tạm dừng",
+    "studying": "Đang học",
+    "resting": "Nghỉ",
+    "start": "Bắt đầu",
+    "resume": "Tiếp tục",
+    "pause": "Tạm dừng",
+    "skip_to_break": "Nghỉ ngay",
+    "skip_to_study": "Học ngay",
+    "option": "phút học / nghỉ",
+    "dnd": "Tắt thông báo khi học",
+    "today_none": "Hôm nay chưa có phiên học",
+    "today_one": "Hôm nay: 1 phiên học",
+    "today": "Hôm nay: {n} phiên học",
+    "app": "Hẹn giờ học",
+    "break_title": "Đến giờ nghỉ",
+    "break_body": "Nghỉ {m} phút. Hôm nay đã {n} phiên học.",
+    "long_break_body": "Hôm nay đã {n} phiên học. Nghỉ {m} phút: đứng dậy, uống nước.",
+    "study_title": "Quay lại học",
+    "study_body": "{m} phút. Xong thì dừng ở thanh hoặc bảng."
+  },
+  "buscaminas": {
+    "title": "Dò mìn khó nhằn",
+    "intro": "Cú nhấp đầu luôn an toàn. Sau đó tùy bạn.",
+    "diff": {
+      "facil": "Dễ",
+      "medio": "Vừa",
+      "experto": "Chuyên gia",
+      "tryhard": "Khó nhằn"
+    },
+    "mines_word": "mìn",
+    "modifiers": "Tùy chỉnh:",
+    "mod": {
+      "sin_banderas": "Không cờ",
+      "contrarreloj": "Tính giờ",
+      "niebla": "Sương mù",
+      "muerte_subita": "Đột tử"
+    },
+    "mod_desc": {
+      "sin_banderas": "Mở hết mà không đánh dấu quả mìn nào",
+      "contrarreloj": "1 giây cho mỗi nhấp 3BV (1,5 ở Dễ và Vừa): hết là thua",
+      "niebla": "Số mờ đi 2,5 giây sau khi mở: hãy nhớ",
+      "muerte_subita": "Cắm cờ chỗ không có mìn là thua ngay"
+    },
+    "again": "Ván mới (R)",
+    "stat": {
+      "mines": "Mìn",
+      "time": "Thời gian",
+      "left": "Còn lại",
+      "clicks": "Số nhấp",
+      "efficiency": "Hiệu suất",
+      "best": "Kỷ lục",
+      "won": "Thắng"
+    },
+    "no_flags_hint": "Chế độ này không có cờ: mở hết phần còn lại",
+    "new_record": "Kỷ lục mới!",
+    "won": "Thắng sau %1 giây",
+    "timeout": "Hết giờ. R để chơi lại",
+    "lost": "Bùm. R để chơi lại",
+    "ready": "Nhấp bất kỳ đâu để bắt đầu",
+    "controls": "Trái: mở · Phải: cờ · Nhấp số hoặc nút giữa: mở quanh · Cách: cờ/mở quanh · R: mới · 1-4: cấp độ"
+  },
+  "recordatorios": {
+    "app": "Nhắc nhở",
+    "default_title": "Nhắc nhở",
+    "body": "Lời nhắc bạn đặt từ trình khởi chạy",
+    "missed": "Hẹn lúc {hora}: máy đã tắt.",
+    "snooze": "Thêm 5 phút",
+    "launcher_desc": "Sẽ nhắc bạn {falta} · Enter để lưu",
+    "none": "Không có lời nhắc",
+    "none_hint": "Gõ “remind me in 20 min to …” để tạo",
+    "list_desc": "{falta} · Enter để xóa",
+    "saved": "Được, mình sẽ nhắc",
+    "months_short": "thg 1,thg 2,thg 3,thg 4,thg 5,thg 6,thg 7,thg 8,thg 9,thg 10,thg 11,thg 12",
+    "today_at": "hôm nay lúc {hora}",
+    "tomorrow_at": "ngày mai lúc {hora}",
+    "day_after_at": "ngày kia lúc {hora}",
+    "date_at": "ngày {dia} {mes} lúc {hora}",
+    "in_less": "trong chưa đầy một phút",
+    "in_min": "sau {m} phút",
+    "in_h": "sau {h} giờ",
+    "in_h_min": "sau {h} giờ {m} phút",
+    "in_days": "sau {d} ngày"
+  },
+  "notas": {
+    "title": "Ghi chú nhanh",
+    "file": "Ghi chú nhanh",
+    "saving": "Đang lưu…",
+    "saved": "Đã lưu",
+    "save_failed": "Chưa lưu: đầy đĩa?",
+    "placeholder": "Viết gì tùy bạn: tự lưu.",
+    "where": "Lưu trong Tài liệu",
+    "copy": "Chép tất cả",
+    "open": "Mở bằng trình soạn thảo",
+    "to_obsidian": "Sang Obsidian",
+    "moved": "Đã chuyển sang Obsidian",
+    "vault_folder": "Ghi chú nhanh"
+  },
+  "tareas": {
+    "title": "Việc cần làm",
+    "subtitle": "Việc hôm nay và ngày mai hiện trên thanh, và nhắc trước một ngày.",
+    "new": "Việc mới… (Enter để thêm)",
+    "today": "Hôm nay",
+    "tomorrow": "Ngày mai",
+    "day_after": "Ngày kia",
+    "next_week": "Sau một tuần",
+    "no_date": "Không có ngày",
+    "yesterday": "Hôm qua",
+    "overdue": "Quá hạn",
+    "bar_one": "1 việc",
+    "bar": "{n} việc",
+    "empty": "Không còn việc. Viết ở trên, hoặc thêm 📅 2026-11-03 vào một việc trong ghi chú.",
+    "saved_obsidian": "Lưu trong Obsidian của bạn (Tareas.md)",
+    "saved_file": "Lưu trong Tài liệu/Tareas.md",
+    "save_failed": "Không lưu được",
+    "open": "Mở"
+  },
+  "bienvenida": {
+    "morning": "Chào buổi sáng",
+    "afternoon": "Chào buổi chiều",
+    "evening": "Chào buổi tối",
+    "music": "Nghe tiếp nhạc của bạn?"
+  },
+  "cuentas": {
+    "in_days": "{nombre} còn {n} ngày",
+    "tomorrow": "{nombre} ngày mai",
+    "today": "{nombre} hôm nay",
+    "offer_desc": "{fecha} · Nhấn Enter để đếm ngược trên thanh",
+    "list_desc": "{fecha} · Nhấn Enter để xóa",
+    "none": "Bạn chưa có bộ đếm ngược nào",
+    "none_hint": "Gõ «exam on the 15th» để tạo",
+    "remove": "Xóa?",
+    "date_format": "dddd, d MMMM",
+    "words_today": "hôm nay",
+    "words_tomorrow": "ngày mai,mai",
+    "words_on": "vào,ngày,vào ngày",
+    "words_next": "tới",
+    "words_list": "đếm ngược"
   }
 }

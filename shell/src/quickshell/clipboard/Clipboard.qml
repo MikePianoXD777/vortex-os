@@ -93,7 +93,7 @@ PanelWindow {
     property real targetLauncherHeight: {
         let count = Math.min(clipBoxModel.count, maxVisibleClips);
         if (count <= 0) {
-            return s(64);
+            return s(64) + altoAviso;
         }
         let hasPinned = false;
         let hasUnpinned = false;
@@ -106,7 +106,7 @@ PanelWindow {
         }
         let sectionCount = (hasPinned ? 1 : 0) + (hasUnpinned ? 1 : 0);
         let sectionH = sectionCount === 2 ? s(48) : (sectionCount === 1 ? s(22) : 0);
-        return s(70) + sectionH + (count * s(56));
+        return s(70) + sectionH + (count * s(56)) + altoAviso;
     }
 
     property real animatedLauncherHeight: targetLauncherHeight
@@ -214,6 +214,66 @@ PanelWindow {
         return String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
+    // Ctrl+Z: lo borrado no se quita del historial al momento. Se esconde, y se olvida de verdad al cerrar
+    // el panel, a los 30 s o al borrar otra cosa (olvidar.sh). Solo se deshace lo último.
+    // {todo: false, id} una entrada; {todo: true, hasta} «Limpiar» (lo copiado después no cuenta).
+    property var porOlvidar: null
+    property int _marcas: 0
+    readonly property real altoAviso: porOlvidar ? s(30) : 0
+
+    function oculto(p, id) {
+        if (!p) return false;
+        return p.todo ? Number(id) <= Number(p.hasta) : String(id) === p.id;
+    }
+
+    function correrOlvido(p, espera) {
+        Quickshell.execDetached(["bash", Caching.qsDir + "/clipboard/olvidar.sh", p.marca, String(espera),
+            Caching.getCacheDir("clipboard"), p.todo ? "hasta" : "uno", p.todo ? p.hasta : p.id]);
+    }
+
+    function olvidar() {
+        let p = porOlvidar;
+        if (!p) return;
+        porOlvidar = null;
+        olvidoTimer.stop();
+        correrOlvido(p, 0);
+        allFetchedClips = allFetchedClips.filter(item => !oculto(p, item.id));
+    }
+
+    function borrar(p) {
+        olvidar();
+        p.marca = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vortex-olvidar-" + Date.now() + "-" + (++_marcas);
+        porOlvidar = p;
+        correrOlvido(p, 45); // por si el shell se reinicia antes: se olvida igual
+        olvidoTimer.restart();
+    }
+
+    function deshacer() {
+        let p = porOlvidar;
+        if (!p) return;
+        porOlvidar = null;
+        olvidoTimer.stop();
+        Quickshell.execDetached(["mkdir", p.marca]);
+        ultimaConsulta = null;
+        executeClipFilter(searchInput.text);
+        if (p.todo) return;
+        for (let i = 0; i < clipBoxModel.count; i++) {
+            if (String(clipBoxModel.get(i).id) === p.id) {
+                clipList.currentIndex = i;
+                break;
+            }
+        }
+    }
+
+    Timer {
+        id: olvidoTimer
+        interval: 30000
+        repeat: false
+        onTriggered: clipboardWindow.olvidar()
+    }
+
+    Component.onDestruction: olvidar()
+
     function syncClipBoxModel(targetItems) {
         for (let i = 0; i < targetItems.length; i++) {
             let item = targetItems[i];
@@ -249,6 +309,7 @@ PanelWindow {
 
         for (let i = 0; i < clipboardWindow.allFetchedClips.length; i++) {
             let item = clipboardWindow.allFetchedClips[i];
+            if (oculto(porOlvidar, item.id)) continue;
             if (q.length > 0 && item.plano === undefined) item.plano = sinAcentos(item.content);
             let contentLower = item.plano || "";
             let matchQuality = 0;
@@ -394,11 +455,6 @@ PanelWindow {
         }
     }
 
-    Process {
-        id: clipActionProc
-        running: false
-    }
-
     function refreshClips() {
         clipboardWindow.clipOffset = 0;
         clipboardWindow.hasMoreClips = true;
@@ -440,18 +496,25 @@ PanelWindow {
         clipboardWindow.executeClipFilter(searchInput.text);
     }
 
+    function borrarElegido() {
+        ponerAlDia();
+        if (clipList.currentIndex < 0 || clipList.currentIndex >= clipBoxModel.count) return;
+        deleteClip(clipBoxModel.get(clipList.currentIndex).id, clipList.currentIndex);
+    }
+
     function deleteClip(id, index) {
-        Quickshell.execDetached(["serpantinum-core", "clipboard", "delete", id.toString(), "--cache-dir", Caching.getCacheDir("clipboard")]);
-        clipboardWindow.allFetchedClips = clipboardWindow.allFetchedClips.filter(item => item.id.toString() !== id.toString());
+        borrar({ todo: false, id: id.toString() });
         clipBoxModel.remove(index);
     }
 
     function clearAllClips() {
-        clipboardWindow.allFetchedClips = [];
+        let ultimo = 0;
+        for (let i = 0; i < clipboardWindow.allFetchedClips.length; i++)
+            ultimo = Math.max(ultimo, Number(clipboardWindow.allFetchedClips[i].id) || 0);
+        if (ultimo === 0) return;
+        borrar({ todo: true, hasta: String(ultimo) });
         clipBoxModel.clear();
         clipList.resetScroll();
-        clipActionProc.command = ["serpantinum-core", "clipboard", "wipe", "--cache-dir", Caching.getCacheDir("clipboard")];
-        clipActionProc.running = true;
     }
 
     Timer {
@@ -583,6 +646,7 @@ PanelWindow {
             }
             focusTimer.restart();
         } else {
+            olvidar();
             clipList.resetScroll();
             clipboardWindow.ultimaConsulta = null;
             clipboardWindow.expandedClipId = "";
@@ -612,6 +676,12 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
+        }
+
+        Shortcut {
+            sequences: [StandardKey.Undo]
+            enabled: clipboardWindow.isVisible && clipboardWindow.porOlvidar !== null
+            onActivated: clipboardWindow.deshacer()
         }
 
         SpringProgress {
@@ -741,16 +811,14 @@ PanelWindow {
                             activateIndex(clipList.currentIndex);
                             event.accepted = true;
                         }
+                        // Con el foco en la lista la tecla llega por aquí; escribiendo, por «suprSinTexto»
                         Keys.onDeletePressed: function(event) {
-                            clipboardWindow.ponerAlDia();
-                            if (clipList.currentIndex >= 0 && clipList.currentIndex < clipBoxModel.count) {
-                                let item = clipBoxModel.get(clipList.currentIndex);
-                                if (item) {
-                                    deleteClip(item.id, clipList.currentIndex);
-                                }
-                            }
+                            clipboardWindow.borrarElegido();
                             event.accepted = true;
                         }
+                        onSuprSinTexto: clipboardWindow.borrarElegido()
+                        pedirDeshacer: clipboardWindow.porOlvidar !== null
+                        onDeshacerPedido: clipboardWindow.deshacer()
                         Keys.onEscapePressed: function(event) {
                             closeClipboard();
                             event.accepted = true;
@@ -760,7 +828,7 @@ PanelWindow {
                     ClickButton {
                         id: clearBtn
                         enabled: !clipboardWindow.isClearingClips && clipBoxModel.count > 0
-                        Layout.preferredWidth: clipboardWindow.s(80)
+                        Layout.preferredWidth: Math.max(clipboardWindow.s(80), implicitWidth)
                         Layout.preferredHeight: clipboardWindow.s(36)
                         horizontalPadding: clipboardWindow.s(10)
                         cornerRadius: Math.min(ThemeBackend.borderRadius, clipboardWindow.s(10))
@@ -779,13 +847,44 @@ PanelWindow {
                     }
                 }
 
+                // «Borrado · Ctrl+Z para deshacer», junto al buscador; también se puede tocar
+                Rectangle {
+                    z: 5
+                    visible: clipboardWindow.porOlvidar !== null
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: contentContainer.isSearchAtBottom ? (searchRow.y - height - clipboardWindow.s(6)) : (searchRow.height + clipboardWindow.s(6))
+                    width: Math.min(parent.width, avisoTexto.implicitWidth + clipboardWindow.s(24))
+                    height: clipboardWindow.s(24)
+                    radius: height / 2
+                    color: avisoMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+
+                    Text {
+                        id: avisoTexto
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - clipboardWindow.s(16))
+                        elide: Text.ElideRight
+                        text: I18n.t("clipboard.undo_hint", "Deleted · Ctrl+Z to undo")
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: clipboardWindow.s(10.5)
+                        color: ThemeBackend.subtext0
+                    }
+
+                    MouseArea {
+                        id: avisoMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clipboardWindow.deshacer()
+                    }
+                }
+
                 Item {
                     id: listContainer
                     z: 1
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    y: contentContainer.isSearchAtBottom ? 0 : (searchRow.height + clipboardWindow.s(10))
-                    height: Math.max(0, parent.height - searchRow.height - clipboardWindow.s(10))
+                    y: contentContainer.isSearchAtBottom ? 0 : (searchRow.height + clipboardWindow.s(10) + clipboardWindow.altoAviso)
+                    height: Math.max(0, parent.height - searchRow.height - clipboardWindow.s(10) - clipboardWindow.altoAviso)
                     clip: true
 
                     NumberAnimation {
@@ -821,7 +920,7 @@ PanelWindow {
                                 event.accepted = true;
                                 return;
                             }
-                            if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab && event.key !== Qt.Key_Delete) {
+                            if (event.text && event.text.length > 0 && !(event.modifiers & Qt.ControlModifier) && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab && event.key !== Qt.Key_Delete) {
                                 clipboardWindow.grabInputFocus();
                                 searchInput.text += event.text;
                                 clipboardWindow.filterClips(searchInput.text);

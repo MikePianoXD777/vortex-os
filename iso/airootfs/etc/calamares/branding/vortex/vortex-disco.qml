@@ -21,6 +21,9 @@ Rectangle {
     property string eleccion: ""
     // Cuánto mide la partición EFI que ya hay (0: no hay o no se sabe). La escribe vortex-instalador al abrir.
     property int efiMb: 0
+    // Calamares dibuja la página un instante antes de avisar que ya se entró: hasta leer no se dice nada, para no
+    // asustar con un «No pude leer» que no es cierto. Si nunca avisa, el reloj de abajo la enseña de todos modos.
+    property bool leido: false
 
     readonly property color texto: "#e8ebff"
     readonly property color textoSuave: "#a3aad6"
@@ -81,7 +84,9 @@ Rectangle {
         } catch (e) {
             pagina.eleccion = "";
         }
+        pagina.leido = true;
     }
+    Timer { interval: 1500; running: !pagina.leido; onTriggered: pagina.leer() }
     // Las llama Calamares al entrar y al salir de la página.
     function onActivate() { leer(); }
     function onLeave() { }
@@ -89,6 +94,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 28
+        opacity: pagina.leido || pagina.eleccion !== "" ? 1 : 0
         spacing: 18
 
         Text {

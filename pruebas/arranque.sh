@@ -131,6 +131,9 @@ if all(p in ejecutar for p in ("grubcfg@vortex", "vortex-bios", "bootloader@vort
         mal.append("settings.conf: el orden tiene que ser vortex-final, grubcfg, vortex-bios, bootloader")
 if "vortex-btrfs" not in ejecutar or not ejecutar.index("partition@vortex") < ejecutar.index("vortex-btrfs") < ejecutar.index("mount"):
     mal.append("settings.conf: vortex-btrfs va entre partition@vortex y mount")
+# El «umount» de Calamares falla la instalación entera si el disco tarda más de 10 segundos.
+if "umount" in ejecutar or not ejecutar or ejecutar[-1] != "vortex-desmontar":
+    mal.append("settings.conf: lo último es vortex-desmontar, no umount")
 instancias = {(x["module"], x["id"]): x["config"] for x in s.get("instances", [])}
 if instancias.get(("grubcfg", "vortex")) != "grubcfg_vortex.conf":
     mal.append("settings.conf: falta la instancia grubcfg@vortex con grubcfg_vortex.conf")
@@ -211,6 +214,7 @@ def correr(particiones):
     spec = importlib.util.spec_from_file_location("vortex_btrfs", sys.argv[1])
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    m.corre = lambda *a, **k: (True, "")  # sin tocar discos: montar de verdad se prueba en instalador-disco.sh
     assert m.run() is None
     return cal.globalstorage.d["partitions"]
 
@@ -294,6 +298,11 @@ kernel() { limpia; VORTEX_RAIZ="$T/raiz" FAKE_LIBRE="${1:-}" en_shim bash "$POST
 
 hacer_kernels; kernel 2000
 probar "con espacio: copia los dos kernels a /boot" test -f "$T/raiz/boot/vmlinuz-linux-cachyos" -a -f "$T/raiz/boot/vmlinuz-linux"
+# «truncate» hace puros huecos, como los que deja Calamares al final del kernel: GRUB no los lee en btrfs.
+entero() { local f; for f in "$@"; do (($(stat -c '%b * %B' "$f") >= $(stat -c %s "$f"))) || return 1; done; }
+probar "el kernel queda sin huecos, en /boot y en /usr/lib/modules (GRUB no los lee en btrfs)" \
+  entero "$T"/raiz/boot/vmlinuz-linux{,-cachyos} "$T"/raiz/usr/lib/modules/*/vmlinuz
+probar "y no deja copias a medias" test -z "$(find "$T/raiz" -name '*.vortex')"
 probar "con espacio: no quita ningún paquete" no_contiene "$T/llamadas" "-Rdd"
 probar "con espacio: sin la imagen fallback en el preset de Arch" contiene "$T/raiz/etc/mkinitcpio.d/linux.preset" "PRESETS=('default')"
 probar "con espacio: sin la imagen fallback en el preset de linux-cachyos (armado con hook.preset)" \
@@ -542,6 +551,16 @@ if [[ -d /sys/firmware/efi ]]; then
 else
   echo "  --  sin UEFI: se salta vortex-firmar"
 fi
+
+echo "== vortex-firmar inscribir: MokManager espera a la persona"
+SI="$T/inscribir"; mkdir -p "$SI/bin" "$SI/llave"; : >"$SI/llave/MOK.key"; : >"$SI/llave/MOK.crt"; : >"$SI/llave/MOK.cer"
+printf '#!/bin/sh\necho "mokutil $*" >>"$T/llamadas"\ncase "$1" in --test-key|--list-enrolled) exit 1;; --hash-file) [ -z "$FAKE_IMPORT_FALLA" ];; esac\n' >"$SI/bin/mokutil"
+chmod +x "$SI/bin/mokutil"
+inscribir() { rm -f "$SI/llave/pendiente"; limpia; env PATH="$SI/bin:/usr/bin:/bin" VORTEX_SB_LLAVE_DIR="$SI/llave" "$@" bash "$AQUI/bin/vortex-firmar" inscribir >"$T/inscribir.out" 2>&1; }
+inscribir
+probar "pide aceptar la llave y le quita la cuenta de 10 segundos" bash -c 'grep -q -- "--import" "$1" && [[ "$(tail -1 "$1")" == "mokutil --timeout -1" && -e "$2" ]]' _ "$T/llamadas" "$SI/llave/pendiente"
+inscribir FAKE_IMPORT_FALLA=1
+probar "si no se pudo pedir, no deja nada a medias" bash -c '! grep -q -- "--timeout" "$1" && [[ ! -e "$2" ]]' _ "$T/llamadas" "$SI/llave/pendiente"
 
 echo "== vortex-post-instalacion actualizar: el Wi-Fi se cae a media descarga"
 W="$T/wifi"; mkdir -p "$W/bin"

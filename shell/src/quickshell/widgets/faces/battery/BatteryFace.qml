@@ -96,8 +96,8 @@ Item {
     }
 
     readonly property string timeString: {
-        if (!hasBattery) return "No battery found";
-        if (!UPower.displayDevice.ready) return "Unknown";
+        if (!hasBattery) return I18n.t("widgets.battery.none", "No battery found");
+        if (!UPower.displayDevice.ready) return I18n.t("guide.about.unknown", "Unknown");
         if (UPower.displayDevice.state === UPowerDeviceState.FullyCharged) return I18n.t("syspanel.battery.fully_charged");
         let secs = isCharging ? UPower.displayDevice.timeToFull : UPower.displayDevice.timeToEmpty;
         let h = Math.floor(secs / 3600);
@@ -183,7 +183,7 @@ Item {
                         font.weight: Font.Bold
                         font.pixelSize: Math.max(Scaler.s(9), Math.min(Scaler.s(12), root.height * 0.13))
                         color: bRoot.contentTextColor === ThemeBackend.crust ? Qt.alpha(ThemeBackend.crust, 0.85) : (root.isCharging ? ThemeBackend.green : ThemeBackend.subtext0)
-                        text: root.hasBattery ? root.timeString : "AC power connected"
+                        text: root.hasBattery ? root.timeString : I18n.t("widgets.battery.ac", "AC power connected")
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }

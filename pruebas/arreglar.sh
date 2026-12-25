@@ -112,6 +112,10 @@ normal; cambiar SINK=auto_null
 [[ "$(estado_de sonido)" == "mal sonido" ]] && bien "sin salida de sonido (auto_null) → Arreglar" || mal "auto_null"
 normal; cambiar SRC=alsa_output.pci.monitor
 [[ "$(estado_de microfono)" == "aviso " ]] && bien "sin micrófono: solo aviso" || mal "sin micrófono: $(estado_de microfono)"
+normal; cambiar SRC=@DEFAULT_SOURCE@
+[[ "$(estado_de microfono)" == "aviso " ]] && bien "sin micrófono (PipeWire contesta @DEFAULT_SOURCE@): solo aviso" || mal "@DEFAULT_SOURCE@: $(estado_de microfono)"
+normal; cambiar SINK=@NONE@
+[[ "$(estado_de sonido)" == "mal sonido" ]] && bien "sin salida de sonido (@NONE@) → Arreglar" || mal "@NONE@: $(estado_de sonido)"
 normal; cambiar SRC_MUTE=yes
 [[ "$(estado_de microfono)" == "mal microfono" ]] && bien "micrófono silenciado → Arreglar" || mal "micrófono"
 

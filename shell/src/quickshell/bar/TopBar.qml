@@ -277,7 +277,29 @@ Item {
     property real wInfo: (isModuleActive("info") && infoWidget) ? (infoWidget.targetWidth !== undefined ? infoWidget.targetWidth : infoWidget.width) : 0
     property real wWeather: (isModuleActive("weather") && weatherWidget) ? (weatherWidget.targetWidth !== undefined ? weatherWidget.targetWidth : weatherWidget.width) : 0
 
+    // Vortex: en una pantalla angosta no cabe todo y el reloj quedaba encimado con los iconos. Lo que no cabe se guarda, en
+    // este orden; si al guardar uno grande ya cabe otro, ese regresa.
+    readonly property var guardables: ["vis", "weather", "media", "focus", "sysmon", "kb"]
+    readonly property var guardados: {
+        const lugar = contentWrapper.width - 2 * ((barWindow ? barWindow.s(1) : 0) + distinctEdgePadding);
+        if (lugar <= 0) return [];
+        const cabe = f => {
+            const t = [leftArr, centerArr, rightArr].map(a => calcTargetWidth(a, f)).filter(w => w > 0);
+            return t.reduce((a, b) => a + b, gap8 * (t.length - 1)) <= lugar;
+        };
+        let f = [];
+        for (let i = 0; i < guardables.length && !cabe(f); i++) if (medida(guardables[i]) > 0) f.push(guardables[i]);
+        for (let i = f.length - 2; i >= 0; i--) {
+            const sin = f.filter((x, j) => j !== i);
+            if (cabe(sin)) f = sin;
+        }
+        return f;
+    }
     function getW(moduleId) {
+        return guardados.indexOf(BarModuleRegistry.normalizeId(moduleId)) !== -1 ? 0 : medida(moduleId);
+    }
+    // Lo que mide, quepa o no.
+    function medida(moduleId) {
         let norm = BarModuleRegistry.normalizeId(moduleId);
         if (norm === "left") return wLeft;
         if (norm === "workspaces") return wWorkspaces;
@@ -303,7 +325,9 @@ Item {
     property real gap8: barWindow ? barWindow.s(10) : 10
     property real groupPad: (!isSolid || distinctPills) ? (barWindow ? barWindow.s(4) : 4) : 0
 
-    function calcTargetWidth(arr) {
+    // «fuera»: qué módulos no contar; sin él, los guardados.
+    function calcTargetWidth(arr, fuera) {
+        const mide = id => fuera ? (fuera.indexOf(BarModuleRegistry.normalizeId(id)) !== -1 ? 0 : medida(id)) : getW(id);
         let total = 0;
         let groupCount = 0;
         for (let i = 0; i < arr.length; i++) {
@@ -311,7 +335,7 @@ Item {
                 let gw = 0;
                 let gItems = 0;
                 for (let j = 0; j < arr[i].length; j++) {
-                    let w = getW(arr[i][j]);
+                    let w = mide(arr[i][j]);
                     if (w > 0) {
                         if (gItems > 0) gw += groupGap;
                         gw += w;
@@ -323,7 +347,7 @@ Item {
                     groupCount++;
                 }
             } else {
-                let w = getW(arr[i]);
+                let w = mide(arr[i]);
                 if (w > 0) { total += w; groupCount++; }
             }
         }
@@ -622,7 +646,7 @@ Item {
                 for (let i = 0; i < groupIds.length; i++) {
                     let id = groupIds[i];
                     let widget = contentWrapper.getPositionedWidget(id);
-                    if (!widget || !widget.visible) continue;
+                    if (!widget || !widget.visible || !widget.cabe) continue;
 
                     let targetW = (widget.targetWidth !== undefined) ? widget.targetWidth : widget.width;
                     if (targetW <= 0) continue;
@@ -704,6 +728,7 @@ Item {
             isSolid: contentWrapper.isSolid || contentWrapper.isFill
             distinctPills: contentWrapper.distinctPills
             moduleActive: contentWrapper.isModuleActive(modelData)
+            cabe: contentWrapper.guardados.indexOf(modelData) === -1
             isGrouped: contentWrapper.isModuleGrouped(modelData)
             providedBackdrop: { void groupBgRepeater.count; void contentWrapper.groupRev; return contentWrapper ? contentWrapper.backdropFor(modelData) : null; }
             targetX: contentWrapper.getModuleX(modelData, contentWrapper.layoutState)

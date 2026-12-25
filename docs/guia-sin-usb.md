@@ -60,6 +60,8 @@ Necesitas:
    2. Entra a la BIOS: apaga la PC y al prenderla presiona varias veces **F2** (casi todas las
       laptops), **Supr** o **F1** (PCs de escritorio), o **Esc** y luego F10 (HP).
    3. Busca «Secure Boot» (en Seguridad, Boot o Arranque) → **Disabled** → guarda con **F10**.
+      Si sale en gris (muchas **Acer**): en **Security → Set Supervisor Password** pon una contraseña,
+      apúntala, apágalo y luego quita la contraseña.
    4. Entra otra vez a Windows.
 
 ## 2. Hacer espacio: 191 GB
@@ -194,8 +196,8 @@ abre solo.
 ## 8. El primer arranque
 
 - Si dejaste Secure Boot prendido y sale una **pantalla azul en inglés (MokManager)**, es para la llave de tu PC:
-  1. Presiona una tecla rápido.
-  2. **Enroll MOK**.
+  1. Si pide una tecla, presiónala rápido.
+  2. Baja con la flecha a **Enroll MOK** (no dejes «Continue boot»: esa se la salta).
   3. **Continue**.
   4. **Yes**.
   5. Contraseña: **1234**.

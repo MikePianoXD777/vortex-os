@@ -1,0 +1,27 @@
+[package]
+name = "vortex-captura-larga"
+description = "Captura larga: baja sola por una página y une los cuadros en una imagen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "vortex-captura-larga"
+path = "src/main.rs"
+
+[dependencies]
+vortex-core.workspace = true
+# Las mismas que ya usa la mascota: la capa para Esc y clic, y el PNG.
+png = "0.17"
+smithay-client-toolkit = { version = "0.20", default-features = false }
+wayland-client = "0.31"
+# El mouse virtual que gira la rueda (zwlr_virtual_pointer).
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[lints]
+workspace = true

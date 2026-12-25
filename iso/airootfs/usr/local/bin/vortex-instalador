@@ -4,7 +4,7 @@
 #   vortex-instalador --al-entrar  espera a que el escritorio arranque (lo usa vortex-sesion)
 #
 # Variables solo para pruebas: VORTEX_INSTALADOR_IDIOMA (idioma de Calamares), VORTEX_SB_VARIABLE
-# (la variable EFI de Secure Boot), VORTEX_EFI y VORTEX_CALAMARES (otras rutas).
+# (la variable EFI de Secure Boot), VORTEX_EFI y VORTEX_CALAMARES (otras rutas), VORTEX_ESPERA_RED (segundos entre revisiones).
 set -uo pipefail
 runtime="${XDG_RUNTIME_DIR:-/run/user/$UID}"
 if [[ "${1:-}" == --al-entrar ]]; then
@@ -40,7 +40,7 @@ secure_boot_activo() {
 # y reiniciar, MokManager (una pantalla azul) pide aceptarla una sola vez. Se avisa antes para que
 # nadie se asuste; la notificación es crítica para que se quede en pantalla hasta que se cierre.
 if secure_boot_activo; then
-  aviso_sb="Secure Boot está activado y Vortexine's OS lo soporta, sin tocar la BIOS. Al terminar y reiniciar saldrá una pantalla azul (MokManager) una sola vez: elige «Enroll MOK», luego «Continue», «Yes», escribe 1234 y elige «Reboot»."
+  aviso_sb="Secure Boot está activado y Vortexine's OS lo soporta, sin tocar la BIOS. Al terminar y reiniciar saldrá una pantalla azul (MokManager) una sola vez: baja con la flecha a «Enroll MOK» (no «Continue boot»), luego «Continue», «Yes», escribe 1234 y elige «Reboot»."
   echo "vortex-instalador: $aviso_sb" >&2
   # El servidor de notificaciones (el shell) puede tardar en aparecer después del escritorio: se
   # reintenta en segundo plano hasta 90 s, sin retrasar el instalador.
@@ -101,9 +101,20 @@ if ! hay_internet; then
   manager="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/scripts/qs_manager.sh"
   [[ -f "$manager" ]] && bash "$manager" toggle network wifi >/dev/null 2>&1 &
   (
+    aviso_id=""
     for _ in $(seq 45); do
-      notify-send -u critical -t 0 -a "Vortexine's OS" "Conéctate a internet" "$aviso_red" 2>/dev/null && exit 0
+      aviso_id="$(notify-send -p -u critical -t 0 -a "Vortexine's OS" "Conéctate a internet" "$aviso_red" 2>/dev/null)" && break
       sleep 2
+    done
+    # En cuanto hay red se quita solo: tapaba parte del instalador durante toda la instalación.
+    [[ "$aviso_id" =~ ^[0-9]+$ ]] || exit 0
+    while kill -0 $$ 2>/dev/null; do
+      if hay_internet; then
+        gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+          --method org.freedesktop.Notifications.CloseNotification "$aviso_id" >/dev/null 2>&1
+        exit 0
+      fi
+      sleep "${VORTEX_ESPERA_RED:-4}"
     done
   ) &
 fi
@@ -138,4 +149,55 @@ sudo -n install -d -m 700 -o root -g root /tmp/vortex-reimagined 2>/dev/null || 
 sudo -n install -d -m 700 -o root -g root /tmp/vortex-edicion 2>/dev/null || true
 
 export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_WRITE=1
-exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG,QML_XHR_ALLOW_FILE_WRITE calamares
+salida="$runtime/vortex-instalador.txt"
+sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG,QML_XHR_ALLOW_FILE_WRITE calamares 2>&1 | tee "$salida"
+codigo="${PIPESTATUS[0]}"
+
+# ¿La USB (o el disco) está dando errores de lectura? Entonces fallan cosas al azar: el instalador, y también las
+# apps que todavía no se habían abierto (el sistema del USB se va leyendo conforme se usa).
+lectura_mala() {
+  "${VORTEX_DMESG:-dmesg_live}" 2>/dev/null | grep -iE 'SQUASHFS error|I/O error|critical medium error|USB disconnect' | tail -n "${1:-3}"
+}
+dmesg_live() { sudo -n dmesg; }
+aviso_lectura() {
+  local malas
+  malas="$(lectura_mala 3)"
+  [[ -n "$malas" ]] || return 0
+  echo "La memoria USB o el disco dan errores al leer. Graba la ISO otra vez, de preferencia en otra memoria USB, y conéctala en otro puerto."
+  echo "The USB drive or the disk has read errors. Write the ISO again, ideally to another USB drive, and use another port."
+  echo "$malas"
+  echo
+}
+
+# El live no tiene generado es_MX (solo C.UTF-8): con ese LANG zenity toma el acento del título como una opción mala y
+# se cierra sin enseñar nada.
+ventana_fallo() {
+  LC_ALL=C.UTF-8 zenity --text-info --title="Vortexine's OS: qué falló" --width=1000 --height=650 >/dev/null 2>&1
+}
+
+# Si la instalación falló, el registro se abre solo: la ventana de Calamares casi nunca dice la razón, y nadie
+# tiene por qué abrir una terminal para buscarla (se borra al reiniciar). Primero lo importante y luego el final.
+registro="${VORTEX_REGISTRO:-/root/.cache/calamares/session.log}"
+intento="$(sudo -n cat "$registro" 2>/dev/null | tac | awk '{ print } /=== START CALAMARES/ { exit }' | tac)"
+if grep -q 'Installation failed' <<<"$intento"; then
+  {
+    aviso_lectura
+    echo "La instalación falló. Tómale foto a esta ventana para pedir ayuda (se borra al reiniciar)."
+    echo "The installation failed. Take a photo of this window to ask for help (it is lost on reboot)."
+    echo
+    grep -iE 'ERROR|WARNING.*(mount|fail)|Installation failed' <<<"$intento" | grep -viE 'passw|contrase' | tail -n 15
+    echo; echo "----"
+    grep -viE 'passw|contrase' <<<"$intento" | tail -n 60
+  } | ventana_fallo
+# Ni siquiera abrió (le falta una biblioteca, se cerró solo…): antes no salía nada y parecía que el ícono no servía.
+elif ((codigo != 0)); then
+  {
+    aviso_lectura
+    echo "El instalador no pudo abrir. Tómale foto a esta ventana para pedir ayuda."
+    echo "The installer could not open. Take a photo of this window to ask for help."
+    echo
+    grep -viE 'passw|contrase' "$salida" | tail -n 30
+  } | ventana_fallo
+fi
+rm -f "$salida"
+exit 0

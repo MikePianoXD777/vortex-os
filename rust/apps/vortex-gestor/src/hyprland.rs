@@ -33,8 +33,8 @@ pub enum Evento {
     PsiMemoria,
     /// No se puede vigilar la presión.
     PsiNo(String),
-    /// Se empezó (true) o se dejó (false) de compartir la pantalla o una ventana (Discord, OBS, el
-    /// navegador…): Hyprland lo avisa con `screencast>>ESTADO,DUEÑO` (4.4).
+    /// Se empezó (true) o se dejó (false) de compartir la pantalla (Discord, OBS, el navegador…):
+    /// Hyprland lo avisa con `screencast>>ESTADO,DUEÑO` (4.4).
     Compartir(bool),
 }
 
@@ -316,9 +316,15 @@ impl Oido {
             sal.push(Evento::Cierra { dir: dir.to_string() });
         } else if let Some(r) = l.strip_prefix("screencast>>") {
             // ESTADO,DUEÑO: 1 = empezó, 0 = terminó (el dueño dice si es un monitor o una ventana).
-            match r.split(',').next() {
-                Some("1") => sal.push(Evento::Compartir(true)),
-                Some("0") => sal.push(Evento::Compartir(false)),
+            // La copia de una sola ventana no cuenta: los avisos no salen en ella, y así miran el shell
+            // (la vista de ventanas de Alt+Tab); contarla los callaba y prendía un proceso por cuadro.
+            let (estado, dueno) = r.split_once(',').unwrap_or((r, ""));
+            if matches!(dueno, "window" | "1") {
+                return;
+            }
+            match estado {
+                "1" => sal.push(Evento::Compartir(true)),
+                "0" => sal.push(Evento::Compartir(false)),
                 _ => {}
             }
         }

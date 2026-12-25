@@ -639,7 +639,7 @@ Item {
                             text: categoriasProc.running ? "󰔟" : window.t("no_filters", "No filters (are you online?)")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(12)
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                         }
 
                         Repeater {
@@ -754,7 +754,7 @@ Item {
                                 visible: busquedaInput.text === ""
                                 text: window.t("search_placeholder", "Search Modrinth: sodium, create, jei…")
                                 font: busquedaInput.font
-                                color: ThemeBackend.overlay1
+                                color: ThemeBackend.tenue
                             }
                         }
                     }
@@ -785,7 +785,7 @@ Item {
                                 visible: versionInput.text === ""
                                 text: window.t("version", "Version")
                                 font: versionInput.font
-                                color: ThemeBackend.overlay1
+                                color: ThemeBackend.tenue
                             }
                         }
                     }

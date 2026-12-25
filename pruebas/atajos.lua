@@ -61,8 +61,25 @@ local registro = { binds = {}, despachos = {}, eventos = {}, ejecutados = {}, av
 
 local hl = { dsp = proxy("") }
 function hl.bind(teclas, accion, opciones)
-    registro.binds[#registro.binds + 1] = { teclas = teclas, accion = accion, opciones = opciones or {} }
+    local b = { teclas = teclas, accion = accion, opciones = opciones or {}, prendido = true }
+    function b:set_enabled(si) if not self.terca then self.prendido = si end end
+    function b:is_enabled() return self.prendido end
+    function b:remove() self.quitado = true; self.prendido = false end
+    registro.binds[#registro.binds + 1] = b
+    return b
 end
+-- Relojes y teclas: la prueba los hace sonar y las aprieta.
+local relojes, apretadas, animaciones = {}, {}, true
+function hl.timer(funcion, opciones)
+    local r = { funcion = funcion, ms = opciones.timeout, tipo = opciones.type, prendido = true }
+    function r:set_enabled(si) self.prendido = si end
+    relojes[#relojes + 1] = r
+    return r
+end
+function hl.is_key_down(tecla) return apretadas[tecla] == true end
+local capas = {}
+function hl.get_layers() return capas end
+function hl.get_config(clave) if clave == "animations.enabled" then return animaciones end end
 function hl.dispatch(x) registro.despachos[#registro.despachos + 1] = x end
 function hl.get_active_workspace() return estado.escritorio end
 function hl.get_active_special_workspace() return estado.especial end
@@ -182,16 +199,16 @@ local esperado = {
     ["SUPER + O"] = "exec_cmd(vortex-miku)",
     ["SUPER + E"] = "thunar", ["SUPER + W"] = "firefox", ["SUPER + T"] = "kitty",
     ["SUPER + C"] = "zeditor", ["SUPER + L"] = "serpantinum lock",
-    ["SUPER + Q"] = "window.close", ["SUPER + F"] = "mode=fullscreen",
+    ["SUPER + F"] = "mode=fullscreen",
     ["SUPER + ALT + F"] = "mode=maximized", ["SUPER + ALT + Space"] = "window.float",
     ["CTRL + SUPER + Backslash"] = "window.center", ["SUPER + P"] = "window.pin", ["SUPER + Z"] = "window.drag", ["SUPER + X"] = "window.resize",
-    ["SUPER + SHIFT + Left"] = "direction=left", ["SUPER + Left"] = "focus({direction=left})",
+    ["SUPER + SHIFT + Left"] = "direction=left", 
     ["CTRL + SUPER + Left"] = "workspace=-1", ["CTRL + SUPER + Right"] = "workspace=+1",
     ["SUPER + Page_Up"] = "workspace=-1", ["SUPER + mouse_down"] = "workspace=+1",
     ["CTRL + SUPER + mouse_down"] = "workspace=+10",
     ["CTRL + SUPER + SHIFT + Right"] = "window.move({workspace=+1})",
     ["SUPER + ALT + S"] = "special:special", ["CTRL + SUPER + SHIFT + Down"] = "e+0",
-    ["ALT + TAB"] = "cycle_next", ["CTRL + ALT + TAB"] = "group.next", ["SUPER + Comma"] = "group.toggle",
+    ["CTRL + ALT + TAB"] = "group.next", ["SUPER + Comma"] = "group.toggle",
     ["SUPER + U"] = "out_of_group", ["SUPER + SHIFT + Comma"] = "group.lock({action=toggle})",
     ["Print"] = "vortex-captura", ["SUPER + Print"] = "vortex-captura pantalla",
     ["ALT + Sys_Req"] = "vortex-captura ventana", ["SUPER + SHIFT + S"] = "vortex-captura",
@@ -203,7 +220,7 @@ local esperado = {
     ["XF86AudioRaiseVolume"] = "10%+", ["XF86AudioLowerVolume"] = "10%-",
     ["XF86MonBrightnessUp"] = "brightness raise", ["XF86AudioMute"] = "mute-toggle",
     ["SUPER + SHIFT + L"] = "suspend-then-hibernate", ["CTRL + ALT + C"] = "clearNotifications",
-    ["CTRL + SUPER + SHIFT + R"] = "serpantinum kill", ["SUPER + RETURN"] = "kitty",
+    ["CTRL + SUPER + SHIFT + R"] = "serpantinum kill", 
     -- De Serpantinum, sin cambios (no chocan con nada de Caelestia).
     ["CTRL + SUPER + Up"] = "direction=u", ["CTRL + SUPER + Down"] = "direction=d",
 }
@@ -217,7 +234,8 @@ end
 -- Funciones: solo que existan.
 for _, atajo in ipairs({ "SUPER + 1", "SUPER + 0", "SUPER + ALT + 5", "CTRL + SUPER + 2", "CTRL + SUPER + ALT + 3",
     "SUPER + S", "SUPER + M", "SUPER + D", "SUPER + R", "CTRL + SHIFT + Escape", "SUPER + Equal", "SUPER + ALT + Down",
-    "SUPER + ALT + Backslash", "CTRL + SUPER + ALT + Backslash",
+    "SUPER + ALT + Backslash", "CTRL + SUPER + ALT + Backslash", "ALT + TAB", "SHIFT + ALT + TAB", "SUPER + TAB",
+    "SUPER + Q", "SUPER + Left", "SUPER + RETURN",
     "CTRL + SUPER + ALT + R", "SUPER + ALT + L", "SUPER + Period", "SUPER + SHIFT + 3", "SUPER + SHIFT + 0" }) do
     ok(atajo .. " → función", type(acciones[normalizar(atajo)]) == "function")
 end
@@ -299,6 +317,148 @@ estado.escritorio = { id = 1 }
 ok("Super+Shift+0 desde el 1 manda la ventana al 10", pulsar("SUPER + SHIFT + 0"):find("window.move({workspace=10})", 1, true))
 estado.escritorio = nil
 ok("sin escritorio activo no falla", pulsar("SUPER + 1") == "")
+
+print("== Vista (Alt+Tab y Super+Tab)")
+do
+    local vista = package.loaded["atajos"].vista
+    -- Enfocar también sube la ventana: aquí se escribe «ir(X)».
+    local function corto(t)
+        return (t:gsub("focus%(%{window=address:(0x%w+)%}%) ; window%.alter_zorder%(%{mode=top, window=address:%1%}%)", "ir(%1)"))
+    end
+    local pulsar = function(teclas) return corto(pulsar(teclas)) end
+    local function v(dir, uso, mas)
+        local w = { address = dir, focus_history_id = uso, mapped = true, hidden = false, class = "kitty", title = dir }
+        for k, x in pairs(mas or {}) do w[k] = x end
+        return w
+    end
+    local function sonar(ms)
+        local salida = {}
+        registro.despachos = {}
+        for _, r in ipairs(relojes) do
+            if r.ms == ms and r.prendido then
+                if r.tipo ~= "repeat" then r.prendido = false end
+                r.funcion()
+            end
+        end
+        for _, d in ipairs(registro.despachos) do salida[#salida + 1] = describir(d) end
+        return corto(table.concat(salida, " ; "))
+    end
+    local function soltar() apretadas = {}; return pulsar("Alt_L") end
+    local function tab() apretadas.Alt_L = true; return pulsar("ALT + TAB") end
+    local vista_tecla = {}
+    for _, k in ipairs({ "Escape", "Return", "Left", "Right", "Up", "Down" }) do
+        vista_tecla["ALT + " .. k], vista_tecla["ALT + SHIFT + " .. k] = true, true
+    end
+    -- Ninguna tecla sola, nunca: Enter, Esc, las flechas y Backspace son de las apps.
+    local solas = {}
+    for _, b in ipairs(registro.binds) do
+        local tecla = normalizar(b.teclas)
+        if tecla:find("^%+") and not tecla:find("^%+xf86") and tecla ~= "+print" and not tecla:find("^%+alt_") then solas[#solas + 1] = b.teclas end
+        if b.opciones.ignore_mods and not tecla:find("^%+alt_") then solas[#solas + 1] = b.teclas .. " (ignore_mods)" end
+    end
+    ok("ninguna tecla suelta (Enter, Esc, flechas…) está atada", #solas == 0, table.concat(solas, ", "))
+    local function extras_prendidos()
+        local n = 0
+        for _, b in ipairs(registro.binds) do
+            if vista_tecla[b.teclas] and b.prendido and not b.quitado then n = n + 1 end
+        end
+        return n
+    end
+    estado.ventanas = { v("0xc", 2), v("0xa", 0), v("0xb", 1), v("0xd", 3), v("0xe", -1),
+        v("0xm", 4, { class = "vortex-miku" }), v("0xh", 5, { hidden = true }), v("0xg", 6, { hidden = true, group = {} }) }
+    estado.activa = estado.ventanas[2]
+
+    ok("un toque: con Tab todavía no pasa nada…", tab() == "")
+    ok("…y al soltar Alt va a la anterior, sin avisarle al shell", soltar() == "ir(0xb)")
+    ok("al terminar no queda ningún reloj prendido", sonar(60) .. sonar(400) .. sonar(150) == "")
+    ok("soltar Alt sin haber pulsado Tab no hace nada", soltar() == "")
+
+    tab()
+    local s = sonar(60)
+    ok("al mantener, el shell recibe la lista por uso, sin Miku ni las escondidas (las de un grupo sí)",
+        s == "event(serpantinum:vista abrir 1 2 0xa,0xb,0xc,0xd,0xg,0xe)", s)
+    vista.contesto()
+    ok("si el shell contesta, no se cambia de ventana hasta soltar", sonar(400) == "")
+    ok("otro Tab avanza y se dibuja", tab() == "event(serpantinum:vista paso 0xc)")
+    apretadas.Shift_L = true
+    ok("con Shift regresa, aunque Hyprland lo mande como ALT + TAB (grp:alt_shift_toggle)", tab() == "event(serpantinum:vista paso 0xb)")
+    apretadas.Shift_L = nil
+    ok("Esc y las flechas se prenden con la vista", extras_prendidos() == 12)
+    ok("al soltar primero se enfoca y luego se avisa", soltar() == "ir(0xb) ; event(serpantinum:vista ir 0xb)")
+    ok("Esc y las flechas quedan libres al cerrar", extras_prendidos() == 0)
+    ok("…y si una se disparara sin la vista, la tecla le llega a la app", pulsar("ALT + Left") == "pass({window=activewindow})")
+
+    tab(); sonar(60)
+    ok("Esc deja todo como estaba", pulsar("ALT + Escape") == "event(serpantinum:vista cerrar)" and soltar() == "")
+
+    tab(); sonar(60)
+    ok("si el shell no contesta en 400 ms, se cambia de ventana en el momento", sonar(400) == "ir(0xb)")
+    ok("…y cada Tab también", tab() == "ir(0xc)")
+    ok("…y soltar no vuelve a enfocar", soltar() == "event(serpantinum:vista ir 0xc)")
+
+    pulsar("SHIFT + ALT + TAB")
+    ok("Shift+Alt+Tab empieza por la última", soltar() == "ir(0xe)")
+
+    tab(); sonar(60); apretadas = {}
+    ok("si «soltar Alt» se pierde, se nota y se va a la escogida", sonar(150):find("ir(0xb)", 1, true) ~= nil)
+
+    tab(); sonar(60)
+    local b = table.remove(estado.ventanas, 3)
+    ok("si la escogida se cerró, va a la que sigue", soltar() == "ir(0xc) ; event(serpantinum:vista ir 0xc)")
+    table.insert(estado.ventanas, 3, b)
+
+    tab(); sonar(60); vista.elegir("0xd")
+    ok("la que se escoge con las flechas es a la que se va", soltar():find("ir(0xd)", 1, true) ~= nil)
+    tab(); sonar(60); registro.despachos = {}; vista.ir("0xg")
+    ok("con un clic se va en el momento, y soltar Alt ya no hace nada",
+        describir(registro.despachos[1]) == "focus({window=address:0xg})" and soltar() == "")
+
+    estado.activa = nil
+    tab()
+    ok("en un escritorio vacío, el primero es la última que usaste", soltar() == "ir(0xa)")
+    estado.ventanas = {}
+    ok("sin ventanas no falla", tab() == "" and soltar() == "")
+
+    for _, final in ipairs({ "soltar", "cancelar", "ir", "clasico", "perdida" }) do
+        estado.ventanas = { v("0xa", 0), v("0xb", 1) }; estado.activa = estado.ventanas[1]
+        tab(); sonar(60)
+        if final == "soltar" then soltar() elseif final == "cancelar" then vista.cancelar() elseif final == "ir" then vista.ir("0xb")
+        elseif final == "clasico" then vista.modo("clasico"); vista.modo("vista") else apretadas = {}; sonar(150) end
+        ok("las teclas quedan libres al terminar así: " .. final, extras_prendidos() == 0)
+        apretadas = {}; soltar()
+    end
+    -- Una que Hyprland no quiera apagar se quita, en vez de quedarse comiéndose la tecla.
+    for _, b in ipairs(registro.binds) do if b.teclas == "ALT + Return" then b.terca = true end end
+    tab(); soltar()
+    ok("la que no se deja apagar se quita", extras_prendidos() == 0)
+    estado.activa, estado.ventanas = nil, {}
+
+    ok("Super+Enter abre la terminal y Super+flechas mueve el foco, como siempre", pulsar("SUPER + RETURN"):find("kitty", 1, true)
+        and pulsar("SUPER + Left") == "focus({direction=left})" and pulsar("SUPER + Q") == "window.close()")
+    capas = { { namespace = "qs-vista", keyboard_interactivity = 1 } }
+    ok("con Super+Tab abierta son de la vista", pulsar("SUPER + RETURN") == "event(serpantinum:vista tecla enter)"
+        and pulsar("SUPER + Left") == "event(serpantinum:vista tecla izquierda)" and pulsar("SUPER + Q") == "event(serpantinum:vista tecla cerrar)")
+    capas = {}
+
+    animaciones = false
+    ok("Super+Tab le dice al shell si las animaciones están apagadas", pulsar("SUPER + TAB") == "event(serpantinum:vista alternar 0)")
+    animaciones = true
+    estado.activa = { class = "steam_app_570", fullscreen = 2 }
+    ok("con un juego a pantalla completa, Super+Tab no le quita el teclado", pulsar("SUPER + TAB") == "")
+    estado.activa = { class = "algo", fullscreen = 2, content_type = "game" }
+    ok("…tampoco si la app dice que es un juego", pulsar("SUPER + TAB") == "")
+    estado.activa = { class = "steam_app_570", fullscreen = 0 }
+    ok("…pero en ventana sí se abre", pulsar("SUPER + TAB") ~= "")
+    estado.activa = { class = "firefox", fullscreen = 2 }
+    ok("…y sobre un video a pantalla completa también", pulsar("SUPER + TAB") ~= "")
+
+    vista.modo("clasico")
+    ok("«vortex alt-tab clasico»: como antes", tab() == "window.cycle_next()" and soltar() == "")
+    apretadas = {}
+    ok("…y con Shift al revés", pulsar("SHIFT + ALT + TAB") == "window.cycle_next({next=false})")
+    vista.modo("vista")
+    estado.activa, estado.ventanas = nil, {}
+end
 
 print("== Super+D (maximizar y volver al mosaico)")
 estado.escritorio = { id = 1, has_fullscreen = false }

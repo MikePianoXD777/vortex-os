@@ -129,7 +129,7 @@ RowLayout {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.DemiBold
                         font.pixelSize: rootObj.s(11)
-                        color: ThemeBackend.liquidGlass ? "#ffffff" : (model.isTarget ? ThemeBackend.text : ThemeBackend.overlay0)
+                        color: ThemeBackend.liquidGlass ? "#ffffff" : (model.isTarget ? ThemeBackend.text : ThemeBackend.tenue)
                         text: model.dayName
                         Behavior on color { ColorAnimation { duration: 400 } }
                     }

@@ -340,7 +340,7 @@ Item {
                                     anchors.centerIn: parent
                                     visible: !freqInput.visible
                                     text: root.formatoFrecuencia(sliderDelegate.banda.f)
-                                    color: freqZona.containsMouse ? root.eqAccentColor : (ThemeBackend.overlay1 || "#7f849c")
+                                    color: freqZona.containsMouse ? root.eqAccentColor : (ThemeBackend.tenue || "#7f849c")
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(root.eqBandas.length > 12 ? 8.5 : 9.5)
                                     font.bold: true

@@ -116,8 +116,10 @@ vortex-rust
 # calamares: el oficial, compilado en [vortex] (iso/paquetes.sh). Lo que sus módulos usan y el
 # paquete no pide: unsquashfs (copiar la imagen), os-prober (ver si hay otro sistema, p. ej.
 # Windows; en una PC con BIOS se queda en lo instalado: GRUB lo usa para su menú) y ckbcomp
-# (teclado de la consola).
+# (teclado de la consola). kcrash (75 KB): Calamares se enlaza con él si está donde se compila, y no lo
+# declara; sin él, el instalador de una ISO armada así no abre (libKF6Crash.so.6).
 calamares
+kcrash
 squashfs-tools
 os-prober
 ckbcomp

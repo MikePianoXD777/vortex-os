@@ -808,7 +808,7 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(11.5)
-                                    color: ThemeBackend.overlay0
+                                    color: ThemeBackend.tenue
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -839,7 +839,7 @@ Item {
                                     horizontalPadding: 0
                                     accentColor: isToday ? window.textAccent : ((ThemeBackend.liquidGlass && !isCurrentMonth) ? ThemeBackend.surface0 : "transparent")
                                     glassTintScale: isToday ? 2.6 : 1.0
-                                    textColor: ThemeBackend.liquidGlass ? (isCurrentMonth ? ThemeBackend.text : ThemeBackend.subtext0) : (isToday ? ThemeBackend.base : (isCurrentMonth ? ThemeBackend.text : ThemeBackend.surface0))
+                                    textColor: ThemeBackend.liquidGlass ? (isCurrentMonth ? ThemeBackend.text : ThemeBackend.subtext0) : (isToday ? ThemeBackend.base : (isCurrentMonth ? ThemeBackend.text : Qt.alpha(ThemeBackend.tenue, 0.55)))
                                 }
                             }
                         }
@@ -1067,9 +1067,7 @@ Item {
                                     visible: source !== "" && status === Image.Ready && !fallo
                                     source: {
                                         let ic = chipApp.modelData.icono || "";
-                                        if (!ic) return "";
-                                        if (ic.startsWith("file://") || ic.startsWith("image://")) return ic;
-                                        return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                                        return AppMatcher.icono(ic);
                                     }
                                     onStatusChanged: if (status === Image.Error) fallo = true
                                 }
@@ -1180,7 +1178,7 @@ Item {
                             sunsetText: window.todayData ? window.fmtClock(window.todayData.sunset) : ""
                             trackColor: Qt.alpha(window.textAccent, 0.3)
                             progressColor: window.textAccent
-                            labelColor: ThemeBackend.overlay1
+                            labelColor: ThemeBackend.tenue
                         }
 
                         ColumnLayout {
@@ -1253,7 +1251,7 @@ Item {
                                     (x + width / 2 - (window.stripPos * hourStrip.pillStep + (hourStrip.width / 2 - hourStrip.pad))) / (hourStrip.width / 2)))
                                 readonly property real emphasis: Math.max(0, 1 - Math.abs(index - window.liveHourIndex) / 5)
                                 scale: (isHighlighted ? 1.08 + 0.12 * window.focusStrength : 1.0 - (1.0 - (0.72 + 0.26 * emphasis)) * window.focusStrength) * hoverScale
-                                opacity: isHighlighted ? 1.0 : 0.85 - (0.85 - (0.35 + 0.5 * emphasis)) * window.focusStrength
+                                opacity: isHighlighted ? 1.0 : 1.0 - (0.2 - 0.2 * emphasis) * window.focusStrength
                                 rotation: -arc * 9 + window.stripSpin
                                 transform: Translate { y: (0.5 - hourPill.arc * hourPill.arc) * window.s(14) }
 
@@ -1285,7 +1283,7 @@ Item {
                                             font.family: ThemeBackend.fontFamily
                                             font.weight: Font.Bold
                                             font.pixelSize: window.s(10.5)
-                                            color: (hourPill.isHighlighted && !hourGlass.active) ? ThemeBackend.base : (hrMa.containsMouse || hourPill.isHighlighted ? ThemeBackend.text : ThemeBackend.overlay1)
+                                            color: (hourPill.isHighlighted && !hourGlass.active) ? ThemeBackend.base : (hrMa.containsMouse || hourPill.isHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
 
@@ -1294,7 +1292,7 @@ Item {
                                             text: modelData ? (modelData.icon || (window.dayData ? window.dayData.icon : "")) : ""
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: window.s(16)
-                                            color: (hourPill.isHighlighted && !hourGlass.active) ? ThemeBackend.base : (modelData ? (modelData.hex || ThemeBackend.text) : ThemeBackend.text)
+                                            color: (hourPill.isHighlighted && !hourGlass.active) ? ThemeBackend.base : (modelData ? ThemeBackend.legible(modelData.hex || ThemeBackend.text, 3) : ThemeBackend.text)
                                         }
 
                                         Text {
@@ -1346,7 +1344,7 @@ Item {
                             buttonIcon: I18n.rtl ? "" : ""
                             iconFontSize: window.s(12)
                             accentColor: ThemeBackend.surface0
-                            textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay1
+                            textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.tenue
                             onClicked: window.setWeatherView(window.targetWeatherView - 1)
                         }
 
@@ -1370,7 +1368,7 @@ Item {
                             buttonIcon: I18n.rtl ? "" : ""
                             iconFontSize: window.s(12)
                             accentColor: ThemeBackend.surface0
-                            textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay1
+                            textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.tenue
                             onClicked: window.setWeatherView(window.targetWeatherView + 1)
                         }
                     }
@@ -1458,7 +1456,7 @@ Item {
                                         font.family: ThemeBackend.fontFamily
                                         font.weight: Font.Black
                                         font.pixelSize: window.s(10.5)
-                                        color: dayCell.selected ? ThemeBackend.text : ThemeBackend.overlay1
+                                        color: dayCell.selected ? ThemeBackend.text : ThemeBackend.tenue
                                         horizontalAlignment: Text.AlignHCenter
                                         elide: Text.ElideRight
                                     }
@@ -1468,7 +1466,7 @@ Item {
                                         text: modelData.icon || ""
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: window.s(15)
-                                        color: modelData.hex || ThemeBackend.text
+                                        color: ThemeBackend.legible(modelData.hex || ThemeBackend.text, 3)
                                         horizontalAlignment: Text.AlignHCenter
                                     }
 
@@ -1490,7 +1488,7 @@ Item {
                                             radius: height / 2
                                             x: (dayCell.dMin - window.rangeMin) / dayCell.span * (parent.width - width)
                                             width: Math.max(parent.height, (dayCell.dMax - dayCell.dMin) / dayCell.span * parent.width)
-                                            color: modelData.hex || window.textAccent
+                                            color: ThemeBackend.legible(modelData.hex || window.textAccent, 3)
                                         }
                                     }
 
@@ -1546,7 +1544,7 @@ Item {
                                 textFontSize: window.s(11.5)
 
                                 accentColor: ThemeBackend.surface0
-                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay0
+                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.subtext0
                             }
                         }
                     }
@@ -1559,7 +1557,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: window.s(12)
-                        color: ThemeBackend.overlay1
+                        color: ThemeBackend.tenue
                     }
 
                     GridLayout {
@@ -1589,7 +1587,7 @@ Item {
                                 textFontSize: window.s(11.5)
 
                                 accentColor: ThemeBackend.surface0
-                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay0
+                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.subtext0
                                 onClicked: window.abrirMonitor()
                             }
                         }

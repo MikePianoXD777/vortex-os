@@ -113,15 +113,13 @@ Item {
                             visible: model.icon !== "" && status === Image.Ready
                             source: {
                                 let ic = model.icon || "";
-                                if (!ic) return "";
-                                if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                                return AppMatcher.icono(ic);
                             }
                         }
 
                         Text {
                             anchors.centerIn: parent
-                            visible: !model.icon || model.icon === ""
+                            visible: AppMatcher.icono(model.icon) === ""
                             text: model.name ? model.name.charAt(0).toUpperCase() : "?"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(13)

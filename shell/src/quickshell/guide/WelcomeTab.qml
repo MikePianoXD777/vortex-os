@@ -242,7 +242,7 @@ GuideTab {
 
             ClickButton {
                 id: aboutBtn
-                Layout.preferredWidth: rootObj.s(130)
+                Layout.preferredWidth: Math.max(rootObj.s(130), implicitWidth)
                 Layout.preferredHeight: rootObj.s(48)
                 horizontalPadding: rootObj.s(12)
                 cornerRadius: rootObj.s(12)

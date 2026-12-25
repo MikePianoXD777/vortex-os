@@ -90,7 +90,7 @@ function formatRelativeTime(timestamp, i18n, timeFormat) {
     if (isSameDay) return timePart;
     if (isYesterday) return i18n.t("datetime.yesterday", { time: timePart });
     // Vortex: el día en el idioma del shell (Qt.formatDateTime siempre sale en inglés)
-    if (diffDays < 7) return noteDate.toLocaleDateString(Qt.locale((i18n && i18n.currentLang) ? i18n.currentLang : "en"), "dddd") + " " + timePart;
+    if (diffDays < 7) return noteDate.toLocaleDateString(Qt.locale((i18n && i18n.qtLocaleName) ? i18n.qtLocaleName : "en"), "dddd") + " " + timePart;
     return Qt.formatDateTime(noteDate, "yyyy-MM-dd ") + timePart;
 }
 

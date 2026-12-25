@@ -6,16 +6,42 @@
 #                             con el ratón y listo (Esc cancela). Impr Pant y Super+Shift+S.
 #   vortex-captura pantalla   el monitor donde está el ratón (Super+Impr Pant)
 #   vortex-captura ventana    la ventana activa (Alt+Impr Pant)
+#   vortex-captura larga      eliges una zona y baja sola por la página: queda todo en una imagen
+#                             (Super+Ctrl+S; termina al llegar al final, con Esc o con un clic)
 set -uo pipefail
 
 modo="${1:-region}"
 dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Capturas"
-archivo="$dir/Captura_$(date +%Y-%m-%d_%H-%M-%S).png"
+nombre=Captura
+[[ "$modo" == larga ]] && nombre=Captura_larga
+archivo="$dir/${nombre}_$(date +%Y-%m-%d_%H-%M-%S).png"
 # Dos capturas en el mismo segundo no se pisan.
 n=2
 while [[ -e "$archivo" ]]; do archivo="${archivo%.png}"; archivo="${archivo%_[0-9]}_$((n++)).png"; done
 
 avisar() { command -v notify-send >/dev/null && notify-send -a "Vortexine's OS" "$@" || true; }
+
+# hyprpicker -r -z congela la imagen de todas las pantallas (sin cursor) mientras se elige la
+# región: lo que se captura es lo que se veía al presionar la tecla, aunque algo se mueva.
+elegir_region() {
+  local congelado=""
+  if command -v hyprpicker >/dev/null; then
+    hyprpicker -r -z >/dev/null 2>&1 &
+    congelado=$!
+    sleep 0.12
+  fi
+  region="$(slurp -d 2>/dev/null)"
+  [[ -n "$congelado" ]] && kill "$congelado" 2>/dev/null
+  [[ -n "$region" ]] || exit 0          # Esc o clic sin arrastrar: no hace nada
+}
+
+# La larga la toma, la guarda y la avisa su propio programa (rust/apps/vortex-captura-larga). El panel de
+# capturas le pasa la zona ya elegida.
+if [[ "$modo" == larga ]]; then
+  region="${2:-}"
+  [[ -n "$region" ]] || elegir_region
+  exec vortex-captura-larga --zona "$region" --salida "$archivo"
+fi
 
 # Se captura primero en memoria: si el disco está lleno o la carpeta no se puede crear, la imagen
 # igual llega al portapapeles.
@@ -28,17 +54,7 @@ tomar() {
 
 case "$modo" in
   region)
-    # hyprpicker -r -z congela la imagen de todas las pantallas (sin cursor) mientras se elige la
-    # región: lo que se captura es lo que se veía al presionar la tecla, aunque algo se mueva.
-    congelado=""
-    if command -v hyprpicker >/dev/null; then
-      hyprpicker -r -z >/dev/null 2>&1 &
-      congelado=$!
-      sleep 0.12
-    fi
-    region="$(slurp -d 2>/dev/null)"
-    [[ -n "$congelado" ]] && kill "$congelado" 2>/dev/null
-    [[ -n "$region" ]] || exit 0          # Esc o clic sin arrastrar: no hace nada
+    elegir_region
     tomar -g "$region"
     ;;
   pantalla)
@@ -52,7 +68,7 @@ case "$modo" in
     tomar -g "$g"
     ;;
   *)
-    echo "uso: vortex-captura [region|pantalla|ventana]" >&2
+    echo "uso: vortex-captura [region|pantalla|ventana|larga]" >&2
     exit 1
     ;;
 esac

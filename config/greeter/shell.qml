@@ -297,7 +297,8 @@ ShellRoot {
                     Item { width: 1; height: 4 * ventana.u }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.locale().toString(raiz.ahora, "dddd, d 'de' MMMM")
+                        // Todo aquí está en español: con la región de otro país salía «Thursday, 24 de December».
+                        text: Qt.locale("es_MX").toString(raiz.ahora, "dddd, d 'de' MMMM")
                         color: raiz.gris
                         font.pixelSize: Math.round(20 * ventana.u)
                     }

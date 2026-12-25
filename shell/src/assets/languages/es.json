@@ -4,6 +4,9 @@
       "title": "Vortex Shell",
       "loading": "Cargando...",
       "unknown": "Desconocido",
+      "update_available": "Hay versión nueva: v{version}",
+      "changelog": "Cambios",
+      "update": "Actualizar",
       "version_by": "v{version} • basado en Serpantinum, por {author}",
       "hardware": {
         "device_name": "Nombre del dispositivo",
@@ -451,6 +454,10 @@
         "tiling": "Mosaico",
         "floating": "KDE",
         "working": "Cambiando…"
+      },
+      "alt_tab": {
+        "title": "Alt+Tab con vista de ventanas",
+        "desc": "Mantén Alt y pulsa Tab para ver todas tus ventanas en vivo; un toque rápido va a la anterior. Apagado: pasa a la ventana de al lado, como antes"
       },
       "laptop": {
         "title": "Modo laptop",
@@ -1313,6 +1320,13 @@
       "no_lyrics_selected": "Ningún archivo de letras seleccionado"
     },
     "settings": "Ajustes",
+    "reset": {
+      "button": "Restablecer esta página",
+      "done": "Página restablecida",
+      "undo": "Deshacer",
+      "already": "Ya está como de fábrica",
+      "failed": "No se pudieron leer los ajustes de fábrica"
+    },
     "search": {
       "placeholder": "Buscar ajustes...",
       "prompt": "Escribe para buscar ajustes...",
@@ -1456,6 +1470,11 @@
       "back_title": "Volvió el internet",
       "back_min": "Estuvo caído {n} min.",
       "back_sec": "Estuvo caído {n} s."
+    },
+    "device_battery": {
+      "unnamed": "Tu dispositivo",
+      "low_title": "{name}: batería baja ({pct} %)",
+      "low_body": "Ponlo a cargar pronto para que no se apague a la mitad."
     }
   },
   "updater": {
@@ -1465,6 +1484,11 @@
       "update_available_title": "Actualización disponible: v{remote}",
       "update_available_body": "Versión actual: v{local}. Haz clic para ver el registro de cambios y actualizar."
     }
+  },
+  "vista": {
+    "search": "Escribe para buscar una ventana",
+    "empty": "No hay ventanas abiertas",
+    "no_match": "Ninguna ventana coincide"
   },
   "polkit": {
     "title": "Autenticación requerida",
@@ -1501,10 +1525,101 @@
     "calc_result": "Resultado del cálculo (Enter para copiar)",
     "command_hint": "Escribe un comando para ejecutarlo",
     "command_run": "Ejecutar comando: {cmd}",
+    "close_verbs": "cerrar, cierra, ciérrame",
+    "setting_open": "Ctrl+Enter: abrirlo",
+    "close_app": "Cerrar {app}",
+    "close_one": "Se cierra por completo · {titulos}",
+    "close_many": "Se cierra por completo, con sus {n} ventanas: {titulos}",
+    "close_none": "No hay nada abierto que se llame «{nombre}»",
     "no_emojis_found": "No se encontraron emojis",
     "calc_currency": "Tipo de cambio de hoy (Enter para copiar)",
     "calc_currency_loading": "Buscando el tipo de cambio…",
     "calc_currency_offline": "Sin tipo de cambio: revisa tu conexión a internet"
+  },
+  "atajos": {
+    "titulo": "Atajos de teclado",
+    "subtitulo": "Super es la tecla de Windows. Esta hoja se abre con Super + F1.",
+    "buscar": "Buscar: captura, ventana, wifi…",
+    "ninguno": "Ningún atajo con «{q}»",
+    "tecla": {
+      "espacio": "Espacio",
+      "impr": "Impr",
+      "supr": "Supr",
+      "clic_izq": "clic izquierdo",
+      "clic_der": "clic derecho",
+      "rueda": "rueda"
+    },
+    "basico": "Lo básico",
+    "abrir_apps": "Abrir las apps (suelta Super)",
+    "cerrar_ventana": "Cerrar la ventana",
+    "terminal": "Terminal",
+    "archivos": "Archivos",
+    "navegador": "Navegador (Vortex Web)",
+    "tienda": "Vortexine's Shop: instalar apps",
+    "ajustes": "Ajustes",
+    "hoja": "Esta hoja de atajos",
+    "ventanas": "Ventanas",
+    "cambiar_ventana": "Cambiar de ventana",
+    "vista": "Ver todas tus ventanas y escritorios",
+    "ventana_lado": "Ir a la ventana de al lado",
+    "maximizar": "Maximizar la ventana bajo el mouse (otra vez: regresa)",
+    "pantalla_completa": "Pantalla completa",
+    "flotante": "Ventana flotante o en mosaico",
+    "mover_raton": "Mover la ventana con el mouse",
+    "tamano_raton": "Cambiar el tamaño con el mouse",
+    "tamano_teclado": "Cambiar el tamaño con el teclado",
+    "fijar": "Fijar la ventana en todos los escritorios",
+    "reabrir": "Volver a abrir la última app que cerraste",
+    "escritorios": "Escritorios",
+    "ir_escritorio": "Ir al escritorio 1 a 10",
+    "mandar_escritorio": "Mandar la ventana a ese escritorio",
+    "escritorio_vecino": "Escritorio anterior o siguiente",
+    "escritorio_rueda": "Cambiar de escritorio con la rueda",
+    "escritorio_rapido": "Escritorio rápido (aparece y se esconde)",
+    "paneles": "Paneles",
+    "internet": "Internet y wifi",
+    "volumen": "Volumen y bocinas",
+    "notificaciones": "Notificaciones",
+    "calendario": "Calendario, reloj y clima",
+    "portapapeles": "Portapapeles (lo que copiaste)",
+    "emojis": "Emojis",
+    "fondos": "Fondos de pantalla",
+    "musica": "Música",
+    "juegos": "Tus juegos (Steam, Heroic y los demás)",
+    "apagar": "Apagar, reiniciar, bloquear o cerrar sesión",
+    "capturas": "Capturas",
+    "capturar_zona": "Capturar una parte (se copia y se guarda en Imágenes)",
+    "capturar_pantalla": "Capturar la pantalla",
+    "capturar_ventana": "Capturar la ventana",
+    "capturar_editar": "Capturar y editar",
+    "copiar_texto": "Copiar el texto de una parte de la pantalla",
+    "traducir": "Traducir lo que tienes seleccionado (con la IA local)",
+    "dictar": "Dictar: hablas y se escribe donde estés (otra vez: cortar)",
+    "grabar": "Grabar la pantalla (otra vez: parar)",
+    "tomar_color": "Tomar un color de la pantalla",
+    "vortexine": "Vortexine's",
+    "modo_juego": "Modo juego",
+    "monitor": "Monitor del sistema (como el Administrador de tareas)",
+    "miku": "Miku, la asistente de voz",
+    "claude": "Claude",
+    "bloquear": "Bloquear",
+    "dormir": "Dormir",
+    "barra": "Esconder o mostrar la barra",
+    "reiniciar_shell": "Reiniciar el shell si algo se traba",
+    "cambiar_bocinas": "Cambiar entre bocinas y audífonos",
+    "captura_larga": "Captura larga: baja sola por la página (Esc o clic para parar)"
+  },
+  "osd": {
+    "caps_lock": "Bloq Mayús",
+    "num_lock": "Bloq Num",
+    "airplane_mode": "Modo avión",
+    "on": "SÍ",
+    "off": "NO"
+  },
+  "bar": {
+    "on": "Activo",
+    "off": "Apagado",
+    "headphones": "Audífonos"
   },
   "calendar": {
     "loading": "Cargando...",
@@ -1540,7 +1655,8 @@
     "clear": "Limpiar",
     "empty": "No se encontró nada",
     "recent": "Recientes",
-    "pinned": "Fijados"
+    "pinned": "Fijados",
+    "undo_hint": "Borrado · Ctrl+Z para deshacer"
   },
   "lock": {
     "status": {
@@ -1548,7 +1664,14 @@
       "access_denied": "Acceso denegado",
       "authenticating": "Autenticando...",
       "enter_pin": "Contraseña",
-      "too_many_attempts": "Demasiados intentos"
+      "too_many_attempts": "Demasiados intentos",
+      "no_answer": "El sistema no respondió. Presiona Enter para intentar otra vez.",
+      "pam_error": "No se pudo revisar la contraseña. Intenta otra vez.",
+      "caps_lock": "Bloq Mayús activado"
+    },
+    "error": {
+      "title": "No se pudo bloquear la pantalla",
+      "body": "Tu sesión sigue abierta. Intenta otra vez o cierra sesión."
     },
     "fingerprint": {
       "ready": "Toca el sensor",
@@ -1615,10 +1738,11 @@
     }
   },
   "music": {
-    "nothing_playing": "No hay nada reproduciéndose",
+    "nothing_playing": "Nada sonando",
     "loading": "Cargando...",
     "by_artist": "Por {artist}",
     "unknown_artist": "Artista desconocido",
+    "unknown_track": "Canción desconocida",
     "speaker": "Altavoz",
     "via_source": "Vía {source}",
     "offline": "Sin conexión",
@@ -1682,6 +1806,8 @@
       "unknown": "Desconocido",
       "calculating": "Calculando...",
       "open": "Abierta",
+      "secure": "Segura",
+      "enterprise_type": "Empresarial",
       "current_device": "Dispositivo actual",
       "powering_on": "Encendiendo...",
       "powering_off": "Apagando...",
@@ -1692,6 +1818,9 @@
     },
     "actions": {
       "unpair": "Desvincular",
+      "forget": "Olvidar",
+      "forget_confirm": "¿Olvidar?",
+      "forget_connected": "¿Desconectar?",
       "share_qr": "Compartir (QR)",
       "scan": "Escanear",
       "sign_in": "Iniciar sesión"
@@ -1706,6 +1835,10 @@
         "fallback_summary": "Notificación",
         "system": "Sistema",
         "action": "Acción"
+      },
+      "update": {
+        "fallback_summary": "Hay una actualización",
+        "fallback_body": "Hay una versión nueva de Serpantinum."
       },
       "weather": {
         "fallback_summary": "Reporte meteorológico",
@@ -1730,7 +1863,13 @@
     "sharing": {
       "one": "Mientras compartías pantalla llegó 1 notificación",
       "many": "Mientras compartías pantalla llegaron %1 notificaciones"
-    }
+    },
+    "game": {
+      "one": "Llegó 1 aviso mientras jugabas",
+      "many": "Llegaron %1 avisos mientras jugabas",
+      "open": "Toca para verlos."
+    },
+    "reply": "Contestar…"
   },
   "quickactions": {
     "systemusage": {
@@ -1885,6 +2024,16 @@
       "ocr_uncertain_title": "Texto copiado, pero puede ser inexacto",
       "ocr_language_hint": "El texto puede estar en un idioma que no está instalado. Añade idiomas en los ajustes de captura de pantalla.",
       "ocr_open_settings": "Abrir ajustes"
+    },
+    "long": {
+      "title": "Captura larga",
+      "done": "Copiada. También quedó en Imágenes/Capturas.",
+      "not_scrolled": "Ahí no había nada que bajar: se guardó lo que se veía.",
+      "stopped": "La detuviste: se guardó hasta donde iba.",
+      "limit": "Llegó al alto máximo: se guardó hasta ahí.",
+      "cut": "No se pudo seguir uniendo: se guardó lo que iba bien.",
+      "not_saved": "Se copió, pero no se pudo guardar en el disco.",
+      "failed": "No se pudo tomar la captura larga."
     }
   },
   "start": {
@@ -1942,7 +2091,19 @@
     "mute": "Silenciar",
     "master_output_volume": "Volumen de salida principal",
     "no_active_streams": "Sin transmisiones activas",
+    "salida": {
+      "bocinas": "Bocinas",
+      "audifonos": "Audífonos",
+      "pantalla": "Pantalla",
+      "unica": "Es la única salida de sonido",
+      "ninguna": "No hay ninguna salida de sonido",
+      "fallo": "No se pudo cambiar la salida de sonido",
+      "sin_sonido": "El sistema de sonido no responde"
+    },
     "active_default": "Predeterminado activo",
+    "unknown_device": "Dispositivo desconocido",
+    "unknown_app": "App desconocida",
+    "audio_stream": "Flujo de audio",
     "tabs": {
       "outputs": "Salidas",
       "inputs": "Entradas",
@@ -2156,7 +2317,8 @@
       "lock": "Bloquear"
     },
     "battery": {
-      "none": "Sin batería"
+      "none": "Sin batería",
+      "ac": "Conectado a la corriente"
     },
     "style": {
       "circle": "Círculo",
@@ -2223,6 +2385,10 @@
       "name": "Tareas",
       "desc": "Tus tareas y pendientes con fecha, desde tu Obsidian; te avisa un día antes",
       "short": "Tareas"
+    },
+    "broken": {
+      "title": "No se pudo abrir este panel",
+      "body": "Uno de sus archivos está dañado. Corre «vortex actualizar» en una terminal para repararlo."
     }
   },
   "cli": {
@@ -2307,6 +2473,7 @@
     "already_running": "El demonio ya está en ejecución. Saliendo...",
     "shutting_down": "Apagando el demonio de serpantinum...",
     "launching": "Iniciando el demonio de serpantinum...",
+    "crashed": "El escritorio de Vortexine's se cayó varias veces seguidas. Pulsa Ctrl+Super+Alt+R para abrirlo otra vez.",
     "cli": {
       "usage": "Uso: serpantinumd <comando> [opciones...]",
       "description": "Servicio demonio en segundo plano para el entorno de escritorio serpantinum.",
@@ -2635,7 +2802,13 @@
     "hours_minutes": "{h} h {m} min",
     "this_week": "{t} esta semana",
     "all_this_week": "todo esta semana",
-    "week_total": "Esta semana jugaste {t}"
+    "week_total": "Esta semana jugaste {t}",
+    "history": "Horas jugadas",
+    "last_today": "Jugado hoy",
+    "last_yesterday": "Jugado ayer",
+    "last_days": "Jugado hace {n} días",
+    "last_date": "Jugado el {d}",
+    "unnamed": "Juego sin nombre"
   },
   "htmlwidgets": {
     "title": "Widgets en HTML",
@@ -2821,6 +2994,7 @@
     "title": "Metrónomo y afinador",
     "metronome": "Metrónomo",
     "tuner": "Afinador",
+    "la440": "La = 440 Hz",
     "bpm": "pulsos por minuto",
     "stop": "Parar",
     "start": "Empezar",
@@ -2907,7 +3081,6 @@
     "controls": "Izq: abrir · Der: bandera · Clic en número o medio: acorde · Espacio: bandera/acorde · R: otra · 1-4: dificultad"
   },
   "recordatorios": {
-    "lang": "es",
     "app": "Recordatorio",
     "default_title": "Recordatorio",
     "body": "Tu recordatorio del lanzador",
@@ -2917,13 +3090,40 @@
     "none": "No tienes recordatorios",
     "none_hint": "Escribe «recuérdame en 20 min …» para hacer uno",
     "list_desc": "{falta} · Enter para quitarlo",
-    "saved": "Listo, te lo recuerdo"
+    "saved": "Listo, te lo recuerdo",
+    "months_short": "ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic",
+    "today_at": "hoy a las {hora}",
+    "tomorrow_at": "mañana a las {hora}",
+    "day_after_at": "pasado mañana a las {hora}",
+    "date_at": "el {dia} de {mes} a las {hora}",
+    "in_less": "en menos de un minuto",
+    "in_min": "en {m} min",
+    "in_h": "en {h} h",
+    "in_h_min": "en {h} h {m} min",
+    "in_days": "en {d} días"
+  },
+  "cuentas": {
+    "in_days": "{nombre} en {n} días",
+    "tomorrow": "{nombre} mañana",
+    "today": "{nombre} hoy",
+    "offer_desc": "{fecha} · Enter para ponerla en la barra",
+    "list_desc": "{fecha} · Enter para quitarla",
+    "none": "No tienes cuentas regresivas",
+    "none_hint": "Escribe «examen el 15» para crear una",
+    "remove": "¿Quitar?",
+    "date_format": "dddd d 'de' MMMM",
+    "words_today": "hoy",
+    "words_tomorrow": "mañana",
+    "words_on": "el,el día,para el",
+    "words_next": "el próximo,próximo",
+    "words_list": "cuenta regresiva,cuentas regresivas"
   },
   "notas": {
     "title": "Nota rápida",
     "file": "Nota rápida",
     "saving": "Guardando…",
     "saved": "Guardada",
+    "save_failed": "No se pudo guardar: ¿disco lleno?",
     "placeholder": "Escribe lo que sea: se guarda sola.",
     "where": "Se guarda en Documentos",
     "copy": "Copiar todo",
@@ -2948,10 +3148,23 @@
     "empty": "Nada pendiente. Escribe una arriba, o ponle 📅 2026-11-03 a cualquier tarea de tus notas.",
     "saved_obsidian": "Se guardan en tu Obsidian (Tareas.md)",
     "saved_file": "Se guardan en Documentos/Tareas.md",
+    "save_failed": "No se pudo guardar",
     "open": "Abrir"
   },
   "common": {
     "select": "Seleccionar..."
+  },
+  "config": {
+    "save_failed_title": "No se pudieron guardar tus ajustes",
+    "save_failed_body": "Revisa que haya espacio en el disco. Los de antes siguen guardados.",
+    "damaged_title": "Tus ajustes estaban dañados",
+    "damaged_restored": "Recuperé los de la última vez que entraste.",
+    "damaged_default": "No había copia: quedaron los de fábrica. El archivo dañado está en settings.json.danado."
+  },
+  "errors": {
+    "missing_vortex": "Falta el comando vortex.",
+    "missing_otaku": "Falta el comando vortex-otaku. En la carpeta de Vortex: sudo install -m755 bin/vortex bin/vortex-otaku /usr/local/bin/",
+    "missing_miku": "Falta el asistente (paquete vortex-miku). En la carpeta de Vortex: cd packaging/vortex-miku && makepkg -sif"
   },
   "bienvenida": {
     "morning": "Buenos días",

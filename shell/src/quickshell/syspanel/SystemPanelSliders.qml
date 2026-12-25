@@ -61,7 +61,7 @@ Rectangle {
                 buttonIcon: panel.sysMuted || panel.sysVolume === 0 ? "󰖁" : (panel.sysVolume > 50 ? "󰕾" : "󰖀")
                 iconFontSize: panel.s(15)
                 accentColor: ThemeBackend.surface1
-                textColor: isHoveredOrHighlighted ? ThemeBackend.text : (panel.sysMuted ? ThemeBackend.overlay0 : panel.volColor)
+                textColor: isHoveredOrHighlighted ? ThemeBackend.text : (panel.sysMuted ? ThemeBackend.tenue : panel.volColor)
                 onClicked: {
                     if (Audio.defaultSink) {
                         Audio.toggleMute(Audio.defaultSink);

@@ -757,6 +757,25 @@ ae_sesion 0
 probar "al entrar: sin la marca de la ISO no hace nada" test ! -s "$AE/vortex.log"
 probar "vortex-post-instalacion final deja la marca para vortex-sesion" \
   grep -q 'install -Dm644 /dev/null /var/lib/vortex/actualizar-al-entrar' "$POST2"
+# Una ISO de prueba (código sin publicar) no se «actualiza» a lo de internet, que es más viejo. Se corre el pedazo
+# de construir.sh con un «main público» de mentira.
+SP="$T/sin-publicar"; mkdir -p "$SP"
+sed -n '/^# Una ISO de prueba con código que todavía no está publicado/,/^version=/p' "$AQUI/iso/construir.sh" | sed '$d' >"$SP/pedazo.sh"
+g_sp() { git -C "$SP/arbol" -c user.name=x -c user.email=x@x -c commit.gpgsign=false "$@"; }
+git init -q -b main "$SP/arbol"; g_sp commit -q --allow-empty -m publicado
+git clone -q --bare "$SP/arbol" "$SP/publico.git"
+marca_sp() { # marca_sp URL: ¿construir.sh deja la marca?
+  rm -rf "$SP/raiz"; mkdir -p "$SP/raiz"
+  RAIZ="$SP/arbol" raiz="$SP/raiz" URL_PUBLICO="$1" bash -euo pipefail -c \
+    'git_raiz() { git -C "$RAIZ" "$@"; }; source "$1"' _ "$SP/pedazo.sh" 2>/dev/null || return 2
+  [[ -e "$SP/raiz/etc/vortex/sin-publicar" ]]
+}
+probar "ISO desde lo publicado: sin marca, se actualiza al entrar" bash -c '[[ $1 == 1 ]]' _ "$(marca_sp "$SP/publico.git"; echo $?)"
+g_sp commit -q --allow-empty -m nuevo
+probar "ISO adelante de lo publicado: queda la marca" marca_sp "$SP/publico.git"
+probar "ISO sin red: sin marca y sin fallar" bash -c '[[ $1 == 1 ]]' _ "$(marca_sp "$SP/no-existe.git"; echo $?)"
+probar "vortex-post-instalacion respeta la marca de una ISO sin publicar" \
+  grep -q 'if \[\[ -e /etc/vortex/sin-publicar \]\]' "$POST2"
 
 # ---------------------------------------------------------------------------------------------
 echo "== vortex-sesion lanza Claude en segundo plano"

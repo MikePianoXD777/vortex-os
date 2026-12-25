@@ -118,6 +118,32 @@ Item {
             z: -1
         }
     
+        // Apagado, el panel era un círculo sin una palabra: qué es y cómo está
+        Column {
+            anchors.top: parent.bottom
+            anchors.topMargin: window.s(16)
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: window.s(3)
+            opacity: 1.0 - Math.min(1.0, powerToggleContainer.pwrMorph * 2)
+            visible: opacity > 0.01
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: window.activeMode === "wifi" ? I18n.t("network.tabs.wifi") : (window.activeMode === "eth" ? I18n.t("network.tabs.ethernet") : I18n.t("network.tabs.bluetooth"))
+                font.family: ThemeBackend.fontFamily
+                font.weight: Font.Bold
+                font.pixelSize: window.s(15)
+                color: ThemeBackend.text
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: window.currentPowerPending ? I18n.t("network.status.powering_off", "Powering off...") : I18n.t("syspanel.tiles.off", "Off")
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: window.s(12)
+                color: ThemeBackend.subtext0
+            }
+        }
+
         Rectangle {
             id: powerBtnRect
             anchors.fill: parent

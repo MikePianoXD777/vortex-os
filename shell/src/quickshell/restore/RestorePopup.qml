@@ -288,7 +288,7 @@ Item {
                             visible: notaInput.text === ""
                             text: window.t("note_placeholder", "Note (optional), e.g. «before changing the bar»")
                             font: notaInput.font
-                            color: ThemeBackend.overlay1
+                            color: ThemeBackend.tenue
                         }
                     }
                 }
@@ -384,7 +384,7 @@ Item {
                                                 text: window.t("latest", "· the newest")
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: window.s(11)
-                                                color: ThemeBackend.overlay1
+                                                color: ThemeBackend.tenue
                                             }
                                         }
                                         Text {
@@ -461,7 +461,7 @@ Item {
                 text: window.t("hint", "If the desktop doesn't start: press Ctrl+Alt+F3, log in with your user and type «vortex emergencia».")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: window.s(11)
-                color: ThemeBackend.overlay1
+                color: ThemeBackend.tenue
             }
         }
     }

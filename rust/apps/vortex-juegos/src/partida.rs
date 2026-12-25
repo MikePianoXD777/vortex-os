@@ -7,14 +7,17 @@
 //! antes de arrancar y lo suelta al terminar. Con `partida.datos` se turnan él y «terminar» para tocar el estado.
 
 use crate::comun::{self, avisar, decir, existe, leer, var};
-use crate::{hypr, sis};
+use crate::{horas, hypr, sis};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const AYUDA: &str = include_str!("ayuda-partida.txt");
+
+/// Sin medidor y sin señales de vida durante este rato, la partida abierta se cortó.
+const ABANDONADA: i64 = 10 * 60;
 
 struct Partida {
     estado: PathBuf,
@@ -36,6 +39,7 @@ pub fn principal(args: &[String]) -> i32 {
         "empezar" => p.empezar(),
         "terminar" => p.terminar(),
         "historial" => return p.historial(),
+        "horas" => p.horas(),
         "_medir" => p.medir(),
         "_no-abrio" => juego_que_no_abrio(),
         "_clips" if args.len() == 4 => aviso_con_clips(&args[1], &args[2], &args[3]),
@@ -99,16 +103,62 @@ impl Partida {
 
     fn empezar(&self) {
         let _ = fs::create_dir_all(&self.estado);
+        let Ok(candado) = File::create(self.estado.join("partida.lock")) else {
+            return;
+        };
+        // Con el candado libre no hay medidor: lo que quedara abierto puede ser de antes de un apagón.
+        let libre = candado.try_lock().is_ok();
+        if libre {
+            self.cerrar_cortada();
+        }
         // Dos «on» seguidos (gamemode y el gestor) son la misma partida
         if !self.abierta() {
             let _ = fs::write(&self.archivo, format!("inicio={}\n", comun::ahora()));
         }
-        let Ok(candado) = File::create(self.estado.join("partida.lock")) else {
-            return;
-        };
-        if candado.try_lock().is_ok() {
+        if libre {
             comun::seguir_aparte(&["_medir"], Stdio::from(candado));
         }
+    }
+
+    /// La última señal de vida de la partida abierta: la fecha de su archivo (el medidor la renueva cada vuelta).
+    fn latido(&self) {
+        let _ = File::options()
+            .write(true)
+            .open(&self.archivo)
+            .and_then(|f| f.set_modified(SystemTime::now()));
+    }
+
+    fn sin_medidor(&self) -> bool {
+        File::create(self.estado.join("partida.lock")).is_ok_and(|c| c.try_lock().is_ok())
+    }
+
+    /// Una partida que se quedó abierta (apagón, cuelgue, cerrar la sesión) se anota hasta su última señal de vida,
+    /// sin aviso: si no, la siguiente contaría también todo el rato con la PC apagada. Solo sin medidor.
+    fn cerrar_cortada(&self) {
+        if !self.abierta() {
+            return;
+        }
+        let Some(visto) = segundo_de_cambio(&self.archivo) else {
+            return;
+        };
+        let arranque = comun::numero_var("VORTEX_PARTIDA_ARRANQUE", arranque());
+        if visto >= arranque && comun::ahora() - visto <= ABANDONADA {
+            return;
+        }
+        let (inicio, juego) = (self.dato("inicio"), self.dato("juego"));
+        let (cpu, gpu) = (self.dato("cpu"), self.dato("gpu"));
+        let _ = fs::remove_file(&self.archivo);
+        let Ok(inicio) = inicio.parse::<i64>() else { return };
+        let seg = visto - inicio;
+        if seg >= comun::numero_var("VORTEX_PARTIDA_MINIMO", 120) {
+            self.anotar(inicio, &juego, seg / 60, None, &cpu, &gpu);
+        }
+    }
+
+    fn horas(&self) {
+        let csv = fs::read(&self.historial).unwrap_or_default();
+        let [a, me, d, ..] = sis::hora_local(comun::ahora());
+        decir(&format!("{}\n", horas::sumar(&csv, [a, me, d])));
     }
 
     fn medir(&self) {
@@ -122,6 +172,7 @@ impl Partida {
         while self.abierta() {
             if let Some(_turno) = self.turno() {
                 self.muestra();
+                self.latido();
             }
             vuelta += 1;
             miku.retain_mut(|h| matches!(h.try_wait(), Ok(None)));
@@ -147,6 +198,9 @@ impl Partida {
     }
 
     fn terminar(&self) {
+        if self.sin_medidor() {
+            self.cerrar_cortada();
+        }
         if !self.abierta() {
             return;
         }
@@ -238,6 +292,9 @@ impl Partida {
         let mut linea = String::new();
         if !comun::con_algo(&self.historial) {
             linea.push_str("fecha,juego,minutos,fps,fps_1_bajo,cpu_max,gpu_max\n");
+        } else if fs::read(&self.historial).is_ok_and(|t| !t.ends_with(b"\n")) {
+            // Un renglón a medias (apagón) no se pega con el siguiente.
+            linea.push('\n');
         }
         let [a, me, d, h, mi, _] = sis::hora_local(inicio);
         let (fps, bajo) = fps.map_or_else(Default::default, |(f, b)| (f.to_string(), b.to_string()));
@@ -276,6 +333,19 @@ impl Partida {
         }
         hijo.wait().ok().and_then(|s| s.code()).unwrap_or(1)
     }
+}
+
+fn segundo_de_cambio(ruta: &Path) -> Option<i64> {
+    let t = fs::metadata(ruta).and_then(|m| m.modified()).ok()?;
+    i64::try_from(t.duration_since(UNIX_EPOCH).ok()?.as_secs()).ok()
+}
+
+/// Cuándo se prendió la PC (segundos desde 1970); 0 si no se sabe.
+fn arranque() -> i64 {
+    leer(Path::new("/proc/stat"))
+        .lines()
+        .find_map(|l| l.strip_prefix("btime ")?.trim().parse().ok())
+        .unwrap_or(0)
 }
 
 /// El último `clave=valor` del estado (vacío si no está).

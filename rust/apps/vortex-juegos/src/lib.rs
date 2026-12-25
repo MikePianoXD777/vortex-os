@@ -12,6 +12,7 @@ pub mod clips;
 pub mod comun;
 pub mod disco;
 pub mod guardados;
+pub mod horas;
 pub mod hypr;
 pub mod partida;
 pub mod sis;

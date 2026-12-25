@@ -134,6 +134,11 @@ if [[ -f "$g" ]] && command -v grub-mkconfig >/dev/null; then
       cp -a "$g" "$g.antes-vortex"
       sed -i -E "s/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^#?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/; s/^#?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR=\"Vortexine's OS\"/" "$g"
       grep -q '^GRUB_TIMEOUT_STYLE=' "$g" || echo 'GRUB_TIMEOUT_STYLE=hidden' >>"$g"
+      # Con el apóstrofo de «Vortexine's OS», el menú de grub-btrfs deja el grub.cfg con un error de sintaxis.
+      gb=/etc/default/grub-btrfs/config
+      if [[ -f "$gb" ]] && ! grep -Eq '^GRUB_BTRFS_SUBMENUNAME=.' "$gb"; then
+        echo 'GRUB_BTRFS_SUBMENUNAME="Vortexine OS snapshots"' >>"$gb"
+      fi
       grub-mkconfig -o /boot/grub/grub.cfg
     fi
   fi

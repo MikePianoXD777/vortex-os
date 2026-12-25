@@ -25,7 +25,7 @@ SettingsRow {
         buttonIcon: "󰉋"
         iconFontSize: rootObj.s(14)
         accentColor: ThemeBackend.surface0
-        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.medio
         onClicked: {
             if (row.tab.currentWallpaperDir && row.tab.currentWallpaperDir !== "") {
                 let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };

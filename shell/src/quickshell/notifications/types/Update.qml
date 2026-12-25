@@ -9,8 +9,8 @@ import "../"
 Notification {
     id: faceRoot
 
-    fullSummary: model ? (model.summary || "Update Available") : "Update Available"
-    fullBody: model && model.body !== "" ? model.body : "A new version of Serpantinum is available."
+    fullSummary: model ? (model.summary || I18n.t("notifications.types.update.fallback_summary")) : I18n.t("notifications.types.update.fallback_summary")
+    fullBody: model && model.body !== "" ? model.body : I18n.t("notifications.types.update.fallback_body")
     accentColor: ThemeBackend.green
     overrideClick: true
 

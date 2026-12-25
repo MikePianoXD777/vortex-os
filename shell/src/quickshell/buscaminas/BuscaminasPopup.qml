@@ -678,7 +678,7 @@ Item {
                     text: window.t("controls", "Left: open · Right: flag · Click a number or middle: chord · Space: flag/chord · R: new · 1-4: difficulty")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
-                    color: ThemeBackend.overlay1
+                    color: ThemeBackend.tenue
                 }
             }
         }
