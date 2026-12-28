@@ -22,6 +22,7 @@ Item {
         function pantalla(n) { return sesion.vivas[n].sup.children[0]; }
 
         function init() {
+            failOnWarning(/ReferenceError:/);
             Registro.comandos = []; Registro.monitores = ["A"]; Registro.ventana = escena;
             Registro.negarBloqueo = false; Registro.vecesBloqueado = 0; Registro.mayus = false; Registro.conHuella = false;
             Registro.clave = "secreto"; Registro.avisos = []; Registro.cuentaCerrada = false; Registro.demora = 30;
@@ -42,6 +43,12 @@ Item {
         }
         function teclear(texto) { for (let c of texto) keyClick(c); }
         function abierta() { return !sesion.locked; }
+
+        function test_bloquear_cierra_vista() {
+            const antes = VistaController.cierres;
+            bloquear();
+            compare(VistaController.cierres, antes + 1);
+        }
 
         function test_01_de_corrido_no_pierde_letras() {
             bloquear();

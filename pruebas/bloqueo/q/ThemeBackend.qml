@@ -10,6 +10,7 @@ QtObject {
     property color red: "#888888"
     property color sapphire: "#888888"
     property color subtext0: "#888888"
+    property color subtext1: "#888888"
     property color surface0: "#888888"
     property color surface1: "#888888"
     property color surface2: "#888888"

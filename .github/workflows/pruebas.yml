@@ -8,13 +8,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   pruebas:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
       - name: Paquetes
-        run: pacman -Syu --noconfirm --needed git python python-numpy shellcheck hyprland nodejs
+        run: pacman -Syu --noconfirm --needed git python python-numpy shellcheck hyprland nodejs qt6-declarative xorg-server-xvfb xorg-xauth ttf-dejavu
       - uses: actions/checkout@v4
       # En el contenedor el repo es de otro usuario y git no lo lee («dubious ownership»).
       - name: git confía en el repo
@@ -29,6 +32,14 @@ jobs:
       # usuario normal, como en una PC.
       - name: Usuario de pruebas
         run: useradd -m prueba
+      - name: Contraseñas del bloqueo y de los permisos (Qt y Xvfb)
+        run: |
+          command -v xvfb-run
+          runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-contrasena.sh
+      - name: Bloqueo y permisos (Qt sin pantalla)
+        run: runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-teclas.sh
+      - name: Avisos y widgets del bloqueo (Qt sin pantalla)
+        run: runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-avisos.sh
       - name: Hyprland --verify-config
         run: runuser -u prueba -- env HOME=/home/prueba bash pruebas/hyprland-config.sh
       - name: Aviso de actualizaciones al entrar

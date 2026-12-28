@@ -11,6 +11,10 @@ QS="${1:-$AQUI/shell/src/quickshell}"
 RUNNER=/usr/lib/qt6/bin/qmltestrunner
 [[ -x "$RUNNER" ]] || RUNNER="$(command -v qmltestrunner6 || command -v qmltestrunner)"
 if [[ ! -x "$RUNNER" ]]; then
+  if [[ "${CI:-}" == true ]]; then
+    echo "  ERROR: falta qmltestrunner (qt6-declarative) en CI" >&2
+    exit 1
+  fi
   echo "  --  falta qmltestrunner (qt6-declarative): se salta"
   exit 0
 fi
@@ -107,15 +111,19 @@ Item {
                 hints: {}, hasInlineReply: true, actions: [accion("default"), accion("aceptar")],
                 sendInlineReply: t => {}, close: () => {}
             } });
+            const cuerpo = "¿Apago la PC? Tienes veinte segundos para contestar antes de que pase algo.";
+            const ahora = Date.now();
             NotificationManager.groupedHistory.append({
                 groupKey: "a", displayName: "Prueba", count: 1,
-                itemsJson: JSON.stringify([{ uid: 1, appName: "Prueba", summary: "Permitir", body: "¿Apago la PC? Tienes veinte segundos para contestar antes de que pase algo.",
-                    urgency: 2, read: true, image: "", timestamp: Date.now(),
+                latestSummary: "Permitir", latestBody: cuerpo, latestTimestamp: ahora,
+                itemsJson: JSON.stringify([{ uid: 1, appName: "Prueba", summary: "Permitir", body: cuerpo,
+                    urgency: 2, read: true, image: "", timestamp: ahora,
                     actionsJson: JSON.stringify([{ id: "default", text: "Abrir" }, { id: "aceptar", text: "Aceptar" }]) }])
             });
         }
 
         function tarjeta(bloqueada) {
+            failOnWarning(/ReferenceError:/);
             const c = createTemporaryObject(bloqueada ? cuadro : panel, escena);
             // Como en el bloqueo: el contexto llega con el cuadro ya creado (LockLayoutView, onLoaded).
             if (bloqueada) c.ctx = pantalla;

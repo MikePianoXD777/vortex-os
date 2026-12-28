@@ -14,6 +14,7 @@ Item {
 
     Component { id: fabrica; Lock {} }
     Component { id: casilla; PasswordInput { width: 400; height: 40 } }
+    Component { id: panel; Item {} }
     Polkit { id: dialogo }
     TextEdit { id: otro; y: 900; width: 300; height: 30 }
     TextInput { id: primaria; y: 940; width: 300; height: 30; selectByMouse: true }   // arrastrar llena la primaria
@@ -40,6 +41,7 @@ Item {
         function portapapeles() { otro.text = ""; otro.paste(); return otro.text; }
 
         function init() {
+            failOnWarning(/ReferenceError:/);
             Config.ajustes = ({}); Config.escritos = [];
             otro.text = "";
         }
@@ -164,6 +166,15 @@ Item {
             entrada(campo).cursorPosition = 0;
             teclear("x");
             compare(campo.text, "xlarga-del-gestor", "el cursor sigue funcionando");
+        }
+        function test_campo_respeta_contenedor_deshabilitado() {
+            const contenedor = createTemporaryObject(panel, escena);
+            const campo = createTemporaryObject(casilla, contenedor);
+            verify(campo.enabled);
+            contenedor.enabled = false;
+            verify(!campo.enabled);
+            contenedor.enabled = true;
+            verify(campo.enabled);
         }
         function test_6_ver_no_se_guarda() {
             Config.ajustes = ({ "inputs.passwordReveal": true });

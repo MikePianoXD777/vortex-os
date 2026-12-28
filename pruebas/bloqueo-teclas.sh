@@ -17,6 +17,10 @@ QS="${1:-$AQUI/shell/src/quickshell}"
 RUNNER=/usr/lib/qt6/bin/qmltestrunner
 [[ -x "$RUNNER" ]] || RUNNER="$(command -v qmltestrunner6 || command -v qmltestrunner)"
 if [[ ! -x "$RUNNER" ]]; then
+  if [[ "${CI:-}" == true ]]; then
+    echo "  ERROR: falta qmltestrunner (qt6-declarative) en CI" >&2
+    exit 1
+  fi
   echo "  --  falta qmltestrunner (qt6-declarative): se salta"
   exit 0
 fi
